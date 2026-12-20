@@ -78,12 +78,26 @@ def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict 
          f"| Mention rate | {pct(o.get('mention_rate'))} | {pts(d.get('mention_rate'))} |",
          f"| Citation rate | {pct(o.get('citation_rate'))} | {pts(d.get('citation_rate'))} |",
          f"| Share of voice | {pct(o.get('share_of_voice'))} | {pts(d.get('share_of_voice'))} |"]
+    rev = opt(run / "ai_revenue.json")
+    if rev and rev.get("headline"):
+        hh, cur = rev["headline"], rev.get("currency", "")
+        ch = hh.get("revenue_change")
+        L += [f"| Revenue from AI (last click) | {cur} {hh.get('ai_revenue', 0):,.2f} from {hh.get('ai_orders', 0):.0f} "
+              f"orders ({pct(hh.get('share_of_revenue'))} of revenue) | "
+              f"{(f'{ch:+.0%} vs the previous period') if isinstance(ch, (int, float)) else ''} |",
+              f"| AI conversion vs site | {pct(hh.get('conversion'))} vs {pct(hh.get('site_conversion'))} | |"]
+        lay = rev.get("layers") or {}
+        if lay.get("influenced_upper_bound") is not None:
+            L.append(f"| AI-influenced revenue (upper bound) | {cur} {lay['influenced_upper_bound']:,.2f} | |")
+        if rev.get("roi"):
+            L.append(f"| ROAS on GEO spend | {rev['roi']['attributed_roas']}x attributed, "
+                     f"{rev['roi']['influenced_roas']}x influenced | |")
     if attr:
         a = attr.get("ai_direct", {})
         L += [f"| AI-referred sessions | {a.get('sessions', 0):.0f} ({pct(attr.get('ai_share', {}).get('sessions'))}) | |",
               f"| AI-referred revenue | {a.get('revenue', 0):,.2f} ({pct(attr.get('ai_share', {}).get('revenue'))}) | |",
               f"| AI conversion-rate index vs site | {attr.get('ai_cvr_index', '—')} | |"]
-    else:
+    elif not (rev and rev.get("headline")):
         L += ["| AI-referred revenue | not yet measured | |"]
     if not vis:
         L += ["", "> No visibility run yet: this pack is a template until the week-4 re-measure lands."]
