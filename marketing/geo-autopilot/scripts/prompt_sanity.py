@@ -43,8 +43,9 @@ def check(prompts: list[dict], inputs: dict, pack: dict | None = None) -> dict:
     for k in ("categories", "products", "competitors", "attributes", "audiences", "use_cases"):
         for v in inputs.get(k, []) or []:
             vocab.update(w for w in re.findall(r"[a-z0-9][a-z0-9'-]+", str(v).lower()) if len(w) > 3)
-    if inputs.get("brand"):
+    if inputs.get("brand"):   # "linear bar return policy" is on topic: the brand's own words count
         vocab.add(inputs["brand"].lower())
+        vocab.update(w for w in re.findall(r"[a-z0-9][a-z0-9'-]+", inputs["brand"].lower()) if len(w) > 2)
     plural_cats = [c.lower() for c in inputs.get("categories", []) if c.lower().endswith("s")]
     results, bad = [], 0
     for p in prompts:

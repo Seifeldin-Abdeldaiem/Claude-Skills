@@ -72,6 +72,8 @@ def faq_prompts(crawl: dict, brand: str) -> list[dict]:
         if p.get("type") not in ("faq", "about", "product", "policy"):
             continue
         for q in p.get("question_headings", []):
+            if not q.strip().endswith("?") and (q.strip().endswith(".") or re.search(r"\b(we|our|us|i|my)\b", q, re.I)):
+                continue  # a statement heading ("What we stand for shapes everything we create.") is not a question
             t = re.sub(r"[?]", "", q).strip().lower()
             if brand:  # "do your bars ..." -> "do tallgrass bars ..."
                 t = re.sub(r"\bdo you\b", f"does {brand.lower()}", t)

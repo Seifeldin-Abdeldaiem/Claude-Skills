@@ -81,7 +81,10 @@ LIMITS = {"audience": 4, "use_case": 5, "competitor": 6, "product": 6, "attribut
 
 
 def _clean(s: str) -> str:
-    return " ".join(str(s).replace("_", " ").split()).strip()
+    """Category words only: Shopify product types often carry pack and weight codes ('12PK - 70GR Protein Bars')."""
+    s = re.sub(r"\b\d+\s*(?:pk|pack|ct|count|gr|g|oz|ml|x)\b", " ", str(s).replace("_", " "), flags=re.I)
+    s = re.sub(r"\s*[-–|/]\s*", " ", s)
+    return " ".join(s.split()).strip()
 
 
 def plural(word: str) -> str:
@@ -131,6 +134,9 @@ BUNDLE_TYPES = {"bundle", "bundles", "kit", "kits", "gift set", "gift sets", "se
 def derive_inputs(crawl: dict, research: dict, pack: dict | None = None) -> dict[str, Any]:
     # only products someone can buy: wholesale / $0 placeholder items must not shape the prompt set
     catalog = [c for c in crawl.get("catalog", []) if c.get("price_min") or not c.get("variants")]
+    if pack and pack.get("vertical"):   # merch and other off-category items don't shape the prompt set
+        import vertical_classifier
+        catalog = [c for c in catalog if not vertical_classifier.off_vertical(c, pack["vertical"])]
     stop = STOP_TAGS | {t.lower() for t in (pack or {}).get("attribute_stoplist", [])}
     pages = crawl.get("pages", [])
     home = next((p for p in pages if p.get("type") == "home"), {})
@@ -168,9 +174,14 @@ def derive_inputs(crawl: dict, research: dict, pack: dict | None = None) -> dict
 
     attributes = research.get("attributes")
     if not attributes:
-        tags = Counter(_clean(t).lower() for c in catalog for t in c.get("tags", []))
-        attributes = [t for t, n in tags.most_common(12) if t not in stop and len(t) <= 24
-                      and not any(ch.isdigit() for ch in t)][:4]
+        tags = Counter(_clean(t).lower() for c in catalog for t in set(c.get("tags", [])))
+        brand_words = set(re.findall(r"[a-z]+", brand.lower())) - {"the", "co", "company", "shop", "store"}
+        cat_words = {w.rstrip("s") for c in (cats or []) for w in c.split()}
+        # an attribute describes products across the range: not a brand line, not the category itself
+        attributes = [t for t, n in tags.most_common(16) if t not in stop and len(t) <= 24 and n >= min(2, len(catalog))
+                      and not any(ch.isdigit() for ch in t)
+                      and not brand_words & set(re.findall(r"[a-z]+", t))
+                      and not cat_words & {w.rstrip("s") for w in t.split()}][:4]
 
     prices = [c["price_min"] for c in catalog if c.get("price_min")]
     return {
