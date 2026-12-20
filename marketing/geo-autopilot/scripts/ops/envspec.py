@@ -115,6 +115,7 @@ VARS: list[Var] = [
     V("GMAIL_OAUTH_REFRESH_TOKEN", "client", True, "email", "Refresh token for the outreach Gmail mailbox",
       "google_oauth.py url --client NAME --gmail"),
     V("GEO_EMAIL_TRANSPORT", "tuning", False, "email", "Force 'gmail' or 'smtp' (default: gmail if a Gmail token is set)"),
+    V("GEO_TODAY", "tuning", False, "email", "Date (YYYY-MM-DD) used for email send dates instead of today; for replays and tests"),
     V("GEO_SENDER_EMAIL", "client", False, "email", "From address for outreach (default SMTP_USER)", "client"),
     V("SMTP_HOST", "client", False, "email", "SMTP server for outreach (STARTTLS)", "client's mail provider"),
     V("SMTP_PORT", "tuning", False, "email", "SMTP port (default 587)"),

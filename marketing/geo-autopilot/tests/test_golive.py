@@ -73,5 +73,37 @@ class EvalSuite(unittest.TestCase):
         self.assertEqual(eval_suite.compare(better, base), [])
 
 
+class EmailIdempotency(unittest.TestCase):
+    """Re-running an approved changeset never sends an email twice; triage stops and threads persist."""
+
+    def test_second_apply_sends_nothing_again(self):
+        import hashlib
+        import shutil
+        import tempfile
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_executors import changeset  # noqa: E402
+        rd = Path(tempfile.mkdtemp(prefix="geo-idem-"))
+        (rd / "plan.json").write_text(json.dumps({"tasks": []}))
+        sha = hashlib.sha256((rd / "plan.json").read_bytes()).hexdigest()
+        (rd / "approval.json").write_text(json.dumps({"status": "approved", "plan_sha256": sha}))
+        cs = changeset("food")
+        cs["ops"] = [o for o in cs["ops"] if o["connector"] == "email"]
+        (rd / "changeset.json").write_text(json.dumps(cs))
+        t = fixture_transport(FIX / "food")
+        os.environ["SENDER_DOMAIN_VERIFIED"] = "1"
+        try:
+            import executor
+            for _ in range(2):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    executor.main([str(rd), "--apply", "--today", "2030-01-01"], transport=t)
+        finally:
+            os.environ.pop("SENDER_DOMAIN_VERIFIED", None)
+        self.assertEqual(len(executors_mock.events(t)["outbox"]), 2, "the second run re-sent emails")
+        rep = json.loads((rd / "execution" / "report.json").read_text())
+        self.assertTrue(all(r["status"] == "already_sent" for r in rep["ops"]), rep["ops"])
+        self.assertTrue((rd / "execution" / "email_threads.json").exists())
+        shutil.rmtree(rd, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

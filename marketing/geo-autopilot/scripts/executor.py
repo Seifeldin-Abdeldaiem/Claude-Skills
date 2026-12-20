@@ -54,7 +54,7 @@ CONNECTORS: dict[str, type[ExecConnector]] = {
     "bing": BingWebmasterConnector, "ga4": GA4Connector, "reviews": ReviewsConnector, "email": EmailConnector,
 }
 VERIFY_TYPES = ("recrawl", "graphql_read", "status_ok", "read_back")
-NOT_SENT = ("noop", "suppressed", "sequence_stopped", "scheduled_later")
+NOT_SENT = ("noop", "suppressed", "sequence_stopped", "scheduled_later", "already_sent")
 
 
 class BadInput(Exception):
@@ -289,6 +289,7 @@ def main(argv=None, transport: Transport | None = None) -> int:
     ap.add_argument("--only", choices=sorted(CONNECTORS), help="run one connector's ops")
     ap.add_argument("--store-url", default="", help="storefront base URL for recrawl verification")
     ap.add_argument("--email-rate", type=int, default=20, help="max emails per rolling hour (default 20)")
+    ap.add_argument("--today", help="YYYY-MM-DD used for email send dates (default: today, UTC)")
     ap.add_argument("--format", choices=("text", "json"), default="text")
     a = ap.parse_args(argv)
 
@@ -334,6 +335,8 @@ def main(argv=None, transport: Transport | None = None) -> int:
             return 1
     ex = Executor(run_dir, cs, mode=mode, transport=transport, only=a.only, store_url=store_url,
                   email_rate=a.email_rate)
+    if a.today:
+        ex.ctx["today"] = a.today
     report, code = ex.run()
     print(json.dumps(report, indent=2, sort_keys=True, default=str) if a.format == "json" else human(report, cs))
     return code

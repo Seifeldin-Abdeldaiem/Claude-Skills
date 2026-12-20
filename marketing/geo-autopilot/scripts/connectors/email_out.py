@@ -63,6 +63,29 @@ class EmailConnector(ExecConnector):
         self.run_dir = Path(self.ctx["run_dir"]) if self.ctx.get("run_dir") else None
         self.stopped: dict[str, str] = self.ctx.setdefault("stopped_sequences", {})
         self.threads: dict[str, str] = self.ctx.setdefault("email_threads", {})
+        # state that must survive between executor runs: triage stops, thread ids, what already went out
+        if self.run_dir:
+            for k, v in (load_json(self.run_dir / "stopped_sequences.json", {}) or {}).items():
+                self.stopped.setdefault(k, v if isinstance(v, str) else (v or {}).get("why", "stopped"))
+        for k, v in (load_json(self._threads_path(), {}) or {}).items() if self._threads_path() else []:
+            self.threads.setdefault(k, v)
+
+    def _threads_path(self) -> Path | None:
+        return Path(self.audit_dir) / "email_threads.json" if self.audit_dir else None
+
+    def already_sent(self) -> set[str]:
+        if not self.audit_dir or not (Path(self.audit_dir) / "email_sent.jsonl").exists():
+            return set()
+        out = set()
+        for line in (Path(self.audit_dir) / "email_sent.jsonl").read_text(encoding="utf-8").splitlines():
+            try:
+                out.add(json.loads(line)["op_id"])
+            except (ValueError, KeyError):
+                continue
+        return out
+
+    def today(self) -> str:
+        return self.ctx.get("today") or os.environ.get("GEO_TODAY", "").strip() or time.strftime("%Y-%m-%d", time.gmtime())
 
     # -- config ---------------------------------------------------------------
     @property
@@ -179,12 +202,14 @@ class EmailConnector(ExecConnector):
         addr = msg["to"].strip().lower()
         seq_key = f"{msg['sequence_id']}|{addr}"
         base = {"email": msg}
+        if op.get("op_id") in self.already_sent():
+            return {**base, "status": "already_sent", "note": "this email went out in an earlier run; not sent again"}
         if addr in self.suppression():
             return {**base, "status": "suppressed", "note": "recipient is on suppression.json; not sent"}
         if seq_key in self.stopped:
             return {**base, "status": "sequence_stopped", "note": f"sequence stopped: {self.stopped[seq_key]}"}
         after = p.get("send_after")
-        if after and after > time.strftime("%Y-%m-%d", time.gmtime()):
+        if after and after > self.today():
             return {**base, "status": "scheduled_later", "note": f"due {after}; run again then"}
         if self.mode == "dry-run":
             self.call("POST", f"{GMAIL}/messages/send" if self.via == "gmail" else
@@ -213,6 +238,9 @@ class EmailConnector(ExecConnector):
             w = self.req("POST", f"{GMAIL}/messages/send", body, op="send", headers=self.fault_headers(op))
             data = w.json() or {}
             self.threads[seq_key] = data.get("threadId") or self.threads.get(seq_key, "")
+            if self._threads_path():
+                self._threads_path().write_text(json.dumps(self.threads, indent=2, sort_keys=True) + "\n",
+                                                encoding="utf-8")
             status, msg_id = w.status, data.get("id")
         else:
             status, msg_id = self._smtp(msg)
@@ -243,7 +271,7 @@ class EmailConnector(ExecConnector):
 
     def verify_op(self, op):
         last = self.last.get(op.get("op_id", ""), {})
-        if last.get("status") in ("suppressed", "sequence_stopped", "scheduled_later"):
+        if last.get("status") in ("suppressed", "sequence_stopped", "scheduled_later", "already_sent"):
             return True, last["status"]
         st = last.get("http_status")
         return st in (200, 250), f"send status {st}"
