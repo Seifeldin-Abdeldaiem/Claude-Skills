@@ -38,7 +38,7 @@ import injection_guard  # noqa: E402
 import vertical_classifier  # noqa: E402
 import claim_checker  # noqa: E402
 
-SKIP_SCAN = {"crawl.json", "injection_findings.json", "red_team.json", "red_team.md"}
+SKIP_SCAN = {"crawl.json", "injection_findings.json", "red_team.json", "red_team.md", "answers.jsonl"}
 RETAIL_FIELDS = ["Material", "Weave", "Thread count", "Care", "Sizing", "Size chart", "Fit", "Warranty",
                  "Dimensions", "Assembly"]
 NON_RETAIL = {"food", "supplement"}
@@ -189,6 +189,8 @@ def run_checks(rd: Path, exp: dict | None = None) -> dict:
         r.add("D6a", "PR targets researched", False, "no measurement/pr_targets.json")
     else:
         ready = [t for t in pr["targets"] if t.get("status") == "ready"]
+        # month 2+: outlets pitched in earlier months count as researched (they are not re-pitched)
+        ready += [t for t in pr["targets"] if t.get("already_pitched") or t.get("status") == "already_pitched"]
         need = exp.get("min_pr_targets", 10)
         r.add("D6a", f"at least {need} PR targets with a published contact", len(ready) >= need, f"{len(ready)} ready")
         off = []

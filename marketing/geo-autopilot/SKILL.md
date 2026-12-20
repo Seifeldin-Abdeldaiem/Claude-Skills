@@ -128,7 +128,7 @@ approval packet on any red-team warning.
 | Execution | `executor.py`, `connectors/` (Shopify, WooCommerce, BigCommerce, Google and Microsoft Merchant, Search Console, Bing, IndexNow, GA4, review apps, Gmail / SMTP) |
 | Learning | `weekly_loop.py`, `reply_triage.py`, `learner.py`, `carryover.py`, `simulate.py`, `monthly_review.py`, `ai_revenue.py`, `ai_attribution.py` |
 | Operations | `ops/preflight.py`, `ops/client_config.py`, `ops/envspec.py`, `ops/google_oauth.py`, `ops/notify.py`, `live_check.py`, `eval_suite.py` |
-| AI presence | `answer_audit.py` (is what AI says about the brand true?), `community_brief.py` (off-site opportunities), `crawler_logs.py` (AI crawler analytics from server/CDN logs), `ai_feeds.py` (ChatGPT product feed, Google UCP, Perplexity, Copilot readiness) |
+| AI presence | `agent_ready.py` (can personal AI shopping agents browse and buy?), `answer_audit.py` (is what AI says about the brand true?), `community_brief.py` (off-site opportunities), `crawler_logs.py` (AI crawler analytics from server/CDN logs), `ai_feeds.py` (ChatGPT product feed, Google UCP, Perplexity, Copilot readiness) |
 | Agency | `agency.py` (brand, tiers, payment links), `sales.py` (free snapshot, proposal + accept-as-signup), `onboard.py` (acceptance → client), `agency_site.py` (one-page website) |
 
 Every script: stdlib Python, `--help`, JSON and human output, documented exit codes (0 ok, 1 blocked
@@ -167,6 +167,7 @@ python3 scripts/simulate.py                    # three simulated months, offline
 
 ## Reference Documentation
 
+- `references/go-live-checklist.md` — everything left before the first client, in order, with costs and confirm commands
 - `references/operations-runbook.md` — install, client onboarding, go-live checklist, routine, incidents, backups, key rotation
 - `references/agency-playbook.md` — market, packaging, pricing, sales process, delivery rhythm, unit economics (sourced)
 - `references/geo-ecommerce-playbook.md` — how shopping answers are assembled; levers by payback; refused anti-patterns

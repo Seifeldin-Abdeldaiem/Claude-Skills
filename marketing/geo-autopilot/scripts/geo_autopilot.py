@@ -233,6 +233,12 @@ def run(args: argparse.Namespace) -> int:
         log(f"   seed baseline: {len(sel)} unbranded prompts x {len(engines)} engines x {args.runs} runs")
         vr = visibility_runner.run(sel, rd / "measurement" / "baseline-seed", engines, args.runs, budget,
                                    transport, run_date=date.today().isoformat())
+        bsel = visibility_runner.select(seed["prompts"], args.brand_checks, "branded") if args.brand_checks else []
+        if bsel and not vr["stopped"]:
+            # a few brand questions, kept apart from the unbranded baseline, so the accuracy audit has claims to check
+            visibility_runner.run(bsel, rd / "measurement" / "brand-checks", engines, args.runs, budget, transport,
+                                  run_date=date.today().isoformat())
+            log(f"   brand checks: {len(bsel)} branded prompts (for the answer accuracy audit)")
         runinfo["spend"] = budget.to_dict()
         if vr["stopped"]:
             log(f"   SPEND CAP HIT: {vr['stopped']}")
@@ -841,6 +847,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--engines", default="auto", help="Comma list or 'auto' (every engine with a key set)")
     r.add_argument("--runs", type=int, default=3, help="Runs per prompt per engine (n>=3)")
     r.add_argument("--seed-prompts", type=int, default=15, help="Unbranded prompts in the Click-1 seed baseline")
+    r.add_argument("--brand-checks", type=int, default=5,
+                   help="Branded prompts asked in Click 1 for the answer accuracy audit (0 = none)")
     r.add_argument("--cap", type=float, default=10.0, help="API spend cap in USD for this run (stops and reports)")
     r.add_argument("--vertical", help="Override the vertical classifier (food, supplement, apparel, beauty, home, ...)")
     a = sub.add_parser("approve", help="Click 2: approve and release the execution bundle")
