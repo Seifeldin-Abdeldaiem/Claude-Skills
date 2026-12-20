@@ -256,7 +256,7 @@ LABEL_QUOTE = re.compile(r"^(?:ingredients|full ingredients|inci|contains|may co
                          r"composition|guaranteed analysis|supplement facts)\s*:", re.I)
 
 
-def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60) -> dict:
+def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60, voice_ignore: tuple = ()) -> dict:
     fields = (profile or {}).get("fields", {})
     issues = []
     for bi, path, s in sentences_of(doc):
@@ -286,7 +286,13 @@ def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60) -> d
         if k in seen and s.get("kind") != "meta":
             issues.append({"block": bi, "path": list(path), "check": "duplicate", "fix": "drop", "text": s["text"][:80]})
         seen[k] = 1
-    vs = brand_intel.voice_score(voice_text(doc), fields) if isinstance(fields.get("voice"), dict) else {"score": None}
+    vt = voice_text(doc)
+    if not isinstance(fields.get("voice"), dict):
+        vs = {"score": None}
+    elif len(vt.split()) < 40:   # a page that is mostly tables and label data has too little prose to judge
+        vs = {"score": None, "reason": f"only {len(vt.split())} words of prose: voice not judged"}
+    else:
+        vs = brand_intel.voice_score(vt, fields, voice_ignore)
     return {"issues": issues, "voice": vs, "voice_ok": vs.get("score") is None or vs["score"] >= min_voice,
             "min_voice": min_voice}
 
@@ -368,7 +374,7 @@ def apply_fixes(doc: list[dict], fc: list[dict], ed: dict) -> tuple[list[dict], 
 
 def refine(draft: Callable[[], list[dict]], pack: dict, profile: dict | None, competitors: list[str] | None = None,
            required: list[str] | None = None, min_voice: int = 60, rounds: int = 3,
-           allow_numbers: set[str] | None = None) -> dict:
+           allow_numbers: set[str] | None = None, voice_ignore: tuple = ()) -> dict:
     """Evaluator-optimiser loop: draft, fact-check + edit, fix, re-check (max ``rounds``)."""
     doc = draft()
     history = []
@@ -376,7 +382,7 @@ def refine(draft: Callable[[], list[dict]], pack: dict, profile: dict | None, co
     reasons: list[str] = []
     for rnd in range(1, rounds + 1):
         fc = fact_check(doc, pack, competitors, allow_numbers)
-        ed = edit_review(doc, profile, min_voice)
+        ed = edit_review(doc, profile, min_voice, voice_ignore)
         errs = [i for i in fc if i["severity"] == "error"]
         history.append({"round": rnd, "fact_errors": len(errs), "editor_issues": len(ed["issues"]),
                         "voice": ed["voice"].get("score")})
@@ -387,7 +393,7 @@ def refine(draft: Callable[[], list[dict]], pack: dict, profile: dict | None, co
         doc, log = apply_fixes(doc, fc, ed)
         history[-1]["fixes"] = log
     fc = fact_check(doc, pack, competitors, allow_numbers)
-    ed = edit_review(doc, profile, min_voice)
+    ed = edit_review(doc, profile, min_voice, voice_ignore)
     errs = [i for i in fc if i["severity"] == "error"]
     heads = {b.get("text", "").lower() for b in doc if b.get("type") in ("h1", "h2")}
     miss = [r for r in (required or []) if not any(r.lower() in h for h in heads)]

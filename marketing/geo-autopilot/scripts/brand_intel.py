@@ -146,6 +146,10 @@ def _syllables(word: str) -> int:
     return max(1, n)
 
 
+# real contractions only: "Tallgrass's bar" is a possessive, not a contraction
+CONTRACTION = re.compile(r"\b\w+(?:n't|'re|'ve|'ll|'d|'m)\b|\b(?:it|that|there|what|here|who|he|she|let|where)'s\b", re.I)
+
+
 def voice_metrics(text: str) -> dict:
     sents = sentences(text) or [text]
     words = _words(text)
@@ -156,7 +160,7 @@ def voice_metrics(text: str) -> dict:
         "avg_sentence_words": round(nw / max(1, len(sents)), 1),
         "we_rate": round(sum(1 for w in low if w in ("we", "our", "us")) / nw * 100, 2),
         "you_rate": round(sum(1 for w in low if w in ("you", "your")) / nw * 100, 2),
-        "contraction_rate": round(sum(1 for w in words if "'" in w) / nw * 100, 2),
+        "contraction_rate": round(len(CONTRACTION.findall(text.replace("\u2019", "'"))) / nw * 100, 2),
         "exclamation_rate": round(text.count("!") / max(1, len(sents)) * 100, 2),
         "digit_rate": round(len(re.findall(r"\d+", text)) / nw * 100, 2),
         "flesch": round(206.835 - 1.015 * (nw / max(1, len(sents))) - 84.6 * (syl / nw), 1),
@@ -221,7 +225,7 @@ def build_voice(samples: list[dict], all_text: list[str], brand: str) -> dict | 
             "source": samples[0]["source"], "quote": samples[0]["text"][:300]}
 
 
-def voice_score(text: str, profile: dict) -> dict:
+def voice_score(text: str, profile: dict, ignore: tuple = ()) -> dict:
     """Score a draft 0-100 against the brand's learned voice. Used by the Editor agent.
 
     Each metric scores by distance from the brand's own value; hype words and words to
@@ -237,6 +241,8 @@ def voice_score(text: str, profile: dict) -> dict:
            "digit_rate": 7, "flesch": 30}
     parts = {}
     for k, t in tol.items():
+        if k in ignore:   # e.g. a fair comparison is written in the third person on purpose
+            continue
         parts[k] = round(max(0.0, 1 - abs(got[k] - ref[k]) / t), 2)
     score = sum(parts.values()) / len(parts) * 80
     low = text.lower()

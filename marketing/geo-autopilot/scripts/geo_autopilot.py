@@ -493,6 +493,57 @@ def carry_record(rd: Path, carry: dict, cs: dict, carried_content: set[str], vis
             "learner": {k: learned[k] for k in ("status", "version") if k in learned} if learned else None}
 
 
+UNWRITABLE = ("no sourced material", "needs at least", "at least two options")
+
+
+def substitute_unwritable(rd: Path, w: dict) -> dict:
+    """A planned page the sources cannot support (no competitor facts, one option) is swapped for the
+    next unshipped content candidate, so a month never ships fewer pages for lack of data. The plan's
+    task is renamed to the substitute and the swap is recorded on the task."""
+    planp = rd / "plan.json"
+    plan = json.loads(planp.read_text(encoding="utf-8"))
+    idx = json.loads((rd / "assets" / "content" / "pages" / "index.json").read_text(encoding="utf-8"))
+    bad = [a["id"] for a in idx.get("assets", []) if a["status"] == "held"
+           and any(u in " ".join(a.get("reasons", [])) for u in UNWRITABLE)]
+    if not bad:
+        return w
+    manifest = json.loads((rd / "assets" / "manifest.json").read_text(encoding="utf-8"))
+    carry = json.loads((rd / "carryover.json").read_text(encoding="utf-8")) if (rd / "carryover.json").exists() else {}
+    shipped = set((carry.get("shipped") or {}).get("content", []))
+    shipped |= {x if isinstance(x, str) else x.get("id", "") for x in carry.get("superseded", []) or []}
+    planned = [x.removeprefix("content:") for x in plan.get("content_assets", [])]
+    tried = set(planned)
+    swaps = {}
+    for cand in manifest.get("content_candidates", []):
+        if len(swaps) == len(bad):
+            break
+        cid = cand["id"]
+        if cid in tried or cid in shipped:
+            continue
+        tried.add(cid)
+        trial = content_writer.write(rd, ids=[cid])
+        ok = trial.get("ready", 0) > 0
+        if ok:
+            swaps[bad[len(swaps)]] = cid
+    if not swaps:
+        return content_writer.write(rd)
+    new_ids = [swaps.get(x, x) for x in planned]
+    for t in plan.get("tasks", []):
+        old = t["id"].removeprefix("content:")
+        if t["id"].startswith("content:") and old in swaps:
+            new = swaps[old]
+            t.update({"id": f"content:{new}", "substituted_for": old,
+                      "title": f"Content asset: {next(c['title'] for c in manifest['content_candidates'] if c['id'] == new)}"})
+            if t.get("asset"):
+                t["asset"] = str(Path(t["asset"]).with_name(f"{new}.md"))
+    plan["content_assets"] = [f"content:{x}" for x in new_ids]
+    plan["substitutions"] = [{"planned": k, "written": v, "why": "the sources could not support the planned page"}
+                             for k, v in swaps.items()]
+    jw(planp, plan)
+    log("   swapped unwritable pages: " + ", ".join(f"{k} -> {v}" for k, v in swaps.items()))
+    return content_writer.write(rd, ids=new_ids)
+
+
 def write_assets(rd: Path, cat: dict, pack: dict, transport=None, outreach_start: date | None = None) -> dict:
     """Phase 4 writers. Held assets are reported (with reasons), never shipped.
 
@@ -516,6 +567,7 @@ def write_assets(rd: Path, cat: dict, pack: dict, transport=None, outreach_start
         c = catalog_writer.write(crawl, facts, prof, pack["vertical"], rd / "assets" / "catalog" / "rewrites",
                                  cat.get("batch"), answers=research.get("product_answers"))
     w = content_writer.write(rd)
+    w = substitute_unwritable(rd, w)
     pr = pr_writer.write(rd, outreach_start) if (rd / "measurement" / "pr_targets.json").exists() else \
         {"ready": 0, "needs_contact": 0, "max_pitch_similarity": 0.0, "problems": []}
     sch = schema_engineer.build(rd)

@@ -316,6 +316,40 @@ def comparison_table(pack: dict, L: wc.Ledger, scopes: list[str], extra: list[tu
                                         f"Checked {date.today().isoformat()}."}
 
 
+def head_to_head_lines(pack: dict, L: wc.Ledger, ours: list[str], theirs: list[str], brand: str,
+                       comp: str) -> tuple[list[dict], list[dict]]:
+    """Neutral, sourced statements of where each side's label number is higher or lower.
+    Returns (where the competitor leads, where we lead); equal values are not mentioned."""
+    lead_them, lead_us = [], []
+    for key, word in BETTER.items():
+        mine = [(sc, e) for sc in ours for e in [L.get(key, sc)] if e and _num(e["value"]) is not None]
+        other = [(sc, e) for sc in theirs for e in [L.get(key, sc)] if e and _num(e["value"]) is not None]
+        if not mine or not other:
+            continue
+        pick = max if WORD[word][1] is max else min
+        m_sc, m_e = pick(mine, key=lambda r: _num(r[1]["value"]))
+        o_sc, o_e = pick(other, key=lambda r: _num(r[1]["value"]))
+        mv, ov = _num(m_e["value"]), _num(o_e["value"])
+        if mv == ov:
+            continue
+        mt, ot = L.get("title", m_sc), L.get("title", o_sc)
+        short = lambda t: re.sub(r"\s*(?:,\s*\d+[- ]?(?:pack|ct|count)|protein bar|bar)\s*$", "", t, flags=re.I).strip()
+        m_name = short(mt["value"]) if mt else brand
+        o_name = short(ot["value"] if ot else o_sc.split(":", 2)[-1])
+        label = fmt(pack, m_e).split(" ", 2)[-1] if re.match(r"[\d.]+ \w+ ", fmt(pack, m_e)) else key
+        better_them = (ov > mv) if pick is max else (ov < mv)
+        verb = "lists more" if pick is max else "lists less"   # the leader has more of a good thing, less of the rest
+        if better_them:
+            s = S(f"{comp}'s {o_name} {verb} {label} than {brand}'s {m_name}: {fmt(pack, o_e)} against "
+                  f"{fmt(pack, m_e)}.", o_e, m_e, *(x for x in (mt, ot) if x))
+            lead_them.append(s)
+        else:
+            s = S(f"{brand}'s {m_name} {verb} {label} than {comp}'s {o_name}: {fmt(pack, m_e)} against "
+                  f"{fmt(pack, o_e)}.", m_e, o_e, *(x for x in (mt, ot) if x))
+            lead_us.append(s)
+    return lead_them, lead_us
+
+
 def competitor_scopes(L: wc.Ledger, name: str | None = None) -> list[str]:
     sc = sorted({e["scope"] for e in L.entries if e["scope"].startswith("competitor:")})
     return [s for s in sc if name is None or s.split(":")[1].lower() == name.lower()]
@@ -465,6 +499,11 @@ def draft(c: dict, crawl: dict, L: wc.Ledger, pack: dict, brand: str, prompts: d
                     {"type": "h2", "text": "Who each is for"},
                     {"type": "p", "sentences": [S("Pick on the fields that matter to you; both labels are linked "
                                                   "below.", kind="connective")]}]
+            them, us = head_to_head_lines(pack, L, scopes[:3], cs, brand, comp_name)
+            if them:
+                doc += [{"type": "h3", "text": f"Where {comp_name} is the better pick"}, {"type": "ul", "items": them}]
+            if us:
+                doc += [{"type": "h3", "text": f"Where {brand} is the better pick"}, {"type": "ul", "items": us}]
     elif t == "comparison" and is_alt:
         names = sorted({s.split(":")[1] for s in competitor_scopes(L)})
         items = []
@@ -631,7 +670,8 @@ def write(run_dir: Path, ids: list[str] | None = None, min_voice: int = 60) -> d
         req = list(REQUIRED.get(c["type"], []))
         if c["id"].startswith("alternatives"):
             req = ["brands AI assistants name"]
-        res = wc.refine(mk, pack, profile, comps, req, min_voice)
+        neutral = ("we_rate", "you_rate") if c["type"] == "comparison" else ()   # fair comparisons: third person
+        res = wc.refine(mk, pack, profile, comps, req, min_voice, voice_ignore=neutral)
         n_opts = len(scoped(c, L)) + len(competitor_scopes(L))
         if c["type"] in ("buying-guide", "best-for-guide") and n_opts < 2:
             res["reasons"] = [r for r in res["reasons"] if "Comparison table" not in r] + [
