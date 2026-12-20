@@ -9,6 +9,10 @@ tools: [Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch]
 
 # GEO Strategist Agent
 
+> **Superseded for end-to-end runs by the GEO Swarm** (`agents/marketing/geo-swarm/cs-geo-orchestrator.md`),
+> which writes, checks and executes the work after one approval. This agent remains the research-and-plan
+> lead: use it when you want the plan and the research only.
+
 ## Purpose
 
 The cs-geo-strategist agent turns a single e-commerce URL into a researched, optimised and fully prepared one-month Generative Engine Optimization (GEO) plan whose only remaining step is a human approval. The human contract is two clicks: **Click 1** submits the store URL (`/geo https://store.com`), **Click 2** approves the packet (`geo_autopilot.py approve <run-dir>`). Everything between is this agent's job.
