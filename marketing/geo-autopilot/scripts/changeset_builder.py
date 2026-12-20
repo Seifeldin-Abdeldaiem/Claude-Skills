@@ -287,7 +287,7 @@ class Builder:
                                    "files": [f"assets/content/pages/{a['id']}.html"]})
             self.urls.append(url)
             old = self.pages.get(url) or {}
-            self.changes.append({"kind": "page " + a.get("mode", "create"), "url": url, "id": a["id"],
+            self.changes.append({"kind": "page " + a.get("mode", "create"), "url": url, "id": a["id"], "title": title,
                                  "summary": f"{title}: {a.get('words')} words, {a['claims']['claims_sourced']}/"
                                             f"{a['claims']['claim_sentences']} claims sourced, voice {a.get('voice')}"
                                             + (f" — {note}" if note else ""),
@@ -306,7 +306,7 @@ class Builder:
                         {"type": "recrawl", "url": f"/pages/{j.stem}", "expect": first_text(body) or title})
             url = f"{self.base}/pages/{j.stem}"
             self.urls.append(url)
-            self.changes.append({"kind": "data page", "url": url, "summary": title,
+            self.changes.append({"kind": "data page", "url": url, "summary": title, "title": title,
                                  "preview": self.preview(f"data-{j.stem}", title, "", body)})
 
     # -- discovery, measurement, reviews --------------------------------------------------------

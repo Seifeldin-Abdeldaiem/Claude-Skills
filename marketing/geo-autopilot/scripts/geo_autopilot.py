@@ -74,6 +74,7 @@ import approval_packet  # noqa: E402
 import executor  # noqa: E402
 import approval_app  # noqa: E402
 import ai_revenue  # noqa: E402
+import client_view  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -365,7 +366,7 @@ def run(args: argparse.Namespace) -> int:
             analytics=args.analytics, orders=args.orders, visibility=[str(p) for p in
                                                                      [rd / "measurement" / "visibility.json"]
                                                                      if p.exists()],
-            start=None, end=None, cost=args.geo_cost, currency=args.currency, sample=False))
+            start=None, end=None, cost=args.geo_cost, currency=args.currency, sample=args.sample_data))
         jw(rd / "ai_revenue.json", rev)
         h = rev["headline"]
         log(f"   AI revenue: {rev['currency']} {h['ai_revenue']:,.2f} from {h['ai_orders']:.0f} orders "
@@ -463,6 +464,7 @@ def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, m
     approval_packet.write(rd, text, gate)
     payload = approval_app.build_payload(rd, None)
     approval_app.write_html(rd / "approval-app.html", payload)
+    client_view.build(rd)
 
 
 # =========================================================================== CLICK 2
@@ -595,6 +597,7 @@ def main() -> int:
     r.add_argument("--orders", help="Orders export CSV with the 'how did you hear about us' answer")
     r.add_argument("--geo-cost", type=float, help="GEO spend for the period, for ROAS in the revenue report")
     r.add_argument("--currency", default="USD")
+    r.add_argument("--sample-data", action="store_true", help="Label the revenue report as sample data (demos)")
     r.add_argument("--objective", choices=sorted(so.OBJECTIVE_PILLAR), default="revenue")
     r.add_argument("--out", default="geo-runs")
     r.add_argument("--from-dir", help="Offline mirror instead of the live site")

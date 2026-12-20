@@ -555,5 +555,43 @@ class ClientApp(unittest.TestCase):
         self.assertNotEqual(json.loads((rd / "approval.json").read_text())["status"], "approved")
 
 
+class ClientView(unittest.TestCase):
+    """The client's page: only what the client needs, and its decision passes the same checks."""
+
+    def test_client_page_leaves_out_team_material(self):
+        import client_view
+        for name in FIXTURES:
+            with self.subTest(name):
+                rd = run_click1(name)
+                self.assertTrue((rd / "client.html").exists())
+                d = client_view.payload(rd)
+                for k in ("audit", "prompts", "plan", "files", "catalog", "roles"):
+                    self.assertNotIn(k, d)
+                labels = " ".join(q["label"] + " " + q["help"] for q in d["questions"])
+                self.assertNotRegex(labels, r"Organization\.|sameAs|price\.tier|ReturnFees|NEEDS-INPUT")
+                emails = sum(len(e["touches"]) for e in d["emails"])
+                cs = json.loads((rd / "changeset.json").read_text())
+                self.assertEqual(emails, sum(1 for o in cs["ops"] if o["connector"] == "email"))
+
+    def test_client_decision_is_accepted_and_runs_click2(self):
+        import client_view
+        src = run_click1("home")
+        rd = TMP / "home-client"
+        if rd.exists():
+            shutil.rmtree(rd)
+        shutil.copytree(src, rd)
+        d = client_view.payload(rd)
+        q = next(x for x in d["questions"] if x.get("also"))
+        dec = {"kind": "geo-approval-decision", "version": 1, "decision": "approve", "approver": "Store Owner",
+               "plan_sha256": d["plan_sha256"], "changeset_sha256": d["changeset_sha256"],
+               "facts": {q["field"]: "https://social.example/fennmoor", q["also"]: "https://social.example/fennmoor"},
+               "source": "client-view"}
+        (rd / "decision.json").write_text(json.dumps(dec))
+        p = subprocess.run([sys.executable, str(SCRIPTS / "approval_app.py"), "accept", str(rd),
+                            str(rd / "decision.json"), "--json"], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(json.loads((rd / "approval.json").read_text())["status"], "approved")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

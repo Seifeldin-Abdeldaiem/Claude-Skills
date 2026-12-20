@@ -143,7 +143,7 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
         "files": collect_files(assets), "facts": facts, "roles": ROLE_NAMES, "submit_url": submit_url,
         "revenue": jload(Path(revenue_path), None) if revenue_path else jload(rd / "ai_revenue.json", None),
         "changeset_sha256": approval.get("changeset_sha256"), "summary": approval.get("summary") or {},
-        "changes": [{k: c.get(k) for k in ("kind", "url", "summary", "title_before", "title_after", "meta_before",
+        "changes": [{k: c.get(k) for k in ("kind", "url", "summary", "title", "title_before", "title_after", "meta_before",
                                           "meta_after", "words_before", "words_after", "preview")}
                     for c in changeset.get("changes", [])],
         "previews": previews, "emails": list(emails.values()),
