@@ -429,6 +429,14 @@ class Builder:
                 self.human.append({"what": f"{prog.get('name', name)}: {what}"[:160],
                                    "why": "needs the client's application or approval by the platform",
                                    "files": ["assets/feeds/"]})
+        ar = rj(self.rd / "measurement" / "agent_ready.json", {}) or {}
+        robots_fix = any(o["action"] == "theme.put_file" and "robots" in str(o["payload"].get("key")) for o in self.ops)
+        for c in ar.get("fixes", []):
+            if c["id"] == "AG-01" and robots_fix:
+                continue        # the robots.txt op in this changeset fixes it
+            if c["severity"] in ("critical", "high") or c["id"] in ("AG-07",):
+                self.human.append({"what": f"AI shopping agents: {c['title'].lower()} ({c['id']})",
+                                   "why": c["fix"], "files": ["measurement/agent_ready.md"]})
         aa = rj(self.rd / "measurement" / "agent_analytics.json", {}) or {}
         robots_op = any(o["action"] == "theme.put_file" and "robots" in str(o["payload"].get("key")) for o in self.ops)
         for fx in [f for f in aa.get("fixes", []) if f.get("severity") == "high"

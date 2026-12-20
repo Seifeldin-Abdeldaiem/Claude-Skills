@@ -161,6 +161,15 @@ class PageParser(HTMLParser):
         self._in_jsonld = False
         self._jsonld_buf: list[str] = []
         self._skip = 0
+        # what an AI shopping agent needs to act on the page
+        self.cart_forms = 0          # <form action=".../cart/add"> or similar
+        self.buy_buttons: list[str] = []
+        self.selects = 0
+        self.labelled_selects = 0
+        self.label_for: set[str] = set()
+        self.select_ids: list[str] = []
+        self.captcha = ""
+        self._btn: list[str] | None = None
 
     def handle_starttag(self, tag: str, attrs_list: list) -> None:
         attrs = {k.lower(): (v or "") for k, v in attrs_list}
@@ -169,6 +178,30 @@ class PageParser(HTMLParser):
                                                                  attrs.get("role", "").replace("navigation", "nav"))))
             chrome = tag in CHROME_TAGS or bool(CHROME_RX.search(" " + names + " "))
             self._open.append((tag, chrome))
+        if tag == "form" and re.search(r"/cart(/add)?\b|add[-_]?to[-_]?cart|checkout", attrs.get("action", ""), re.I):
+            self.cart_forms += 1
+        if tag in ("button", "input") and (tag == "button" or attrs.get("type") in ("submit", "button")):
+            label = attrs.get("aria-label") or attrs.get("value") or ""
+            if tag == "button":
+                self._btn = [label]
+            elif label:
+                self.buy_buttons.append(label)
+        if tag == "select":
+            self.selects += 1
+            if attrs.get("aria-label") or attrs.get("aria-labelledby"):
+                self.labelled_selects += 1
+            elif attrs.get("id"):
+                self.select_ids.append(attrs["id"])
+        if tag == "label" and attrs.get("for"):
+            self.label_for.add(attrs["for"])
+        if not self.captcha:
+            blob = " ".join(attrs.values()).lower()
+            for mark, name in (("g-recaptcha", "reCAPTCHA"), ("recaptcha/api", "reCAPTCHA"), ("h-captcha", "hCaptcha"),
+                               ("hcaptcha.com", "hCaptcha"), ("cf-turnstile", "Turnstile"),
+                               ("challenge-platform", "Cloudflare challenge"), ("px-captcha", "PerimeterX")):
+                if mark in blob:
+                    self.captcha = name
+                    break
         if tag == "html":
             self.lang = attrs.get("lang", "")
         elif tag == "title":
@@ -202,6 +235,11 @@ class PageParser(HTMLParser):
             self._skip += 1
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "button" and self._btn is not None:
+            label = " ".join(" ".join(self._btn).split())
+            if label:
+                self.buy_buttons.append(label[:60])
+            self._btn = None
         for i in range(len(self._open) - 1, max(-1, len(self._open) - 12), -1):   # tolerate unclosed tags
             if self._open[i][0] == tag:
                 del self._open[i:]
@@ -231,6 +269,8 @@ class PageParser(HTMLParser):
             self.title += data
         if self._cur_heading:
             self._heading_buf.append(data)
+        if self._btn is not None:
+            self._btn.append(data)
         if data.strip():
             self.text_parts.append(data.strip())
             if not self._in_title and not any(c for _, c in self._open):
@@ -317,6 +357,13 @@ def analyse_page(url: str, html: str, page_type: str, final_url: str = "") -> di
         "has_review_text": bool(REVIEW_RE.search(text)),
         "freshness_marker": bool(DATE_RE.search(text)),
         "script_ratio": round(p.script_bytes / total_bytes, 3),
+        "agent": {"cart_forms": p.cart_forms,
+                  "buy_buttons": [b for b in p.buy_buttons if re.search(r"add to (cart|bag|basket)|buy|checkout|order",
+                                                                       b, re.I)][:5],
+                  "selects": p.selects,
+                  "labelled_selects": p.labelled_selects + sum(1 for i in p.select_ids if i in p.label_for),
+                  "captcha": p.captcha,
+                  "price_in_html": bool(PRICE_RE.search(" ".join(p.main_parts) or text))},
         "links": p.links,
     }
 

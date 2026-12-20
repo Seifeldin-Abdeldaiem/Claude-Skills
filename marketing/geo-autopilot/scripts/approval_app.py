@@ -741,6 +741,9 @@ SALES_RENDER.fixes = () => {
   v.append(h("h1",{class:"large-title",text:SALES === "proposal" ? "What We Found" : "What to Fix"}),
     h("p",{class:"subtitle",text:"The checks that most limit how often AI assistants can find, trust and recommend " + D.brand + ". Your AI readiness: " + D.audit.score + "/100."}));
   v.append(group("Highest impact first", (D.fixes || []).map(f => row({title:f.title, subPre:cap(f.severity), sub:"Now: " + f.evidence + (f.fix ? ". Fix: " + f.fix : ""), trail:pill(f.severity === "critical" ? "high" : f.severity === "high" ? "medium" : "low", cap(f.severity))}))));
+  const AR = D.agent_ready;
+  if (AR && AR.fixes && AR.fixes.length) v.append(group("Ready for AI shopping agents: " + AR.score + "/100", AR.fixes.map(f => row({title:f.title, subPre:cap(f.severity), sub:"Now: " + f.evidence + ". Fix: " + f.fix})),
+    {footer:"Personal AI agents browse, compare and add to cart for a shopper. These checks show where they would get stuck."}));
   const P = D.audit.pillars || {};
   if (Object.keys(P).length) v.append(group("Readiness by area", [h("div",{style:"padding:12px 14px;display:flex;flex-direction:column;gap:9px"},
     Object.entries(P).sort((a,b)=>a[1]-b[1]).map(([k,s]) => h("div",{class:"bar-row"}, h("span",{text:cap(k)}), meter(s,100,cap(k) + ": " + s + "/100"), h("span",{style:"text-align:right;font-variant-numeric:tabular-nums",text:String(s)}))))]));
@@ -813,7 +816,7 @@ function acceptedView(){
 function salesOverview(){
   const v = h("div",{}), A = D.agency || {};
   v.append(h("div",{class:"hero"}, h("div",{class:"app-icon big-icon","aria-hidden":"true"}),
-    h("div",{}, h("h2",{text:D.brand}), h("div",{class:"meta"}, h("span",{class:"chip",text:D.host}), h("span",{class:"chip",text:"AI readiness " + D.audit.score + "/100"}))),
+    h("div",{}, h("h2",{text:D.brand}), h("div",{class:"meta"}, h("span",{class:"chip",text:D.host}), h("span",{class:"chip",text:"AI readiness " + D.audit.score + "/100"}), D.agent_ready ? h("span",{class:"chip",text:"Ready for AI shopping agents " + D.agent_ready.score + "/100"}) : null)),
     h("div",{class:"cta"}, h("button",{class:"btn primary large",onclick:SALES === "proposal" ? ()=>go("accept") : contact}, SALES === "proposal" ? "Accept Proposal" : (A.booking_url ? "Book a Call" : "Get in Touch")))));
   visGroup(v);
   const top = (D.fixes || []).slice(0,3);

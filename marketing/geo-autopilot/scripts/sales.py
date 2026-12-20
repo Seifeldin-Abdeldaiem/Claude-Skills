@@ -75,6 +75,9 @@ def base(rd: Path) -> dict:
         "catalog": {"total": len(scores), "weak": sum(1 for p in scores if (p.get("score") or 0) < 60),
                     "avg": round(sum(p.get("score") or 0 for p in scores) / len(scores)) if scores else None},
         "tiers": ag["tiers"], "agency": agency.brand(ag),
+        "agent_ready": (lambda r: {"score": r.get("score"), "fixes": [{k: c.get(k) for k in ("title", "severity", "evidence", "fix")}
+                                                                       for c in r.get("fixes", [])[:6]]} if r else None)(
+            rj(rd / "measurement" / "agent_ready.json")),
         "terms": {"currency": ag.get("currency", "USD"), "setup_fee": ag.get("setup_fee"),
                   "min_term_months": ag.get("min_term_months"), "payment_terms_days": ag.get("payment_terms_days")},
         "gate": {"status": "pass"}, "client": True, "changes": [], "emails": [], "facts": [],

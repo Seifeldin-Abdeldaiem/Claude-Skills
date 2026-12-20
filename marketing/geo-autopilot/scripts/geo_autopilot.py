@@ -89,6 +89,7 @@ import ai_revenue  # noqa: E402
 import client_view  # noqa: E402
 import ai_feeds  # noqa: E402
 import crawler_logs  # noqa: E402
+import agent_ready  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -310,6 +311,10 @@ def run(args: argparse.Namespace) -> int:
             jw(rd / "measurement" / "agent_analytics.json", rep)
             (rd / "measurement" / "agent_analytics.md").write_text(crawler_logs.render_md(rep), encoding="utf-8")
             log(f"   AI crawler analytics: {len(rows)} log rows, {len(rep.get('fixes', []))} fixes")
+    # can AI agents shop the store for a person? (prices, controls, walls, terms)
+    ar = agent_ready.audit(rd)
+    agent_ready.write(rd, ar)
+    log(f"   ready for AI shopping agents: {ar['score']}/100, {len(ar['fixes'])} fix(es)")
     cat = {k: v for k, v in cat.items() if not k.startswith("_")}
     if carry_excluded is not None:
         cat["_carry_excluded"] = carry_excluded

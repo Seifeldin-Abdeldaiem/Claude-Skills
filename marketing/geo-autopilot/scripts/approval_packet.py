@@ -238,6 +238,10 @@ def write(rd: Path, plan_md: str = "", gate: dict | None = None) -> dict:
                f"Subject: {p['subject']}", "", "```", p["body"], "```", ""]
     md += ["## Held back", ""] + [f"- {a}: {r}" for a, r in held] + [""]
     md += ["## Left to people", ""] + [f"- **{h['what']}** — {h['why']}" for h in cs.get("human_steps", [])] + [""]
+    ar = rj(rd / "measurement" / "agent_ready.json")
+    if ar:
+        md += [f"## Ready for AI shopping agents: {ar['score']}/100", ""] + [
+            f"- **{c['id']} {c['title']}** ({c['severity']}): {c['evidence']}. Fix: {c['fix']}" for c in ar.get("fixes", [])[:6]] + [""]
     aa = rj(rd / "measurement" / "answer_audit.json")
     if aa and aa.get("fix_list"):
         md += ["## What AI gets wrong about the brand", ""] + [
