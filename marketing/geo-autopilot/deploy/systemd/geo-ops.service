@@ -1,0 +1,31 @@
+# /etc/systemd/system/geo-ops.service - one GEO Swarm tick (started by geo-ops.timer).
+# Install: see references/operations-runbook.md, section "Install".
+[Unit]
+Description=GEO Swarm ops tick (Click 1 runs, approved execution, scheduled emails)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=geo
+Group=geo
+# Account-level keys (OPENAI_API_KEY, ...). Per-client grants live in $GEO_SECRETS_DIR/<client>.env.
+EnvironmentFile=/etc/geo/geo.env
+Environment=GEO_HOME=/srv/geo
+Environment=GEO_SECRETS_DIR=/etc/geo/clients
+WorkingDirectory=/opt/geo-autopilot
+ExecStart=/usr/bin/python3 /opt/geo-autopilot/scripts/ops/geo_ops.py tick
+# A Click 1 run can take a while on 150 prompts x 6 engines x 3 runs.
+TimeoutStartSec=4h
+Nice=10
+# Hardening: the job only needs to write GEO_HOME.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/geo
+ReadOnlyPaths=/etc/geo
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

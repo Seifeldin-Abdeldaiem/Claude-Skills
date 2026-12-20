@@ -1,0 +1,22 @@
+{
+  "_comment": "Copy this folder to clients/<client-name>/ and edit. NO SECRETS here: tokens and passwords go in $GEO_SECRETS_DIR/<client-name>.env (mode 600). Validate with: python3 scripts/ops/client_config.py clients/<client-name>/client.json",
+  "store_url": "https://shop.example",
+  "brand": "Example Brand",
+  "vertical": null,
+  "platform": "shopify",
+  "timezone": "America/New_York",
+  "engines": ["chatgpt", "perplexity", "gemini", "claude", "google-ai-overview", "google-ai-mode"],
+  "runs_per_prompt": 3,
+  "prompts": 150,
+  "cap_usd": {"per_run": 15, "per_month": 40},
+  "schedule": {"monthly_run_day": 1, "weekly_remeasure_weekday": "monday", "hour": 6},
+  "approver": {"name": "Client Approver", "email": "approver@shop.example"},
+  "operator_email": "ops@agency.example",
+  "outreach": {"enabled": true, "max_recipients": 8},
+  "integrations": {"search_console": true, "ga4": true, "merchant": "google", "indexnow": true, "bing": false,
+                   "reviews": "off"},
+  "execute_after_approval": true,
+  "research": null,
+  "revenue_inputs": {"analytics_csv": null, "orders_csv": null, "geo_cost_usd": null},
+  "portal_base_url": null
+}
