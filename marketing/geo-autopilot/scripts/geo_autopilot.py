@@ -87,6 +87,8 @@ import executor  # noqa: E402
 import approval_app  # noqa: E402
 import ai_revenue  # noqa: E402
 import client_view  # noqa: E402
+import ai_feeds  # noqa: E402
+import crawler_logs  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -286,6 +288,26 @@ def run(args: argparse.Namespace) -> int:
     feed_stats = catalog_optimizer.write_outputs(cat, rd / "assets" / "catalog", crawl["url"], brand,
                                                  prompts["prompts"], args.catalog_batch)
     log(f"   feed: {feed_stats['feed_rows']} variant rows, {feed_stats['feed_excluded']} excluded ($0 / unpriced)")
+    # AI shopping feeds (ChatGPT product feed, Google UCP, Perplexity, Copilot): file + readiness; applying stays human
+    try:
+        aif = ai_feeds.build_feed(rd, crawl)
+        ai_feeds.write_feed(aif, rd / "assets" / "feeds")
+        rf = ai_feeds.readiness(crawl, aif)
+        jw(rd / "assets" / "feeds" / "ai_feeds_readiness.json", rf)
+        (rd / "assets" / "feeds" / "ai_feeds_readiness.md").write_text(ai_feeds.render_md(rf), encoding="utf-8")
+    except (OSError, ValueError, KeyError) as e:
+        log(f"   AI feeds skipped: {e}")
+    # AI crawler analytics from the client's server/CDN logs, when given
+    if getattr(args, "logs", None):
+        import glob as _glob
+        paths = [Path(x) for pat in args.logs for x in sorted(_glob.glob(pat))]
+        if paths:
+            rows, _ = crawler_logs.read_logs(paths)
+            ranges = crawler_logs.load_ranges(Path(args.ip_ranges)) if getattr(args, "ip_ranges", None) else None
+            rep = crawler_logs.analyse(rows, ranges, crawler_logs.run_context(rd))
+            jw(rd / "measurement" / "agent_analytics.json", rep)
+            (rd / "measurement" / "agent_analytics.md").write_text(crawler_logs.render_md(rep), encoding="utf-8")
+            log(f"   AI crawler analytics: {len(rows)} log rows, {len(rep.get('fixes', []))} fixes")
     cat = {k: v for k, v in cat.items() if not k.startswith("_")}
     if carry_excluded is not None:
         cat["_carry_excluded"] = carry_excluded
@@ -764,6 +786,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("url")
     r.add_argument("--research", help="research.json gathered by the agent")
     r.add_argument("--answers", help="answers.json from the approval packet's NEEDS-INPUT form")
+    r.add_argument("--logs", nargs="*", help="Server/CDN access log globs for AI crawler analytics")
+    r.add_argument("--ip-ranges", help="AI bots' published IP ranges (JSON) to verify crawlers")
     r.add_argument("--analytics", help="Analytics export CSV for the AI revenue report (see ai_revenue.py)")
     r.add_argument("--orders", help="Orders export CSV with the 'how did you hear about us' answer")
     r.add_argument("--geo-cost", type=float, help="GEO spend for the period, for ROAS in the revenue report")

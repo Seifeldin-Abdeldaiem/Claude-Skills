@@ -482,6 +482,15 @@ def click1_args(home: Path, name: str, cfg: dict, st: dict, out: Path, cap: floa
     a = [sys.executable, str(SCRIPTS / "geo_autopilot.py"), "run", cfg["store_url"], "--out", str(out),
          "--cap", f"{cap:.2f}", "--runs", str(cfg.get("runs_per_prompt", 3)), "--prompts", str(cfg.get("prompts", 150)),
          "--engines", "auto" if eng in (None, "auto") else ",".join(eng)]
+    if cfg.get("content_assets"):   # the sold tier's monthly pages and products
+        a += ["--content-assets", str(cfg["content_assets"])]
+    if cfg.get("catalog_batch"):
+        a += ["--catalog-batch", str(cfg["catalog_batch"])]
+    logs = cfg.get("logs") or {}
+    if logs.get("paths"):   # AI crawler analytics from the client's log exports
+        a += ["--logs", *[str(cdir / x) if not Path(x).is_absolute() else x for x in logs["paths"]]]
+        if logs.get("ip_ranges"):
+            a += ["--ip-ranges", str(logs["ip_ranges"])]
     if cfg.get("vertical"):
         a += ["--vertical", cfg["vertical"]]
     if cfg.get("research"):

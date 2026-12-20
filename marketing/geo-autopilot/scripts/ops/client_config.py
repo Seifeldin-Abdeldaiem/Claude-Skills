@@ -47,7 +47,8 @@ REVIEWS = ("off", "klaviyo", "judgeme", "okendo", "yotpo")
 EMAIL_RX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 KNOWN = {"_comment", "name", "store_url", "brand", "vertical", "platform", "timezone", "engines", "runs_per_prompt",
          "prompts", "cap_usd", "schedule", "approver", "operator_email", "outreach", "integrations",
-         "execute_after_approval", "research", "revenue_inputs", "portal_base_url", "fixture", "notes"}
+         "execute_after_approval", "research", "revenue_inputs", "portal_base_url", "fixture", "notes",
+         "tier", "content_assets", "catalog_batch", "billing", "permissions", "proposal_id", "logs"}
 DEFAULT_INTEGRATIONS = {"search_console": True, "ga4": True, "merchant": "google", "indexnow": True, "bing": False,
                         "reviews": "off"}
 SECRET_KEY_RX = re.compile(r"(token|secret|passw|api_?key|apikey|credential|private_?key|auth)", re.I)

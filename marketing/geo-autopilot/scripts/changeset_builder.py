@@ -409,6 +409,26 @@ class Builder:
              "why": "drafted only; posting as the brand is a human decision", "files": ["assets/pr/"]},
         ]
 
+    def ai_programs(self):
+        """Applying to AI shopping programmes and fixing crawler blocks found in the logs are people's steps."""
+        rf = rj(self.rd / "assets" / "feeds" / "ai_feeds_readiness.json", {}) or {}
+        progs = rf.get("programs") or {}
+        for name, prog in (progs.items() if isinstance(progs, dict) else enumerate(progs)):
+            reqs = {r.get("id"): r for r in (prog or {}).get("requirements", []) if isinstance(r, dict)}
+            for step in (prog or {}).get("human_steps", [])[:2]:
+                r = reqs.get(step, {}) if isinstance(step, str) else step
+                what = r.get("action") or r.get("requirement") or str(step)
+                self.human.append({"what": f"{prog.get('name', name)}: {what}"[:160],
+                                   "why": "needs the client's application or approval by the platform",
+                                   "files": ["assets/feeds/"]})
+        aa = rj(self.rd / "measurement" / "agent_analytics.json", {}) or {}
+        robots_op = any(o["action"] == "theme.put_file" and "robots" in str(o["payload"].get("key")) for o in self.ops)
+        for fx in [f for f in aa.get("fixes", []) if f.get("severity") == "high"
+                   and not (robots_op and "robots.txt" in str(f.get("fix", "")))][:3]:
+            self.human.append({"what": str(fx.get("fix") or fx.get("title") or fx)[:160],
+                               "why": "found in the server logs: AI crawlers are blocked or erroring",
+                               "files": ["measurement/agent_analytics.md"]})
+
     def build(self) -> dict:
         self.theme()
         self.catalog()
@@ -417,6 +437,7 @@ class Builder:
         self.discovery()
         self.measurement()
         self.outreach()
+        self.ai_programs()
         self.finish()
         return {"run": self.rd.name, "store_url": self.base, "platform": self.crawl.get("platform"),
                 "ops": self.ops, "changes": self.changes, "human_steps": self.human,
