@@ -22,9 +22,10 @@ Costs are estimates (December 2026); check each provider's pricing page.
 |---|---|---|---|---|
 | B1 | A server with Python 3.10+ (or run from your own machine at first) | any small VM | about $10–30/month | `GEO_HOME`, `GEO_SECRETS_DIR` |
 | B2 | OpenAI API key with billing | platform.openai.com | pay per use | `OPENAI_API_KEY`, `GEO_OPENAI_MODEL` |
-| B3 | Perplexity API key | perplexity.ai settings | pay per use | `PERPLEXITY_API_KEY`, `GEO_PERPLEXITY_MODEL` |
+| B3 | Perplexity API key (Agent API; model id like `perplexity/sonar`) | perplexity.ai settings | pay per use | `PERPLEXITY_API_KEY`, `GEO_PERPLEXITY_MODEL` |
 | B4 | Gemini API key with billing (needed for search grounding) | aistudio.google.com | pay per use | `GEMINI_API_KEY`, `GEO_GEMINI_MODEL` |
 | B5 | Anthropic API key with web search enabled | console.anthropic.com | pay per use | `ANTHROPIC_API_KEY`, `GEO_ANTHROPIC_MODEL` |
+| B5a | xAI API key (Grok engine; web search billed per 1,000 calls, about $0.04 per answer) | console.x.ai | pay per use | `XAI_API_KEY`, `GEO_XAI_MODEL` |
 | B6 | SerpApi plan (Google AI Overviews, AI Mode, Copilot) | serpapi.com | about $75–150/month | `SERPAPI_API_KEY` |
 | B7 | Google Cloud OAuth app (Search Console, Analytics Admin, Merchant API, Gmail APIs enabled) | console.cloud.google.com | free; Google may review the app before outside users can sign in (can take weeks: start early) | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` |
 | B8 | IndexNow key (32 hex characters) | generate it yourself | free | `INDEXNOW_KEY` |

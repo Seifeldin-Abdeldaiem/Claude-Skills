@@ -3,13 +3,16 @@
 ai_feeds.py — AI shopping feeds and program readiness (ChatGPT, Google UCP, Perplexity, Copilot).
 
 State of play (December 2026; re-check each program's docs before go-live):
-  * ChatGPT shopping. OpenAI retired Instant Checkout in March 2026; product discovery in ChatGPT
-    continues and is fed by a PUSHED product feed (Agentic Commerce Protocol product-feed spec).
-    Feed access is limited to approved partners; upload is by SFTP or API once approved.
-    This tool writes the feed file with enable_checkout=false. Applying is a human step.
+  * ChatGPT shopping. Product discovery in ChatGPT is fed by a PUSHED product feed (OpenAI commerce
+    product-feed spec, checked 2026-12: item_id, url, is_eligible_search / is_eligible_checkout,
+    required brand, seller_name, target_countries, store_country). Delivery is SFTP, a hosted HTTPS
+    URL or manual upload (the API onboarding route is sunset); send a full snapshot at least daily.
+    This tool writes is_eligible_checkout=false (only OpenAI-approved checkout merchants may set it).
+    Applying is a human step.
   * Google Universal Commerce Protocol (UCP). Selected US merchants get Buy buttons in AI Mode and
-    Gemini through a Merchant Center UCP hub and a `native_commerce` feed attribute (early access).
-    Shopify merchants get UCP through Shopify. Applying / enabling is a human step.
+    Gemini through a Merchant Center UCP hub. `native_commerce` is now an alias of the boolean
+    `checkout_eligibility`; set it in a supplemental data source (the group is overwritten on every
+    upload). Shopify merchants get UCP through Shopify. Applying / enabling is a human step.
   * Perplexity shopping and Microsoft Copilot merchant programs read on-page Product data and
     merchant feeds (Microsoft Merchant Center takes the Google-format feed). Joining is a human step.
 
@@ -48,18 +51,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geo_auditor  # noqa: E402
 
 # Our merchant-feed column (or derived key) -> OpenAI product-feed field.
-# LIVE-VERIFY against OpenAI commerce docs (developers.openai.com/commerce, product feed spec):
-# field names, which are required, value formats ("79.99 USD", "true"/"false" flags), accepted
-# file formats (jsonl/csv/tsv/xml) and size limits. Change names HERE only.
+# Checked 2026-12 against developers.openai.com/commerce/specs/file-upload/products (see
+# references/api-verification-2026-12.md §5a). The optional fields below item_group_id were in the
+# 2025 spec and are not individually re-confirmed. Change names HERE only.
 FIELD_MAP: dict[str, str] = {
-    "enable_search": "enable_search",
-    "enable_checkout": "enable_checkout",
-    "id": "id",
+    "is_eligible_search": "is_eligible_search",
+    "is_eligible_checkout": "is_eligible_checkout",
+    "id": "item_id",
     "item_group_id": "item_group_id",
     "item_group_title": "item_group_title",
     "title": "title",
     "description": "description",
-    "link": "link",
+    "link": "url",
     "image_link": "image_url",
     "additional_images": "additional_image_urls",
     "price": "price",
@@ -72,17 +75,29 @@ FIELD_MAP: dict[str, str] = {
     "unit_pricing_measure": "unit_pricing_measure",
     "unit_pricing_base_measure": "base_measure",
     "seller_name": "seller_name",
+    "target_countries": "target_countries",
+    "store_country": "store_country",
     "seller_url": "seller_url",
     "seller_privacy_policy": "seller_privacy_policy",
     "seller_tos": "seller_tos",
     "return_policy": "return_policy",
 }
-# Required by the spec for a discoverable item (LIVE-VERIFY). Rows missing one are excluded.
-REQUIRED = ["id", "title", "description", "link", "image_link", "price", "availability"]
+# Required by the spec (internal keys; output names via FIELD_MAP). Rows missing one are excluded
+# with the reason. seller_name and store_country are client questions when unknown: never guessed.
+REQUIRED = ["id", "title", "description", "link", "brand", "seller_name", "image_link", "price", "availability",
+            "target_countries", "store_country"]
+CLIENT_QUESTIONS = {
+    "seller_name": "client question: confirm the store's display / legal seller name (never guessed from the domain)",
+    "store_country": "client question: confirm the country the store sells from (ISO 3166-1 alpha-2)",
+    "target_countries": "client question: confirm the countries the store ships to (research locales or brand answers)",
+}
 # Never written, whatever the input holds: values we cannot source from the store itself.
 NEVER_WRITE = {"product_review_count", "product_review_rating", "store_review_count", "store_review_rating",
                "review_count", "rating", "raw_review_data", "popularity_score", "return_rate"}
-AVAILABILITY = {"in_stock", "out_of_stock", "preorder"}
+AVAILABILITY = {"in_stock", "out_of_stock", "pre_order", "backorder", "unknown"}
+AVAILABILITY_ALIASES = {"preorder": "pre_order", "pre-order": "pre_order", "back_order": "backorder",
+                        "instock": "in_stock", "outofstock": "out_of_stock"}
+COUNTRY_RX = re.compile(r"^[A-Z]{2}$")
 TITLE_MAX, DESC_MAX = 150, 5000
 POLICY_KINDS = {
     "return": re.compile(r"refund|return", re.I),
@@ -136,6 +151,64 @@ def product_nodes(crawl: dict) -> list[dict]:
     return nodes
 
 
+def norm_availability(v: str) -> str:
+    a = str(v or "").strip().lower().replace(" ", "_")
+    a = AVAILABILITY_ALIASES.get(a, a)
+    return AVAILABILITY_ALIASES.get(a.replace("-", "_"), a.replace("-", "_"))
+
+
+def _countries(vals) -> list[str]:
+    if isinstance(vals, str):
+        vals = re.split(r"[,\s]+", vals)
+    out = []
+    for v in vals or []:
+        c = str(v or "").strip().upper()
+        if COUNTRY_RX.match(c) and c not in out:
+            out.append(c)
+    return out
+
+
+def seller_facts(rd: Path, crawl: dict) -> dict:
+    """seller_name / store_country / target_countries from sourced inputs only: the run's research.json
+    (brand_answers confirmed by the client, then top-level keys, then locales such as en-US) and the
+    store's own Organization markup for the country. Unknown values stay empty."""
+    research: dict = {}
+    try:
+        research = json.loads((rd / "research.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        research = {}
+    ba = research.get("brand_answers") if isinstance(research.get("brand_answers"), dict) else {}
+
+    def pick(key):
+        v = ba.get(key)
+        if isinstance(v, dict):
+            v = v.get("value")
+        return v if v not in (None, "") else research.get(key)
+    name = str(pick("seller_name") or "").strip()
+    store = _countries([pick("store_country") or ""])
+    if not store:
+        for pg in crawl.get("pages", []):
+            for n in pg.get("jsonld", []) or []:
+                if not isinstance(n, dict):
+                    continue
+                t = n.get("@type")
+                if not {"Organization", "OnlineStore", "Store"} & set(t if isinstance(t, list) else [t]):
+                    continue
+                addr = n.get("address") if isinstance(n.get("address"), dict) else {}
+                c = addr.get("addressCountry")
+                c = c.get("name") if isinstance(c, dict) else c
+                store = _countries([c or ""])
+                if store:
+                    break
+            if store:
+                break
+    targets = _countries(pick("target_countries") or [])
+    if not targets:
+        targets = _countries([str(loc).replace("_", "-").split("-")[-1] for loc in research.get("locales") or []
+                              if "-" in str(loc).replace("_", "-")])
+    return {"seller_name": name, "store_country": store[0] if store else "", "target_countries": targets}
+
+
 def load_merchant_rows(rd: Path, crawl: dict) -> tuple[list[dict], str, list[dict]]:
     """(rows, source, upstream exclusions) — the merchant feed's own exclusions ($0 variants) carry over."""
     p = rd / "assets" / "catalog" / "merchant_feed.csv"
@@ -164,6 +237,7 @@ def build_feed(rd: Path, crawl: dict) -> dict[str, Any]:
     catalog = {c.get("handle"): c for c in crawl.get("catalog", [])}
     pol = policy_pages(crawl)
     origin = crawl.get("url", "").rstrip("/")
+    facts = seller_facts(rd, crawl)
     seller = {"seller_url": origin,
               "seller_privacy_policy": pol.get("privacy", {}).get("url", ""),
               "seller_tos": pol.get("terms", {}).get("url", ""),
@@ -182,15 +256,15 @@ def build_feed(rd: Path, crawl: dict) -> dict[str, Any]:
         reasons = []
         if price <= 0:
             reasons.append("price is 0 or missing: never list a $0 offer")
-        avail = (row.get("availability") or "").strip().lower().replace(" ", "_")
+        avail = norm_availability(row.get("availability"))
         if avail not in AVAILABILITY:
             reasons.append(f"availability '{row.get('availability')}' not one of {sorted(AVAILABILITY)}")
         desc, desc_src = (row.get("description") or "").strip(), "merchant feed"
         if not desc and cat.get("body_text"):
             desc, desc_src = cat["body_text"].strip(), "store product description (products.json)"
         item: dict[str, Any] = {
-            "enable_search": "true",
-            "enable_checkout": "false",  # Instant Checkout retired March 2026
+            "is_eligible_search": "true",
+            "is_eligible_checkout": "false",  # true only for merchants OpenAI approved for checkout
             "id": rid, "item_group_id": row.get("item_group_id", ""),
             "item_group_title": (cat.get("title") or "") if row.get("item_group_id") else "",
             "title": (row.get("title") or "").strip()[:TITLE_MAX],
@@ -206,7 +280,10 @@ def build_feed(rd: Path, crawl: dict) -> dict[str, Any]:
             "product_type": (row.get("product_type") or "").strip(),
             "unit_pricing_measure": row.get("unit_pricing_measure", ""),
             "unit_pricing_base_measure": row.get("unit_pricing_base_measure", ""),
-            "seller_name": "",  # store name is confirmed by the client, never guessed from the domain
+            # confirmed by the client (research.json brand_answers), never guessed from the domain
+            "seller_name": facts["seller_name"],
+            "target_countries": list(facts["target_countries"]),
+            "store_country": facts["store_country"],
             **seller,
         }
         g = (row.get("gtin") or "").strip()
@@ -216,22 +293,22 @@ def build_feed(rd: Path, crawl: dict) -> dict[str, Any]:
             notes.append({"id": rid, "note": f"GTIN '{g}' fails the GS1 check digit: left blank, fix it in the store"})
         for k in REQUIRED:
             if not item.get(k):
-                reasons.append(f"missing {k}" + (" (no sourced description)" if k == "description" else ""))
+                why = (" (no sourced description)" if k == "description" else
+                       f" ({CLIENT_QUESTIONS[k]})" if k in CLIENT_QUESTIONS else "")
+                reasons.append(f"missing {k}{why}")
         if reasons:
             excluded.append({"id": rid or "(no id)", "title": row.get("title", ""), "reasons": sorted(set(reasons))})
             continue
         gaps = []
         if not item["gtin"] and not item["mpn"]:
             gaps.append("gtin_or_mpn")
-        if not item["brand"]:
-            gaps.append("brand")
         for k in ("seller_privacy_policy", "seller_tos", "return_policy"):
             if not item[k]:
                 gaps.append(k)
         item["_gaps"] = gaps
         item["_description_source"] = desc_src
         items.append(item)
-    return {"items": items, "excluded": excluded, "notes": notes, "source": source}
+    return {"items": items, "excluded": excluded, "notes": notes, "source": source, "seller": facts}
 
 
 def mapped(item: dict) -> dict:
@@ -255,7 +332,7 @@ def write_feed(feed: dict, out: Path) -> dict[str, str]:
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         for r in rows:
-            w.writerow(r)
+            w.writerow({k: ",".join(v) if isinstance(v, list) else v for k, v in r.items()})
     (out / "openai_feed_exclusions.json").write_text(json.dumps(
         {"excluded": feed["excluded"], "notes": feed["notes"]}, indent=2), encoding="utf-8")
     return {"jsonl": str(jl), "csv": str(cp)}
@@ -294,6 +371,7 @@ def readiness(crawl: dict, feed: dict) -> dict[str, Any]:
     rw = RETURN_WINDOW_RX.search(pol.get("return", {}).get("text", ""))
     currencies = sorted({i["price"].split()[-1] for i in items if i["price"]})
     platform = crawl.get("platform", "unknown")
+    sf = feed.get("seller") or {}
 
     def p(ok: bool) -> str:
         return "pass" if ok else "fail"
@@ -327,13 +405,26 @@ def readiness(crawl: dict, feed: dict) -> dict[str, Any]:
             f"privacy: {pol.get('privacy', {}).get('url', 'missing')}; terms: {pol.get('terms', {}).get('url', 'missing')}",
             "Publish the missing policy page(s); the feed links them on every row."),
         {**ret, "id": "CG-returns"},
-        req("CG-seller", "seller_name confirmed by the client", "human", "left blank: never guessed from the domain",
-            "Confirm the legal / display store name, then re-run with it in research.json or edit the feed."),
+        (req("CG-seller", "seller_name confirmed by the client (required field)", "pass",
+             f"seller_name: {sf.get('seller_name')}", "")
+         if sf.get("seller_name") else
+         req("CG-seller", "seller_name confirmed by the client (required field)", "human",
+             "unknown: left blank, never guessed from the domain; every row is held in the exclusions until set",
+             "Confirm the legal / display store name, then re-run with brand_answers.seller_name in research.json.")),
+        (req("CG-country", "store_country and target_countries (required geo fields)", "pass",
+             f"store_country {sf.get('store_country')}; target_countries {','.join(sf.get('target_countries') or [])}", "")
+         if sf.get("store_country") and sf.get("target_countries") else
+         req("CG-country", "store_country and target_countries (required geo fields)", "human",
+             f"store_country: {sf.get('store_country') or 'unknown'}; target_countries: "
+             f"{','.join(sf.get('target_countries') or []) or 'unknown'}",
+             "Confirm the country the store sells from and the countries it ships to (brand_answers.store_country / "
+             "target_countries in research.json, ISO codes).")),
         req("CG-apply", "Approved for OpenAI product-feed access", "human",
             "access limited to approved partners", "Apply for merchant feed access with OpenAI; once approved, "
-            "upload openai_product_feed.jsonl by SFTP or API on a daily schedule.", approval=True),
-        req("CG-checkout", "enable_checkout=false", "pass", "Instant Checkout retired March 2026",
-            "Nothing: discovery only."),
+            "deliver openai_product_feed.jsonl by SFTP, a hosted HTTPS URL or manual upload as a full snapshot at "
+            "least daily (the API onboarding route is sunset).", approval=True),
+        req("CG-checkout", "is_eligible_checkout=false", "pass", "checkout eligibility needs OpenAI approval",
+            "Nothing: discovery only (is_eligible_search=true)."),
     ]}
     shopify = platform == "shopify"
     programs["google_ucp"] = {"name": "Google UCP (AI Mode / Gemini Buy button)", "requirements": [
@@ -349,11 +440,13 @@ def readiness(crawl: dict, feed: dict) -> dict[str, Any]:
             "Set return and shipping policies in Merchant Center (human) or ship them in Organization/Offer markup."),
         req("GU-market", "US market, USD prices (early access is US-only)", p(currencies == ["USD"]),
             f"currencies: {', '.join(currencies) or 'none'}", "UCP early access covers selected US merchants only."),
-        req("GU-native-commerce", "native_commerce attribute on eligible items", "human",
+        req("GU-native-commerce", "native_commerce (alias of checkout_eligibility) on eligible items", "human",
             "set only after Google approves the account; not written by this tool",
             ("Shopify store: enable through Shopify (its Google channel / agentic commerce settings)."
-             if shopify else "Apply in the Merchant Center UCP hub; after approval add native_commerce to eligible "
-             "rows (LIVE-VERIFY attribute name and values)."), approval=True),
+             if shopify else "Apply in the Merchant Center UCP hub; after approval set native_commerce (an alias of "
+             "the boolean checkout_eligibility) on eligible items in a supplemental data source, since the group "
+             "is overwritten on every upload. Stores using direct checkout and cart transfer use the composite "
+             "native_commerce(checkout_eligibility:cart_eligibility)."), approval=True),
     ]}
     programs["perplexity"] = {"name": "Perplexity shopping / merchant program", "requirements": [
         bot("PerplexityBot", "PX"), {**schema, "id": "PX-schema"}, {**feed_ok, "id": "PX-feed"},
@@ -386,8 +479,8 @@ def render_md(rep: dict) -> str:
     L = ["# AI shopping feeds — readiness", "",
          f"Store: {rep['store']} · platform: {rep['platform']} · OpenAI feed: {rep['feed_rows']} rows, "
          f"{rep['feed_excluded']} excluded (source: {rep['feed_source']})", "",
-         "Status as of December 2026: ChatGPT Instant Checkout retired (March 2026), feed-driven discovery "
-         "continues for approved partners; Google UCP is early access for selected US merchants. "
+         "Status as of December 2026: ChatGPT shopping discovery is fed by the product feed (approved partners; "
+         "checkout only for approved merchants); Google UCP is early access for selected US merchants. "
          "Re-check each program's docs before applying.", ""]
     mark = {"pass": "✅", "fail": "❌", "human": "👤"}
     for prog in rep["programs"].values():

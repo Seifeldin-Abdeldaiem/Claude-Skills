@@ -60,13 +60,23 @@ import geo_crawler  # noqa: E402  (URL -> page type)
 # Microsoft, Apple, Meta, ByteDance, Common Crawl, Amazon, DuckDuckGo, Mistral publish them).
 # category: "training"  = model-training crawler (blocking is a business decision)
 #           "search"    = AI search / retrieval index (blocking removes the store from AI answers)
-#           "user"      = user-triggered fetcher (an assistant reading a page because a person asked)
+#           "user"      = user-triggered fetcher / agent (an assistant acting because a person asked)
+#           "ads"       = ads landing-page checker (OAI-AdsBot)
+#           "owner"     = crawler the site owner requests for their own agents (Google-CloudVertexBot)
 # ua: case-insensitive regex matched against the User-Agent. More specific names come first.
+# sig: Web Bot Auth ``Signature-Agent`` value (RFC 9421 signed requests); matched when the log carries it.
+# Table checked against vendors' docs 2026-12 (references/api-verification-2026-12.md §3).
 BOTS: dict[str, dict[str, str]] = {
     "OAI-SearchBot":       {"operator": "OpenAI", "category": "search", "ua": r"OAI-SearchBot",
                             "ranges_doc": "openai.com/searchbot.json"},
     "ChatGPT-User":        {"operator": "OpenAI", "category": "user", "ua": r"ChatGPT-User",
                             "ranges_doc": "openai.com/chatgpt-user.json"},
+    # ChatGPT agent's cloud browser sends a normal Chrome UA; it is only identifiable by its signature
+    "ChatGPT-Agent":       {"operator": "OpenAI", "category": "user", "ua": r"(?!x)x",
+                            "sig": "https://chatgpt.com",
+                            "ranges_doc": "chatgpt.com/.well-known/http-message-signatures-directory (Web Bot Auth)"},
+    "OAI-AdsBot":          {"operator": "OpenAI", "category": "ads", "ua": r"OAI-AdsBot",
+                            "ranges_doc": "OpenAI bots docs (range file unconfirmed)"},
     "GPTBot":              {"operator": "OpenAI", "category": "training", "ua": r"GPTBot",
                             "ranges_doc": "openai.com/gptbot.json"},
     "Claude-SearchBot":    {"operator": "Anthropic", "category": "search", "ua": r"Claude-SearchBot",
@@ -87,9 +97,16 @@ BOTS: dict[str, dict[str, str]] = {
                              "ranges_doc": "developers.facebook.com/docs/sharing/webmasters/web-crawlers"},
     "Meta-ExternalAgent":  {"operator": "Meta", "category": "training", "ua": r"meta-externalagent",
                             "ranges_doc": "developers.facebook.com/docs/sharing/webmasters/web-crawlers"},
+    "Meta-WebIndexer":     {"operator": "Meta", "category": "search", "ua": r"meta-webindexer",
+                            "ranges_doc": "developers.facebook.com/documentation/sharing/webmasters/web-crawlers"},
     "Applebot":            {"operator": "Apple", "category": "search", "ua": r"Applebot",
                             "ranges_doc": "search.developer.apple.com/applebot.json"},
-    "Amazonbot":           {"operator": "Amazon", "category": "search", "ua": r"Amazonbot",
+    "Amzn-SearchBot":      {"operator": "Amazon", "category": "search", "ua": r"Amzn-SearchBot",
+                            "ranges_doc": "developer.amazon.com/amazonbot (reverse DNS)"},
+    "Amzn-User":           {"operator": "Amazon", "category": "user", "ua": r"Amzn-User",
+                            "ranges_doc": "developer.amazon.com/amazonbot (reverse DNS)"},
+    # Amazon says Amazonbot "may be used to train Amazon AI models"; Amzn-SearchBot is its search bot
+    "Amazonbot":           {"operator": "Amazon", "category": "training", "ua": r"Amazonbot",
                             "ranges_doc": "developer.amazon.com/amazonbot (reverse DNS)"},
     "Bytespider":          {"operator": "ByteDance", "category": "training", "ua": r"Bytespider",
                             "ranges_doc": "none published"},
@@ -97,14 +114,21 @@ BOTS: dict[str, dict[str, str]] = {
                             "ranges_doc": "commoncrawl.org/ccbot"},
     "Bingbot":             {"operator": "Microsoft", "category": "search", "ua": r"bingbot",
                             "ranges_doc": "bing.com/toolbox/bingbot.json"},
+    "Google-Agent":        {"operator": "Google", "category": "user", "ua": r"Google-Agent",
+                            "sig": "https://agent.bot.goog",
+                            "ranges_doc": "developers.google.com/crawling (user-triggered-fetchers ranges)"},
+    "Google-CloudVertexBot": {"operator": "Google", "category": "owner", "ua": r"Google-CloudVertexBot",
+                              "ranges_doc": "developers.google.com/crawling (common-crawlers ranges)"},
     "Googlebot":           {"operator": "Google", "category": "search", "ua": r"Googlebot(?!-Image|-Video|-News)",
                             "ranges_doc": "developers.google.com/static/search/apis/ipranges/googlebot.json"},
 }
 # robots.txt tokens with NO user agent of their own: they never appear in logs. Google-Extended is
 # honoured by Googlebot's fetches; Applebot-Extended by Applebot's. A UA claiming to BE one is spoofed.
 ROBOTS_ONLY_TOKENS = {"Google-Extended": "Googlebot", "Applebot-Extended": "Applebot"}
-CATEGORY_LABEL = {"search": "AI search / retrieval", "user": "user-triggered AI fetcher", "training": "AI training"}
+CATEGORY_LABEL = {"search": "AI search / retrieval", "user": "user-triggered AI fetcher", "training": "AI training",
+                  "ads": "AI ads landing-page check", "owner": "owner-requested AI agent crawler"}
 BOT_RX = [(name, re.compile(spec["ua"], re.I)) for name, spec in BOTS.items()]
+SIG_AGENTS = {spec["sig"].rstrip("/").lower(): name for name, spec in BOTS.items() if spec.get("sig")}
 TOKEN_RX = [(t, re.compile(re.escape(t), re.I)) for t in ROBOTS_ONLY_TOKENS]
 GENERIC_BOT_RX = re.compile(r"bot\b|crawl|spider|slurp|fetcher|headless|python-requests|curl/|wget|httpclient", re.I)
 SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1, "info": 0}
@@ -117,6 +141,17 @@ def classify_ua(ua: str) -> str | None:
         if rx.search(ua or ""):
             return name
     return None
+
+
+def classify_sig(sig: str) -> str | None:
+    """BOTS name for a Web Bot Auth Signature-Agent value (quoted or bare), else None."""
+    v = str(sig or "").strip().strip('"').strip().rstrip("/").lower()
+    return SIG_AGENTS.get(v) if v else None
+
+
+def classify(r: dict) -> str | None:
+    """A log row's bot: the signed Signature-Agent wins over the (spoofable) User-Agent."""
+    return classify_sig(r.get("sig", "")) or classify_ua(r.get("ua", ""))
 
 
 def claims_robots_token(ua: str) -> str | None:
@@ -143,6 +178,9 @@ JSON_FIELDS = {
     "ref": ["ClientRequestReferer", "proxy.referer", "referer", "referrer", "request_referer", "http_referer"],
     "method": ["ClientRequestMethod", "proxy.method", "method", "request_method"],
     "waf": ["SecurityAction", "WAFAction", "FirewallMatchesActions", "security_action", "waf_action"],
+    "sig": ["Signature-Agent", "signature_agent", "signatureAgent", "ClientRequestSignatureAgent",
+            "request.headers.signature-agent", "headers.signature-agent", "request_headers.signature-agent",
+            "http_signature_agent"],
 }
 
 
@@ -222,7 +260,7 @@ def parse_line(line: str, fmt: str) -> dict | None:
             return None
         path, query = split_target(m["target"])
         return {"ip": m["ip"], "ts": parse_ts(m["ts"]), "method": m["method"], "path": path, "query": query,
-                "status": int(m["status"]), "ref": m["ref"] or "", "ua": m["ua"] or "", "waf": ""}
+                "status": int(m["status"]), "ref": m["ref"] or "", "ua": m["ua"] or "", "waf": "", "sig": ""}
     try:
         obj = json.loads(line)
     except json.JSONDecodeError:
@@ -248,7 +286,7 @@ def parse_line(line: str, fmt: str) -> dict | None:
     return {"ip": str(pick(flat, JSON_FIELDS["ip"]) or ""), "ts": parse_ts(pick(flat, JSON_FIELDS["ts"])),
             "method": str(pick(flat, JSON_FIELDS["method"]) or "GET"), "path": path, "query": query,
             "status": status, "ref": str(pick(flat, JSON_FIELDS["ref"]) or ""), "ua": str(ua or ""),
-            "waf": str(waf or "")}
+            "waf": str(waf or ""), "sig": str(pick(flat, JSON_FIELDS["sig"]) or "")}
 
 
 def read_logs(paths: Iterable[Path]) -> tuple[list[dict], dict[str, Any]]:
@@ -397,7 +435,7 @@ def analyse(rows: list[dict], ranges: dict[str, list] | None = None, ctx: dict |
 
     for r in rows:
         ua = r["ua"]
-        bot = classify_ua(ua)
+        bot = classify(r)
         if not bot:
             tok = claims_robots_token(ua)
             if tok:

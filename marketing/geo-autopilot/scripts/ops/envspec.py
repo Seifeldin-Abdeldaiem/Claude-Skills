@@ -49,9 +49,11 @@ VARS: list[Var] = [
       "platform.openai.com > API keys; add billing credit"),
     V("GEO_OPENAI_MODEL", "account", False, "engines", "OpenAI model id to query (e.g. a current GPT model with web search)",
       "platform.openai.com/docs/models"),
-    V("PERPLEXITY_API_KEY", "account", True, "engines", "Perplexity engine (Sonar API)",
+    V("PERPLEXITY_API_KEY", "account", True, "engines", "Perplexity engine (Agent API + web_search tool)",
       "perplexity.ai > Settings > API; add credit"),
-    V("GEO_PERPLEXITY_MODEL", "account", False, "engines", "Perplexity model id (e.g. sonar)", "docs.perplexity.ai"),
+    V("GEO_PERPLEXITY_MODEL", "account", False, "engines",
+      "Perplexity Agent API model id, provider-prefixed (e.g. perplexity/sonar; bare 'sonar' returns 400)",
+      "docs.perplexity.ai/docs/agent-api/models"),
     V("GEMINI_API_KEY", "account", True, "engines", "Gemini engine (generateContent + Google Search grounding)",
       "aistudio.google.com > Get API key; enable billing for grounding"),
     V("GEO_GEMINI_MODEL", "account", False, "engines", "Gemini model id", "ai.google.dev/gemini-api/docs/models"),
@@ -59,6 +61,14 @@ VARS: list[Var] = [
       "console.anthropic.com > API keys; enable web search for the org"),
     V("GEO_ANTHROPIC_MODEL", "account", False, "engines", "Claude model id (e.g. claude-sonnet-5-5)",
       "docs.anthropic.com/en/docs/about-claude/models"),
+    V("GEO_ANTHROPIC_FALLBACKS", "tuning", False, "engines",
+      "Force the Claude server-side refusal fallback on (1) or off (0); default: on except Haiku-family models"),
+    V("XAI_API_KEY", "account", True, "engines", "Grok engine (xAI Responses API + web_search tool)",
+      "console.x.ai > API Keys; add credit (web search is billed per 1,000 calls)"),
+    V("GEO_XAI_MODEL", "account", False, "engines", "xAI model id to query (a current grok-4.x model)",
+      "docs.x.ai/docs/models"),
+    V("GEO_XAI_X_SEARCH", "tuning", False, "engines",
+      "Set 1 to add xAI's x_search tool (search of X posts) next to web_search; off by default"),
     V("SERPAPI_API_KEY", "account", True, "engines", "Google AI Overview / AI Mode / Copilot via SerpApi",
       "serpapi.com > plan with enough searches/month"),
     # ---------------------------------------------------------------- store platform (client grant)
@@ -95,6 +105,9 @@ VARS: list[Var] = [
     V("MSFT_OAUTH_TOKEN", "client", True, "microsoft", "Microsoft Advertising OAuth access token", "client consent"),
     V("MSFT_DEVELOPER_TOKEN", "account", True, "microsoft", "Microsoft Advertising developer token",
       "ads.microsoft.com > Developer portal"),
+    V("MSFT_MERCHANT_API_BASE", "tuning", False, "microsoft",
+      "Microsoft Content API base URL override (default https://content.api.ads.microsoft.com/v9.1/bmc; "
+      "older docs use content.api.bingads.microsoft.com/shopping/v9.1/bmc)"),
     # ---------------------------------------------------------------- search engines
     V("INDEXNOW_KEY", "account", True, "indexnow",
       "IndexNow key; the changeset hosts <key>.txt on the client's site", "generate 32 hex chars; free"),
@@ -102,7 +115,10 @@ VARS: list[Var] = [
       "client: Bing Webmaster > Settings > API access (or add the operator as a user)"),
     # ---------------------------------------------------------------- reviews (client)
     V("KLAVIYO_API_KEY", "client", True, "reviews", "Klaviyo private key (flows:read/write)", "client: Klaviyo > Settings > API keys"),
-    V("JUDGEME_API_TOKEN", "client", True, "reviews", "Judge.me private API token", "client: Judge.me > Settings > Integrations"),
+    # Judge.me / Okendo / Yotpo: no documented review-request switch, so the connector makes no call and
+    # the packet lists the click path. These stay registered for client files that already set them.
+    V("JUDGEME_API_TOKEN", "client", True, "reviews", "Judge.me private API token (unused: review requests are "
+      "a manual step)", "client: Judge.me > Settings > Integrations"),
     V("JUDGEME_SHOP_DOMAIN", "client", False, "reviews", "Judge.me shop domain", "client"),
     V("OKENDO_API_KEY", "client", True, "reviews", "Okendo API key", "client"),
     V("OKENDO_STORE_ID", "client", False, "reviews", "Okendo store id", "client"),
@@ -159,19 +175,21 @@ ENGINE_VARS = {
     "google-ai-overview": ("SERPAPI_API_KEY", None),
     "google-ai-mode": ("SERPAPI_API_KEY", None),
     "copilot": ("SERPAPI_API_KEY", None),
+    "grok": ("XAI_API_KEY", "GEO_XAI_MODEL"),
 }
 
 # API hosts per integration, for preflight --online.
 HOSTS = {
     "chatgpt": ["api.openai.com"], "perplexity": ["api.perplexity.ai"],
-    "gemini": ["generativelanguage.googleapis.com"], "claude": ["api.anthropic.com"],
+    "gemini": ["generativelanguage.googleapis.com", "vertexaisearch.cloud.google.com"], "claude": ["api.anthropic.com"],
     "google-ai-overview": ["serpapi.com"], "google-ai-mode": ["serpapi.com"], "copilot": ["serpapi.com"],
+    "grok": ["api.x.ai"],
     "shopify": ["{shop}.myshopify.com"], "bigcommerce": ["api.bigcommerce.com"],
     "google": ["oauth2.googleapis.com", "www.googleapis.com", "searchconsole.googleapis.com",
                "analyticsadmin.googleapis.com", "merchantapi.googleapis.com"],
-    "microsoft": ["content.api.bingads.microsoft.com"], "indexnow": ["api.indexnow.org"],
-    "bing": ["ssl.bing.com"], "klaviyo": ["a.klaviyo.com"], "judgeme": ["judge.me"], "okendo": ["api.okendo.io"],
-    "yotpo": ["api.yotpo.com"], "gmail": ["gmail.googleapis.com", "oauth2.googleapis.com"],
+    "microsoft": ["content.api.ads.microsoft.com"], "indexnow": ["api.indexnow.org"],
+    "bing": ["ssl.bing.com"], "klaviyo": ["a.klaviyo.com"],
+    "gmail": ["gmail.googleapis.com", "oauth2.googleapis.com"],
 }
 
 

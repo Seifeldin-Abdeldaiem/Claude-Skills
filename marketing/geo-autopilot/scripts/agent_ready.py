@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geo_auditor  # noqa: E402
 
 # Fetchers that act for a person in real time (they load the page the shopper asked about).
-USER_AGENTS = ["ChatGPT-User", "Claude-User", "Perplexity-User", "MistralAI-User"]
+USER_AGENTS = ["ChatGPT-User", "Claude-User", "Perplexity-User", "MistralAI-User", "Google-Agent", "Amzn-User"]
 WEIGHT = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 
 
@@ -89,8 +89,8 @@ def audit(rd: Path) -> dict:
     out.append(check("AG-01", "AI agents acting for shoppers may load product pages", "critical",
                      "fail" if blocked else "pass",
                      f"robots.txt blocks {', '.join(blocked)} on {path}" if blocked else "not blocked in robots.txt",
-                     "Allow ChatGPT-User, Claude-User, Perplexity-User and MistralAI-User; they fetch a page only when "
-                     "a person asks about it."))
+                     "Allow ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User, Google-Agent and Amzn-User; "
+                     "they fetch a page only when a person asks about it."))
 
     cap = sorted({a["captcha"] for a in agent if a.get("captcha")})
     out.append(check("AG-02", "No CAPTCHA or challenge on product pages", "high",

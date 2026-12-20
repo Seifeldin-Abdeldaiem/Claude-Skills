@@ -142,7 +142,7 @@ def pick_engines(args: argparse.Namespace):
     import os
     keyenv = {"chatgpt": "OPENAI_API_KEY", "perplexity": "PERPLEXITY_API_KEY", "gemini": "GEMINI_API_KEY",
               "claude": "ANTHROPIC_API_KEY", "google-ai-overview": "SERPAPI_API_KEY",
-              "google-ai-mode": "SERPAPI_API_KEY", "copilot": "SERPAPI_API_KEY"}
+              "google-ai-mode": "SERPAPI_API_KEY", "copilot": "SERPAPI_API_KEY", "grok": "XAI_API_KEY"}
     want = ENGINES if args.engines == "auto" else args.engines.split(",")
     ok = [e for e in want if os.environ.get(keyenv.get(e, ""), "") and
           (e not in MODEL_ENV or os.environ.get(MODEL_ENV[e], ""))]
@@ -185,9 +185,13 @@ def run(args: argparse.Namespace) -> int:
         log(f"0/8 carrying over from {carry['previous_run']} ({carry['source']}): already shipped "
             f"{len(sh['content'])} content, {len(sh['catalog'])} product rewrites, {len(sh['pr_targets'])} PR targets; "
             f"{len(carry['carried']['deferred_outreach'])} deferred outreach to send first")
+    agent_checkout = getattr(args, "agent_checkout", None) or research.get("agent_checkout") or "allow"
+    if agent_checkout not in ("allow", "block"):
+        raise SystemExit(f"agent_checkout must be allow or block, not {agent_checkout!r}")
     jw(rd / "research.json", research)
     jw(rd / "intake.json", {"url": url, "objective": args.objective, "started": datetime.now(timezone.utc).isoformat(
-        timespec="seconds"), "training_bots": args.training_bots, "capacity": args.capacity})
+        timespec="seconds"), "training_bots": args.training_bots, "agent_checkout": agent_checkout,
+        "capacity": args.capacity})
 
     log(f"1/8 crawling {url}")
     fetcher = geo_crawler.DirFetcher(Path(args.from_dir)) if args.from_dir else geo_crawler.HttpFetcher(args.delay)
@@ -326,7 +330,8 @@ def run(args: argparse.Namespace) -> int:
         cat["_carry_excluded"] = carry_excluded
 
     log("5/8 building deployable assets")
-    manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots, pack, facts)
+    manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots, pack, facts,
+                                   agent_checkout=agent_checkout)
     if not engines:
         manifest["needs_input"].append({"field": "engine API keys", "why": "set at least one of OPENAI_API_KEY, "
                                         "PERPLEXITY_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, SERPAPI_API_KEY (and the "
@@ -668,8 +673,11 @@ def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, m
                + "; ".join(x["title"] for x in plan["deferred"] if x["value"] > 0)[:600]]
     md += ["", "## What approving decides", "",
            f"1. AI training crawlers: **{manifest['training_bots']}** (search/retrieval bots are always allowed).",
-           "2. The task list, owners and weekly hours above.",
-           "3. Facts marked NEEDS-INPUT are **not** approved by this click: each affected asset stays unpublished "
+           f"2. AI agents acting for a shopper (ChatGPT-User, Claude-User, Perplexity-User, MistralAI-User, "
+           f"Google-Agent, Amzn-User) using cart and checkout: **{manifest.get('agent_checkout', 'allow')}** "
+           "(robots.txt; set agent_checkout to block to keep them out of /cart and /checkout).",
+           "3. The task list, owners and weekly hours above.",
+           "4. Facts marked NEEDS-INPUT are **not** approved by this click: each affected asset stays unpublished "
            "until its owner confirms the fact (listed below).", ""]
     if manifest["needs_input"]:
         md += ["### Facts to confirm", ""] + [f"- `{n['field']}` — {n['why']}" for n in manifest["needs_input"]] + [""]
@@ -833,6 +841,9 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--hours-per-product", type=float, default=0.75)
     r.add_argument("--capacity", default="")
     r.add_argument("--training-bots", choices=["allow", "block"], default="allow")
+    r.add_argument("--agent-checkout", choices=["allow", "block"], default=None,
+                   help="Let user-triggered AI agents (ChatGPT-User, Claude-User, Google-Agent ...) use /cart and "
+                        "/checkout in robots.txt (default: research.json agent_checkout, else allow)")
     r.add_argument("--visibility", help="Existing visibility.json (e.g. last month's re-measure)")
     r.add_argument("--previous-run", help="Last month's run dir: shipped work is not repeated, deferred outreach "
                    "and held items carry over, its visibility + learned priors feed the plan")

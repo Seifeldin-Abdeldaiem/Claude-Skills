@@ -8,13 +8,14 @@ registers handlers for every host the executors talk to:
   <spec host>                       the storefront, rendered from the Shopify state
                                     (``?preview_theme_id=`` renders an unpublished theme)
   merchantapi.googleapis.com        Google Merchant API (productInputs / products)
-  content.api.bingads.microsoft.com Microsoft Merchant Center Content API
+  content.api.ads.microsoft.com     Microsoft Merchant Center Content API (+ the older bingads host)
   www.googleapis.com                Search Console sitemaps
   searchconsole.googleapis.com      URL Inspection
   api.indexnow.org, ssl.bing.com    IndexNow / Bing SubmitUrlBatch (logged as events)
   analyticsadmin.googleapis.com     GA4 Admin channelGroups / customDimensions
   analyticsdata.googleapis.com      GA4 Data runReport
-  a.klaviyo.com, judge.me, api.okendo.io, api.yotpo.com   review-request flows / settings
+  a.klaviyo.com                     Klaviyo review-request flows (revision header required)
+  judge.me, api.okendo.io, api.yotpo.com   always 404: no store-wide switch exists (manual step)
   gmail.googleapis.com              Gmail send (outbox event) + replies store
 
 Fault injection: a write carrying the ``X-Geo-Mock-Fault`` header is accepted but stored
@@ -116,9 +117,7 @@ def _seed(spec: dict) -> dict:
         "ga4": {"channelGroups": {}, "customDimensions": {}},
         "reviews": {"klaviyo_flows": {
             "RvwReq01": {"id": "RvwReq01", "name": "Review request - post-purchase", "status": "draft"},
-            "Welc01": {"id": "Welc01", "name": "Welcome series", "status": "live"}},
-            "settings": {"judge.me": {"enabled": False}, "api.okendo.io": {"enabled": False},
-                         "api.yotpo.com": {"enabled": False}}},
+            "Welc01": {"id": "Welc01", "name": "Welcome series", "status": "live"}}},
         "gmail": {"replies": {}},
         "events": {"outbox": [], "indexnow": [], "bing": [], "gsc_inspections": 0},
         "_seq": {"n": 9000},
@@ -514,6 +513,19 @@ def _bing(state: dict):
     return handler
 
 
+# The property's built-in group, as the v1alpha list returns it (read-only; not part of the snapshot).
+# Its fieldName values are the mock's assumption: live_check reports the real ones on go-live.
+GA4_SYSTEM_GROUP = {
+    "name": "properties/400000001/channelGroups/system-default", "displayName": "Default Channel Group",
+    "systemDefined": True, "primary": True,
+    "groupingRule": [{"displayName": "Organic Search", "expression": {"andGroup": {"filterExpressions": [
+        {"orGroup": {"filterExpressions": [
+            {"filter": {"fieldName": "eachScopeMedium", "stringFilter": {"matchType": "EXACT", "value": "organic"}}},
+            {"filter": {"fieldName": "eachScopeSource",
+                        "stringFilter": {"matchType": "FULL_REGEXP", "value": "google|bing"}}}]}}]}}}],
+}
+
+
 def _ga4_admin(state: dict):
     ga = state["ga4"]
 
@@ -528,7 +540,8 @@ def _ga4_admin(state: dict):
         store = ga[coll]
         if ident is None:
             if method == "GET":
-                return 200, {coll: [v for _, v in sorted(store.items())]}
+                sysg = [GA4_SYSTEM_GROUP] if coll == "channelGroups" else []
+                return 200, {coll: sysg + [v for _, v in sorted(store.items())]}
             if method == "POST":
                 b = _json(body) or {}
                 if h.get(FAULT):
@@ -568,6 +581,8 @@ def _klaviyo(state: dict):
     def handler(method, path, q, h, body):
         if not (h.get("authorization") or "").startswith("Klaviyo-API-Key"):
             return 401, {"errors": [{"detail": "unauthenticated"}]}
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(\.pre)?", h.get("revision") or ""):
+            return 400, {"errors": [{"detail": "revision header required"}]}
         m = re.match(r"/api/flows/([^/]+)/?$", path)
         if not m or m.group(1) not in flows:
             return 404, {"errors": [{"detail": "not found"}]}
@@ -581,16 +596,9 @@ def _klaviyo(state: dict):
     return handler
 
 
-def _review_settings(state: dict, host: str):
-    def handler(method, path, q, h, body):
-        st = state["reviews"]["settings"][host]
-        if method == "PUT":
-            b = _json(body) or {}
-            st["enabled"] = False if h.get(FAULT) else bool(b.get("enabled"))
-        elif method != "GET":
-            return 405, {}
-        return 200, dict(st)
-    return handler
+def _review_app_no_switch(method, path, q, h, body):
+    """Judge.me / Okendo / Yotpo document no store-wide review-request switch: any call is a bug."""
+    return 404, {"error": "mock: no review-request settings endpoint exists for this provider"}
 
 
 def _gmail(state: dict):
@@ -604,9 +612,18 @@ def _gmail(state: dict):
             raw = b.get("raw", "")
             msg = message_from_bytes(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
             n = _next(state)
-            tid = b.get("threadId") or f"t{n}"
+            tid = b.get("threadId") or ""
+            if tid:  # Gmail's rule: threadId + RFC 2822 In-Reply-To/References + matching Subject
+                prior = [o for o in state["events"]["outbox"] if o["threadId"] == tid]
+                ids = {o.get("message_id") for o in prior}
+                refs = set((msg["References"] or "").split()) | {msg["In-Reply-To"] or ""}
+                base = lambda x: re.sub(r"^(?:\s*re:\s*)+", "", x or "", flags=re.I).strip()  # noqa: E731
+                if not (prior and ids & refs and base(msg["Subject"]) == base(prior[0]["subject"])):
+                    tid = ""
+            tid = tid or f"t{n}"
             state["events"]["outbox"].append({"id": f"m{n}", "threadId": tid, "to": msg["To"],
-                                              "subject": msg["Subject"],
+                                              "subject": msg["Subject"], "message_id": msg["Message-ID"],
+                                              "in_reply_to": msg["In-Reply-To"], "references": msg["References"],
                                               "list_unsubscribe": msg["List-Unsubscribe"],
                                               "body": msg.get_payload(decode=True).decode("utf-8", "replace")})
             if h.get(FAULT):
@@ -636,7 +653,8 @@ def register(transport: MockTransport, fixture_dir: str | Path) -> dict:
     if spec.get("host"):
         transport.register(spec["host"], _storefront(state))
     transport.register("merchantapi.googleapis.com", _merchant_google(state))
-    transport.register("content.api.bingads.microsoft.com", _merchant_msft(state))
+    transport.register("content.api.ads.microsoft.com", _merchant_msft(state))
+    transport.register("content.api.bingads.microsoft.com", _merchant_msft(state))  # older documented host
     transport.register("www.googleapis.com", _gsc(state))
     transport.register("searchconsole.googleapis.com", _inspect(state))
     transport.register("api.indexnow.org", _indexnow(state))
@@ -645,7 +663,7 @@ def register(transport: MockTransport, fixture_dir: str | Path) -> dict:
     transport.register("analyticsdata.googleapis.com", _ga4_data(state))
     transport.register("a.klaviyo.com", _klaviyo(state))
     for host in ("judge.me", "api.okendo.io", "api.yotpo.com"):
-        transport.register(host, _review_settings(state, host))
+        transport.register(host, _review_app_no_switch)
     transport.register("gmail.googleapis.com", _gmail(state))
     return state
 

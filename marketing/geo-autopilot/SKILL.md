@@ -3,7 +3,7 @@ name: geo-autopilot
 description: >
   GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search
   work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT,
-  Perplexity, Gemini, Copilot, Claude or Google AI Overviews / AI Mode.
+  Perplexity, Gemini, Copilot, Claude, Grok or Google AI Overviews / AI Mode.
 license: MIT
 metadata:
   version: 2.0.0
@@ -78,7 +78,8 @@ that `ops/preflight.py` and `live_check.py --run` pass before the first `--execu
    or pet (else `general`, flagged). Products from another vertical are skipped, not misjudged.
 3. **Profile the brand.** `brand_intel.py` writes `brand_profile.json`: positioning, learned voice,
    claims, audiences, hero SKUs, founders, location, certifications. Each field sourced or `unknown`.
-4. **Ask the engines.** `visibility_runner.py` asks seed prompts on each engine (n ≥ 3, raw answers
+4. **Ask the engines.** `visibility_runner.py` asks seed prompts on each of 8 engines (ChatGPT,
+   Perplexity, Gemini, Claude, Grok, Google AI Overviews, Google AI Mode, Copilot; n ≥ 3, raw answers
    kept). `competitor_scout.py` names competitors only from those answers; `source_mapper.py` builds
    the citation graph; `pr_researcher.py` finds ≥ 15 outlets with published contacts.
 5. **Build the prompt universe.** `prompt_researcher.py` + `prompt_universe.py`: 150+ shopper prompts;
@@ -172,6 +173,7 @@ python3 scripts/simulate.py                    # three simulated months, offline
 - `references/agency-playbook.md` — market, packaging, pricing, sales process, delivery rhythm, unit economics (sourced)
 - `references/geo-ecommerce-playbook.md` — how shopping answers are assembled; levers by payback; refused anti-patterns
 - `references/ai-engine-landscape.md` — crawler tokens, per-engine product grounding, citation patterns
+- `references/api-verification-2026-12.md` — every API wire format checked against the providers' docs, with status
 - `references/measurement-and-attribution.md` — prompt methodology, metric definitions, attribution layers
 
 ## Assets

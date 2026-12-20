@@ -95,9 +95,10 @@ Host the IndexNow key file: the changeset writes `<INDEXNOW_KEY>.txt` to the the
 **Accounts the operator buys / signs up for** (keys go in `/etc/geo/geo.env`):
 
 - [ ] OpenAI API (billing credit) → `OPENAI_API_KEY`, `GEO_OPENAI_MODEL`
-- [ ] Perplexity API (credit) → `PERPLEXITY_API_KEY`, `GEO_PERPLEXITY_MODEL`
+- [ ] Perplexity API (credit; Agent API model id such as `perplexity/sonar`) → `PERPLEXITY_API_KEY`, `GEO_PERPLEXITY_MODEL`
 - [ ] Google AI Studio / Gemini API with billing (search grounding) → `GEMINI_API_KEY`, `GEO_GEMINI_MODEL`
 - [ ] Anthropic API (web search enabled) → `ANTHROPIC_API_KEY`, `GEO_ANTHROPIC_MODEL`
+- [ ] xAI API (Grok engine) → `XAI_API_KEY`, `GEO_XAI_MODEL`
 - [ ] SerpApi plan (AI Overview / AI Mode / Copilot) → `SERPAPI_API_KEY`
 - [ ] Google Cloud project with OAuth "Desktop app" client; enable Search Console, Analytics Admin, Merchant and Gmail APIs; publish the consent screen (or add clients as test users) → `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`
 - [ ] IndexNow key (generate 32 hex chars; free) → `INDEXNOW_KEY`

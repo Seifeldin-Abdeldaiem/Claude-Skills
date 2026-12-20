@@ -122,26 +122,51 @@ class Response:
     def json(self) -> Any:
         return json.loads(self.body.decode("utf-8") or "null")
 
+    def header(self, name: str, default: str = "") -> str:
+        """Case-insensitive header lookup."""
+        n = name.lower()
+        for k, v in (self.headers or {}).items():
+            if str(k).lower() == n:
+                return v
+        return default
+
     @property
     def text(self) -> str:
         return self.body.decode("utf-8", "replace")
 
 
 class Transport:
-    def send(self, method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
+    """``send`` follows redirects by default. ``follow_redirects=False`` returns the 3xx response
+    itself (status + Location header) so a caller can read where a redirect points without
+    fetching the target."""
+
+    def send(self, method: str, url: str, headers: dict, body: bytes | None, timeout: float,
+             follow_redirects: bool = True) -> Response:
         raise NotImplementedError
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401 - urllib hook
+        return None  # urllib then raises HTTPError carrying the 3xx status and its headers
 
 
 class HttpTransport(Transport):
     """Real network via urllib. Honours HTTPS_PROXY from the environment."""
 
-    def send(self, method, url, headers, body, timeout):
+    def send(self, method, url, headers, body, timeout, follow_redirects=True):
         req = urllib.request.Request(url, data=body, method=method, headers=headers)
+        if follow_redirects:
+            opener = urllib.request.urlopen
+        else:  # default handlers (proxy, TLS) plus one that stops at the first redirect
+            opener = urllib.request.build_opener(_NoRedirect).open
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:  # nosec - URL built by connector
+            with opener(req, timeout=timeout) as r:  # nosec - URL built by connector
                 return Response(r.status, dict(r.headers), r.read())
         except urllib.error.HTTPError as e:
-            return Response(e.code, dict(e.headers or {}), e.read() or b"")
+            try:
+                return Response(e.code, dict(e.headers or {}), e.read() or b"")
+            finally:
+                e.close()
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             raise ConnectorError(f"{method} {redact_url(url)}: {e}") from e
 
@@ -161,7 +186,8 @@ class MockTransport(Transport):
     def register(self, host: str, handler: Handler) -> None:
         self.handlers[host.lower()] = handler
 
-    def send(self, method, url, headers, body, timeout):
+    def send(self, method, url, headers, body, timeout, follow_redirects=True):
+        # mock handlers never follow redirects: a 3xx comes back as-is either way
         u = urllib.parse.urlsplit(url)
         host = (u.hostname or "").lower()
         q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
@@ -246,7 +272,8 @@ class Connector:
 
     # -- the one call path ---------------------------------------------------
     def call(self, method: str, url: str, headers: dict | None = None, body: Any = None,
-             mutating: bool | None = None, cost: float = 0.0, op: str = "") -> Response | None:
+             mutating: bool | None = None, cost: float = 0.0, op: str = "",
+             follow_redirects: bool = True) -> Response | None:
         """Send (or plan) one request. ``mutating`` defaults to method != GET.
         Returns None for a planned write in dry-run."""
         headers = {"User-Agent": USER_AGENT, **(headers or {})}
@@ -270,7 +297,10 @@ class Connector:
         self.budget.check(cost, self.name)
         self._throttle()
         try:
-            res = self.transport.send(method, url, headers, data, self.timeout)
+            if follow_redirects:
+                res = self.transport.send(method, url, headers, data, self.timeout)
+            else:
+                res = self.transport.send(method, url, headers, data, self.timeout, follow_redirects=False)
         except ConnectorError as e:
             self._audit({**entry, "status": "error", "error": str(e)})
             raise

@@ -21,6 +21,8 @@ Fields (required unless marked optional):
   outreach                {enabled bool, max_recipients int >= 0}
   integrations            optional {search_console, ga4, indexnow, bing: bool; merchant: google|microsoft|both|off;
                           reviews: off|klaviyo|judgeme|okendo|yotpo}
+  agent_checkout          optional allow|block (default allow): robots.txt lets user-triggered AI agents
+                          (ChatGPT-User, Claude-User, Google-Agent ...) use /cart and /checkout
   execute_after_approval  optional bool (default true): geo_ops applies the changeset once approved
   research                optional path to the agent's research.json (relative to the client dir)
   revenue_inputs          optional {analytics_csv, orders_csv, geo_cost_usd}
@@ -39,7 +41,7 @@ import re
 import sys
 from pathlib import Path
 
-ENGINES = ["chatgpt", "perplexity", "gemini", "claude", "google-ai-overview", "google-ai-mode", "copilot"]
+ENGINES = ["chatgpt", "perplexity", "gemini", "claude", "google-ai-overview", "google-ai-mode", "copilot", "grok"]
 PLATFORMS = ("shopify", "woocommerce", "bigcommerce", "other")
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 MERCHANT = ("google", "microsoft", "both", "off")
@@ -48,7 +50,8 @@ EMAIL_RX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 KNOWN = {"_comment", "name", "store_url", "brand", "vertical", "platform", "timezone", "engines", "runs_per_prompt",
          "prompts", "cap_usd", "schedule", "approver", "operator_email", "outreach", "integrations",
          "execute_after_approval", "research", "revenue_inputs", "portal_base_url", "fixture", "notes",
-         "tier", "content_assets", "catalog_batch", "billing", "permissions", "proposal_id", "logs"}
+         "tier", "content_assets", "catalog_batch", "billing", "permissions", "proposal_id", "logs",
+         "agent_checkout"}
 DEFAULT_INTEGRATIONS = {"search_console": True, "ga4": True, "merchant": "google", "indexnow": True, "bing": False,
                         "reviews": "off"}
 SECRET_KEY_RX = re.compile(r"(token|secret|passw|api_?key|apikey|credential|private_?key|auth)", re.I)
@@ -199,6 +202,8 @@ def validate(cfg: dict, base_dir: Path | None = None) -> tuple[list[str], list[s
             e.append(f"integrations.merchant must be one of {', '.join(MERCHANT)}")
         if integ.get("reviews", "off") not in REVIEWS:
             e.append(f"integrations.reviews must be one of {', '.join(REVIEWS)}")
+    if cfg.get("agent_checkout", "allow") not in ("allow", "block"):
+        e.append("agent_checkout must be allow or block (user-triggered AI agents in /cart and /checkout)")
     if "execute_after_approval" in cfg and not isinstance(cfg["execute_after_approval"], bool):
         e.append("execute_after_approval must be true/false")
     base = Path(base_dir) if base_dir else None

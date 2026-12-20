@@ -67,8 +67,17 @@ def jdump(obj: Any) -> str:
 
 # --------------------------------------------------------------------------- technical
 
-def build_robots(existing: str, origin: str, training: str) -> tuple[str, list[str]]:
-    ai = {b.lower() for b in SEARCH_BOTS + TRAINING_BOTS}
+# User-triggered agents: they fetch a page only because a person asked (and may be completing a purchase
+# for them). agent_checkout="allow" gives them their own group without the /cart and /checkout disallow.
+USER_TRIGGERED_AGENTS = ["ChatGPT-User", "Claude-User", "Perplexity-User", "MistralAI-User", "Google-Agent",
+                         "Amzn-User"]
+AGENT_CHECKOUT = ("allow", "block")
+
+
+def build_robots(existing: str, origin: str, training: str, agent_checkout: str = "allow") -> tuple[str, list[str]]:
+    if agent_checkout not in AGENT_CHECKOUT:
+        raise ValueError(f"agent_checkout must be one of {AGENT_CHECKOUT}")
+    ai = {b.lower() for b in SEARCH_BOTS + TRAINING_BOTS + USER_TRIGGERED_AGENTS}
     kept, changes = [], []
     for g in parse_robots(existing):
         agents = [a for a in g["agents"] if a.lower() not in ai]
@@ -80,15 +89,24 @@ def build_robots(existing: str, origin: str, training: str) -> tuple[str, list[s
             kept.append("\n".join([f"User-agent: {a}" for a in agents] +
                                   [f"{k.capitalize()}: {v}" for k, v in g["rules"]]))
     sitemaps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", existing) or [origin + "/sitemap.xml"]
+    users = [b for b in USER_TRIGGERED_AGENTS]
+    index_bots = [b for b in SEARCH_BOTS if b not in ("Googlebot", "Bingbot") and b not in users]
     ai_block = ["# --- AI search & retrieval: allowed so the store can appear and be cited in AI answers ---"]
-    ai_block += [f"User-agent: {b}" for b in SEARCH_BOTS if b not in ("Googlebot", "Bingbot")]
+    ai_block += [f"User-agent: {b}" for b in index_bots + (users if agent_checkout == "block" else [])]
     ai_block += ["Allow: /", "Disallow: /cart", "Disallow: /checkout", "Disallow: /account", ""]
+    if agent_checkout == "allow":
+        ai_block += ["# --- AI agents acting for a shopper: may use cart and checkout (agent_checkout = ALLOW, "
+                     "see approval packet) ---"]
+        ai_block += [f"User-agent: {b}" for b in users]
+        ai_block += ["Allow: /", "Disallow: /account", ""]
     ai_block += [f"# --- AI training crawlers: policy = {training.upper()} (business decision, see approval packet) ---"]
     ai_block += [f"User-agent: {b}" for b in TRAINING_BOTS]
     ai_block += ["Allow: /" if training == "allow" else "Disallow: /"]
     if training == "allow":
         ai_block += ["Disallow: /cart", "Disallow: /checkout", "Disallow: /account"]
-    changes.append(f"Added explicit allow for {len(SEARCH_BOTS) - 2} AI search/retrieval agents")
+    changes.append(f"Added explicit allow for {len(index_bots) + len(users)} AI search/retrieval agents")
+    changes.append(f"User-triggered AI agents ({', '.join(users)}): cart and checkout "
+                   + ("allowed in their own group" if agent_checkout == "allow" else "disallowed (agent_checkout=block)"))
     changes.append(f"Training crawlers set to {training}")
     body = "\n\n".join(kept + ["\n".join(ai_block)]) + "\n\n" + "\n".join(f"Sitemap: {s}" for s in sitemaps) + "\n"
     return body, changes
@@ -469,7 +487,7 @@ def pr_kit(out: Path, research: dict, brand: str, files: list) -> int:
 # --------------------------------------------------------------------------- main build
 
 def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path, training: str,
-          pack: dict | None = None, facts: dict | None = None) -> dict:
+          pack: dict | None = None, facts: dict | None = None, agent_checkout: str | None = None) -> dict:
     pack = pack or vertical_classifier.load_pack(prompts_doc.get("vertical") or "general")
     facts = facts or {"store": {}, "products": {}}
     # sourced store facts fill research gaps; research (agent / brand-confirmed) wins where set
@@ -485,7 +503,9 @@ def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path
     needs: list[dict] = []
     files: list[str] = []
 
-    robots, changes = build_robots(crawl.get("robots_txt", {}).get("body", ""), crawl.get("url", ""), training)
+    agent_checkout = agent_checkout or research.get("agent_checkout") or "allow"
+    robots, changes = build_robots(crawl.get("robots_txt", {}).get("body", ""), crawl.get("url", ""), training,
+                                   agent_checkout)
     files.append(write(out / "technical" / "robots.txt", robots))
     files.append(write(out / "technical" / "robots-diff.md",
                        "# robots.txt changes\n\n" + "\n".join(f"- {c}" for c in changes) + "\n"))
@@ -528,7 +548,7 @@ def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path
     ]) + "\n"))
 
     manifest = {"brand": brand, "vertical": pack["vertical"], "generated": date.today().isoformat(), "training_bots": training,
-                "files": files, "content_candidates": [{k: v for k, v in c.items() if k != "prompts"} for c in cands],
+                "agent_checkout": agent_checkout, "files": files, "content_candidates": [{k: v for k, v in c.items() if k != "prompts"} for c in cands],
                 "pr_targets": n_targets, "needs_input": needs}
     write(out / "manifest.json", jdump(manifest))
     write(out / "needs_input.json", jdump(needs))
@@ -543,6 +563,8 @@ def main() -> int:
     ap.add_argument("--research", help="research.json")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--training-bots", choices=["allow", "block"], default="allow")
+    ap.add_argument("--agent-checkout", choices=list(AGENT_CHECKOUT), default=None,
+                    help="User-triggered AI agents may use /cart and /checkout (default: research.agent_checkout or allow)")
     args = ap.parse_args()
     try:
         crawl = json.loads(Path(args.crawl).read_text(encoding="utf-8"))
@@ -555,7 +577,7 @@ def main() -> int:
     import fact_extractor
     pack = vertical_classifier.load_pack(prompts.get("vertical") or vertical_classifier.classify(crawl)["vertical"])
     m = build(crawl, audit, prompts, research, Path(args.out_dir), args.training_bots, pack,
-              fact_extractor.extract(crawl, pack["vertical"]))
+              fact_extractor.extract(crawl, pack["vertical"]), agent_checkout=args.agent_checkout)
     print(f"{len(m['files'])} files, {len(m['content_candidates'])} content candidates, {m['pr_targets']} PR targets, "
           f"{len(m['needs_input'])} facts need input -> {args.out_dir}")
     return 0

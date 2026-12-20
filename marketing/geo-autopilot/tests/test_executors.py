@@ -323,16 +323,20 @@ class TestFailures(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("refused", out)
 
-    def test_judgeme_settings_roundtrip(self):
+    def test_judgeme_is_a_manual_step(self):
+        # Judge.me documents no store-wide review-request switch: no HTTP call, a click path instead
         t = fixture_transport(FIX / "apparel")
         before = executors_mock.state_snapshot(t)
         rd = make_run("apparel", {"run": "r", "ops": [
             {"op_id": "op-1", "connector": "reviews", "action": "flow.enable", "payload": {"provider": "judge.me"},
              "verify": {"type": "read_back"}}]})
+        n = len(t.log)
         with VERIFIED:
             self.assertEqual(run_cli([str(rd), "--apply"], t)[0], 0)
-        self.assertTrue(t.exec_state["reviews"]["settings"]["judge.me"]["enabled"])
-        run_cli([str(rd), "--rollback"], t)
+        self.assertFalse([e for e in t.log[n:] if "judge.me" in e["url"]])
+        rep = json.loads((rd / "execution" / "report.json").read_text())
+        self.assertEqual(rep["ops"][0]["status"], "manual")
+        self.assertIn("Judge.me", rep["ops"][0]["instructions"])
         self.assertEqual(executors_mock.state_snapshot(t), before)
 
 

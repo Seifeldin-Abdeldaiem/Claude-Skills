@@ -156,9 +156,11 @@ def credential_checks(cfg: dict, env: dict) -> list[dict]:
         out.append(need("Bing Webmaster API key", [["BING_WEBMASTER_KEY"]], env))
     rv = integ["reviews"]
     if rv != "off":
-        rvars = {"klaviyo": ["KLAVIYO_API_KEY"], "judgeme": ["JUDGEME_API_TOKEN", "JUDGEME_SHOP_DOMAIN"],
-                 "okendo": ["OKENDO_API_KEY", "OKENDO_STORE_ID"], "yotpo": ["YOTPO_API_TOKEN", "YOTPO_STORE_ID"]}[rv]
-        out.append(need(f"reviews provider {rv}", [rvars], env))
+        if rv == "klaviyo":
+            out.append(need(f"reviews provider {rv}", [["KLAVIYO_API_KEY"]], env))
+        else:  # Judge.me / Okendo / Yotpo have no API switch: the merchant turns requests on in the app
+            out.append(item("READY", f"reviews provider {rv}",
+                            "no key needed: review requests are a manual step in the app (listed in the packet)"))
     # outreach -------------------------------------------------------------------
     outreach = (cfg.get("outreach") or {}).get("enabled", True)
     if outreach:

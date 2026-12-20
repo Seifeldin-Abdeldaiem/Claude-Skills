@@ -39,10 +39,14 @@ from pathlib import Path
 from typing import Any, Callable
 
 # Retrieval / search agents: blocking these removes the store from live AI answers.
+# Checked 2026-12 (references/api-verification-2026-12.md §3): Meta-WebIndexer feeds Meta AI search,
+# Amzn-SearchBot Amazon's search (Alexa / Rufus); Amazonbot moved to training.
 SEARCH_BOTS = ["OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User",
-               "Claude-SearchBot", "Claude-User", "Googlebot", "Bingbot"]
+               "Claude-SearchBot", "Claude-User", "Googlebot", "Bingbot",
+               "Meta-WebIndexer", "Amzn-SearchBot", "Applebot", "DuckAssistBot", "MistralAI-User"]
 # Training crawlers: allowing or blocking is a business decision, not a defect.
-TRAINING_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "meta-externalagent"]
+TRAINING_BOTS = ["GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "CCBot", "meta-externalagent",
+                 "Amazonbot"]
 
 PILLAR_WEIGHTS = {"access": 0.18, "technical": 0.12, "structured": 0.18, "content": 0.18, "entity": 0.08,
                   "trust": 0.10, "offsite": 0.10, "measurement": 0.06}

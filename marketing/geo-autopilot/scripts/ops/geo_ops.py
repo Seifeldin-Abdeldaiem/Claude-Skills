@@ -493,6 +493,8 @@ def click1_args(home: Path, name: str, cfg: dict, st: dict, out: Path, cap: floa
             a += ["--ip-ranges", str(logs["ip_ranges"])]
     if cfg.get("vertical"):
         a += ["--vertical", cfg["vertical"]]
+    if cfg.get("agent_checkout") in ("allow", "block"):
+        a += ["--agent-checkout", cfg["agent_checkout"]]
     if cfg.get("research"):
         rp = cdir / cfg["research"] if (cdir / cfg["research"]).exists() else Path(cfg["research"])
         a += ["--research", str(rp)]

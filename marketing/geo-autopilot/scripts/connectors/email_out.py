@@ -20,7 +20,15 @@ tests), else SMTP with STARTTLS (``SMTP_HOST``, ``SMTP_PORT``=587, ``SMTP_USER``
 SMTP reply checks use IMAP over TLS (``IMAP_HOST``, same user/password). Sender address:
 ``GEO_SENDER_EMAIL`` (else SMTP_USER).
 
+Threading (Gmail joins a sent message to a thread only when threadId is set, In-Reply-To and
+References follow RFC 2822, and the Subject matches): every message gets a Message-ID we
+generate; ``execution/email_threads.json`` keeps, per sequence and recipient, the Gmail thread
+id, the base subject and the Message-IDs sent so far. Touch > 1 carries ``In-Reply-To`` (the
+previous message, which for touch 2 is the first) and ``References`` (every earlier Message-ID,
+first message first), and the first touch's subject prefixed ``Re: `` exactly once.
+
 LIVE-VERIFY:
+  * Gmail keeps the client-set Message-ID on ``messages/send`` (checked on the first live sequence).
   * Gmail ``users/me/messages/send`` with ``{raw, threadId}`` and ``users/me/messages?q=from:addr``
     + ``messages/{id}?format=metadata`` ``snippet`` field (scopes gmail.send + gmail.readonly).
   * IMAP ``SEARCH FROM`` against your provider; some providers need an app password.
@@ -62,13 +70,14 @@ class EmailConnector(ExecConnector):
         self.rate_per_hour = int(rate_per_hour or self.ctx.get("email_rate") or 20)
         self.run_dir = Path(self.ctx["run_dir"]) if self.ctx.get("run_dir") else None
         self.stopped: dict[str, str] = self.ctx.setdefault("stopped_sequences", {})
-        self.threads: dict[str, str] = self.ctx.setdefault("email_threads", {})
+        # seq_key -> {"thread_id", "subject", "message_ids": [...]} (older runs stored a bare thread id)
+        self.threads: dict[str, dict] = self.ctx.setdefault("email_threads", {})
         # state that must survive between executor runs: triage stops, thread ids, what already went out
         if self.run_dir:
             for k, v in (load_json(self.run_dir / "stopped_sequences.json", {}) or {}).items():
                 self.stopped.setdefault(k, v if isinstance(v, str) else (v or {}).get("why", "stopped"))
         for k, v in (load_json(self._threads_path(), {}) or {}).items() if self._threads_path() else []:
-            self.threads.setdefault(k, v)
+            self.threads.setdefault(k, _thread_rec(v))
 
     def _threads_path(self) -> Path | None:
         return Path(self.audit_dir) / "email_threads.json" if self.audit_dir else None
@@ -142,8 +151,35 @@ class EmailConnector(ExecConnector):
         frm = self.sender()
         if frm:
             headers["From"] = formataddr((p.get("from_name") or "", frm))
+        dom = (frm.rsplit("@", 1)[-1] if "@" in (frm or "") else "") or None
         return {"to": p["to"], "subject": p["subject"], "headers": headers, "body": body + "\n",
-                "sequence_id": p.get("sequence_id"), "touch": int(p.get("touch") or 1)}
+                "sequence_id": p.get("sequence_id"), "touch": int(p.get("touch") or 1),
+                "message_id": make_msgid(domain=dom)}
+
+    def thread(self, msg: dict, seq_key: str) -> dict:
+        """Follow-up touches: same subject with one "Re: ", In-Reply-To / References to earlier messages."""
+        if msg["touch"] <= 1:
+            return msg
+        rec = _thread_rec(self.threads.get(seq_key))
+        base = _strip_re(rec.get("subject") or msg["subject"])
+        msg["subject"] = msg["headers"]["Subject"] = f"Re: {base}"
+        ids = [i for i in rec.get("message_ids") or [] if i]
+        if ids:
+            msg["headers"]["In-Reply-To"] = ids[-1]
+            msg["headers"]["References"] = " ".join(ids)
+        return msg
+
+    def _remember(self, seq_key: str, msg: dict, thread_id: str | None) -> None:
+        rec = _thread_rec(self.threads.get(seq_key))
+        if thread_id:
+            rec["thread_id"] = thread_id
+        if not rec.get("subject"):
+            rec["subject"] = _strip_re(msg["subject"])
+        rec.setdefault("message_ids", []).append(msg["message_id"])
+        self.threads[seq_key] = rec
+        if self._threads_path():
+            self._threads_path().write_text(json.dumps(self.threads, indent=2, sort_keys=True) + "\n",
+                                            encoding="utf-8")
 
     @staticmethod
     def mime(msg: dict) -> EmailMessage:
@@ -151,7 +187,7 @@ class EmailConnector(ExecConnector):
         for k, v in msg["headers"].items():
             if v:
                 m[k] = v
-        m["Message-ID"] = make_msgid()
+        m["Message-ID"] = msg.get("message_id") or make_msgid()
         m.set_content(msg["body"])
         return m
 
@@ -201,6 +237,7 @@ class EmailConnector(ExecConnector):
         msg = self.render(op)
         addr = msg["to"].strip().lower()
         seq_key = f"{msg['sequence_id']}|{addr}"
+        msg = self.thread(msg, seq_key)
         base = {"email": msg}
         if op.get("op_id") in self.already_sent():
             return {**base, "status": "already_sent", "note": "this email went out in an earlier run; not sent again"}
@@ -233,17 +270,16 @@ class EmailConnector(ExecConnector):
         if self.via == "gmail":
             raw = base64.urlsafe_b64encode(self.mime(msg).as_bytes()).decode().rstrip("=")
             body = {"raw": raw}
-            if self.threads.get(seq_key):
-                body["threadId"] = self.threads[seq_key]
+            tid = _thread_rec(self.threads.get(seq_key)).get("thread_id")
+            if tid and msg["touch"] > 1:
+                body["threadId"] = tid
             w = self.req("POST", f"{GMAIL}/messages/send", body, op="send", headers=self.fault_headers(op))
             data = w.json() or {}
-            self.threads[seq_key] = data.get("threadId") or self.threads.get(seq_key, "")
-            if self._threads_path():
-                self._threads_path().write_text(json.dumps(self.threads, indent=2, sort_keys=True) + "\n",
-                                                encoding="utf-8")
+            self._remember(seq_key, msg, data.get("threadId"))
             status, msg_id = w.status, data.get("id")
         else:
             status, msg_id = self._smtp(msg)
+            self._remember(seq_key, msg, None)
         self._record_sent(op["op_id"])
         self.irreversible(op["op_id"], "email sent; it cannot be unsent", {"to_sha256": sha(addr.encode()),
                                                                           "message_id": msg_id})
@@ -275,6 +311,21 @@ class EmailConnector(ExecConnector):
             return True, last["status"]
         st = last.get("http_status")
         return st in (200, 250), f"send status {st}"
+
+
+_RE_RX = re.compile(r"^\s*(?:(?:re|aw|sv|fw|fwd)\s*:\s*)+", re.I)
+
+
+def _strip_re(subject: str) -> str:
+    return _RE_RX.sub("", subject or "").strip()
+
+
+def _thread_rec(v) -> dict:
+    """email_threads.json entry; older runs stored the bare Gmail thread id."""
+    if isinstance(v, dict):
+        return {"thread_id": v.get("thread_id") or "", "subject": v.get("subject") or "",
+                "message_ids": list(v.get("message_ids") or [])}
+    return {"thread_id": v or "", "subject": "", "message_ids": []}
 
 
 def _q(s: str) -> str:

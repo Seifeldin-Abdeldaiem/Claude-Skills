@@ -31,7 +31,7 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parents[1]
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 SECRETISH = re.compile(r"(sk-|shpat_|ya29\.|AIza|pplx-|-----BEGIN|xox[bp]-)")
-ALL_ENGINES = ["chatgpt", "perplexity", "gemini", "claude", "copilot", "google-ai-overview", "google-ai-mode"]
+ALL_ENGINES = ["chatgpt", "perplexity", "gemini", "claude", "copilot", "google-ai-overview", "google-ai-mode", "grok"]
 
 DEFAULT = {
     "name": "GEO Plan",

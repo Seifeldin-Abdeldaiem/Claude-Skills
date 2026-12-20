@@ -18,7 +18,14 @@ then ``verify_op`` reads the field back (``graphql_read``) or recrawls the store
 (``recrawl``; draft-theme changes are fetched with ``?preview_theme_id=``).
 
 Credentials / config (env only): SHOPIFY_ADMIN_TOKEN (secret), SHOPIFY_SHOP (the
-``<shop>`` in ``<shop>.myshopify.com``), SHOPIFY_API_VERSION (default 2025-10).
+``<shop>`` in ``<shop>.myshopify.com``), SHOPIFY_API_VERSION (default 2026-10, the latest
+stable version as of 2026-12; each version is supported for 12 months, after which Shopify
+silently serves the oldest supported one).
+
+Theme write access: themeDuplicate / themeFilesUpsert / themeFilesDelete / themePublish /
+themeDelete need the ``write_themes`` scope AND, for a public (App Store) app, Shopify's
+theme-modification exemption (requested from Shopify). A custom app created per store in that
+store's admin (Settings > Apps > Develop apps) is the supported route here and needs no exemption.
 WooCommerce: WOO_SITE_URL, WOO_CONSUMER_KEY, WOO_CONSUMER_SECRET.
 BigCommerce: BC_STORE_HASH, BC_ACCESS_TOKEN.
 
@@ -57,7 +64,7 @@ if __package__ in (None, ""):
 
 from .exec_base import ExecConnector, OpError, Refused, recrawl_check  # noqa: E402
 
-DEFAULT_API_VERSION = "2025-10"
+DEFAULT_API_VERSION = "2026-10"
 DRAFT = "$draft"
 
 Q_THEMES = "query GeoThemes { themes(first: 50) { nodes { id name role } } }"

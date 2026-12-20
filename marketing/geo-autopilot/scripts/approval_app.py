@@ -128,6 +128,7 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
         "objective": plan.get("objective", ""), "start": plan.get("start"), "end": plan.get("end"),
         "created": approval.get("created"), "status": approval.get("status"), "plan_sha256": approval.get("plan_sha256"),
         "gate": gate, "training_bots": manifest.get("training_bots", intake.get("training_bots", "allow")),
+        "agent_checkout": manifest.get("agent_checkout", intake.get("agent_checkout", "allow")),
         "audit": {"score": audit["score"], "grade": audit["grade"], "pillars": audit["pillar_scores"],
                   "checks": [{k: c.get(k) for k in ("id", "pillar", "severity", "title", "status", "evidence", "fix")}
                              for c in audit["checks"]]},
@@ -1036,6 +1037,7 @@ RENDER.overview = () => {
     h("div",{class:"list"}, h("ul",{class:"check-list"},
       h("li",{}, icon("check","ok"), h("span",{text:"Releases the calendar, task list and deploy-ready files to your team."})),
       h("li",{}, icon("check","ok"), h("span",{text:"Sets AI training crawlers to \"" + D.training_bots + "\". AI search bots are always allowed."})),
+      h("li",{}, icon("check","ok"), h("span",{text:"AI agents shopping for a person (ChatGPT, Claude, Perplexity, Google, Amazon) " + (D.agent_checkout === "block" ? "are kept out of cart and checkout." : "may use cart and checkout.")})),
       h("li",{}, icon("check","ok"), h("span",{text:"Locks this exact plan (fingerprint " + (D.plan_sha256||"").slice(0,12) + ")."})),
       h("li",{}, icon("x","no"), h("span",{text:"Does not publish anything by itself, and does not approve unconfirmed facts."})),
       h("li",{}, icon("x","no"), h("span",{text:"Does not guarantee placement: AI answers vary. The plan maximises and measures it."}))))));
@@ -1325,7 +1327,7 @@ function decisionDoc(){
     decision:S.decision.decision, approver:S.decision.approver, approver_role:S.role || null, decided_at:S.decision.decided_at,
     facts:(() => { const f = Object.fromEntries(Object.entries(S.facts).filter(([,v]) => String(v).trim() !== ""));
       D.facts.forEach(q => { if (q.also && f[q.field]) f[q.also] = f[q.field]; }); return f; })(),
-    task_notes:S.notes, comment:S.comment || null, training_bots:D.training_bots, user_agent:navigator.userAgent};
+    task_notes:S.notes, comment:S.comment || null, training_bots:D.training_bots, agent_checkout:D.agent_checkout, user_agent:navigator.userAgent};
 }
 function record(kind){
   S.decision = {decision:kind, approver:S.approver.trim(), decided_at:new Date().toISOString(), plan_sha256:D.plan_sha256};

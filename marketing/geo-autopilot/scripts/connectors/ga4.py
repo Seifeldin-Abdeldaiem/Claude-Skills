@@ -41,6 +41,12 @@ DATA = "https://analyticsdata.googleapis.com/v1beta"
 
 
 def channel_group_body(name: str, regex: str, description: str = "") -> dict:
+    # CAVEAT (references/api-verification-2026-12.md §8, checklist #13): the structure (displayName,
+    # groupingRule[{displayName, expression}], andGroup/orGroup/filter{fieldName, stringFilter}) matches the
+    # v1alpha reference, but the fieldName values "eachScopeSource" and "eachScopeDefaultChannelGroup" could
+    # not be confirmed from the docs. Before the first live create, run `live_check.py --run --only ga4`: it
+    # reads the property's system-defined channel group and prints the fieldName values it uses; copy that
+    # vocabulary here if it differs. Never set "primary" (it would unset the property's primary group).
     return {
         "displayName": name,
         "description": description or "Sessions referred by AI assistants (GEO Swarm)",

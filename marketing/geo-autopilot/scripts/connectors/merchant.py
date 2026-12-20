@@ -15,7 +15,9 @@ Before every write the current processed product is read; the journal restores i
 
 Env: MERCHANT_ACCOUNT_ID, MERCHANT_DATA_SOURCE (data source id for inserts), GOOGLE_OAUTH_TOKEN
 (secret), MERCHANT_API_VERSION (default v1); MSFT_MERCHANT_ID, MSFT_OAUTH_TOKEN (secret),
-MSFT_DEVELOPER_TOKEN (secret).
+MSFT_DEVELOPER_TOKEN (secret), MSFT_MERCHANT_API_BASE (default
+https://content.api.ads.microsoft.com/v9.1/bmc; older Microsoft pages use
+https://content.api.bingads.microsoft.com/shopping/v9.1/bmc).
 
 LIVE-VERIFY:
   * Merchant API path version (``products/v1`` vs ``products/v1beta``) and the product name
@@ -23,8 +25,8 @@ LIVE-VERIFY:
   * ``productInputs:insert?dataSource=accounts/{a}/dataSources/{ds}`` body field name
     (``productAttributes`` in v1, ``attributes`` in v1beta) - set MERCHANT_ATTR_FIELD to override.
   * ``productInputs/{name}:delete``-style DELETE with ``?dataSource=``.
-  * Microsoft Content API base ``content.api.bingads.microsoft.com/shopping/v9.1/bmc/{id}/products``,
-    product id format ``Online:en:US:{offerId}`` and the AuthenticationToken/DeveloperToken headers.
+  * Microsoft Content API base (default ``content.api.ads.microsoft.com/v9.1/bmc/{id}/products``, the
+    host on Microsoft's newer Content API pages; confirm on the first live call), product id format ``Online:en:US:{offerId}`` and the AuthenticationToken/DeveloperToken headers.
 """
 from __future__ import annotations
 
@@ -40,7 +42,12 @@ if __package__ in (None, ""):
 
 from .exec_base import ExecConnector, OpError  # noqa: E402
 
-MSFT_BASE = "https://content.api.bingads.microsoft.com/shopping/v9.1/bmc"
+MSFT_BASE = "https://content.api.ads.microsoft.com/v9.1/bmc"
+
+
+def msft_base() -> str:
+    """Microsoft Content API base; MSFT_MERCHANT_API_BASE overrides (e.g. the older bingads host)."""
+    return (os.environ.get("MSFT_MERCHANT_API_BASE", "").strip() or MSFT_BASE).rstrip("/")
 
 
 class MerchantConnector(ExecConnector):
@@ -76,7 +83,7 @@ class MerchantConnector(ExecConnector):
         return f"{p.get('contentLanguage', 'en')}~{p.get('feedLabel', 'US')}~{p['offerId']}"
 
     def _m_base(self) -> str:
-        return f"{MSFT_BASE}/{self.setting('MSFT_MERCHANT_ID', mock='7654321')}/products"
+        return f"{msft_base()}/{self.setting('MSFT_MERCHANT_ID', mock='7654321')}/products"
 
     @staticmethod
     def _m_id(p: dict) -> str:
@@ -87,7 +94,8 @@ class MerchantConnector(ExecConnector):
         return super().apply_op(op)
 
     def replay(self, entry):
-        self._net = "microsoft" if "bingads" in (entry["undo"].get("url") or "") else "google"
+        url = entry["undo"].get("url") or ""
+        self._net = "microsoft" if ("microsoft.com" in url or url.startswith(msft_base())) else "google"
         return super().replay(entry)
 
     def _g_input(self, p: dict, attrs: dict) -> dict:

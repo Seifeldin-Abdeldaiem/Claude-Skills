@@ -7,20 +7,18 @@ edits, imports, buys, filters or gates reviews, never offers incentives, and ref
 action or any payload that tries to (rating filters, incentives, "only happy customers").
 That is both platform policy and the law (FTC 16 CFR 465, EU Omnibus Directive, UK DMCC Act).
 
-Payload: ``{provider: "klaviyo"|"judgeme"|"okendo"|"yotpo", flow_id?}``. For Klaviyo the flow
-must already exist and its name must contain "review"; it is set to ``live`` and rollback
-restores the prior status. For the others the store-level "send review requests" switch
-is turned on and rollback restores the prior value.
+Payload: ``{provider: "klaviyo"|"judgeme"|"okendo"|"yotpo", flow_id?}``.
 
-Env: KLAVIYO_API_KEY, JUDGEME_API_TOKEN + JUDGEME_SHOP_DOMAIN, OKENDO_API_KEY + OKENDO_STORE_ID,
-YOTPO_API_TOKEN + YOTPO_STORE_ID (all secrets except the ids).
+* Klaviyo: the flow must already exist and its name must contain "review"; it is set to ``live``
+  (``PATCH a.klaviyo.com/api/flows/{id}``, ``revision: 2026-10-15``, ``attributes.status``
+  draft|manual|live) and rollback restores the prior status.
+* Judge.me, Okendo, Yotpo: none of them documents an endpoint that switches store-wide review-request
+  emails on (checked 2026-12, references/api-verification-2026-12.md §10). Judge.me's
+  ``send_manual_review_request`` is per order, not a switch. So these providers make NO HTTP call:
+  ``flow.enable`` returns status ``manual`` with the exact click path for the merchant
+  (``MANUAL_STEPS``), and the changeset lists it as a human step instead of an op.
 
-LIVE-VERIFY:
-  * Klaviyo ``GET/PATCH a.klaviyo.com/api/flows/{id}`` with ``revision: 2025-10-15`` and
-    ``attributes.status`` values draft|manual|live.
-  * Judge.me / Okendo / Yotpo: no confirmed public endpoint toggles review-request emails.
-    The URLs below (``.../review_request_settings``, ``enabled`` boolean) are PLACEHOLDERS -
-    confirm with the vendor or enable the flow by hand and drop the op.
+Env: KLAVIYO_API_KEY (secret).
 """
 from __future__ import annotations
 
@@ -35,17 +33,23 @@ if __package__ in (None, ""):
 from .exec_base import ExecConnector, OpError, Refused  # noqa: E402
 
 KLAVIYO = "https://a.klaviyo.com/api"
-KLAVIYO_REVISION = "2025-10-15"
+KLAVIYO_REVISION = "2026-10-15"
 FORBIDDEN_KEYS = {"rating_filter", "min_rating", "only_positive", "gate", "gating", "incentive", "discount",
                   "coupon", "reward", "review_text", "reviews", "rating", "body", "import", "purchase"}
-SETTINGS = {  # provider -> (url template, secret env, id env)   *** LIVE-VERIFY: placeholders ***
-    "judgeme": ("https://judge.me/api/v1/review_request_settings?shop_domain={id}", "JUDGEME_API_TOKEN",
-                "JUDGEME_SHOP_DOMAIN"),
-    "okendo": ("https://api.okendo.io/v1/stores/{id}/review_request_settings", "OKENDO_API_KEY", "OKENDO_STORE_ID"),
-    "yotpo": ("https://api.yotpo.com/core/v3/stores/{id}/review_request_settings", "YOTPO_API_TOKEN",
-              "YOTPO_STORE_ID"),
+# Providers without a documented store-wide switch: the merchant turns requests on in the app.
+# Menu labels are the apps' admin UI as of 2026-12 and can be renamed by the vendor.
+MANUAL_STEPS = {
+    "judgeme": ("Judge.me: Shopify admin > Apps > Judge.me Product Reviews > Requests > Review request "
+                "settings > turn on 'Send review request emails' (send after fulfilment / delivery), then Save. "
+                "Leave rating filters and incentives off: requests go to every buyer."),
+    "okendo": ("Okendo: Shopify admin > Apps > Okendo > Reviews > Review Requests (Sequences) > open the "
+               "post-purchase sequence > set it to Active, then Save. Leave incentives and rating-based "
+               "branching off: requests go to every buyer."),
+    "yotpo": ("Yotpo: Yotpo admin > Reviews > Emails & SMS (Requests) > Review Request > switch the review "
+              "request email on and set it to send after delivery, then Save. Leave incentives off: "
+              "requests go to every buyer."),
 }
-AUTH_HEADER = {"judgeme": "X-Api-Token", "okendo": "Okendo-Api-Key", "yotpo": "X-Yotpo-Token"}
+PROVIDER_NAMES = {"klaviyo": "Klaviyo", "judgeme": "Judge.me", "okendo": "Okendo", "yotpo": "Yotpo"}
 
 
 class ReviewsConnector(ExecConnector):
@@ -66,27 +70,29 @@ class ReviewsConnector(ExecConnector):
     def _provider(self, op=None, url: str = "") -> str:
         if op is not None:
             prov = ((op.get("payload") or {}).get("provider") or (op.get("target") or {}).get("provider") or "")
-            prov = prov.lower().replace(".", "").replace("_", "")
+            prov = prov.lower().replace(".", "").replace("_", "").replace("-", "")
         else:
-            prov = next((k for k, v in SETTINGS.items() if v[0].split("/")[2] in url), "klaviyo")
-        if prov not in ("klaviyo", *SETTINGS):
+            prov = "klaviyo"  # the only provider that journals an HTTP undo
+        if prov not in ("klaviyo", *MANUAL_STEPS):
             raise OpError(f"reviews: unknown provider {prov!r} (klaviyo, judgeme, okendo, yotpo)")
         return prov
 
     def auth_headers(self):
         prov = getattr(self, "_prov", "klaviyo")
-        if prov == "klaviyo":
-            return {"Authorization": f"Klaviyo-API-Key {self.secret('KLAVIYO_API_KEY')}",
-                    "revision": KLAVIYO_REVISION, "Accept": "application/vnd.api+json"}
-        return {AUTH_HEADER[prov]: self.secret(SETTINGS[prov][1])}
+        if prov != "klaviyo":  # manual providers never make a request
+            return {}
+        return {"Authorization": f"Klaviyo-API-Key {self.secret('KLAVIYO_API_KEY')}",
+                "revision": KLAVIYO_REVISION, "Accept": "application/vnd.api+json"}
 
     def replay(self, entry):
         self._prov = self._provider(url=entry["undo"].get("url") or "")
         return super().replay(entry)
 
-    def _settings_url(self, prov):
-        tpl, _, id_env = SETTINGS[prov]
-        return tpl.format(id=self.setting(id_env, mock="geo-mock"))
+    @staticmethod
+    def manual_result(prov: str) -> dict:
+        return {"provider": prov, "status": "manual", "http_status": None, "instructions": MANUAL_STEPS[prov],
+                "reason": f"{PROVIDER_NAMES[prov]} has no documented API switch for review-request emails; "
+                          "the merchant turns it on in the app (no request sent)"}
 
     def _do_flow_enable(self, op):
         self._prov = prov = self._provider(op)
@@ -111,16 +117,7 @@ class ReviewsConnector(ExecConnector):
             self.undo(op["op_id"], "PATCH", url, {"data": {"type": "flow", "id": fid,
                                                            "attributes": {"status": prior}}}, before=prior)
             return {"provider": prov, "flow_id": fid, "previous": prior, "http_status": w.status}
-        url = self._settings_url(prov)
-        if self.mode == "dry-run":
-            self.req("PUT", url, {"enabled": True}, op=op["action"])
-            return {"provider": prov}
-        cur = self.read("GET", url, op="read:settings", allow=()).json() or {}
-        if cur.get("enabled") is True:
-            return {"provider": prov, "status": "noop", "http_status": 200}
-        w = self.req("PUT", url, {"enabled": True}, op=op["action"], headers=self.fault_headers(op))
-        self.undo(op["op_id"], "PUT", url, {"enabled": cur.get("enabled", False)}, before=cur)
-        return {"provider": prov, "previous": cur.get("enabled"), "http_status": w.status}
+        return self.manual_result(prov)
 
     def verify_custom(self, op, vtype, last):
         if vtype not in ("graphql_read", "read_back"):
@@ -130,8 +127,7 @@ class ReviewsConnector(ExecConnector):
             res = self.read("GET", f"{KLAVIYO}/flows/{(op.get('payload') or {}).get('flow_id')}", op="verify")
             st = ((res.json().get("data") or {}).get("attributes") or {}).get("status")
             return st == "live", f"flow status {st}"
-        cur = self.read("GET", self._settings_url(prov), op="verify").json() or {}
-        return cur.get("enabled") is True, f"enabled={cur.get('enabled')}"
+        return True, "not sent: manual step for the merchant (" + MANUAL_STEPS[prov].split(":")[0] + ")"
 
 
 if __name__ == "__main__":

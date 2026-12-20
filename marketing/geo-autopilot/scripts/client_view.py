@@ -31,7 +31,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approval_app  # noqa: E402
 
 ENGINES = {"chatgpt": "ChatGPT", "perplexity": "Perplexity", "gemini": "Gemini", "claude": "Claude",
-           "copilot": "Copilot", "google-ai-overview": "Google AI Overviews", "google-ai-mode": "Google AI Mode"}
+           "copilot": "Copilot", "google-ai-overview": "Google AI Overviews", "google-ai-mode": "Google AI Mode",
+           "grok": "Grok"}
 
 
 # Brand questions in the client's words. None = the team answers it, not the client.

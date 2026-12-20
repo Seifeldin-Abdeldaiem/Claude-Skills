@@ -54,7 +54,7 @@ CONNECTORS: dict[str, type[ExecConnector]] = {
     "bing": BingWebmasterConnector, "ga4": GA4Connector, "reviews": ReviewsConnector, "email": EmailConnector,
 }
 VERIFY_TYPES = ("recrawl", "graphql_read", "status_ok", "read_back")
-NOT_SENT = ("noop", "suppressed", "sequence_stopped", "scheduled_later", "already_sent")
+NOT_SENT = ("noop", "suppressed", "sequence_stopped", "scheduled_later", "already_sent", "manual")
 
 
 class BadInput(Exception):

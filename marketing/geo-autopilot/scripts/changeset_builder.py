@@ -39,6 +39,10 @@ from urllib.parse import urlparse
 GA4_AI_REGEX = (r"(chatgpt\.com|chat\.openai\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|"
                 r"claude\.ai|you\.com|phind\.com)")
 REVIEW_FLOW_PROVIDERS = ("klaviyo", "judgeme", "okendo", "yotpo")
+try:  # click paths for review apps without an API switch (single source: connectors/reviews.py)
+    from connectors.reviews import MANUAL_STEPS as REVIEW_MANUAL_STEPS, PROVIDER_NAMES as REVIEW_PROVIDER_NAMES
+except ImportError:  # pragma: no cover - changeset_builder imported outside scripts/
+    REVIEW_MANUAL_STEPS, REVIEW_PROVIDER_NAMES = {}, {}
 
 
 def rj(path: Path, default=None):
@@ -356,9 +360,15 @@ class Builder:
         provider = (self.research.get("analytics") or {}).get("review_provider") or \
             (self.research.get("facts") or {}).get("review_provider")
         flow = (self.research.get("analytics") or {}).get("review_flow_id")
-        if provider in REVIEW_FLOW_PROVIDERS and flow:
-            self.op("reviews", "flow.enable", "reviews", {"provider": provider, "flow_id": flow},
+        prov_key = str(provider or "").lower().replace(".", "").replace("_", "").replace("-", "")
+        if prov_key == "klaviyo" and flow:
+            self.op("reviews", "flow.enable", "reviews", {"provider": prov_key, "flow_id": flow},
                     {"type": "read_back"}, note="asks real buyers for a review after delivery; never writes reviews")
+        elif prov_key in REVIEW_MANUAL_STEPS:
+            # Judge.me / Okendo / Yotpo document no store-wide switch: the merchant turns it on in the app
+            self.human.append({"what": f"Turn on review requests in {REVIEW_PROVIDER_NAMES.get(prov_key, prov_key)} "
+                                       "(in the app; it has no API switch)",
+                               "why": REVIEW_MANUAL_STEPS[prov_key], "files": []})
         else:
             self.human.append({"what": "Turn on a post-purchase review request",
                                "why": "no review app is connected; reviews are never written or estimated by the "

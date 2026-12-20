@@ -260,6 +260,10 @@ class TestAIFeeds(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="geo-feeds-"))
         self.rd = make_run(self.tmp)
+        # seller_name and store_country are required feed fields and only ever come from the client
+        (self.rd / "research.json").write_text(json.dumps({
+            "locales": ["en-US"], "brand_answers": {"seller_name": "Fennmoor Home", "store_country": "US"}}),
+            encoding="utf-8")
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
@@ -282,7 +286,7 @@ class TestAIFeeds(unittest.TestCase):
         p = self.run_cli()
         self.assertEqual(p.returncode, 0, p.stderr)
         lines = self.feed_lines()
-        ids = {x["id"] for x in lines}
+        ids = {x["item_id"] for x in lines}
         self.assertNotIn("FM-101-TS", ids)  # $0 trade-sample variant
         self.assertIn("FM-100", ids)
         excl = json.loads((self.rd / "assets" / "feeds" / "openai_feed_exclusions.json").read_text())["excluded"]
@@ -291,9 +295,9 @@ class TestAIFeeds(unittest.TestCase):
             self.assertNotIn("gtin", x)  # the fixture store has no barcodes: none may appear
             self.assertNotIn("mpn", x)
             self.assertFalse(set(x) & ai_feeds.NEVER_WRITE)
-            self.assertEqual(x["enable_checkout"], "false")
+            self.assertEqual(x["is_eligible_checkout"], "false")
             self.assertTrue(float(x["price"].split()[0]) > 0)
-            self.assertNotIn("seller_name", x)  # never guessed from the domain
+            self.assertEqual(x["seller_name"], "Fennmoor Home")  # client-confirmed, never guessed from the domain
         with open(self.rd / "assets" / "feeds" / "openai_product_feed.csv", newline="", encoding="utf-8") as fh:
             self.assertEqual(len(list(csv.DictReader(fh))), len(lines))
 
@@ -311,7 +315,7 @@ class TestAIFeeds(unittest.TestCase):
             w.writeheader()
             w.writerows(rows)
         self.assertEqual(self.run_cli().returncode, 0)
-        by_id = {x["id"]: x for x in self.feed_lines()}
+        by_id = {x["item_id"]: x for x in self.feed_lines()}
         self.assertEqual(by_id[rows[0]["id"]]["gtin"], "4006381333931")
         self.assertNotIn("gtin", by_id[rows[1]["id"]])
         self.assertNotIn(rows[2]["id"], by_id)
@@ -345,7 +349,7 @@ class TestAIFeeds(unittest.TestCase):
     def test_builds_feed_without_merchant_csv(self):
         shutil.rmtree(self.rd / "assets")
         self.assertEqual(self.run_cli().returncode, 0)
-        ids = {x["id"] for x in self.feed_lines()}
+        ids = {x["item_id"] for x in self.feed_lines()}
         self.assertIn("FM-100", ids)
         self.assertNotIn("FM-101-TS", ids)
 
