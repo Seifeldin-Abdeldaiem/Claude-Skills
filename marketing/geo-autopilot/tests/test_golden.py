@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -28,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fixture_builder  # noqa: E402
 import plan_gate  # noqa: E402
 import red_team  # noqa: E402
+import brand_intel  # noqa: E402
 from connectors.base import Budget, BudgetExceeded, MockTransport, PIIBlocked  # noqa: E402
 from connectors.engines import EngineClient, mock_engines  # noqa: E402
 
@@ -150,6 +152,32 @@ class Click1(unittest.TestCase):
         self._each(check)
 
 
+class BrandProfile(unittest.TestCase):
+    def test_every_field_sourced_or_unknown(self):
+        for name in FIXTURES:
+            rd = run_click1(name)
+            bp = json.loads((rd / "brand_profile.json").read_text())
+            self.assertEqual(brand_intel.unsourced(bp), [], name)
+            f = bp["fields"]
+            for k in ("name", "positioning", "voice", "founders", "origin_story", "hero_skus"):
+                self.assertNotEqual(f[k], "unknown", f"{name}: {k}")
+            # nothing the store does not publish is ever filled in
+            for k in ("reviews", "press"):
+                self.assertEqual(f[k], "unknown", f"{name}: {k}")
+            self.assertEqual(f["price"]["value"]["tier"], "unknown", name)
+            heroes = {h["handle"] for h in f["hero_skus"]["value"]}
+            self.assertFalse(any(re.search(r"\b(bundle|master-case|duo|variety)\b", h) for h in heroes), name)
+
+    def test_voice_score_separates_brand_from_hype(self):
+        rd = run_click1("food")
+        bp = json.loads((rd / "brand_profile.json").read_text())["fields"]
+        own = bp["voice"]["value"]["samples"][0]["text"]
+        hype = ("OMG!!! You'll LOVE this revolutionary, life-changing bar! It's the best ever, guaranteed results! "
+                "Don't wait! Grab yours now!")
+        self.assertGreaterEqual(brand_intel.voice_score(own, bp)["score"], 70)
+        self.assertLess(brand_intel.voice_score(hype, bp)["score"], 30)
+
+
 class GateBlocksDeliberateFlaws(unittest.TestCase):
     """Plant each flaw class in a passing run; the red team must raise it and the gate must block."""
 
@@ -224,6 +252,14 @@ class GateBlocksDeliberateFlaws(unittest.TestCase):
             b = next((rd / "assets/catalog/product_briefs").glob("*.md"))
             b.write_text(b.read_text() + "\n| Protein (g) | 30 |  |\n")
         self.assertCaught(mutate("food", f), "S1a")
+
+    def test_unsourced_brand_profile_field(self):
+        def f(rd):
+            p = rd / "brand_profile.json"
+            bp = json.loads(p.read_text())
+            bp["fields"]["press"] = {"value": ["Featured in a national magazine"], "source": "", "quote": ""}
+            p.write_text(json.dumps(bp))
+        self.assertCaught(mutate("food", f), "S3a")
 
     def test_unflagged_prohibited_claim(self):
         def f(rd):

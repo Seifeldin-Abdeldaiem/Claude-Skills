@@ -62,6 +62,7 @@ import vertical_classifier  # noqa: E402
 import claim_checker  # noqa: E402
 import competitor_scout  # noqa: E402
 import red_team  # noqa: E402
+import brand_intel  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -218,6 +219,13 @@ def run(args: argparse.Namespace) -> int:
     sanity = prompt_sanity.check(prompts["prompts"], prompts.get("inputs", inputs), pack)
     jw(rd / "prompt_sanity.json", sanity)
     log(f"   {prompts['count']} prompts; sanity {sanity['score']:.1%}")
+
+    prof = brand_intel.build_profile(crawl, facts, pack, pr if engines else None, research.get("brand_answers"),
+                                     research)
+    jw(rd / "brand_profile.json", prof)
+    (rd / "brand_profile.md").write_text(brand_intel.render_md(prof), encoding="utf-8")
+    log(f"   brand profile: {prof['coverage']['filled']}/{prof['coverage']['total']} fields sourced; unknown: "
+        f"{', '.join(prof['coverage']['unknown']) or 'none'}")
 
     log("4/8 scoring the catalogue")
     cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch, pack["vertical"])

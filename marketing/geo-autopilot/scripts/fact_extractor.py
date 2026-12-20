@@ -110,11 +110,18 @@ def store_facts(crawl: dict) -> dict[str, dict]:
     certs = []
     cert_rx = re.compile(r"\bcertified\s+((?!by\b)[A-Za-z][\w\-]*(?:\s+[A-Za-z][\w\-]*){0,3}?)(?:\s+by\s+(?:the\s+)?"
                          r"([A-Z][\w\-]*(?:\s+[A-Z(][\w\-()]*){0,5}))?(?=\s*[.,;(]|\s+and\b|$)")
+    pre_rx = re.compile(r"\b((?:[A-Z][\w]*(?:-[A-Z][\w]*)*)(?:\s+(?:Standard\s+)?\d+)?)(?:-|\s+)certified\b")
     for p in pages:
         if p.get("type") not in ("about", "home", "faq", "other", "product"):
             continue
         for s in sentences(p.get("text_excerpt", "")):
+            for m in pre_rx.finditer(s):  # "ZQ-certified farms", "OEKO-TEX Standard 100 certified"
+                name = m.group(1).strip()
+                if name.lower() not in ("is", "are", "be", "been", "fully", "independently", "and", "also"):
+                    certs.append({"name": name, "certifier": None, "source": p["url"], "quote": s[:300]})
             for m in cert_rx.finditer(s):
+                if m.start() > 0 and s[m.start() - 1] in "-":
+                    continue  # handled by pre_rx
                 name = m.group(1).strip()
                 if name.lower() in ("to", "by", "and"):
                     continue
