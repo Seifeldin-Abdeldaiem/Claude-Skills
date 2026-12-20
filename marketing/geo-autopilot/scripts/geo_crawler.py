@@ -127,6 +127,14 @@ class DirFetcher:
 
 # --------------------------------------------------------------------------- HTML parsing
 
+# Site chrome and widgets: their text is not the page's own copy (nav, cart drawer, banners, reviews).
+CHROME_TAGS = {"nav", "header", "footer", "aside", "form", "dialog", "template"}
+CHROME_RX = re.compile(r"(?:^|[-_\s])(?:nav|navbar|menu|header|footer|drawer|cart|minicart|mini-cart|announcement|marquee|"
+                       r"ticker|newsletter|cookie|popup|modal|breadcrumbs?|search|predictive|social|"
+                       r"reviews?|testimonials?|jdgm|yotpo|okendo|stamped|loox|ratings?)(?:[-_\s]|$)", re.I)
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
 class PageParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -143,6 +151,8 @@ class PageParser(HTMLParser):
         self.tables = 0
         self.list_items = 0
         self.text_parts: list[str] = []
+        self.main_parts: list[str] = []      # text outside site chrome and widgets
+        self._open: list[tuple[str, bool]] = []
         self.script_bytes = 0
         self._stack: list[str] = []
         self._cur_heading: str | None = None
@@ -154,6 +164,11 @@ class PageParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs_list: list) -> None:
         attrs = {k.lower(): (v or "") for k, v in attrs_list}
+        if tag not in VOID_TAGS:
+            names = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", " ".join((attrs.get("class", ""), attrs.get("id", ""),
+                                                                 attrs.get("role", "").replace("navigation", "nav"))))
+            chrome = tag in CHROME_TAGS or bool(CHROME_RX.search(" " + names + " "))
+            self._open.append((tag, chrome))
         if tag == "html":
             self.lang = attrs.get("lang", "")
         elif tag == "title":
@@ -187,6 +202,10 @@ class PageParser(HTMLParser):
             self._skip += 1
 
     def handle_endtag(self, tag: str) -> None:
+        for i in range(len(self._open) - 1, max(-1, len(self._open) - 12), -1):   # tolerate unclosed tags
+            if self._open[i][0] == tag:
+                del self._open[i:]
+                break
         if tag == "title":
             self._in_title = False
         elif tag == "script":
@@ -214,6 +233,8 @@ class PageParser(HTMLParser):
             self._heading_buf.append(data)
         if data.strip():
             self.text_parts.append(data.strip())
+            if not self._in_title and not any(c for _, c in self._open):
+                self.main_parts.append(data.strip())
 
 
 def parse_jsonld(raw_blocks: list[str]) -> tuple[list[dict], int]:
@@ -283,7 +304,8 @@ def analyse_page(url: str, html: str, page_type: str, final_url: str = "") -> di
         "h1_count": sum(1 for h in headings if h["level"] == "h1"),
         "question_headings": question_headings,
         "word_count": words,
-        "text_excerpt": text[:5000],
+        "text_excerpt": text[:12000],
+        "main_text": " ".join(p.main_parts)[:12000],
         "tables": p.tables,
         "list_items": p.list_items,
         "images": p.images,
@@ -381,7 +403,7 @@ def catalog_entry(prod: dict) -> dict:
         "barcode": first.get("barcode"),
         "available": any(v["available"] and v["price"] > 0 for v in variants),
         "body_words": len(body.split()),
-        "body_text": body[:3000],
+        "body_text": body[:8000],
         "image": ((prod.get("images") or [{}])[0] or {}).get("src"),
         "images": [{"src": i.get("src"), "alt": i.get("alt") or ""} for i in prod.get("images") or [] if isinstance(i, dict)],
     }

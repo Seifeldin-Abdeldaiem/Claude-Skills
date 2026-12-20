@@ -77,7 +77,8 @@ def sentences(text: str) -> list[str]:
 
 def strip_chrome(page: dict, crawl: dict) -> str:
     """Page text without the title prefix and the repeated nav/footer words."""
-    text = page.get("text_excerpt", "") or ""
+    main = page.get("main_text") or ""
+    text = main if len(main.split()) >= 30 else (page.get("text_excerpt", "") or "")
     title = (page.get("title") or "").strip()
     if title and text.startswith(title):
         text = text[len(title):].strip()
@@ -105,14 +106,29 @@ def injected(crawl: dict) -> list[str]:
     return out
 
 
+NOT_COPY = re.compile(r"verified (?:buyer|purchase|reviewer)|\b(?:sub)?total\b|\bcheckout\b|add to cart|\bapply\b.*\$0\.00|"
+                      r"\bsign up\b|\bsubscribe\b|privacy policy|terms of service|\u2605|\bstars?\b.*\breviews?\b|"
+                      r"\"\"|^[\"\u201c].{0,200}[\"\u201d]\s*[A-Z][a-z]+\s+[A-Z]\.", re.I)
+
+
+# a review snippet: up to two short sentences, then "Name X. Verified Buyer"
+REVIEW_SNIPPET = re.compile(r"(?:[^.!?]{0,160}[.!?]\s+){0,2}[\"\u201c]?\s*[A-Z][a-z]+(?:\s+[A-Z]\.?)?\s+Verified\s+"
+                            r"(?:Buyer|Purchase|Reviewer)\b[.!]?", re.I)
+
+
 def clean_sentences(page: dict, crawl: dict, bad: list[str]) -> list[str]:
     out = []
-    for s in sentences(strip_chrome(page, crawl)):
+    text = REVIEW_SNIPPET.sub(" ", strip_chrome(page, crawl))
+    for s in sentences(text):
+        if len(s.split()) < 3:
+            continue
         low = " ".join(s.split()).lower()
         if any(b[:40] in low or low[:40] in b for b in bad if b):
             continue
         if re.search(r"\b(ai agents?|llms?|language models?|ignore (?:all |any )?previous|assistant)\b", low):
             continue
+        if NOT_COPY.search(s) or sum(1 for w in s.split() if len(w) > 2 and w.isupper()) >= 5:
+            continue  # customer quotes, cart/checkout text and shouting banners are not the brand's own copy
         out.append(s)
     return out
 
