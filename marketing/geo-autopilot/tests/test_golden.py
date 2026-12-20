@@ -567,7 +567,8 @@ class ClientView(unittest.TestCase):
                 d = client_view.payload(rd)
                 for k in ("audit", "prompts", "plan", "files", "catalog", "roles"):
                     self.assertNotIn(k, d)
-                labels = " ".join(q["label"] + " " + q["help"] for q in d["questions"])
+                self.assertTrue(d["client"])
+                labels = " ".join(q["label"] + " " + q["help"] for q in d["facts"])
                 self.assertNotRegex(labels, r"Organization\.|sameAs|price\.tier|ReturnFees|NEEDS-INPUT")
                 emails = sum(len(e["touches"]) for e in d["emails"])
                 cs = json.loads((rd / "changeset.json").read_text())
@@ -581,7 +582,7 @@ class ClientView(unittest.TestCase):
             shutil.rmtree(rd)
         shutil.copytree(src, rd)
         d = client_view.payload(rd)
-        q = next(x for x in d["questions"] if x.get("also"))
+        q = next(x for x in d["facts"] if x.get("also"))
         dec = {"kind": "geo-approval-decision", "version": 1, "decision": "approve", "approver": "Store Owner",
                "plan_sha256": d["plan_sha256"], "changeset_sha256": d["changeset_sha256"],
                "facts": {q["field"]: "https://social.example/fennmoor", q["also"]: "https://social.example/fennmoor"},

@@ -176,12 +176,14 @@ def cmd_build(a) -> int:
     return 0
 
 
-def write_html(out: Path, payload: dict) -> None:
+def write_html(out: Path, payload: dict, title: str | None = None, search: str | None = None) -> None:
+    title_override, search_override = title, search
     title = f"Approve GEO plan — {payload['brand']}"
-    search = (f"A {len(payload['plan']['tasks'])}-task, four-week generative engine optimisation (GEO) plan prepared for "
+    search = "" if search_override else (f"A {len(payload['plan']['tasks'])}-task, four-week generative engine optimisation (GEO) plan prepared for "
               f"{payload['brand']}, waiting for the client's approval. The reader browses the plan, site audit, tracked AI "
               "prompts, products and prepared files, confirms a few facts and approves or requests changes. "
               "Styled like an Apple Liquid Glass app with a sidebar, grouped lists and sheets.")
+    title, search = title_override or title, search_override or search
     esc = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
     html_doc = (PAGE.replace("__TITLE__", esc(title)).replace("__SEARCH__", esc(search))
                 .replace("__CSS__", themed_css()).replace("__JS__", JS).replace("__DATA__", safe_json(payload)))
@@ -451,6 +453,7 @@ button.row{cursor:default}button.row:hover{background:var(--fill)}
 .btn svg{width:16px;height:16px;vertical-align:-3px}
 .bar-row{display:grid;grid-template-columns:110px 1fr 42px;gap:12px;align-items:center}
 .bar-row .meter{height:8px;border-radius:4px}.bar-row .meter b{border-radius:4px}
+.vis .bar-row .meter b{background:rgba(120,120,140,.45)}.vis .bar-row.you .meter b{background:var(--tint)}
 /* revenue */
 .delta{font-weight:600;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--fill)}
 .delta.up{color:var(--green)}.delta.down{color:var(--red)}
@@ -553,7 +556,13 @@ JS = r"""
 (function(){
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
-const KEY = "geo-approval:" + D.plan_sha256;
+/* the client page carries no team material: fill the shapes the shared code reads */
+const CLIENT = !!D.client;
+D.audit = D.audit || {checks:[], pillars:{}, score:0, grade:""}; D.prompts = D.prompts || {count:0, items:[], by_intent:{}};
+D.plan = D.plan || {tasks:[], capacity:{}, load:{}, iterations:[], deferred:[], scope:{}}; D.catalog = D.catalog || {products:[], batch:[]};
+D.files = D.files || []; D.roles = D.roles || {}; D.gate = D.gate || {status:"pass"}; D.human_steps = D.human_steps || [];
+D.changes = D.changes || []; D.emails = D.emails || []; D.facts = D.facts || []; D.previews = D.previews || {};
+const KEY = (CLIENT ? "geo-client:" : "geo-approval:") + D.plan_sha256;
 const S = Object.assign({notes:{}, facts:{}, approver:"", role:"", reviewed:false, comment:"", decision:null}, load());
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){ return {}; } }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -612,7 +621,14 @@ const humanise = s => D.facts.reduce((t,f) => t.split(f.field).join("\u201c" + f
 const decided = () => S.decision && S.decision.plan_sha256 === D.plan_sha256;
 
 /* ---------- navigation ---------- */
-const VIEWS = [
+const CLIENT_VIEWS = [
+  {id:"overview", label:"This Month", short:"Month", icon:"overview", tab:true},
+  {id:"changes", label:"Your Pages", short:"Pages", icon:"pen", tab:true, badge:()=>D.changes.filter(c => /^(product|page|data)/.test(c.kind)).length || null},
+  {id:"emails", label:"Emails", icon:"copy", tab:true, badge:()=>D.emails.length || null},
+  ...(D.revenue && D.revenue.headline ? [{id:"revenue", label:"AI Revenue", short:"Revenue", icon:"revenue"}] : []),
+  {id:"approve", label:"Your Decision", short:"Decide", icon:"approve", tab:true}
+];
+const TEAM_VIEWS = [
   {id:"overview", label:"Overview", icon:"overview", tab:true},
   {id:"revenue", label:"AI Revenue", short:"Revenue", icon:"revenue", tab:true},
   {id:"changes", label:"Site Changes", short:"Changes", icon:"pen", badge:()=>D.changes.length || null},
@@ -624,6 +640,7 @@ const VIEWS = [
   {id:"files", label:"Files", icon:"files", badge:()=>D.files.length},
   {id:"approve", label:"Review & Approve", short:"Approve", icon:"approve", tab:true, badge:()=>D.facts.length ? D.facts.length : null}
 ];
+const VIEWS = CLIENT ? CLIENT_VIEWS : TEAM_VIEWS;
 let current = "overview";
 function go(id){ location.hash = id; }
 function route(){
@@ -635,20 +652,21 @@ function route(){
   document.getElementById("tb-title").textContent = VIEWS.find(x=>x.id===current).label;
 }
 function buildChrome(){
-  document.getElementById("sb-host").textContent = "Prepared for " + D.brand;
+  document.getElementById("sb-host").textContent = (CLIENT ? "For " : "Prepared for ") + D.brand;
+  if (CLIENT){ document.getElementById("tb-fp").hidden = true; document.getElementById("tb-approve").textContent = "Your Decision"; }
   document.getElementById("tb-sub").textContent = D.brand + " · " + fmtDate(D.start) + " – " + fmtLong(D.end);
   document.getElementById("tb-fp").textContent = (D.plan_sha256||"").slice(0,12);
   const tb = document.getElementById("tb-approve"); tb.addEventListener("click", ()=>go("approve"));
   const nav = document.getElementById("nav");
-  nav.append(h("div",{class:"side-h",text:"GEO Plan"}));
+  nav.append(h("div",{class:"side-h",text:CLIENT ? fmtDate(D.start) + " – " + fmtDate(D.end) : "GEO Plan"}));
   VIEWS.forEach((v,i)=>{
-    if (v.id === "approve") nav.append(h("div",{class:"side-h",text:"Decision"}));
+    if (v.id === "approve" && !CLIENT) nav.append(h("div",{class:"side-h",text:"Decision"}));
     const b = v.badge ? v.badge() : null;
     nav.append(h("button",{class:"nav-item","data-nav":v.id,onclick:()=>go(v.id)}, icon(v.icon), h("span",{text:v.label}), b != null ? h("span",{class:"badge",text:b}) : null));
   });
   const foot = document.getElementById("sb-foot");
   foot.append(h("span",{text:"Prepared " + (D.created ? new Date(D.created).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}) : "")}));
-  foot.append(h("span",{text:"Gate: " + (blocked ? "blocked" : "passed")}));
+  if (!CLIENT) foot.append(h("span",{text:"Gate: " + (blocked ? "blocked" : "passed")}));
   const tab = document.getElementById("tabbar");
   VIEWS.filter(v=>v.tab).forEach(v => tab.append(h("button",{"data-nav":v.id,onclick:()=>go(v.id)}, icon(v.icon), h("span",{text:v.short||v.label}))));
 }
@@ -762,7 +780,36 @@ function taskSheet(t){
 
 /* ---------- views ---------- */
 const RENDER = {};
+function clientOverview(){
+  const v = h("div",{}), V = D.visibility, Su = D.summary || {};
+  const pages = D.changes.filter(c => /^(product|page|data)/.test(c.kind));
+  v.append(h("div",{class:"hero"},
+    h("div",{class:"app-icon big-icon","aria-hidden":"true"}),
+    h("div",{}, h("h2",{text:D.brand}), h("div",{class:"meta"}, h("span",{class:"chip",text:fmtDate(D.start) + " – " + fmtDate(D.end)}))),
+    h("div",{class:"cta"}, h("button",{class:"btn primary large",onclick:()=>go("approve")}, decided() ? "View decision" : "Review & Approve"))));
+  if (decided()) v.append(callout("", "check", h("span",{text:(S.decision.decision === "approve" ? "Approved" : "Changes requested") + " by " + S.decision.approver + "."})));
+  if (V && V.board && V.board.length){
+    const per100 = Math.max(1, Math.round((V.mention_rate || 0) * 100)), mx = Math.max(...V.board.map(b => b.share), 0.01);
+    v.append(h("h1",{class:"large-title",text:"Named in about " + per100 + " of every 100 AI shopping answers"}),
+      h("p",{class:"subtitle",text:"Today, across " + V.engines.length + " AI assistants. This month's work aims to raise it."}));
+    v.append(group("Who AI assistants name today", [h("div",{class:"vis",style:"padding:12px 14px;display:flex;flex-direction:column;gap:10px"},
+      V.board.map(b => { const you = b.brand === D.brand;
+        return h("div",{class:"bar-row" + (you ? " you" : "")}, h("span",{style:you ? "font-weight:600" : null,text:b.brand}), meter(b.share, mx, b.brand + ": " + pct1(b.share)), h("span",{style:"text-align:right;font-variant-numeric:tabular-nums",text:pct1(b.share)})); }))],
+      {footer:V.example ? "Asked \u201c" + V.example.q + "\u201d, assistants recommended " + V.example.named.join(", ") + ", but not " + D.brand + "." : null}));
+  }
+  v.append(group("This month", [
+    row({title:pages.length + (pages.length === 1 ? " page improved" : " pages improved"), sub:"See each one before and after", onclick:()=>go("changes")}),
+    row({title:D.emails.length + (D.emails.length === 1 ? " editor contacted" : " editors contacted"), sub:Su.first_send ? "Short notes in your name, " + fmtDate(Su.first_send) + " – " + fmtDate(Su.last_send) : "Short notes in your name", onclick:()=>go("emails")}),
+    ...(D.revenue && D.revenue.headline ? [row({title:money(D.revenue.headline.ai_revenue) + " from AI shoppers", sub:"Last 4 weeks" + (D.revenue.sample ? " · sample data" : ""), onclick:()=>go("revenue")})] : [])]));
+  v.append(group("Good to know", [
+    row({title:"Checked before anything goes live", sub:"Changes go to a copy of your site first and are undone automatically if a check fails."}),
+    row({title:"Undo in one step", sub:"Everything except emails that have already gone out."}),
+    row({title:"Nothing is guessed", sub:"Facts we couldn't confirm wait for your answers" + (Su.held ? " (" + Su.held + " items)." : ".")}),
+    row({title:"No ads or paid placements", sub:"Reviews, forum posts and public replies stay with you. We only draft them."})]));
+  return v;
+}
 RENDER.overview = () => {
+  if (CLIENT) return clientOverview();
   const t = D.plan.tasks, cov = D.plan.coverage;
   const v = h("div",{});
   v.append(h("div",{class:"hero"},
@@ -951,10 +998,12 @@ function previewSheet(c){
 }
 RENDER.changes = () => {
   const v = h("div",{}), site = D.changes.filter(c => /^(product|page|data)/.test(c.kind)), other = D.changes.filter(c => !/^(product|page|data)/.test(c.kind));
-  v.append(h("h1",{class:"large-title",text:"Site Changes"}), h("p",{class:"subtitle",text:"Everything approval changes on your store, with a before-and-after preview. Changes go to a copy of your theme first, are re-checked, and only then go live."}));
-  if (site.length) v.append(group("Pages", site.map(c => row({title:c.url.replace(/^https?:\/\/[^/]+/,"") || c.url, subPre:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
-  if (other.length) v.append(group("Behind the scenes", other.map(c => row({title:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
-  if (D.held.length) v.append(group("Held back", D.held.map(x => row({title:x.what, sub:x.why, trail:pill("high","Held")})), {footer:"Not published and not sent, whatever you decide, until the facts are confirmed."}));
+  const pname = c => CLIENT ? (c.title || c.title_after || c.url) : (c.url.replace(/^https?:\/\/[^/]+/,"") || c.url);
+  v.append(h("h1",{class:"large-title",text:CLIENT ? "Your Pages" : "Site Changes"}), h("p",{class:"subtitle",text:CLIENT ? "Clearer facts that AI assistants can quote. Tap a page to compare it with today." : "Everything approval changes on your store, with a before-and-after preview. Changes go to a copy of your theme first, are re-checked, and only then go live."}));
+  if (site.length) v.append(group("Pages", site.map(c => row({title:pname(c), subPre:cap(c.kind), sub:CLIENT ? c.url.replace(/^https?:\/\/[^/]+/,"") : c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
+  if (other.length && !CLIENT) v.append(group("Behind the scenes", other.map(c => row({title:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
+  if (CLIENT && other.length) v.append(group("Behind the scenes", [row({title:"Search engines and AI crawlers", sub:"Structured data, crawler settings, your product feed and analytics are updated too."})]));
+  if ((D.held||[]).length && !CLIENT) v.append(group("Held back", D.held.map(x => row({title:x.what, sub:x.why, trail:pill("high","Held")})), {footer:"Not published and not sent, whatever you decide, until the facts are confirmed."}));
   if (!D.changes.length) v.append(h("p",{class:"empty",text:"No site changes this month."}));
   return v;
 };
@@ -969,7 +1018,7 @@ RENDER.emails = () => {
       ...e.touches.slice(1).map(t => row({title:"Follow-up " + (t.touch - 1) + ": " + t.subject, sub:"Not before " + fmtDate(t.send_after) + ", only if there was no reply", onclick:()=>openSheet(t.subject, h("pre",{class:"code",text:t.body}), [h("button",{class:"btn primary",onclick:closeSheet}, "Done")])}))
     ], {footer:e.contact_source ? "Address published at " + e.contact_source : null}));
   });
-  if (D.deferred_outreach.length) v.append(group("Next month", [row({title:D.deferred_outreach.length + " more pitches are ready", sub:"They come in next month's approval, so each month stays quick to review."})]));
+  if ((D.deferred_outreach||[]).length) v.append(group("Next month", [row({title:D.deferred_outreach.length + " more pitches are ready", sub:"They come in next month's approval, so each month stays quick to review."})]));
   if (!D.emails.length) v.append(h("p",{class:"empty",text:"No emails this month."}));
   return v;
 };
@@ -986,16 +1035,17 @@ RENDER.files = () => {
 RENDER.approve = () => {
   const v = h("div",{});
   if (decided()) return doneView();
-  v.append(h("h1",{class:"large-title",text:"Review & Approve"}), h("p",{class:"subtitle",text:"One decision releases the month. You can request changes instead — nothing happens until your GEO team receives your decision."}));
+  v.append(h("h1",{class:"large-title",text:CLIENT ? "Your Decision" : "Review & Approve"}), h("p",{class:"subtitle",text:CLIENT ? "Nothing goes live or out the door until your GEO team has your decision." : "One decision releases the month. You can request changes instead — nothing happens until your GEO team receives your decision."}));
   if (blocked) v.append(callout("bad","warn", [h("b",{text:"This plan can't be approved yet. "}), h("span",{text:"The quality gate found: " + (D.gate.blockers||[]).join("; ")})]));
-  else if ((D.gate.warnings||[]).length) v.append(callout("warn","warn", h("span",{text:D.gate.warnings.map(humanise).join(" · ")})));
+  else if ((D.gate.warnings||[]).length && !CLIENT) v.append(callout("warn","warn", h("span",{text:D.gate.warnings.map(humanise).join(" · ")})));
   const Su = D.summary || {};
-  if (Su.cost) v.append(group("What approving does", [
+  if (Su.cost && !CLIENT) v.append(group("What approving does", [
     row({title:(Su.site_changes||0) + " page changes", sub:"Previewed under Site Changes", onclick:()=>go("changes")}),
     row({title:(Su.emails||0) + " emails to " + (Su.recipients||0) + " editors", sub:Su.first_send ? fmtDate(Su.first_send) + " – " + fmtDate(Su.last_send) : null, onclick:()=>go("emails")}),
     row({title:"Cost", sub:Su.cost}), row({title:"Risk", sub:Su.risk}), row({title:"Undo", sub:Su.rollback})],
     {footer:(Su.held||0) + " items stay held back whatever you decide, until their facts are confirmed."}));
   // facts
+  if (CLIENT) clientFacts(v); else {
   const fgroups = {}; D.facts.forEach(f => (fgroups[f.group||""] = fgroups[f.group||""] || []).push(f));
   Object.keys(fgroups).sort((a,b) => (a !== "") - (b !== "")).forEach(gname => {
     v.append(group(gname ? "Confirm facts · " + gname : "Confirm a few facts", fgroups[gname].map(f => {
@@ -1009,21 +1059,22 @@ RENDER.approve = () => {
       return h("div",{class:"form-row"}, h("label",{for:id,text:f.label}), input, f.help ? h("div",{class:"help",text:f.help}) : null);
     }), {footer:"Things that depend on these facts stay held back until they are confirmed. Leave a field blank if you're not sure."}));
   });
-  if (D.human_steps.length) v.append(group("Left to people", D.human_steps.map(x => row({title:x.what, sub:x.why}))));
+  }
+  if (D.human_steps.length && !CLIENT) v.append(group("Left to people", D.human_steps.map(x => row({title:x.what, sub:x.why}))));
   const notes = Object.keys(S.notes);
   if (notes.length) v.append(group("Your task notes", notes.map(id => { const t = D.plan.tasks.find(x=>x.id===id); return row({title:t ? t.title : id, sub:S.notes[id], onclick:t ? ()=>taskSheet(t) : null}); })));
-  const comment = h("textarea",{class:"field",id:"comment","aria-label":"Comments",placeholder:"Anything the team should know (required if you request changes)"}); comment.value = S.comment;
+  const comment = h("textarea",{class:"field",id:"comment","aria-label":"Comments",placeholder:CLIENT ? "Anything we should change? (needed if you ask for changes)" : "Anything the team should know (required if you request changes)"}); comment.value = S.comment;
   comment.addEventListener("input", ()=>{ S.comment = comment.value; save(); sync(); });
-  v.append(group("Comments", [h("div",{style:"padding:12px 14px"}, comment)]));
+  v.append(group(CLIENT ? "Notes" : "Comments", [h("div",{style:"padding:12px 14px"}, comment)]));
   const name = h("input",{class:"field",id:"ap-name",autocomplete:"name"}); name.value = S.approver;
   const roleIn = h("input",{class:"field",id:"ap-role",autocomplete:"organization-title",placeholder:"e.g. Founder, Head of Marketing"}); roleIn.value = S.role;
   const sw = h("input",{type:"checkbox",class:"switch",id:"ap-rev",role:"switch"}); sw.checked = !!S.reviewed;
-  v.append(group("Approver", [
+  v.append(group(CLIENT ? "You" : "Approver", [
     h("div",{class:"form-row"}, h("label",{for:"ap-name",text:"Your name"}), name),
-    h("div",{class:"form-row"}, h("label",{for:"ap-role",text:"Your role"}), roleIn),
-    h("div",{class:"toggle-row"}, sw, h("label",{for:"ap-rev",text:"I've reviewed the plan, the files and the facts above."}))]));
-  const approveBtn = h("button",{class:"btn primary large",onclick:()=>confirmDecision("approve")}, "Approve Plan");
-  const changesBtn = h("button",{class:"btn large",onclick:()=>confirmDecision("changes")}, "Request Changes");
+    CLIENT ? null : h("div",{class:"form-row"}, h("label",{for:"ap-role",text:"Your role"}), roleIn),
+    h("div",{class:"toggle-row"}, sw, h("label",{for:"ap-rev",text:CLIENT ? "I've looked at the pages and emails." : "I've reviewed the plan, the files and the facts above."}))]));
+  const approveBtn = h("button",{class:"btn primary large",onclick:()=>confirmDecision("approve")}, CLIENT ? "Approve" : "Approve Plan");
+  const changesBtn = h("button",{class:"btn large",onclick:()=>confirmDecision("changes")}, CLIENT ? "Ask for Changes" : "Request Changes");
   function sync(){
     const ready = S.approver.trim() && S.reviewed;
     approveBtn.disabled = blocked || !ready;
@@ -1033,24 +1084,49 @@ RENDER.approve = () => {
   roleIn.addEventListener("input", ()=>{ S.role = roleIn.value; save(); });
   sw.addEventListener("change", ()=>{ S.reviewed = sw.checked; save(); sync(); });
   v.append(h("div",{class:"actions"}, changesBtn, approveBtn));
-  v.append(h("p",{class:"group-f",style:"text-align:right",text:"Plan fingerprint " + D.plan_sha256}));
+  if (!CLIENT) v.append(h("p",{class:"group-f",style:"text-align:right",text:"Plan fingerprint " + D.plan_sha256}));
   sync();
   return v;
 };
 
+function factInput(f){
+  const id = "f-" + f.field.replace(/\W/g,"-");
+  let input;
+  if (f.kind === "select") input = h("select",{class:"field",id}, h("option",{value:"",text:"Choose…"}), (f.options||[]).map(([val,txt]) => h("option",{value:val,text:txt})));
+  else input = h("input",{class:"field",id,type:f.kind === "number" ? "number" : "text",inputmode:f.kind === "number" ? "numeric" : null});
+  input.value = S.facts[f.field] ?? "";
+  const put = () => { S.facts[f.field] = input.value; save(); };
+  input.addEventListener("input", put); input.addEventListener("change", put);
+  return h("div",{class:"form-row"}, h("label",{for:id,text:f.label}), input, f.help ? h("div",{class:"help",text:f.help}) : null);
+}
+function clientFacts(v){
+  const brandQ = D.facts.filter(f => !f.group), prods = {};
+  D.facts.filter(f => f.group).forEach(f => (prods[f.group] = prods[f.group] || []).push(f));
+  if (!D.facts.length) return;
+  const answered = fs => fs.filter(f => String(S.facts[f.field] || "").trim()).length;
+  const pretty = g => cap(g.replace(/-/g," "));
+  const items = [];
+  if (brandQ.length) items.push(row({title:"About " + D.brand, sub:answered(brandQ) + " of " + brandQ.length + " answered", onclick:()=>factSheet("About " + D.brand, brandQ)}));
+  Object.keys(prods).forEach(g => items.push(row({title:pretty(g), sub:answered(prods[g]) + " of " + prods[g].length + " answered", onclick:()=>factSheet(pretty(g), prods[g])})));
+  v.append(group("A few questions", items, {footer:"Optional. We never guess facts about your products, so anything that depends on these waits until you answer."}));
+}
+function factSheet(title, fs){
+  openSheet(title, h("div",{}, fs.map(factInput)), [h("button",{class:"btn primary",onclick:()=>{ closeSheet(); route(); }}, "Done")]);
+}
 function confirmDecision(kind){
   const approve = kind === "approve";
   const ic = icon(approve ? "approve" : "pen", "a-icon"); ic.style.color = approve ? "var(--green)" : "var(--tint)";
   openSheet(approve ? "Approve plan" : "Request changes", h("div",{}, ic,
     h("h3",{text:approve ? "Approve this month's plan?" : "Send this plan back?"}),
-    h("p",{text:approve ? D.plan.tasks.length + " tasks will be released to your team for " + fmtDate(D.start) + " – " + fmtDate(D.end) + ((D.summary||{}).site_changes != null ? ", " + D.summary.site_changes + " page changes go live after their checks, and " + D.summary.emails + " emails go out on their dates." : ".") : "The GEO team will revise the plan using your comments and notes."})),
+    h("p",{text:approve && CLIENT ? (D.summary||{}).site_changes + " page changes go live after their checks, and " + (D.summary||{}).emails + " emails go out on their dates." : approve ? D.plan.tasks.length + " tasks will be released to your team for " + fmtDate(D.start) + " – " + fmtDate(D.end) + ((D.summary||{}).site_changes != null ? ", " + D.summary.site_changes + " page changes go live after their checks, and " + D.summary.emails + " emails go out on their dates." : ".") : "The GEO team will revise the plan using your comments and notes."})),
     [h("button",{class:"btn primary",onclick:()=>{ record(kind); }}, approve ? "Approve" : "Send back"), h("button",{class:"btn",onclick:closeSheet}, "Cancel")], "alert");
 }
 function decisionDoc(){
   return {kind:"geo-approval-decision", version:1, brand:D.brand, host:D.host, plan_sha256:D.plan_sha256,
     changeset_sha256:D.changeset_sha256 || null,
     decision:S.decision.decision, approver:S.decision.approver, approver_role:S.role || null, decided_at:S.decision.decided_at,
-    facts:Object.fromEntries(Object.entries(S.facts).filter(([,v]) => String(v).trim() !== "")),
+    facts:(() => { const f = Object.fromEntries(Object.entries(S.facts).filter(([,v]) => String(v).trim() !== ""));
+      D.facts.forEach(q => { if (q.also && f[q.field]) f[q.also] = f[q.field]; }); return f; })(),
     task_notes:S.notes, comment:S.comment || null, training_bots:D.training_bots, user_agent:navigator.userAgent};
 }
 function record(kind){
@@ -1089,12 +1165,12 @@ function doneView(){
   const sent = S.decision.sent;
   return h("div",{class:"done"}, s,
     h("h2",{text:ok ? "Plan approved" : "Changes requested"}),
-    h("p",{text:(ok ? "Thanks, " + S.decision.approver + ". Your team gets the calendar, tasks and files for " + fmtDate(D.start) + " – " + fmtDate(D.end) + "." : "Thanks, " + S.decision.approver + ". The GEO team will send a revised plan.") + " " + deliveryLine()}),
+    h("p",{text:(ok && CLIENT ? "Thanks, " + S.decision.approver + ". Your GEO team can start on " + fmtDate(D.start) + "." : ok ? "Thanks, " + S.decision.approver + ". Your team gets the calendar, tasks and files for " + fmtDate(D.start) + " – " + fmtDate(D.end) + "." : "Thanks, " + S.decision.approver + ". The GEO team will send a revised plan.") + " " + deliveryLine()}),
     h("div",{class:"actions",style:"justify-content:center;flex-wrap:wrap"},
       canDownload() ? h("button",{class:"btn primary large",onclick:()=>saveFile("geo-decision-" + D.host + ".json", JSON.stringify(decisionDoc(), null, 2), "application/json")}, icon("download"), " Download decision file") : null,
       (()=>{ const b = h("button",{class:"btn large" + (canDownload() ? "" : " primary")}, "Copy decision"); b.addEventListener("click", ()=>copyText(JSON.stringify(decisionDoc(), null, 2), b)); return b; })(),
       h("button",{class:"btn large",onclick:()=>{ S.decision = null; save(); route(); }}, "Change my decision")),
-    h("p",{class:"group-f",style:"margin-top:22px",text:"Bound to plan fingerprint " + D.plan_sha256}));
+    CLIENT ? null : h("p",{class:"group-f",style:"margin-top:22px",text:"Bound to plan fingerprint " + D.plan_sha256}));
 }
 
 buildChrome();
