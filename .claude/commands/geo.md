@@ -11,5 +11,6 @@ Run the GEO autopilot for the store URL in `$ARGUMENTS` (Click 1). Follow the `c
 5. **Iterate** until `gate.json` says `pass`: fix research gaps, fit capacity, re-run. Then draft the scheduled content assets and catalogue rewrites into `assets/content/drafts/` and `assets/catalog/drafts/`, and re-run once more so the packet reflects them.
 6. **Hand over:** link `approval.html`, give the score, top gaps, scope, hours, the decisions approval makes (training-crawler policy), the facts still needing confirmation, and the Click 2 command:
    `python3 marketing/geo-autopilot/scripts/geo_autopilot.py approve <run-dir> --approver "<name>"`
+   For a client, also build the approval web app with `python3 marketing/geo-autopilot/scripts/approval_app.py build <run-dir>` and share `approval-app.html`; when their decision file comes back, run `approval_app.py accept <run-dir> <decision.json>`.
 
 Do not promise rankings, invent facts or reviews, or publish anything.

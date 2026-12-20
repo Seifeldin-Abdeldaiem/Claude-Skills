@@ -51,7 +51,7 @@
     },
     "marketing": {
       "count": 42,
-      "tools": 134
+      "tools": 135
     },
     "personal-productivity": {
       "count": 13,
@@ -2102,7 +2102,7 @@
         "ai-visibility",
         "share-of-voice"
       ],
-      "tools": 12,
+      "tools": 13,
       "has_references": true,
       "has_assets": true
     },

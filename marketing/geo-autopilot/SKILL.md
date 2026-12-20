@@ -127,6 +127,9 @@ Blocks on: < 150 prompts, < 4 content assets, missing scope tasks, robots fix no
 ### Click 2 — `geo_autopilot.py approve`
 Refuses if the gate did not pass or `plan.json` changed since the packet was generated. Otherwise writes the execution bundle. Files containing `NEEDS-INPUT` ship as `.HOLD` until their fact is confirmed.
 
+### Client approval app — `approval_app.py`
+For a client who should not touch a terminal: `approval_app.py build RUN_DIR` writes one self-contained `approval-app.html` (no network, no external fonts) styled after Apple's Liquid Glass — sidebar, grouped lists, sheets, light and dark mode, and a phone layout with a floating tab bar. The client browses the plan, audit, prompts, products and every prepared file, answers the NEEDS-INPUT facts form, leaves notes on tasks, and presses **Approve Plan** or **Request Changes**. The page records a decision file bound to the plan's SHA-256 (or POSTs it to `--submit-url`). `approval_app.py accept RUN_DIR decision.json` verifies the fingerprint and runs Click 2 with the client's name; a plan changed after review is rejected (exit 1).
+
 ---
 
 ## The three improvement loops
@@ -155,6 +158,7 @@ Refuses if the gate did not pass or `plan.json` changed since the packet was gen
 | `visibility_tracker.py` | Prompt-run scoring, SoV, lost prompts, deltas | 0 / 2 |
 | `ai_attribution.py` | 4-layer AI attribution + GA4 regex | 0 / 2 |
 | `monthly_review.py` | Strategy meeting pack | 0 / 2 |
+| `approval_app.py` | `build` client approval web app; `accept` a client decision file → Click 2 | 0 / 1 rejected / 2 |
 
 All stdlib Python 3.9+; no LLM or engine API calls. The crawler is the only tool that touches the network.
 

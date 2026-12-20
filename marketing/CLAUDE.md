@@ -293,6 +293,9 @@ python ai-content-disclosure/scripts/review_authenticity_linter.py ai-content-di
 # GEO autopilot — Click 1 then Click 2 (offline demo on the flawed sample store)
 python geo-autopilot/scripts/geo_autopilot.py run https://fennmoor.example --from-dir geo-autopilot/assets/sample-store --research geo-autopilot/assets/sample-research.json --out /tmp/geo-runs
 python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.example-<date> --approver "Jane Doe"
+# …or hand the client a web page instead of a command (Liquid Glass UI, decision file bound to the plan hash)
+python geo-autopilot/scripts/approval_app.py build /tmp/geo-runs/fennmoor.example-<date>
+python geo-autopilot/scripts/approval_app.py accept /tmp/geo-runs/fennmoor.example-<date> geo-decision-fennmoor.example.json
 
 # Conversational ads (exit 2 = blocker / copy error)
 python conversational-ads/scripts/conversational_ad_planner.py conversational-ads/assets/sample_plan_input.json

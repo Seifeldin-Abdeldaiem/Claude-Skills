@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T17:31:11+00:00",
+  "generated_at": "2026-12-20T20:00:31+00:00",
   "skill_count": 386,
   "domain_count": 21,
   "skills": [
@@ -3733,6 +3733,7 @@
         "references/geo-ecommerce-playbook.md",
         "references/measurement-and-attribution.md",
         "scripts/ai_attribution.py",
+        "scripts/approval_app.py",
         "scripts/asset_builder.py",
         "scripts/catalog_optimizer.py",
         "scripts/competitor_intel.py",
@@ -3745,8 +3746,8 @@
         "scripts/strategy_optimizer.py",
         "scripts/visibility_tracker.py"
       ],
-      "size_bytes": 315976,
-      "tools_count": 12,
+      "size_bytes": 381872,
+      "tools_count": 13,
       "has_scripts": true,
       "has_references": true,
       "has_assets": true
