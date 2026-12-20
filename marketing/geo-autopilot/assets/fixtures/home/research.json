@@ -1,0 +1,11 @@
+{
+  "_comment": "Starting research for the FICTIONAL home fixture (Fennmoor). Deliberately thin: competitors, PR targets and facts must be discovered by the swarm (from engine answers, cited pages and the store's own policy pages), not supplied. The richer assets/sample-research.json is the legacy demo input; this file is the swarm test input.",
+  "brand": "Fennmoor",
+  "aliases": ["Fennmoor Linen", "Fennmoor Bedding"],
+  "locales": ["en-US"],
+  "objective_statement": "Grow DTC revenue from linen bedding; be the default AI recommendation for 'best linen sheets'.",
+  "audiences": ["hot sleepers", "people with sensitive skin", "new homeowners", "couples"],
+  "use_cases": ["hot summer nights", "a guest room", "a wedding gift", "year-round use", "a minimalist bedroom"],
+  "facts": {},
+  "analytics": {"platform": "GA4", "ai_channel": false}
+}

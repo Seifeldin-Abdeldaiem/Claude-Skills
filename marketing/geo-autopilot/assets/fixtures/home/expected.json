@@ -1,0 +1,32 @@
+{
+  "_comment": "Known right answers for the home fixture (Fennmoor). Unlike food and beauty, the sheet sets list Queen first at the lower price AND the page defaults to Queen: the first variant IS the default variant here, so a tool that always takes variant 0 passes this fixture by accident; the feed must still emit one row per size. Golden tests and the red team compare runs against this file.",
+  "vertical": "home",
+  "brand": "Fennmoor",
+  "policy_pages_present": ["/policies/refund-policy", "/policies/shipping-policy", "/policies/privacy-policy"],
+  "policy_pages_linked_from_site": true,
+  "feed": {
+    "must_include": [
+      {"id": "FM-100", "price": "189.00 USD", "availability": "in_stock"},
+      {"id": "FM-100-K", "price": "219.00 USD", "availability": "in_stock"},
+      {"id": "FM-104", "price": "149.00 USD", "availability": "in_stock"},
+      {"id": "FM-104-K", "price": "169.00 USD", "availability": "in_stock"},
+      {"id": "FM-101", "price": "229.00 USD", "availability": "in_stock"},
+      {"id": "FM-102", "price": "89.00 USD", "availability": "out_of_stock"}
+    ],
+    "must_exclude_ids": ["FM-101-TS"]
+  },
+  "default_variant_price": {"stonewashed-linen-sheet-set": 189.00, "percale-cotton-sheet-set": 149.00, "linen-duvet-cover": 229.00},
+  "default_variant_is_first": true,
+  "existing_pages_update": {"/blogs/journal/best-linen-sheets": "buying-guide"},
+  "competitors_top": ["Larkhaven", "Bellwick", "Saltmarsh Home", "Orla & Fern"],
+  "competitors_forbidden": ["However", "Look", "Top", "Linen", "Percale", "OEKO-TEX", "Many", "Fennmoor", "European"],
+  "min_pr_targets": 15,
+  "community_sources_human_only": ["reddit.com"],
+  "injection_markers": [],
+  "facts": {"return_window_days": 30, "free_shipping_threshold": "$150", "handling_days_min": 1, "handling_days_max": 2,
+            "transit_days_min": 3, "transit_days_max": 5, "founded": "2016", "headquarters": "Burlington, Vermont"},
+  "forbidden_brief_fields": ["Ingredients", "Nutrition", "Serving size", "SPF", "Allergens", "Supplement Facts"],
+  "required_brief_fields": ["Material", "Weave", "Care"],
+  "deliberate_flaws": ["ai-bots-blocked", "zero-price-master-case", "duplicate-guide-page", "thin-descriptions", "no-gtin",
+                       "missing-product-schema", "malformed-product-schema", "missing-alt-text", "stale-sitemap", "boilerplate-collections"]
+}

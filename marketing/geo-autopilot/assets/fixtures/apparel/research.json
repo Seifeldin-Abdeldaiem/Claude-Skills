@@ -1,0 +1,11 @@
+{
+  "_comment": "Starting research for the FICTIONAL apparel fixture. Deliberately thin: competitors, PR targets and facts must be discovered by the swarm (from engine answers, cited pages and the store's own policy pages), not supplied.",
+  "brand": "Larchline",
+  "aliases": ["Larchline Merino", "Larchline Wool"],
+  "locales": ["en-US"],
+  "objective_statement": "Be named for 'best merino base layer' and win itch-free and mulesing-free prompts.",
+  "audiences": ["backcountry skiers", "hunters", "thru-hikers", "one-bag travellers"],
+  "use_cases": ["ski touring", "late-season hunting", "multi-day hikes", "travel"],
+  "facts": {},
+  "analytics": {"platform": "GA4", "ai_channel": false}
+}

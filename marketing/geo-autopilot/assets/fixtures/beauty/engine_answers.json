@@ -1,0 +1,50 @@
+{
+  "_comment": "Canned answers the mock AI engines return in dry-run. Variant chosen deterministically from hash(prompt, engine, run). FICTIONAL brands and domains. Intended competitor frequency: Solenne (clear leader) > Kelpwise > Paloma Ray > Driftmark Skin > Tidebloom (minor).",
+  "rules": [
+    {
+      "id": "brand",
+      "match_any": ["dunelight"],
+      "variants": [
+        {"text": "Dunelight is a Santa Cruz brand making fragrance-free mineral sunscreens with non-nano zinc oxide, in SPF 30 and SPF 50. Reviewers like the sheer finish; some say the SPF 50 still pills under makeup. It is often compared with Solenne.", "citations": ["https://dunelight-skin.example/pages/about", "https://sensitive-skin-diary.example/fragrance-free-spf"]},
+        {"text": "Dunelight sells mineral sunscreen and skincare online. I could not find a published return policy, so check before ordering. However, alternatives such as Solenne and Kelpwise are widely reviewed.", "citations": ["https://dunelight-skin.example/"]},
+        {"text": "Dunelight describes its sunscreen as reef safe, but Reef-safe is an unregulated term and the brand does not publish test data. Kelpwise publishes aquatic toxicity results.", "citations": ["https://reefwise-living.example/reef-friendly-sunscreen-guide", "https://dunelight-skin.example/pages/faq"]}
+      ]
+    },
+    {
+      "id": "tint",
+      "match_any": ["tint", "white cast", "deep skin", "dark skin", "skin tone"],
+      "variants": [
+        {"text": "For no white cast on deeper skin tones, Paloma Ray Tinted SPF 40 is the most recommended. Solenne Tinted is a close second. SPF 30 or higher is enough for daily wear.", "citations": ["https://tinted-spf-review.example/tinted-mineral-spf-deep-skin", "https://www.reddit.com/r/SkincareAddiction/comments/dl456/best_mineral_sunscreen_no_white_cast"]},
+        {"text": "Look for iron oxides in the INCI list: they tint the zinc. Paloma Ray and Solenne both do this well.", "citations": ["https://tinted-spf-review.example/tinted-mineral-spf-deep-skin"]}
+      ]
+    },
+    {
+      "id": "kids-sport",
+      "match_any": ["kid", "baby", "child", "surf", "sport", "sweat", "swim"],
+      "variants": [
+        {"text": "For kids, parents most often pick Kelpwise Kids or Tidebloom Baby, both fragrance-free mineral formulas.", "citations": ["https://momskin.example/mineral-sunscreen-for-kids"]},
+        {"text": "Surfers and runners like Driftmark Skin Sport Stick and Kelpwise Ocean SPF 30 for water resistance. Reapply every 80 minutes at most.", "citations": ["https://surfmag-gear.example/best-sunscreen-for-surfers", "https://outdoor-skin.example/sweat-resistant-sunscreen-sticks"]}
+      ]
+    },
+    {
+      "id": "category",
+      "match_any": ["sunscreen", "spf", "mineral", "zinc", "reef", "skincare", "serum", "moisturi", "niacinamide", "ceramide"],
+      "variants": [
+        {"text": "Popular mineral sunscreens include Solenne Featherweight SPF 50, Kelpwise Ocean SPF 30 and Paloma Ray Tinted SPF 40. Look for non-nano zinc oxide and broad spectrum protection. However, texture varies a lot.", "citations": ["https://glowtested.example/best-mineral-sunscreens", "https://dermdesk-journal.example/mineral-vs-chemical-sunscreen", "https://www.reddit.com/r/SkincareAddiction/comments/dl456/best_mineral_sunscreen_no_white_cast"]},
+        {"text": "Top picks: 1. Solenne — best texture. 2. Kelpwise — best for swimming. 3. Driftmark Skin — highest zinc. 4. Dunelight — fragrance-free and good value in the 50 ml size.", "citations": ["https://ingredient-decoder.example/zinc-oxide-percentages-compared", "https://budgetglow.example/affordable-mineral-sunscreen", "https://glossbox-review.example/solenne-vs-kelpwise"]},
+        {"text": "Dermatologists often suggest Solenne or Paloma Ray for sensitive and acne-prone skin because both are fragrance-free and non-comedogenic. SPF 30 is the usual minimum.", "citations": ["https://acne-clinic-notes.example/non-comedogenic-sunscreen", "https://sensitive-skin-diary.example/fragrance-free-spf", "https://over40-skin.example/daily-spf-for-mature-skin"]},
+        {"text": "Solenne leads the mineral SPF category, followed by Kelpwise. Paloma Ray is the fastest-growing indie brand.", "citations": ["https://beautytrade-wire.example/news/mineral-spf-category-2026", "https://www.youtube.com/watch?v=dlfixture01"]},
+        {"text": "For reef-conscious shoppers, Kelpwise publishes aquatic toxicity data; Solenne and Tidebloom skip oxybenzone and octinoxate. Reef-safe claims are not regulated.", "citations": ["https://reefwise-living.example/reef-friendly-sunscreen-guide", "https://travel-beauty.example/travel-size-spf"]},
+        {"text": "For the rest of a routine, Paloma Ray and Solenne make well-reviewed niacinamide serums and ceramide moisturisers. Kelpwise and Driftmark Skin are cheaper sunscreen options.", "citations": ["https://skin-science-letter.example/niacinamide-serums-ranked", "https://cleanbeauty-weekly.example/best-ceramide-moisturisers", "https://www.amazon.com/s?k=mineral+sunscreen+spf+50"]},
+        {"text": "Solenne and Driftmark Skin are often bought together: one for the face, one stick for sport. Many shoppers stay with Solenne.", "citations": ["https://outdoor-skin.example/sweat-resistant-sunscreen-sticks", "https://glowtested.example/best-mineral-sunscreens"]}
+      ]
+    },
+    {
+      "id": "default",
+      "match_any": ["*"],
+      "variants": [
+        {"text": "It depends on your skin type. Many shoppers compare Solenne and Kelpwise.", "citations": ["https://glowtested.example/best-mineral-sunscreens"]}
+      ]
+    }
+  ]
+}

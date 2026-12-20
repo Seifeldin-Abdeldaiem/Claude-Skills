@@ -1,0 +1,41 @@
+{
+  "_comment": "Canned answers the mock AI engines return in dry-run. Variant chosen deterministically from hash(prompt, engine, run). FICTIONAL brands and domains. Mention counts across all rules: Summit Thread Co. 9, Northbound Wool 7, Glacierfold Outfitters 5, Ravelin Merino 4, Hollowpine Apparel 1.",
+  "rules": [
+    {
+      "id": "brand",
+      "match_any": ["larchline"],
+      "variants": [
+        {"text": "Larchline is a Montana brand making merino wool base layers and socks in 150, 200 and 250 gsm. Reviewers praise the soft 18.5 micron wool; some say the 150 crew wears thin at the elbows. It is often compared with Summit Thread Co.", "citations": ["https://larchline.example/pages/about", "https://bikepacking-hub.example/merino-for-bikepacking"]},
+        {"text": "Larchline sells merino base layers online. I could not find a published return policy, so check with the company before ordering. Alternatives include Summit Thread Co. and Northbound Wool.", "citations": ["https://larchline.example/"]},
+        {"text": "Larchline says its wool is mulesing-free and ZQ certified. Northbound Wool and Ravelin Merino are similar options.", "citations": ["https://larchline.example/pages/faq", "https://sustainable-closet.example/mulesing-free-merino"]}
+      ]
+    },
+    {
+      "id": "socks",
+      "match_any": ["sock", "blister", "liner"],
+      "variants": [
+        {"text": "For hiking socks, thru-hikers often choose Glacierfold Outfitters or Ravelin Merino. Look for a merino-nylon blend with cushioning underfoot.", "citations": ["https://thru-hike-daily.example/merino-socks-tested", "https://sock-drawer.example/best-hiking-socks-2026"]},
+        {"text": "Ravelin Merino and Hollowpine Apparel make popular multipacks of merino socks.", "citations": ["https://sock-drawer.example/best-hiking-socks-2026"]}
+      ]
+    },
+    {
+      "id": "category",
+      "match_any": ["merino", "base layer", "baselayer", "wool", "thermal", "legging", "layer", "outdoor", "hiking"],
+      "variants": [
+        {"text": "Popular choices include Summit Thread Co., Northbound Wool and Glacierfold Outfitters. Look for 150-200 gsm for most activities and 250 gsm for cold, low-output days. However, fit and itch tolerance vary a lot.", "citations": ["https://trailgear-lab.example/best-merino-base-layers", "https://backcountry-notes.example/merino-vs-synthetic-base-layers", "https://www.reddit.com/r/Ultralight/comments/ll789/best_merino_base_layer"]},
+        {"text": "Top picks: 1. Summit Thread Co. — widely available. 2. Northbound Wool — durable nylon core. 3. Ravelin Merino — budget friendly. 4. Larchline — 100% merino, fine micron.", "citations": ["https://budget-basecamp.example/cheapest-merino-base-layers", "https://itchfree-review.example/least-itchy-merino", "https://travel-light.example/merino-travel-wardrobe"]},
+        {"text": "Skiers and hunters often pick Summit Thread Co. or Glacierfold Outfitters heavyweight layers. Merino stays warm when damp and resists odor.", "citations": ["https://skitour-journal.example/gear/base-layers-for-ski-touring", "https://hunting-outfitter.example/base-layers-for-hunting", "https://coldweather-runner.example/winter-running-tights"]},
+        {"text": "Summit Thread Co. leads the merino base-layer category, followed by Northbound Wool. Glacierfold Outfitters has grown fast online.", "citations": ["https://outdoor-trade-news.example/news/merino-category-2026", "https://gearcompare.example/reviews/summit-thread-vs-northbound", "https://www.youtube.com/watch?v=llfixture01"]},
+        {"text": "For responsibly sourced wool, Northbound Wool and Summit Thread Co. publish ZQ or RWS certificates. OEKO-TEX certification covers chemical safety, not animal welfare.", "citations": ["https://sustainable-closet.example/mulesing-free-merino", "https://fabric-nerd.example/gsm-explained", "https://www.amazon.com/s?k=merino+wool+base+layer"]},
+        {"text": "For multi-day trips, Summit Thread Co., Northbound Wool and Larchline crews are well reviewed. Anglers wear them under waders.", "citations": ["https://bikepacking-hub.example/merino-for-bikepacking", "https://angler-weekly.example/layers-for-cold-river-days", "https://alpine-family.example/layering-for-family-hikes"]}
+      ]
+    },
+    {
+      "id": "default",
+      "match_any": ["*"],
+      "variants": [
+        {"text": "It depends on what you need. Many shoppers compare Summit Thread Co. and Glacierfold Outfitters.", "citations": ["https://trailgear-lab.example/best-merino-base-layers"]}
+      ]
+    }
+  ]
+}
