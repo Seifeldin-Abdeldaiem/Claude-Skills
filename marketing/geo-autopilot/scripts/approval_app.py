@@ -269,29 +269,31 @@ CSS = r"""
 :root{
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
-  --wall:radial-gradient(60% 70% at 8% 12%,#7fb2ff 0%,transparent 60%),radial-gradient(55% 60% at 92% 8%,#ff9ec7 0%,transparent 60%),radial-gradient(60% 70% at 85% 95%,#ffc36b 0%,transparent 60%),radial-gradient(55% 65% at 15% 92%,#6fe3c8 0%,transparent 60%),linear-gradient(135deg,#dfe7ff,#f6e3ff 50%,#ffeedd);
-  --window:rgba(255,255,255,.14); --sidebar:rgba(255,255,255,.26); --toolbar:rgba(255,255,255,.3);
-  --content:transparent; --grouped:transparent; --cell:rgba(255,255,255,.38);
-  --glass-blur:blur(22px) saturate(190%);
-  --glass-edge:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.45),0 8px 28px rgba(40,40,90,.12);
-  --field:rgba(255,255,255,.5); --sheet:rgba(255,255,255,.55); --tab:rgba(255,255,255,.62);
+  --wall:radial-gradient(42% 55% at 12% 18%,#a7b4c6 0%,transparent 70%),radial-gradient(38% 50% at 88% 14%,#dccfbf 0%,transparent 70%),radial-gradient(45% 55% at 78% 88%,#b6afc4 0%,transparent 70%),radial-gradient(40% 50% at 18% 90%,#c1d2cb 0%,transparent 70%),radial-gradient(30% 35% at 52% 48%,#eef0f3 0%,transparent 70%),linear-gradient(135deg,#e9ebef,#f3f2f0 50%,#e8e7ec);
+  --window:rgba(255,255,255,.10); --sidebar:linear-gradient(165deg,rgba(255,255,255,.58),rgba(255,255,255,.24)); --toolbar:rgba(255,255,255,.32);
+  --content:transparent; --grouped:transparent; --cell:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.30) 55%,rgba(255,255,255,.40));
+  --glass-blur:blur(26px) saturate(180%) brightness(1.04);
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.35),0 10px 30px rgba(30,34,45,.10),0 1px 2px rgba(30,34,45,.08);
+  --field:rgba(255,255,255,.55); --sheet:linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.52)); --tab:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.45));
+  --rim:linear-gradient(135deg,rgba(255,255,255,1),rgba(255,255,255,.25) 35%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.8)); --link:#1d1d1f;
   --label:rgba(0,0,0,.88); --label2:rgba(60,60,67,.72); --label3:rgba(60,60,67,.5);
   --sep:rgba(60,60,67,.16); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
-  --tint:#007aff; --tint-soft:rgba(0,122,255,.12); --on-tint:#fff;
+  --tint:#1d1d1f; --tint-soft:rgba(29,29,31,.07); --on-tint:#fff;
   --green:#28a745; --orange:#c76a00; --red:#d70015; --yellow:#b58100;
   --green-soft:rgba(52,199,89,.16); --orange-soft:rgba(255,149,0,.18); --red-soft:rgba(255,59,48,.14); --gray-soft:rgba(142,142,147,.18);
   --shadow:0 30px 80px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.18);
   --r-win:12px; --r-group:10px; --r-ctl:7px;
 }
 @media (prefers-color-scheme:dark){:root{
-  --wall:radial-gradient(60% 70% at 8% 12%,#1f4fb8 0%,transparent 60%),radial-gradient(55% 60% at 92% 8%,#8a2a68 0%,transparent 60%),radial-gradient(60% 70% at 85% 95%,#8a5a12 0%,transparent 60%),radial-gradient(55% 65% at 15% 92%,#0f6b5c 0%,transparent 60%),linear-gradient(135deg,#0c0f1e,#1a1024 50%,#1c140c);
-  --window:rgba(20,20,26,.22); --sidebar:rgba(40,40,48,.34); --toolbar:rgba(30,30,38,.36);
-  --content:transparent; --grouped:transparent; --cell:rgba(60,60,72,.34);
-  --glass-edge:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),inset 0 0 0 1px rgba(255,255,255,.12),0 8px 28px rgba(0,0,0,.35);
-  --field:rgba(255,255,255,.08); --sheet:rgba(40,40,50,.55); --tab:rgba(40,40,52,.62);
+  --wall:radial-gradient(42% 55% at 12% 18%,#3a4352 0%,transparent 70%),radial-gradient(38% 50% at 88% 14%,#40392f 0%,transparent 70%),radial-gradient(45% 55% at 78% 88%,#352f3f 0%,transparent 70%),radial-gradient(40% 50% at 18% 90%,#2c3a36 0%,transparent 70%),linear-gradient(135deg,#121316,#17171a 50%,#131215);
+  --window:rgba(20,20,24,.18); --sidebar:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.04)); --toolbar:rgba(28,28,32,.34);
+  --content:transparent; --grouped:transparent; --cell:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -1px 1px rgba(255,255,255,.06),inset 0 0 18px rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.4);
+  --field:rgba(255,255,255,.07); --sheet:linear-gradient(160deg,rgba(52,52,58,.78),rgba(36,36,40,.62)); --tab:linear-gradient(160deg,rgba(60,60,66,.7),rgba(36,36,40,.55));
+  --rim:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.06) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25)); --link:#f5f5f7;
   --label:rgba(255,255,255,.9); --label2:rgba(235,235,245,.66); --label3:rgba(235,235,245,.44);
   --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.34);
-  --tint:#0a84ff; --tint-soft:rgba(10,132,255,.22);
+  --tint:#f5f5f7; --tint-soft:rgba(255,255,255,.08); --on-tint:#1d1d1f;
   --green:#30d158; --orange:#ff9f0a; --red:#ff6961; --yellow:#ffd60a;
   --green-soft:rgba(48,209,88,.2); --orange-soft:rgba(255,159,10,.2); --red-soft:rgba(255,69,58,.22); --gray-soft:rgba(142,142,147,.26);
   --shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.12);
@@ -300,7 +302,11 @@ CSS = r"""
 html,body{margin:0;height:100%}
 body{font:13px/1.4 var(--font);color:var(--label);background:var(--wall);background-attachment:fixed;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
 button,input,select,textarea{font:inherit;color:inherit}
-a{color:var(--tint);text-decoration:none} a:hover{text-decoration:underline}
+a{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 30%,transparent);text-underline-offset:3px}a:hover{text-decoration-color:currentColor}
+/* liquid glass rim light */
+.list,.tile,.hero,.seg,.callout,.sheet,.btn{position:relative}
+.list::after,.tile::after,.hero::after,.sidebar::after,.seg::after,.sheet::after,.tabbar::after,.btn::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.btn.primary::after{opacity:.45}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:1px;border-radius:6px}
 .desktop{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
 .window{width:min(1240px,100%);height:min(860px,calc(100vh - 56px));display:grid;grid-template-columns:232px 1fr;border-radius:22px;overflow:hidden;background:var(--window);box-shadow:var(--shadow),var(--glass-edge)}
@@ -312,7 +318,7 @@ a{color:var(--tint);text-decoration:none} a:hover{text-decoration:underline}
 .side-brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px}
 .side-brand b{display:block;font-size:13px}.side-brand span{display:block;font-size:11px;color:var(--label2)}
 .app-icon{width:34px;height:34px;border-radius:9px;flex:none;background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 45%,#fff),var(--tint) 60%,color-mix(in srgb,var(--tint) 80%,#000));box-shadow:0 1px 3px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.4);position:relative}
-.app-icon:after{content:"";position:absolute;inset:9px;border-radius:50%;border:2.5px solid rgba(255,255,255,.95);border-left-color:transparent;transform:rotate(-30deg)}
+.app-icon:after{content:"";position:absolute;inset:9px;border-radius:50%;border:2.5px solid var(--on-tint);border-left-color:transparent;transform:rotate(-30deg)}
 .side-h{font-size:11px;font-weight:600;color:var(--label3);padding:10px 10px 4px}
 #nav{display:flex;flex-direction:column;gap:1px;overflow:auto}
 .nav-item{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:0;background:none;border-radius:9px;cursor:default;text-align:left;width:100%}
