@@ -152,6 +152,21 @@ def plain(doc: list[dict]) -> str:
     return "\n".join(out)
 
 
+def voice_text(doc: list[dict]) -> str:
+    """What the voice score judges: the writing, not the data. Quoted label lists and data lines
+    (prices, spec values) are copied facts, so they are left out."""
+    out = []
+    for _, _, s in sentences_of(doc):
+        t = s["text"]
+        if s.get("kind") == "meta" or LABEL_QUOTE.match(t):
+            continue
+        words = t.split()
+        if words and sum(1 for w in words if re.search(r"\d", w)) / len(words) > 0.25:
+            continue
+        out.append(t)
+    return " ".join(out) or prose(doc)
+
+
 def prose(doc: list[dict]) -> str:
     return " ".join(s["text"] for _, _, s in sentences_of(doc) if s.get("kind") != "meta")
 
@@ -236,6 +251,11 @@ def fact_check(doc: list[dict], pack: dict, competitors: list[str] | None = None
 
 # ----------------------------------------------------------------------------- editor
 
+# a quoted label list (ingredients, allergens, materials) is copied whole, never split or shortened
+LABEL_QUOTE = re.compile(r"^(?:ingredients|full ingredients|inci|contains|may contain|allergens|materials|"
+                         r"composition|guaranteed analysis|supplement facts)\s*:", re.I)
+
+
 def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60) -> dict:
     fields = (profile or {}).get("fields", {})
     issues = []
@@ -246,7 +266,7 @@ def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60) -> d
             if re.search(r"(?<!\w)" + re.escape(h) + r"(?!\w)", low):
                 issues.append({"block": bi, "path": list(path), "check": "hype", "term": h, "fix": "dehype",
                                "text": t[:120]})
-        if len(brand_intel._words(t)) > MAX_WORDS and s.get("kind") != "meta":
+        if len(brand_intel._words(t)) > MAX_WORDS and s.get("kind") != "meta" and not LABEL_QUOTE.match(t):
             issues.append({"block": bi, "path": list(path), "check": "long-sentence", "fix": "split", "text": t[:120]})
     # answer-first: the first prose block after each H2 opens with a short direct answer
     for i, b in enumerate(doc):
@@ -256,7 +276,8 @@ def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60) -> d
                 issues.append({"block": i, "path": None, "check": "empty-section", "fix": "drop-heading",
                                "text": b.get("text", "")})
             elif nxt.get("type") == "p" and nxt.get("sentences"):
-                if len(brand_intel._words(nxt["sentences"][0]["text"])) > 40:
+                if len(brand_intel._words(nxt["sentences"][0]["text"])) > 40 and \
+                        not LABEL_QUOTE.match(nxt["sentences"][0]["text"]):
                     issues.append({"block": doc.index(nxt), "path": ["sentences", 0], "check": "answer-first",
                                    "fix": "split", "text": nxt["sentences"][0]["text"][:120]})
     seen = {}
@@ -265,7 +286,7 @@ def edit_review(doc: list[dict], profile: dict | None, min_voice: int = 60) -> d
         if k in seen and s.get("kind") != "meta":
             issues.append({"block": bi, "path": list(path), "check": "duplicate", "fix": "drop", "text": s["text"][:80]})
         seen[k] = 1
-    vs = brand_intel.voice_score(prose(doc), fields) if isinstance(fields.get("voice"), dict) else {"score": None}
+    vs = brand_intel.voice_score(voice_text(doc), fields) if isinstance(fields.get("voice"), dict) else {"score": None}
     return {"issues": issues, "voice": vs, "voice_ok": vs.get("score") is None or vs["score"] >= min_voice,
             "min_voice": min_voice}
 
@@ -377,7 +398,9 @@ def refine(draft: Callable[[], list[dict]], pack: dict, profile: dict | None, co
     if miss:
         reasons.append(f"required section(s) missing (no sourced material): {miss}")
     if ed["issues"]:
-        reasons.append(f"{len(ed['issues'])} editor issue(s) left")
+        reasons.append(f"{len(ed['issues'])} editor issue(s) left: " + "; ".join(
+            f"{i['check']}" + (f" ({(i.get('term') or i.get('text') or '')[:60]})" if i.get('term') or i.get('text') else "")
+            for i in ed["issues"][:3]))
     status = "ready" if not reasons else "held"
     n = sum(1 for _ in sentences_of(doc))
     srcd = sum(1 for _, _, s in sentences_of(doc) if s.get("sources") or s.get("kind") in ("meta", "connective"))

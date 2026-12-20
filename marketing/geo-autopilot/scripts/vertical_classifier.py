@@ -114,6 +114,18 @@ def classify(crawl: dict, min_confidence: float = 0.8, override: str | None = No
             "runner_up": ranked[1][0] if len(ranked) > 1 else None, "source": "keyword evidence"}
 
 
+def off_vertical(product: dict, vertical: str) -> str | None:
+    """The other vertical a single product clearly belongs to (merch tees in a food store), else None."""
+    if vertical in (None, "general"):
+        return None
+    keep = ("title", "product_type", "tags", "variants", "body_text")
+    v = classify({"catalog": [{k: product.get(k) for k in keep}], "pages": []})
+    top, scores = v.get("vertical"), v.get("scores") or {}
+    if top in (None, "general", vertical):
+        return None
+    return top if scores.get(vertical, 0) * 2 < scores.get(top, 0) else None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Classify a store's vertical and load its pack.")
     ap.add_argument("crawl", nargs="?", help="crawl.json from geo_crawler.py")

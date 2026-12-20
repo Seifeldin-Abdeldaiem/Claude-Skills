@@ -150,6 +150,9 @@ def needs_input(rd: Path) -> list[dict]:
     content = rj(rd / "assets" / "content" / "pages" / "index.json", {}) or {}
     for a in content.get("assets", []):
         rec = rj(rd / "assets" / "content" / "pages" / f"{a['id']}.json", {}) or {}
+        if a.get("status") == "ready" and rec.get("author_needed"):
+            add({"scope": "brand", "key": "author", "label": "Who should sign your articles?",
+                 "why": "A name and their relevant expertise. Until then, articles are published under the brand."})
         if a.get("status") == "ready" and rec.get("author_needs_confirmation"):
             add({"scope": "brand", "key": "byline", "label": f"Byline: may articles be signed '{rec.get('author')}'?",
                  "why": "until confirmed, articles are published under the brand name (type 'confirmed')"})

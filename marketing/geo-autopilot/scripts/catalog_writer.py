@@ -81,7 +81,7 @@ def draft_product(r: dict, c: dict, L: wc.Ledger, pack: dict, brand: str, cur: s
     title_e = L.get("title", sc)
     tags_e = L.get("tags", sc)
     tags = [t.lower() for t in c.get("tags", [])]
-    pt = singular(c.get("product_type") or "product")
+    pt = singular(clean_type(c.get("product_type")) or "product")
     diet_map = pack.get("schema_extras", {}).get("diet_map", {})
     diets = [t for t in tags if t in diet_map or t in ("vegan", "gluten-free", "fragrance-free", "organic cotton",
                                                        "mulesing-free", "non-gmo", "dairy-free", "nut-free")]
@@ -230,6 +230,18 @@ def project_score(item: dict, r: dict, doc: list[dict], meta: str, brand: str, p
     return res["score"]
 
 
+def off_vertical(c: dict, vertical: str) -> str | None:
+    """The other vertical a product clearly belongs to (merch tees in a food store), else None."""
+    return vertical_classifier.off_vertical(c, vertical)
+
+
+def clean_type(t: str | None) -> str:
+    """Shopify product types often carry pack and weight codes ('12PK - 70GR Protein Bars')."""
+    t = re.sub(r"\b\d+\s*(?:pk|pack|ct|count|gr|g|oz|ml|x)\b", " ", (t or ""), flags=re.I)
+    t = re.sub(r"^[\s\-–|/:]+|[\s\-–|/:]+$", "", re.sub(r"\s*[-–|/]\s*", " ", t))
+    return " ".join(t.split()).lower()
+
+
 def write(crawl: dict, facts: dict, profile: dict, vertical: str, out: Path, batch: list[str] | None = None,
           min_score: int = 80, min_voice: int = 60, answers: dict | None = None) -> dict:
     """``answers``: brand-confirmed product facts from the NEEDS-INPUT form, {handle: {spec_key: value}}."""
@@ -255,6 +267,13 @@ def write(crawl: dict, facts: dict, profile: dict, vertical: str, out: Path, bat
         if not r or not item or not item.get("catalog"):
             continue
         c = item["catalog"]
+        own = off_vertical(c, pack["vertical"])
+        if own:
+            results.append({"handle": h, "status": "skipped", "reasons": [
+                f"not a {pack['vertical']} product (reads as {own}): left unchanged rather than judged against "
+                f"{pack['vertical']} label rules"], "score_before": r["score"], "score_after": r["score"], "voice": None,
+                "words": 0, "claims": {}, "owner_actions": {}, "meets_min_score": False, "needs_input": []})
+            continue
         res = wc.refine(lambda: draft_product(r, c, L, pack, brand, cur, profile), pack, profile,
                         required=["At a glance"], min_voice=min_voice)
         title = catalog_optimizer.suggest_title(r, brand, pack)
@@ -285,7 +304,8 @@ def write(crawl: dict, facts: dict, profile: dict, vertical: str, out: Path, bat
                                             "words", "claims", "owner_actions", "meets_min_score", "needs_input")})
     summary = {"vertical": pack["vertical"], "products": results,
                "ready": sum(1 for x in results if x["status"] == "ready"),
-               "held": sum(1 for x in results if x["status"] == "held")}
+               "held": sum(1 for x in results if x["status"] == "held"),
+               "skipped": sum(1 for x in results if x["status"] == "skipped")}
     (out / "index.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary
 

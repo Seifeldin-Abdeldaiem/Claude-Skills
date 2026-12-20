@@ -473,10 +473,24 @@ def attach_data_asset(doc: list[dict], run_dir: Path) -> list[dict]:
             continue
         if d.get("status") != "ready" or not d.get("rows"):
             continue
-        head = d.get("columns") or list(d["rows"][0].keys())
-        rows = [[r.get(h, "") if isinstance(r, dict) else r for h in head] if isinstance(r, dict) else r
-                for r in d["rows"]]
-        srcs = [{"key": "data", "value": "", "source": s, "quote": ""} for s in d.get("sources", [])]
+        cols = d.get("columns") or [k for k in d["rows"][0] if not isinstance(d["rows"][0][k], (dict, list))]
+        cols = [c if isinstance(c, dict) else {"key": c, "label": str(c)} for c in cols]
+
+        def cell(v):
+            return v.get("value", "") if isinstance(v, dict) else ("" if v is None else v)
+        head = ["Brand", "Product"] + [c["label"] for c in cols]
+        rows, seen = [], set()
+        for r in d["rows"]:
+            if not isinstance(r, dict):
+                continue
+            rows.append([r.get("brand", ""), r.get("product", "")] + [cell(r.get(c["key"], (r.get("cells") or {}).get(c["key"]))) for c in cols])
+            for c in cols:
+                v = r.get(c["key"], (r.get("cells") or {}).get(c["key"]))
+                if isinstance(v, dict) and v.get("source"):
+                    seen.add(v["source"])
+            if r.get("url"):
+                seen.add(r["url"])
+        srcs = [{"key": "data", "value": "", "source": s, "quote": ""} for s in sorted(seen | set(d.get("sources", [])))]
         idx = next((i for i, b in enumerate(doc) if b.get("type") == "h2" and b["text"] == "Method"), len(doc))
         doc[idx:idx] = [{"type": "h2", "text": "Findings"},
                         {"type": "p", "sentences": [S(d.get("summary_sentence") or "The table lists every product "
@@ -491,8 +505,7 @@ def jsonld(c: dict, url: str, by: str | None, brand: str, doc: list[dict]) -> li
     art = {"@context": "https://schema.org", "@type": "Article", "headline": c["title"][:110], "url": url,
            "datePublished": today, "dateModified": today,
            "publisher": {"@type": "Organization", "name": brand}}
-    if by:
-        art["author"] = {"@type": "Person", "name": by.split(",")[0]}
+    art["author"] = {"@type": "Person", "name": by.split(",")[0]} if by else {"@type": "Organization", "name": brand}
     out = [art]
     faqs = [b for b in doc if b.get("type") == "faq"]
     if faqs:  # only for visible Q&A (no rich result expected; still a clear Q&A structure for engines)
@@ -560,9 +573,9 @@ def write(run_dir: Path, ids: list[str] | None = None, min_voice: int = 60) -> d
                 "two options (add products, or let the head-to-head crawl source competitors)"]
             res["status"] = "held"
         by, _ = byline(L)
-        if not by:
-            res["reasons"].append("no sourced author: name an author with relevant expertise (NEEDS-INPUT)")
-            res["status"] = "held"
+        # no sourced author: publish under the brand (Organization) and ask who should sign it;
+        # a person is never invented and never named without confirmation
+        author_needed = not by and c["type"] != "faq-hub"
         body = {x["text"] for _, _, x in wc.sentences_of(res["doc"]) if x.get("kind") == "claim"}
         for other_id, other in bodies.items():
             if body and other and len(body & other) / min(len(body), len(other)) >= 0.7:
@@ -580,6 +593,7 @@ def write(run_dir: Path, ids: list[str] | None = None, min_voice: int = 60) -> d
         rec = wc.write_asset(out, cid, res, {
             "id": cid, "type": c["type"], "title": c["title"], "mode": c["mode"], "target_url": url,
             "existing_url": c.get("existing_url"), "author": by, "author_needs_confirmation": bool(by),
+            "author_needed": author_needed,
             "words": len(brand_intel._words(wc.plain(res["doc"]))), "jsonld": ld,
             "prompts": c.get("prompt_ids", []), "vertical": pack["vertical"]}, full)
         results.append({k: rec[k] for k in ("id", "type", "mode", "status", "reasons", "voice", "words", "claims",
