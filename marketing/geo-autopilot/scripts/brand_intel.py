@@ -48,7 +48,7 @@ SOCIAL = re.compile(r"https?://(?:www\.)?(instagram|tiktok|facebook|youtube|pint
                     r"\.(?:com|net)/[\w.\-/]+", re.I)
 CLAIM = re.compile(r"\b(\d+(?:\.\d+)?\s?(?:g|mg|grams?|%|micron|gsm|spf|years?|stores?|shops?|days?)\b|certified|"
                    r"accredited|registered|tested|organic|vegan|gluten-free|non-gmo|fragrance-free|cruelty-free|"
-                   r"(?:made|knit|woven|designed|sewn|formulated|produced) (?:in|by|with|for)|"
+                   r"(?:made|knit|woven|designed|sewn|formulated|produced) (?:in|by|with|for|on)|\w+-free\b|dedicated|"
                    r"(?:we|never|do not|don't) (?:use|test)|every\b|only\b|no (?:seed oils|whey|soy|added|fillers)|"
                    r"member of|since (?:19|20)\d\d|sell (?:online|in|through))", re.I)
 AUDIENCE = re.compile(r"\b(?:for|made for|designed for|built for|loved by)\s+((?:busy |active |young |older |new |"

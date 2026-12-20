@@ -162,7 +162,7 @@ LABEL_RX = {
     "fiber_content": r"\b(\d{1,3}%\s*[A-Za-z]+(?:\s*(?:,|/|and)\s*\d{1,3}%\s*[A-Za-z]+)*)",
     "fabric_weight_gsm": r"\b(\d{2,4})\s*(?:gsm|g/m2|g/m²)\b",
     "care": r"\b((?:machine|hand) wash[^.]{0,120}|dry clean[^.]{0,80})",
-    "made_in": r"\bmade in ((?:[A-Z][a-z]+)(?:[ ,]+[A-Z][a-z]+)?)",
+    "made_in": r"\bmade in ((?:the )?(?-i:[A-Z][a-z]+(?:(?:, | )[A-Z][a-z]+(?!\s*:))?|[A-Z]{2,3}))\b",
     "thread_count": r"\b(\d{2,4})[- ]thread[- ]count\b",
     "dimensions": r"\b(\d+(?:\.\d+)?\s*(?:x|×)\s*\d+(?:\.\d+)?(?:\s*(?:x|×)\s*\d+(?:\.\d+)?)?\s*(?:cm|mm|in|inches|\"))",
     # beauty
@@ -176,7 +176,69 @@ LABEL_RX = {
     "model_number": r"\bmodel(?: number| no\.?)?\s*:?\s*([A-Z0-9][A-Z0-9\-]{2,20})\b",
 }
 ALIASES = {"certifications": None, "diets": None, "units_per_pack": None, "price_per_unit": None, "price_per_serving": None,
-           "net_weight": "serving_size"}
+           "net_weight": "serving_size", "skin_hair_type": "skin_type"}
+SIZE_TOKEN = re.compile(r"^(?:XXS|XS|S|M|L|XL|XXL|XXXL|\d{1,2}XL|(?:EU |US |UK )?\d{1,2}(?:\.5)?|One Size|"
+                        r"Twin(?: XL)?|Full(?:/Queen)?|Queen|King|Cal(?:ifornia)? King|Standard|Euro)$", re.I)
+AMOUNT = re.compile(r"\b\d{1,4}(?:\.\d)?\s?(?:ml|l|g|kg|oz|fl oz|lb)\b", re.I)
+FORMS = ("serum", "cream", "gel", "oil", "balm", "powder", "stick", "lotion", "spray", "mist", "foam", "cleanser",
+         "moisturiser", "moisturizer", "mask", "toner")
+
+
+# "Label: value." lines on a product page, matched to the pack's spec keys by label.
+LABEL_SYNONYMS = {
+    "inci_ingredients": ["inactive ingredients (inci)", "ingredients (inci)", "inci", "full ingredients",
+                         "inactive ingredients", "ingredients"],
+    "key_ingredients": ["active ingredient", "active ingredients", "key ingredients"],
+    "net_contents": ["net contents", "net wt", "size", "volume"],
+    "product_form": ["form", "format", "texture"],
+    "skin_hair_type": ["skin type", "skin types", "suits", "suitable for", "hair type"],
+    "how_to_use": ["how to use", "directions", "to use", "application"],
+    "warnings": ["warnings", "warning", "caution", "cautions"],
+    "fit": ["fit"],
+    "size_range": ["sizes", "size range", "available sizes"],
+    "size_chart": ["size chart", "size guide"],
+    "colours": ["colours", "colors", "colour", "color", "colorways"],
+    "care_instructions": ["care", "care instructions", "washing"],
+    "care": ["care", "care instructions", "cleaning", "washing"],
+    "audience": ["cut for", "gender", "for"],
+    "fabric_construction": ["construction", "knit", "weave"],
+    "closures_features": ["features", "details"],
+    "servings_per_container": ["servings per container", "servings"],
+    "allergens": ["allergens", "allergen information", "contains"],
+    "dimensions": ["dimensions", "measurements", "sizes"],
+    "materials": ["materials", "material", "fabric", "composition"],
+    "weight": ["weight", "item weight"],
+    "whats_included": ["what's included", "includes", "in the box", "in the set", "set includes"],
+    "weave_thread_count": ["weave", "thread count"],
+    "warranty": ["warranty", "guarantee"],
+    "other_ingredients": ["other ingredients"],
+    "directions": ["suggested use", "directions"],
+    "ingredients": ["ingredients"],
+}
+LABELLED = re.compile(r"^(?:[A-Z][\w']*\s+){0,3}?([A-Za-z][\w' ()/&-]{0,40}?)\s*:\s*(.{2,400}?)\.?$")
+
+
+def labelled_specs(text: str, pack: dict, url: str, have: set[str]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for sent in sentences(text):
+        m = LABELLED.match(sent)
+        if not m:
+            continue
+        head = re.sub(r"\s*\([^)]*\)", "", sent[:sent.index(":")]).strip().lower()
+        if head.endswith(" (inci)") or "(inci)" in sent[:sent.index(":")].lower():
+            head = "inci"
+        val = sent[sent.index(":") + 1:].strip().rstrip(".")
+        if not val:
+            continue
+        for f in pack.get("spec_fields", []):
+            key = f["key"]
+            if key in have or key in out:
+                continue
+            labels = LABEL_SYNONYMS.get(key, []) + [f["label"].split(" (")[0].lower()]
+            if any(head == lab or head.endswith(" " + lab) for lab in labels):
+                out[key] = rec(val, url, sent)
+                break
+    return out
 
 
 def product_specs(product: dict, page: dict | None, pack: dict) -> dict[str, dict]:
@@ -194,6 +256,27 @@ def product_specs(product: dict, page: dict | None, pack: dict) -> dict[str, dic
                 val = next((g for g in m.groups() if g), m.group(0)).strip(" :")
                 out[key] = rec(val, url, s)
                 break
+    out.update(labelled_specs(text, pack, url, set(out)))
+    keys = {f["key"] for f in pack.get("spec_fields", [])}
+    vt = [v.get("title") or "" for v in product.get("variants", []) if (v.get("title") or "") != "Default Title"]
+    vq = "variants: " + ", ".join(vt)
+    sizes = [t for t in vt if SIZE_TOKEN.match(t.strip())]
+    if sizes and len(sizes) == len(vt):
+        for k in ("size_range", "size_options"):
+            if k in keys and k not in out:
+                out[k] = rec(", ".join(sizes), url, vq)
+    amounts = [AMOUNT.search(t).group(0) for t in vt if AMOUNT.search(t)]
+    if amounts and "net_contents" in keys and "net_contents" not in out:
+        out["net_contents"] = rec(" or ".join(dict.fromkeys(amounts)), url, vq)
+    if "product_form" in keys and "product_form" not in out:
+        tw = re.findall(r"[a-z]+", (product.get("title", "") + " " + product.get("product_type", "")).lower())
+        form = next((w for w in tw if w in FORMS), None)
+        if form:
+            out["product_form"] = rec(form, url, f"product title: {product.get('title')}")
+    units = [(v.get("title"), variant_units(v.get("title") or "")) for v in product.get("variants", [])]
+    if "units_per_pack" in keys and "units_per_pack" not in out and units and all(n for _, n in units):
+        out["units_per_pack"] = rec(" or ".join(str(n) for _, n in units), url,
+                                    "variants: " + ", ".join(t for t, _ in units))
     tags = [t.lower() for t in product.get("tags", [])]
     diet_map = pack.get("schema_extras", {}).get("diet_map", {})
     diets = [t for t in tags if t in diet_map]

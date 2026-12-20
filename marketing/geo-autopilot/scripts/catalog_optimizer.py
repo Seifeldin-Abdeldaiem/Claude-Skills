@@ -188,8 +188,11 @@ def suggest_title(r: dict, brand: str, pack: dict) -> str:
         if isinstance(val, (str, int, float)) and str(val).strip():
             vals[k] = str(val)
     vals.update({"product": r["title"], "key_attribute": attr, "brand": brand})
-    for k in ("units_per_pack", "size"):
-        vals.setdefault(k, units)
+    for k in ("units_per_pack", "size"):  # the default variant names the pack the title describes
+        if units:
+            vals[k] = units
+        else:
+            vals.setdefault(k, "")
 
     class Blank(dict):
         def __missing__(self, key):  # unknown spec stays out of the title, never invented
