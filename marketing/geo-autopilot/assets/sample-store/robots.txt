@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /cart
+Disallow: /checkout
+
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+Sitemap: https://fennmoor.example/sitemap.xml

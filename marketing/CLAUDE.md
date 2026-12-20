@@ -1,8 +1,8 @@
 # Marketing Skills - Claude Code Guidance
 
-This guide covers the 41 production-ready marketing skills across content, SEO/AEO, demand gen, growth, PR, and analytics, plus Python automation tools.
+This guide covers the 42 production-ready marketing skills across content, SEO/AEO, demand gen, growth, PR, and analytics, plus Python automation tools.
 
-## Marketing Skills Overview (41 skills)
+## Marketing Skills Overview (42 skills)
 
 **Core (highlighted; full inventory under `marketing/`):**
 1. **content-creator/** - Content creation, brand voice, SEO optimization (2 Python tools)
@@ -12,6 +12,7 @@ This guide covers the 41 production-ready marketing skills across content, SEO/A
 
 **SEO / AI search:**
 - **seo-specialist/**, **seo-audit/**, **programmatic-seo/**, **ai-seo/** (AI search ranking — Perplexity, AI Overviews)
+- **geo-autopilot/** *(Dec 2026)* — Two-click GEO for e-commerce: store URL → research → 49-check audit → 150 tracked prompts → catalogue optimisation + merchant feed → every deployable asset, 4 content briefs, digital PR kit → plan optimised by local search → quality gate → one approval releases the execution bundle (calendar, tasks, deploy files). Includes competitor intelligence, 4-layer AI attribution and a monthly strategy-meeting pack. Orchestrated by `cs-geo-strategist` / `/geo` (12 Python tools; gate exits 1 when blocked, auditor exits 1 on critical failures)
 - **aeo/** *(Apr 2026)* — Answer Engine Optimization (LLM citation in ChatGPT/Claude/Gemini answers); distinct from ai-seo (3 Python tools: content auditor, citation extractor, Q&A schema generator)
 
 **AI-era compliance & paid AI placements:**
@@ -288,6 +289,10 @@ python campaign-analytics/scripts/campaign_roi_calculator.py campaign_data.json
 # AI content disclosure (exit 2 = unresolved high-risk item)
 python ai-content-disclosure/scripts/disclosure_checker.py ai-content-disclosure/assets/sample_content_manifest.json
 python ai-content-disclosure/scripts/review_authenticity_linter.py ai-content-disclosure/assets/sample_reviews.json
+
+# GEO autopilot — Click 1 then Click 2 (offline demo on the flawed sample store)
+python geo-autopilot/scripts/geo_autopilot.py run https://fennmoor.example --from-dir geo-autopilot/assets/sample-store --research geo-autopilot/assets/sample-research.json --out /tmp/geo-runs
+python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.example-<date> --approver "Jane Doe"
 
 # Conversational ads (exit 2 = blocker / copy error)
 python conversational-ads/scripts/conversational_ad_planner.py conversational-ads/assets/sample_plan_input.json

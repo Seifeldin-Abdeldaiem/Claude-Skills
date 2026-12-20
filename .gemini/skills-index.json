@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "updated": "2026-10-07T00:47:30+00:00",
-  "total_skills": 385,
+  "updated": "2026-12-20T17:31:11+00:00",
+  "total_skills": 386,
   "skills": [
     {
       "name": "a11y-audit",
@@ -1754,6 +1754,35 @@
         "template_validator.py"
       ],
       "tags": []
+    },
+    {
+      "name": "geo-autopilot",
+      "description": "Two-click GEO for e-commerce: store URL in, researched month-long AI-search plan with every asset prepared, one approval out. Use when someone wants a store recommended by ChatGPT, Perplexity, Gemini, Copilot or AI Overviews.",
+      "domain": "marketing",
+      "path": "marketing/geo-autopilot/SKILL.md",
+      "tools": [
+        "ai_attribution.py",
+        "asset_builder.py",
+        "catalog_optimizer.py",
+        "competitor_intel.py",
+        "geo_auditor.py",
+        "geo_autopilot.py",
+        "geo_crawler.py",
+        "monthly_review.py",
+        "plan_gate.py",
+        "prompt_universe.py",
+        "strategy_optimizer.py",
+        "visibility_tracker.py"
+      ],
+      "tags": [
+        "[geo",
+        "generative-engine-optimization",
+        "ai-search",
+        "ecommerce",
+        "shopify",
+        "ai-visibility",
+        "share-of-voice"
+      ]
     },
     {
       "name": "growth-marketer",

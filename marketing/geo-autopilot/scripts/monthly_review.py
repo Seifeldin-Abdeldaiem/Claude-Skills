@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""
+monthly_review.py — Generate the monthly GEO strategy-meeting pack from the month's evidence.
+
+One 60-minute meeting, one document. The pack is built only from files the
+pipeline produced — nothing is narrated that the data does not show:
+
+  1. Scorecard        GEO readiness, visibility score, mention/citation rate, share of
+                      voice, AI sessions/orders/revenue — this month vs baseline
+  2. What shipped     plan tasks done / slipped (from a status CSV or plan.json)
+  3. Prompt movers    biggest gains and losses across the 150 tracked prompts
+  4. Competitors      share-of-voice table and the top plays from competitor intel
+  5. Catalogue        readiness score and remaining gaps
+  6. Decisions        auto-drafted questions the meeting must answer
+  7. Next month       proposed objective, focus and content candidates
+
+Stdlib only. Markdown.
+
+Usage:
+    python3 monthly_review.py --run-dir RUN_DIR [--status status.csv] [--audit-prev audit-prev.json] \
+        [--visibility visibility.json] [--attribution attribution.json] [--intel intel.json] --out meeting-pack.md
+
+Exit codes: 0 pack written, 2 bad input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+
+def opt(path: str | Path | None) -> Any:
+    if not path:
+        return None
+    p = Path(path)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def pct(v: Any) -> str:
+    return f"{v:.0%}" if isinstance(v, (int, float)) else "—"
+
+
+def pts(v: Any) -> str:
+    return f"{v * 100:+.1f} pts" if isinstance(v, (int, float)) else "baseline"
+
+
+def num(v: Any) -> str:
+    return f"{v:+}" if isinstance(v, (int, float)) else "baseline"
+
+
+def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict | None, attr: dict | None,
+          intel: dict | None) -> str:
+    plan = opt(run / "plan.json") or {}
+    audit = opt(run / "audit.json") or {}
+    cat = opt(run / "assets" / "catalog" / "catalog_scores.json") or {}
+    manifest = opt(run / "assets" / "manifest.json") or {}
+    vis = vis or opt(run / "measurement" / "visibility.json")
+    attr = attr or opt(run / "measurement" / "attribution.json")
+    intel = intel or opt(run / "measurement" / "intel.json")
+    status: dict[str, str] = {}
+    if status_csv and Path(status_csv).exists():
+        with open(status_csv, newline="", encoding="utf-8") as fh:
+            status = {r["id"]: r.get("status", "") for r in csv.DictReader(fh)}
+
+    o = (vis or {}).get("overall", {})
+    d = (vis or {}).get("delta", {})
+    L = [f"# GEO monthly strategy meeting — {manifest.get('brand', '')}",
+         f"Period: {plan.get('start', '?')} → {plan.get('end', '?')} · objective: **{plan.get('objective', '?')}**", "",
+         "**Agenda (60 min):** scorecard 10 · what shipped 10 · prompt movers 10 · competitors 10 · "
+         "decisions 15 · next month 5", "", "## 1. Scorecard", "", "| Metric | Now | Change |", "|---|---|---|",
+         f"| GEO readiness (audit) | {audit.get('score', '—')}/100 | "
+         f"{num(audit.get('score', 0) - audit_prev['score']) if audit_prev else 'baseline'} |",
+         f"| Visibility score | {o.get('visibility_score', '—')} | {num(d.get('visibility_score'))} |",
+         f"| Mention rate | {pct(o.get('mention_rate'))} | {pts(d.get('mention_rate'))} |",
+         f"| Citation rate | {pct(o.get('citation_rate'))} | {pts(d.get('citation_rate'))} |",
+         f"| Share of voice | {pct(o.get('share_of_voice'))} | {pts(d.get('share_of_voice'))} |"]
+    if attr:
+        a = attr.get("ai_direct", {})
+        L += [f"| AI-referred sessions | {a.get('sessions', 0):.0f} ({pct(attr.get('ai_share', {}).get('sessions'))}) | |",
+              f"| AI-referred revenue | {a.get('revenue', 0):,.2f} ({pct(attr.get('ai_share', {}).get('revenue'))}) | |",
+              f"| AI conversion-rate index vs site | {attr.get('ai_cvr_index', '—')} | |"]
+    else:
+        L += ["| AI-referred revenue | not yet measured | |"]
+    if not vis:
+        L += ["", "> No visibility run yet: this pack is a template until the week-4 re-measure lands."]
+
+    L += ["", "## 2. What shipped", "", "| Wk | Task | Owner | Status |", "|---|---|---|---|"]
+    for t in plan.get("tasks", []):
+        L.append(f"| {t['week']} | {t['title']} | {t['role']} | {status.get(t['id'], 'planned')} |")
+    slipped = [t["title"] for t in plan.get("tasks", []) if status and status.get(t["id"], "") not in ("done", "shipped")]
+    if slipped:
+        L += ["", f"**Slipped ({len(slipped)}):** " + "; ".join(slipped[:10])]
+
+    L += ["", "## 3. Prompt movers", ""]
+    movers = d.get("top_movers", []) if d else []
+    if movers:
+        L += [f"- {pid}: {delta:+}" for pid, delta in movers[:10]]
+    lost = (vis or {}).get("lost_prompts", [])[:8]
+    if lost:
+        L += ["", "**Still losing (highest value):**"] + [
+            f"- {l['prompt'] or l['prompt_id']} — won by {', '.join(l['winners'])} on {', '.join(l['engines'])}"
+            for l in lost]
+    if not movers and not lost:
+        L += ["- Available after the second measurement."]
+
+    L += ["", "## 4. Competitors", ""]
+    if intel:
+        for c, v in sorted(intel.get("competitors", {}).items(), key=lambda kv: -kv[1].get("share_of_voice", 0)):
+            L.append(f"- **{c}** SoV {pct(v.get('share_of_voice'))}, won {len(v.get('prompts_won_from_us', []))} "
+                     f"of our prompts; they pass: {', '.join(v.get('they_pass_we_fail', [])[:3]) or '—'}")
+        L += ["", "Top plays:"] + [f"{i}. {p['play']} — {p['evidence']}" for i, p in enumerate(intel.get("plays", [])[:5], 1)]
+    else:
+        L += ["- Competitor intel not yet run."]
+
+    L += ["", "## 5. Catalogue", "", f"Readiness {cat.get('avg_score', '—')}/100 · gaps: "
+          + ", ".join(f"{k} ({v})" for k, v in list(cat.get("issue_counts", {}).items())[:6])]
+
+    L += ["", "## 6. Decisions needed", ""]
+    dec = []
+    if manifest.get("needs_input"):
+        dec.append(f"Confirm {len(manifest['needs_input'])} open facts: "
+                   + ", ".join(sorted({n['field'] for n in manifest['needs_input']})))
+    if d and isinstance(d.get("visibility_score"), (int, float)) and d["visibility_score"] <= 0:
+        dec.append("Visibility flat or down: keep the objective, or shift weight to off-site (PR, community)?")
+    if intel and intel.get("plays"):
+        dec.append(f"Adopt top competitor play next month: \"{intel['plays'][0]['play']}\"?")
+    dec.append(f"Training-crawler policy stays '{manifest.get('training_bots', 'allow')}'?")
+    dec.append("Approve next month's 4 content assets (below) and catalogue batch.")
+    L += [f"{i}. {x}" for i, x in enumerate(dec, 1)]
+
+    deferred = [x for x in plan.get("deferred", []) if x.get("value", 0) > 0 and not x["id"].startswith("content:")][:5]
+    used = set(plan.get("content_assets", []))
+    nxt = [c for c in manifest.get("content_candidates", []) if "content:" + c["id"] not in used][:4]
+    L += ["", "## 7. Proposed next month", "",
+          "- Content candidates: " + ("; ".join(c["title"] for c in nxt) or "rebuild candidates from new prompt data"),
+          "- Carry-over / deferred: " + ("; ".join(x["title"] for x in deferred) or "none"),
+          "- Re-run the pipeline after this meeting: the new visibility + intel files re-weight the plan automatically."]
+    return "\n".join(L) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Build the monthly GEO strategy meeting pack.")
+    ap.add_argument("--run-dir", required=True)
+    ap.add_argument("--status", help="CSV with columns id,status (done/shipped/slipped/...)")
+    ap.add_argument("--audit-prev")
+    ap.add_argument("--visibility")
+    ap.add_argument("--attribution")
+    ap.add_argument("--intel")
+    ap.add_argument("--out", default="meeting-pack.md")
+    args = ap.parse_args()
+    try:
+        md = build(Path(args.run_dir), args.status, opt(args.audit_prev), opt(args.visibility),
+                   opt(args.attribution), opt(args.intel))
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+    Path(args.out).write_text(md, encoding="utf-8")
+    print(f"Meeting pack -> {args.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
