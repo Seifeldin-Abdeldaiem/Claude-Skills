@@ -311,7 +311,7 @@ a{color:var(--tint);text-decoration:none} a:hover{text-decoration:underline}
 .traffic i:nth-child(2){background:#febc2e}.traffic i:nth-child(3){background:#28c840}
 .side-brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px}
 .side-brand b{display:block;font-size:13px}.side-brand span{display:block;font-size:11px;color:var(--label2)}
-.app-icon{width:34px;height:34px;border-radius:9px;flex:none;background:linear-gradient(160deg,#5ac8fa,#007aff 55%,#5856d6);box-shadow:0 1px 3px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.4);position:relative}
+.app-icon{width:34px;height:34px;border-radius:9px;flex:none;background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 45%,#fff),var(--tint) 60%,color-mix(in srgb,var(--tint) 80%,#000));box-shadow:0 1px 3px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.4);position:relative}
 .app-icon:after{content:"";position:absolute;inset:9px;border-radius:50%;border:2.5px solid rgba(255,255,255,.95);border-left-color:transparent;transform:rotate(-30deg)}
 .side-h{font-size:11px;font-weight:600;color:var(--label3);padding:10px 10px 4px}
 #nav{display:flex;flex-direction:column;gap:1px;overflow:auto}
@@ -368,12 +368,9 @@ button.row{cursor:default}button.row:hover{background:var(--fill)}
 /* pills, chips */
 .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:20px;padding:2px 9px 2px 7px;white-space:nowrap;color:var(--label)}
 .pill i{width:7px;height:7px;border-radius:50%;flex:none}
-.pill.critical{background:var(--red-soft)}.pill.critical i{background:var(--red)}
-.pill.high{background:var(--orange-soft)}.pill.high i{background:var(--orange)}
-.pill.medium{background:var(--gray-soft)}.pill.medium i{background:var(--yellow)}
-.pill.low{background:var(--gray-soft)}.pill.low i{background:var(--label3)}
-.pill.pass{background:var(--green-soft)}.pill.pass i{background:var(--green)}
-.pill.unknown{background:var(--gray-soft)}.pill.unknown i{background:var(--label3)}
+.pill{background:var(--fill)}
+.pill.critical i{background:var(--red)}.pill.high i{background:var(--orange)}.pill.medium i{background:var(--yellow)}
+.pill.low i,.pill.unknown i{background:var(--label3)}.pill.pass i{background:var(--green)}
 .chip{font-size:11px;font-weight:500;color:var(--label2);background:var(--fill);border-radius:5px;padding:1px 7px;white-space:nowrap}
 .dot-note{width:7px;height:7px;border-radius:50%;background:var(--tint)}
 /* tiles */
