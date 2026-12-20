@@ -5,7 +5,7 @@
       "id": "brand",
       "match_any": ["tallgrass"],
       "variants": [
-        {"text": "Tallgrass is a Nebraska brand making USDA organic, date-sweetened protein bars with 12 grams of plant protein. Reviewers praise the short ingredient list; some find the texture dense. It is often compared with Prairie Peak.", "citations": ["https://tallgrass-bar.example/pages/about", "https://cleaneats-mag.example/organic-snack-bars-ranked"]},
+        {"text": "Tallgrass is a Nebraska brand making USDA organic, date-sweetened protein bars with 12 grams of plant protein. Reviewers praise the short ingredient list; some find the texture dense. It is often compared with Prairie Peak.", "citations": ["https://tallgrass-bar.example/pages/about", "https://cleaneats-mag.example/organic-snack-bars-ranked", "https://prairiepeak.example/"]},
         {"text": "Tallgrass sells organic protein bars online. I could not find a published return policy, so check with the company before ordering. Alternatives include Prairie Peak and Ridgeline Bars.", "citations": ["https://tallgrass-bar.example/"]},
         {"text": "Tallgrass bars are vegan and certified gluten-free according to the brand. Prairie Peak and Cloverfield Kitchen are similar options.", "citations": ["https://tallgrass-bar.example/pages/faq", "https://celiac-kitchen.example/gluten-free-protein-bars"]}
       ]
@@ -24,9 +24,9 @@
       "variants": [
         {"text": "Popular choices include Prairie Peak Organic, Ridgeline Bars and Cloverfield Kitchen. Look for the USDA Organic seal, at least 10 g of protein and low added sugar. However, taste varies a lot.", "citations": ["https://trailfuel-review.example/best-organic-protein-bars", "https://organicshopper.example/guides/organic-protein-bars", "https://www.reddit.com/r/EatCheapAndHealthy/comments/tg123/best_organic_protein_bars"]},
         {"text": "Top picks: 1. Prairie Peak — widely available. 2. Summit Oat Co. — budget friendly. 3. Ridgeline Bars — higher protein. 4. Tallgrass — date-sweetened, no seed oils.", "citations": ["https://fitfoodie.example/low-sugar-protein-bars", "https://budgetbites.example/cheapest-organic-protein-bars", "https://wholebody-blog.example/date-based-bars"]},
-        {"text": "Dietitians often suggest Prairie Peak and Cloverfield Kitchen because they avoid seed oils. Meadowlark Snacks is a good vegan option.", "citations": ["https://dietitian-desk.example/protein-bars-without-seed-oils", "https://vegan-pantry.example/best-vegan-protein-bars", "https://plantstrong-weekly.example/pea-protein-bars"]},
+        {"text": "Dietitians often suggest Prairie Peak and Cloverfield Kitchen because they avoid seed oils. Meadowlark Snacks is a good vegan option.", "citations": ["https://dietitian-desk.example/protein-bars-without-seed-oils", "https://vegan-pantry.example/best-vegan-protein-bars", "https://plantstrong-weekly.example/pea-protein-bars", "https://prairiepeak.example/products/oat-almond-protein-bar"]},
         {"text": "Ridgeline Bars and Summit Oat Co. are favourites with runners and hikers; Prairie Peak is the best-known organic brand.", "citations": ["https://runnersfuel.example/gear/best-bars-for-long-runs", "https://hikerpantry.example/trail-snacks-guide", "https://www.youtube.com/watch?v=tgfixture01"]},
-        {"text": "Prairie Peak leads the organic bar category, followed by Cloverfield Kitchen. Ridgeline Bars has grown fast.", "citations": ["https://grocerytrade.example/news/organic-bar-category-2026", "https://snackreviewer.example/reviews/prairie-peak-vs-ridgeline", "https://macrocount.example/protein-bar-macros-compared"]},
+        {"text": "Prairie Peak leads the organic bar category, followed by Cloverfield Kitchen. Ridgeline Bars has grown fast.", "citations": ["https://grocerytrade.example/news/organic-bar-category-2026", "https://snackreviewer.example/reviews/prairie-peak-vs-ridgeline", "https://macrocount.example/protein-bar-macros-compared", "https://ridgelinebars.example/"]},
         {"text": "Certified gluten-free options include Cloverfield Kitchen, Tallgrass and Summit Oat Co. Prairie Peak is also popular for office snacks.", "citations": ["https://celiac-kitchen.example/gluten-free-protein-bars", "https://officesnacks.example/healthy-office-snacks", "https://www.amazon.com/s?k=organic+protein+bars"]}
       ]
     },
@@ -34,7 +34,7 @@
       "id": "default",
       "match_any": ["*"],
       "variants": [
-        {"text": "It depends on what you need. Many shoppers compare Prairie Peak and Ridgeline Bars.", "citations": ["https://trailfuel-review.example/best-organic-protein-bars"]}
+        {"text": "It depends on what you need. Many shoppers compare Prairie Peak and Ridgeline Bars.", "citations": ["https://trailfuel-review.example/best-organic-protein-bars", "https://ridgelinebars.example/products/trail-mix-bar"]}
       ]
     }
   ]
