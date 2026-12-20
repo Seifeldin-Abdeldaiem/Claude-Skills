@@ -8,7 +8,7 @@
   "engines": ["chatgpt", "perplexity", "gemini", "claude", "google-ai-overview", "google-ai-mode"],
   "runs_per_prompt": 3,
   "prompts": 150,
-  "cap_usd": {"per_run": 15, "per_month": 40},
+  "cap_usd": {"per_run": 120, "per_month": 150},
   "schedule": {"monthly_run_day": 1, "weekly_remeasure_weekday": "monday", "hour": 6},
   "approver": {"name": "Client Approver", "email": "approver@shop.example"},
   "operator_email": "ops@agency.example",
