@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +58,20 @@ class LiveCheck(unittest.TestCase):
         self.assertFalse([r for r in c.results if r["status"] == "fail"], c.results)
         self.assertEqual(executors_mock.state_snapshot(t), before, "a live check changed the store")
         self.assertLess(sum(r["cost_usd"] for r in c.results), 0.5)
+
+    def test_indexnow_live_path_uses_transport_send(self):
+        from connectors.base import Response
+
+        class T:
+            def send(self, method, url, headers, body, timeout, follow_redirects=True):
+                self.url = url
+                return Response(200, {}, b"abc123")
+        t = T()
+        c = live_check.Checker(t, "https://shop.example", False)
+        with unittest.mock.patch.dict(os.environ, {"INDEXNOW_KEY": "abc123"}):
+            c.indexnow(True)
+        self.assertEqual(c.results[-1]["status"], "ok", c.results)
+        self.assertEqual(t.url, "https://shop.example/abc123.txt")
 
     def test_unknown_service_is_bad_input(self):
         rc, _ = quiet(live_check.main, ["--only", "fax"])

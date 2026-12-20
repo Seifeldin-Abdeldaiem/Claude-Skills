@@ -16,10 +16,12 @@ through an approved changeset. Checks:
   shopify   shop name and the published theme (GraphQL read)
   merchant  first product of the Merchant Center account
   gsc       the Search Console site list contains the store
-  ga4       the property's channel groups can be listed
+  ga4       the property's channel groups can be listed; reports the filter fieldName values the
+            system-defined group uses, to confirm the names connectors/ga4.py writes
   indexnow  the key file is hosted at https://<store>/<INDEXNOW_KEY>.txt (required by IndexNow)
   email     Gmail profile, or SMTP login with STARTTLS (no message is sent)
-  reviews   not checked: the review-app connections are placeholders until wired for a client's app
+  reviews   not checked: Klaviyo is checked on the first approved run; Judge.me / Okendo / Yotpo have
+            no API switch (manual step in the packet)
 
 Never prints a credential. Exit codes: 0 every check run passed (or plan only) · 1 a check failed ·
 2 bad input.
@@ -41,7 +43,8 @@ from connectors.engines import ENGINES, MODEL_ENV, EngineClient  # noqa: E402
 
 ENGINE_KEYS = {"chatgpt": ["OPENAI_API_KEY"], "perplexity": ["PERPLEXITY_API_KEY"], "gemini": ["GEMINI_API_KEY"],
                "claude": ["ANTHROPIC_API_KEY"], "copilot": ["SERPAPI_API_KEY"],
-               "google-ai-overview": ["SERPAPI_API_KEY"], "google-ai-mode": ["SERPAPI_API_KEY"]}
+               "google-ai-overview": ["SERPAPI_API_KEY"], "google-ai-mode": ["SERPAPI_API_KEY"],
+               "grok": ["XAI_API_KEY"]}
 NEEDS = {
     "shopify": ["SHOPIFY_SHOP", "SHOPIFY_ADMIN_TOKEN"],
     "merchant": ["GOOGLE_OAUTH_TOKEN", "MERCHANT_ACCOUNT_ID"],
@@ -54,6 +57,21 @@ QUESTION = "best linen sheets for hot sleepers"   # neutral, no personal data
 
 def have(names: list[str]) -> list[str]:
     return [n for n in names if not os.environ.get(n, "").strip()]
+
+
+def ga4_field_names(obj) -> set[str]:
+    """Every filter.fieldName inside a channel group's groupingRule expressions."""
+    out: set[str] = set()
+    if isinstance(obj, dict):
+        f = obj.get("filter")
+        if isinstance(f, dict) and f.get("fieldName"):
+            out.add(str(f["fieldName"]))
+        for v in obj.values():
+            out |= ga4_field_names(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            out |= ga4_field_names(v)
+    return out
 
 
 def engine_key_env(engine: str) -> list[str]:
@@ -156,7 +174,19 @@ class Checker:
         c = self._conn(GA4Connector)
         try:
             r = c.read("GET", c._cg_url(), op="read:live_check")
-            self.add("ga4", "ok" if r.status == 200 else "fail", f"HTTP {r.status} (v1alpha channelGroups)")
+            if r.status != 200:
+                return self.add("ga4", "fail", f"HTTP {r.status} (v1alpha channelGroups)")
+            groups = (r.json() or {}).get("channelGroups") or []
+            sysg = next((g for g in groups if isinstance(g, dict) and g.get("systemDefined")), None)
+            if not sysg:
+                return self.add("ga4", "ok", f"HTTP 200 (v1alpha channelGroups); {len(groups)} groups, no "
+                                "system-defined group listed to read field names from")
+            fields = sorted(ga4_field_names(sysg))
+            ours = {"eachScopeSource", "eachScopeDefaultChannelGroup"}
+            unknown = sorted(ours - set(fields))
+            self.add("ga4", "ok", f"HTTP 200; system group {str(sysg.get('displayName'))[:40]!r} uses fieldName "
+                     f"{', '.join(fields) or 'none'}" + (f"; ours not seen there: {', '.join(unknown)} "
+                                                         "(compare connectors/ga4.py)" if unknown else ""))
         except Exception as e:  # noqa: BLE001
             self.add("ga4", "fail", str(e)[:200])
 
@@ -169,7 +199,7 @@ class Checker:
         if self.mock:
             return self.add("indexnow", "ok", "mock: key file not checked")
         try:
-            r = self.t.request("GET", f"{self.store}/{key}.txt", {}, None, 20)
+            r = self.t.send("GET", f"{self.store}/{key}.txt", {}, None, 20)
             ok = r.status == 200 and r.text.strip() == key
             self.add("indexnow", "ok" if ok else "fail",
                      "key file hosted" if ok else f"HTTP {r.status}: upload {key[:4]}….txt to the site root")
@@ -204,7 +234,8 @@ class Checker:
             self.add("email:domain", "warn", "set SENDER_DOMAIN_VERIFIED=1 once SPF and DKIM pass for the sender domain")
 
     def reviews(self, run):
-        self.add("reviews", "skip", "review-app connections are placeholders; request flows stay a manual step")
+        self.add("reviews", "skip", "Judge.me / Okendo / Yotpo review requests are a manual step (no API switch); "
+                 "Klaviyo flows are read on the first approved run")
 
 
 def main(argv=None) -> int:
