@@ -128,6 +128,8 @@ approval packet on any red-team warning.
 | Execution | `executor.py`, `connectors/` (Shopify, WooCommerce, BigCommerce, Google and Microsoft Merchant, Search Console, Bing, IndexNow, GA4, review apps, Gmail / SMTP) |
 | Learning | `weekly_loop.py`, `reply_triage.py`, `learner.py`, `carryover.py`, `simulate.py`, `monthly_review.py`, `ai_revenue.py`, `ai_attribution.py` |
 | Operations | `ops/preflight.py`, `ops/client_config.py`, `ops/envspec.py`, `ops/google_oauth.py`, `ops/notify.py`, `live_check.py`, `eval_suite.py` |
+| AI presence | `answer_audit.py` (is what AI says about the brand true?), `community_brief.py` (off-site opportunities), `crawler_logs.py` (AI crawler analytics from server/CDN logs), `ai_feeds.py` (ChatGPT product feed, Google UCP, Perplexity, Copilot readiness) |
+| Agency | `agency.py` (brand, tiers, payment links), `sales.py` (free snapshot, proposal + accept-as-signup), `onboard.py` (acceptance → client), `agency_site.py` (one-page website) |
 
 Every script: stdlib Python, `--help`, JSON and human output, documented exit codes (0 ok, 1 blocked
 or check failed, 2 bad input, 3 spend cap reached where spending applies). Model ids come only from
@@ -142,6 +144,19 @@ secrets file, never from `client.json` or the repo.
 - Pitching the same facts to every outlet: pitches over 60% similar are rewritten or held.
 - Running `--execute` without `live_check.py --run` passing first on go-live day.
 
+## Running it as an agency
+
+```bash
+python3 scripts/agency.py --init agency                      # brand, tiers, prices, payment links, templates
+python3 scripts/agency_site.py                               # agency/site/index.html
+python3 scripts/sales.py snapshot https://prospect.example   # free AI-visibility snapshot (about $1-3)
+python3 scripts/sales.py proposal prospects/<run> --tier growth   # proposal.html + sow.md
+python3 scripts/onboard.py acceptance.json                   # client config, secrets file, grants checklist
+```
+
+The agent should treat every client-facing number as measured: the snapshot, proposal, client page and
+results report show what was measured or sourced, never projections. See `references/agency-playbook.md`.
+
 ## Tests and evals
 
 ```bash
@@ -153,6 +168,7 @@ python3 scripts/simulate.py                    # three simulated months, offline
 ## Reference Documentation
 
 - `references/operations-runbook.md` — install, client onboarding, go-live checklist, routine, incidents, backups, key rotation
+- `references/agency-playbook.md` — market, packaging, pricing, sales process, delivery rhythm, unit economics (sourced)
 - `references/geo-ecommerce-playbook.md` — how shopping answers are assembled; levers by payback; refused anti-patterns
 - `references/ai-engine-landscape.md` — crawler tokens, per-engine product grounding, citation patterns
 - `references/measurement-and-attribution.md` — prompt methodology, metric definitions, attribution layers
@@ -163,6 +179,8 @@ python3 scripts/simulate.py                    # three simulated months, offline
 - `assets/fixtures/<vertical>/` — five fictional stores with deliberate flaws, mock engine answers and web pages
 - `assets/research-template.json`, `assets/sample-*` — research contract and fictional sample data
 - `deploy/`, `clients/_template/` — Dockerfile, systemd timer, cron example, env template, client config
+- `assets/agency-templates/` — MSA, SOW and client-authorization templates (have a lawyer review them)
+- `assets/sample-logs/` — fictional server/CDN logs and bot IP ranges for crawler analytics
 
 ## Related skills
 

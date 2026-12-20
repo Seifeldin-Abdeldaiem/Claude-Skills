@@ -988,6 +988,9 @@ function clientOverview(){
         return h("div",{class:"bar-row" + (you ? " you" : "")}, h("span",{style:you ? "font-weight:600" : null,text:b.brand}), meter(b.share, mx, b.brand + ": " + pct1(b.share)), h("span",{style:"text-align:right;font-variant-numeric:tabular-nums",text:pct1(b.share)})); }))],
       {footer:V.example ? "Asked \u201c" + V.example.q + "\u201d, assistants recommended " + V.example.named.join(", ") + ", but not " + D.brand + "." : null}));
   }
+  const AA = D.ai_accuracy;
+  if (AA && AA.wrong && AA.wrong.length) v.append(group("What AI assistants get wrong about you", AA.wrong.map(w => row({title:w.what + ": AI says " + w.ai_says, sub:"Your own pages say " + (w.truth == null ? "otherwise" : w.truth) + " · seen on " + w.engines + " assistant" + (w.engines === 1 ? "" : "s")})),
+    {footer:"We correct this through your pages, structured data and feeds, and ask the sites the assistants cite to fix it."}));
   v.append(group("This month", [
     row({title:pages.length + (pages.length === 1 ? " page improved" : " pages improved"), sub:"See each one before and after", onclick:()=>go("changes")}),
     row({title:D.emails.length + (D.emails.length === 1 ? " editor contacted" : " editors contacted"), sub:Su.first_send ? "Short notes in your name, " + fmtDate(Su.first_send) + " – " + fmtDate(Su.last_send) : "Short notes in your name", onclick:()=>go("emails")}),

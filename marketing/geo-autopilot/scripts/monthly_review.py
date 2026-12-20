@@ -154,6 +154,16 @@ def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict 
     else:
         L += ["- Competitor intel not yet run."]
 
+    aa = opt(run / "measurement" / "answer_audit.json")
+    L += ["", "## 4b. What AI says about us", ""]
+    if aa:
+        s = aa["summary"]
+        L.append(f"- Claims checked: {s['claims']['CORRECT']} correct, {s['claims']['WRONG']} wrong, "
+                 f"{s['claims']['UNVERIFIABLE']} unverifiable (accuracy {pct(s['accuracy'])})")
+        L += [f"- Fix #{f['rank']}: {f['field']}: AI says {f['ai_says']} on {', '.join(f['engines'])}" for f in aa.get("fix_list", [])[:3]]
+        L += [f"- Perception gap: {g['descriptor']} (said of {', '.join(g['competitors'])})" for g in aa.get("perception_gaps", [])[:3]]
+    else:
+        L.append("- Answer audit not yet run.")
     L += ["", "## 5. Catalogue", "", f"Readiness {cat.get('avg_score', '—')}/100 · gaps: "
           + ", ".join(f"{k} ({v})" for k, v in list(cat.get("issue_counts", {}).items())[:6])]
 
@@ -166,6 +176,8 @@ def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict 
         dec.append("Visibility flat or down: keep the objective, or shift weight to off-site (PR, community)?")
     if intel and intel.get("plays"):
         dec.append(f"Adopt top competitor play next month: \"{intel['plays'][0]['play']}\"?")
+    if aa and aa.get("fix_list"):
+        dec.append(f"Send correction requests for {len(aa['fix_list'])} wrong AI claims?")
     dec.append(f"Training-crawler policy stays '{manifest.get('training_bots', 'allow')}'?")
     dec.append("Approve next month's 4 content assets (below) and catalogue batch.")
     L += [f"{i}. {x}" for i, x in enumerate(dec, 1)]

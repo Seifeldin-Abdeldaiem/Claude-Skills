@@ -278,6 +278,8 @@ def run(args: argparse.Namespace) -> int:
     (rd / "brand_profile.md").write_text(brand_intel.render_md(prof), encoding="utf-8")
     log(f"   brand profile: {prof['coverage']['filled']}/{prof['coverage']['total']} fields sourced; unknown: "
         f"{', '.join(prof['coverage']['unknown']) or 'none'}")
+    if engines:
+        audit_answers(rd, log)
 
     log("4/8 scoring the catalogue")
     cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch, pack["vertical"])
@@ -516,6 +518,22 @@ def carry_record(rd: Path, carry: dict, cs: dict, carried_content: set[str], vis
 
 
 UNWRITABLE = ("no sourced material", "needs at least", "at least two options")
+
+
+def audit_answers(rd: Path, log=print) -> None:
+    """What AI engines say about the brand, checked against sourced facts, plus off-site opportunities."""
+    import answer_audit
+    import community_brief
+    try:
+        aa = answer_audit.audit(rd)
+        answer_audit.write(rd, aa)
+        cb = community_brief.brief(rd)
+        community_brief.write(rd, cb)
+        log(f"   answer audit: {aa['summary']['claims']['WRONG']} wrong claim(s) in AI answers; "
+            f"{len(cb['opportunities'])} off-site opportunities ({cb['by_channel'].get('forum', 0)} forum replies "
+            "drafted, human-only)")
+    except ValueError as e:
+        log(f"   answer audit skipped: {e}")
 
 
 def substitute_unwritable(rd: Path, w: dict) -> dict:

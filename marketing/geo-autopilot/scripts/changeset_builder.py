@@ -406,8 +406,16 @@ class Builder:
              "why": "Shopify themes cannot serve /llms.txt; use a URL redirect to a file in Content → Files",
              "files": ["assets/technical/llms.txt"]},
             {"what": "Forum and community posts (Reddit, Quora, specialist forums)",
-             "why": "drafted only; posting as the brand is a human decision", "files": ["assets/pr/"]},
+             "why": "drafted only, with a disclosure line; posting as the brand is a human decision",
+             "files": ["assets/offsite/community_brief.md"]},
         ]
+        aa = rj(self.rd / "measurement" / "answer_audit.json", {}) or {}
+        for f in aa.get("fix_list", [])[:3]:
+            truth = (f.get("correct_sourced_value") or [{}])[0].get("value", "?")
+            self.human.append({"what": f"Correct AI misinformation: {f['field']}: AI says {f['ai_says']}, sourced {truth}"[:160],
+                               "why": "engines repeat a wrong fact; fix the listed page/schema/feed field and ask the "
+                                      "cited third-party source for a correction",
+                               "files": ["measurement/answer_audit.md"]})
 
     def ai_programs(self):
         """Applying to AI shopping programmes and fixing crawler blocks found in the logs are people's steps."""

@@ -238,6 +238,17 @@ def write(rd: Path, plan_md: str = "", gate: dict | None = None) -> dict:
                f"Subject: {p['subject']}", "", "```", p["body"], "```", ""]
     md += ["## Held back", ""] + [f"- {a}: {r}" for a, r in held] + [""]
     md += ["## Left to people", ""] + [f"- **{h['what']}** — {h['why']}" for h in cs.get("human_steps", [])] + [""]
+    aa = rj(rd / "measurement" / "answer_audit.json")
+    if aa and aa.get("fix_list"):
+        md += ["## What AI gets wrong about the brand", ""] + [
+            f"- **{f['field']}**: AI says {f['ai_says']} ({f['occurrences']}x on {len(f['engines'])} engines); sourced: "
+            f"{(f['correct_sourced_value'] or [{}])[0].get('value', '-')}; fix: {(f.get('remediation') or ['-'])[0]}"
+            for f in aa["fix_list"][:5]] + ["", "Full list: measurement/answer_audit.md", ""]
+    cb = rj(rd / "assets" / "offsite" / "community_brief.json")
+    if cb and cb.get("opportunities"):
+        md += ["## Off-site opportunities (top 5)", ""] + [f"- {o['channel']}: {o['url']} - {o['action']}"
+                                                           for o in cb["opportunities"][:5]] + [
+            "", "Drafted replies are human-only: assets/offsite/community_brief.md", ""]
     md += ["---", "", plan_md, "", f"**Click 2:** `python3 scripts/geo_autopilot.py approve {rd}`", "",
            f"Plan fingerprint `{approval['plan_sha256'][:16]}` · changeset `{approval['changeset_sha256'][:16]}`"]
     md_text = "\n".join(md) + "\n"

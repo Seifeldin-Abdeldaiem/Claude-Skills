@@ -166,6 +166,16 @@ def results(rd: Path) -> dict | None:
     }
 
 
+def ai_accuracy(rd: Path) -> dict | None:
+    """What AI assistants get wrong about the brand (only claims checked against sourced facts)."""
+    aa = jload(rd / "measurement" / "answer_audit.json")
+    if not aa or not aa.get("summary"):
+        return None
+    return {"accuracy": aa["summary"].get("accuracy"), "checked": aa["summary"].get("claims", {}),
+            "wrong": [{"what": f["field"], "ai_says": f["ai_says"], "engines": len(f.get("engines", [])),
+                       "truth": (f.get("correct_sourced_value") or [{}])[0].get("value")} for f in aa.get("fix_list", [])[:4]]}
+
+
 def payload(rd: Path) -> dict:
     """The approval app's data, cut down to what the client needs, in the client's words."""
     d = approval_app.build_payload(rd, None)
@@ -182,6 +192,7 @@ def payload(rd: Path) -> dict:
         "facts": [q for q in (client_question(f, d["brand"]) for f in d["facts"]) if q],
         "deferred_outreach": d.get("deferred_outreach", []), "submit_url": None,
         "results": results(rd),
+        "ai_accuracy": ai_accuracy(rd),
     }
 
 

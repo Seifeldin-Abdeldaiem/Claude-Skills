@@ -191,6 +191,13 @@ def measure(rd: Path, *, kind: str = "weekly", n: int = 30, on: str | None = Non
         cur["vs_baseline_matched"] = doc["vs_baseline"]
         jw(rd / "measurement" / "visibility.json", cur)
         (rd / "measurement" / "visibility.md").write_text(visibility_tracker.render_md(cur), encoding="utf-8")
+        try:   # month end: check what the engines now say about the brand
+            import answer_audit
+            import community_brief
+            answer_audit.write(rd, answer_audit.audit(rd))
+            community_brief.write(rd, community_brief.brief(rd))
+        except ValueError:
+            pass
     return doc
 
 
