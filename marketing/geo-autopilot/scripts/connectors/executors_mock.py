@@ -42,6 +42,7 @@ if __package__ in (None, ""):
     __package__ = "connectors"
 
 from .base import MockTransport  # noqa: E402
+from . import liquid_mini  # noqa: E402
 
 SHOP_HOST = "geo-mock.myshopify.com"
 FAULT = "x-geo-mock-fault"
@@ -63,8 +64,20 @@ def _seed(spec: dict) -> dict:
                          "metafields": {}, "media": media,
                          "variants": [{"sku": v.get("sku"), "price": v.get("price"), "title": v.get("title")}
                                       for v in p.get("variants", [])]}
+    blogs = {f"{GID}/Blog/301": {"id": f"{GID}/Blog/301", "handle": "news", "title": "News"}}
+    articles = {}
     for i, pg in enumerate(spec.get("pages", []), 1):
-        handle = pg["path"].rstrip("/").rsplit("/", 1)[-1]
+        parts = [x for x in pg["path"].split("/") if x]
+        handle = parts[-1] if parts else ""
+        if len(parts) == 3 and parts[0] == "blogs":   # an existing blog post is an article, not a page
+            bid = next((k for k, b in blogs.items() if b["handle"] == parts[1]), None)
+            if not bid:
+                bid = f"{GID}/Blog/{301 + len(blogs)}"
+                blogs[bid] = {"id": bid, "handle": parts[1], "title": parts[1].capitalize()}
+            aid = f"{GID}/Article/{700 + i}"
+            articles[aid] = {"id": aid, "blogId": bid, "handle": handle, "title": pg.get("h1") or pg.get("title"),
+                             "body": pg.get("body_html", ""), "author": {"name": "Store team"}}
+            continue
         gid = f"{GID}/Page/{500 + i}"
         pages[gid] = {"id": gid, "handle": handle, "title": pg.get("h1") or pg.get("title"),
                       "body": pg.get("body_html", "")}
@@ -97,8 +110,7 @@ def _seed(spec: dict) -> dict:
         "shop": {"name": spec.get("brand", "Store"), "host": spec.get("host"),
                  "robots_default": spec.get("robots_txt", "User-agent: *\nDisallow: /cart\n"),
                  "home": spec.get("home", {}), "themes": themes, "products": products, "pages": pages,
-                 "blogs": {f"{GID}/Blog/301": {"id": f"{GID}/Blog/301", "handle": "news", "title": "News"}},
-                 "articles": {}, "redirects": {}},
+                 "blogs": blogs, "articles": articles, "redirects": {}},
         "merchant": {"google": merchant, "microsoft": {}},
         "gsc": {"sitemaps": {}},
         "ga4": {"channelGroups": {}, "customDimensions": {}},
@@ -320,23 +332,8 @@ def _shopify(state: dict):
 
 
 # --------------------------------------------------------------------------- storefront
-_VAR = re.compile(r"\{\{\s*([\w.]+)\s*(\|\s*json)?\s*\}\}")
-_RENDER = re.compile(r"\{%-?\s*render\s+'([\w-]+)'[^%]*-?%\}")
-_TAG = re.compile(r"\{%-?.*?-?%\}|\{\{.*?\}\}", re.S)
-
-
-def _liquid(text: str, files: dict, ctx: dict, depth: int = 0) -> str:
-    if depth < 3:
-        text = _RENDER.sub(lambda m: _liquid(files.get(f"snippets/{m.group(1)}.liquid", ""), files, ctx, depth + 1),
-                           text)
-
-    def var(m):
-        val = ctx.get(m.group(1))
-        if val is None:
-            return m.group(0)
-        return json.dumps(val) if m.group(2) else str(val)
-    text = _VAR.sub(var, text)
-    return _TAG.sub("", text)
+def _liquid(text: str, files: dict, ctx: dict) -> str:
+    return liquid_mini.render(text, ctx, files)
 
 
 def _storefront(state: dict):
@@ -354,12 +351,13 @@ def _storefront(state: dict):
             theme = next(t for t in themes.values() if t["role"] == "MAIN")
         files = theme["files"]
         path = urllib.parse.unquote(path)
-        ctx = {"shop.name": s["name"], "content_for_header": ""}
+        ctx = {"shop": {"name": s["name"], "url": f"https://{s.get('host', '')}"}, "content_for_header": "",
+               "template": {"name": "index"}, "cart": {"currency": {"iso_code": "USD"}}}
         if path == "/robots.txt":
             tpl = files.get("templates/robots.txt.liquid")
             if tpl is None:
                 return 200, s["robots_default"]
-            ctx["robots.default_groups"] = s["robots_default"]
+            ctx["robots"] = {"default_groups": s["robots_default"]}
             return 200, _liquid(tpl, files, ctx)
         redirect = next((r for r in s["redirects"].values() if r["path"] == path), None)
         if redirect:
@@ -373,9 +371,17 @@ def _storefront(state: dict):
         elif parts[0] == "products" and len(parts) == 2:
             p = next((p for p in s["products"].values() if p["handle"] == parts[1]), None)
             if p:
-                ctx.update({"product.title": p["title"], "product.handle": p["handle"],
-                            "product.description": p["descriptionHtml"], "page_title": p["seo"].get("title")
-                            or p["title"]})
+                vs = p.get("variants") or [{}]
+                v0 = vs[0]
+                url = f"/products/{p['handle']}"
+                ctx.update({"template": {"name": "product"}, "page_title": p["seo"].get("title") or p["title"],
+                            "product": {"title": p["title"], "handle": p["handle"], "url": url,
+                                        "vendor": s["name"], "description": p["descriptionHtml"],
+                                        "featured_image": (p["media"][0]["url"] if p["media"] else None),
+                                        "selected_or_first_available_variant": {
+                                            "sku": v0.get("sku"), "barcode": v0.get("barcode") or "",
+                                            "price": round(float(v0.get("price") or 0) * 100),
+                                            "available": True, "url": url}}})
                 imgs = "".join(f'<img src="{m["url"]}" alt="{m["alt"] or ""}">' for m in p["media"])
                 content = f"<h1>{p['title']}</h1>{p['descriptionHtml']}{imgs}"
                 if p["seo"].get("description"):
@@ -383,14 +389,15 @@ def _storefront(state: dict):
         elif parts[0] == "pages" and len(parts) == 2:
             pg = next((x for x in s["pages"].values() if x["handle"] == parts[1]), None)
             if pg:
-                ctx["page_title"] = pg["title"]
+                ctx.update({"page_title": pg["title"], "template": {"name": "page"}})
                 content = f"<h1>{pg['title']}</h1>{pg['body']}"
         elif parts[0] == "blogs" and len(parts) == 3:
             blog = next((b for b in s["blogs"].values() if b["handle"] == parts[1]), None)
             a = blog and next((a for a in s["articles"].values()
                                if a["blogId"] == blog["id"] and a["handle"] == parts[2]), None)
             if a:
-                ctx["page_title"] = a["title"]
+                ctx.update({"page_title": a["title"], "template": {"name": "article"},
+                            "article": {"title": a["title"], "url": path}})
                 content = f"<h1>{a['title']}</h1>{a['body']}"
         if content is None:
             return 404, "<html><body>Not found</body></html>"
