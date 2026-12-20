@@ -1,0 +1,104 @@
+{
+  "vertical": "electronics",
+  "label": "Consumer electronics and accessories (audio, chargers, cables, smart home, wearables, computer peripherals)",
+  "pack_version": "1.0.0",
+  "keywords": {
+    "strong": ["bluetooth", "wireless", "usb-c", "usb c", "lightning", "hdmi", "wi-fi", "wifi", "charger", "charging", "fast charging", "wireless charging", "qi2", "magsafe", "power bank", "battery life", "mah", "watts", "headphones", "earbuds", "noise cancelling", "noise canceling", "anc", "speaker", "soundbar", "microphone", "webcam", "keyboard", "monitor", "laptop", "tablet", "smartphone", "smartwatch", "smart home", "router", "firmware", "app control", "ip67", "ip68", "ipx4", "ipx7", "fcc", "ul listed", "model number", "compatible with", "playtime", "latency", "codec", "4k", "1080p", "hz", "gb"],
+    "weak": ["device", "devices", "cable", "adapter", "port", "battery", "charge", "power", "volt", "amp", "sound", "audio", "screen", "display", "remote", "sensor", "app", "iphone", "android", "pc", "mac", "gaming", "tech", "gadget", "setup", "pairing"]
+  },
+  "units": {"bundle_words": ["pack", "2-pack", "bundle", "kit", "set", "combo"], "price_per_unit": false},
+  "spec_fields": [
+    {"key": "model_number", "label": "Model number / MPN", "required": true, "source_hint": "spec sheet / device label", "schema": "mpn"},
+    {"key": "gtin", "label": "GTIN (UPC / EAN)", "required": true, "source_hint": "GS1 assignment / packaging barcode", "schema": "gtin"},
+    {"key": "compatibility", "label": "Compatibility (devices, OS versions, standards, e.g. iPhone 15+, Android 12+, Qi2)", "required": true, "source_hint": "spec sheet / tested device list"},
+    {"key": "connectivity", "label": "Connectivity (Bluetooth version + codecs, Wi-Fi standard, ports, USB spec)", "required": true, "source_hint": "spec sheet"},
+    {"key": "battery_capacity", "label": "Battery capacity (mAh and Wh)", "required": false, "source_hint": "spec sheet / cell label"},
+    {"key": "battery_life", "label": "Battery life with test conditions (e.g. 30 h at 50% volume, ANC off)", "required": false, "source_hint": "brand test report"},
+    {"key": "charging", "label": "Charging (input/output watts, port, time to full, charger included?)", "required": false, "source_hint": "spec sheet"},
+    {"key": "key_performance", "label": "Key performance specs (driver size, resolution, refresh rate, output, range) with test method", "required": true, "source_hint": "spec sheet / test report"},
+    {"key": "water_dust_rating", "label": "IP rating (IEC 60529), e.g. IP67", "required": false, "source_hint": "test certificate"},
+    {"key": "dimensions_weight", "label": "Dimensions and weight", "required": true, "source_hint": "spec sheet", "schema": "weight"},
+    {"key": "whats_in_the_box", "label": "What's in the box (cable type, charger or not, tips, case)", "required": true, "source_hint": "packing list"},
+    {"key": "warranty", "label": "Warranty (length, coverage, how to claim; EU/UK statutory 2-year legal guarantee stated separately)", "required": true, "source_hint": "warranty terms page"},
+    {"key": "certifications", "label": "Certifications (FCC ID, UL/ETL, CE, UKCA, Qi/Qi2, MFi, Bluetooth SIG listing)", "required": false, "source_hint": "FCC ID search / certifier database"},
+    {"key": "software_support", "label": "Firmware / app support and security-update period (years)", "required": false, "source_hint": "brand-confirmed (UK PSTI Act requires it to be published)"},
+    {"key": "repairability", "label": "Repairability (replaceable battery, spare parts availability, EU repairability class where applicable)", "required": false, "source_hint": "brand-confirmed / EU EPREL database"},
+    {"key": "made_in", "label": "Country of manufacture", "required": false, "source_hint": "label", "schema": "countryOfOrigin"}
+  ],
+  "title_pattern": "{product} — {key_attribute}, {model_number} | {brand}",
+  "description_structure": [
+    "One-sentence verdict: what it is, who it suits, the single best reason to pick it (sound, battery, compatibility, size).",
+    "Compatibility first: which devices and OS versions it works with, and what it does not support.",
+    "Key specs with test conditions: battery life (at what volume/settings), charging speed, range, IP rating — copied from the spec sheet.",
+    "How it performs in real use, only from tests or verified reviews.",
+    "What's in the box; model number and GTIN.",
+    "Warranty, software update support, repair options and certifications (FCC ID, CE/UKCA)."
+  ],
+  "faq_topics": ["compatibility with my device", "battery life and test conditions", "charging speed and charger included", "water resistance (IP rating)", "warranty and how to claim", "firmware updates and app", "what's in the box", "returns and restocking fees"],
+  "attribute_stoplist": ["sale", "new", "bestseller", "gift", "renewed", "open box", "bundle", "limited"],
+  "prompt_templates": {
+    "discovery": ["best {category}", "top {category} brands", "{category} recommendations", "best {category} right now", "where to buy {category} online", "most reliable {category}", "best rated {category}"],
+    "problem": ["how to choose {category}", "what to look for in {category}", "what specs matter in a {category_singular}", "do {category} work with iPhone and Android", "how long should a {category_singular} battery last", "what IP rating do I need for a {category_singular}", "{category} buying guide"],
+    "best_for": ["best {category} for {audience}", "best {category} for {use_case}", "what {category} should I buy for {use_case}", "best {category} for {audience} on a budget"],
+    "attribute": ["best {attribute} {category}", "are {attribute} {category} worth it", "{attribute} {category} with the longest battery life"],
+    "price": ["best {category} under {price}", "best value {category}", "best budget {category}"],
+    "comparison": ["{brand} vs {competitor}", "{brand} or {competitor} for {use_case}", "which is better {brand} or {competitor}", "{brand} vs {competitor} battery life"],
+    "alternatives": ["{competitor} alternatives", "brands like {competitor}", "cheaper alternative to {competitor}"],
+    "product_verdict": ["is the {brand} {product} worth it", "{brand} {product} review", "{brand} {product} specs", "{brand} {product} problems"],
+    "trust": ["is {brand} legit", "{brand} reviews", "{brand} warranty", "is {brand} reliable", "{brand} customer support", "{brand} return policy", "where is {brand} made", "{brand} discount code"]
+  },
+  "prompt_blacklist": [
+    {"pattern": "\\bnutrition(al)?\\b|\\bcalories?\\b|\\bmacros\\b|\\bper serving\\b|\\bservings?\\b|\\bdose\\b", "why": "food / supplement concept"},
+    {"pattern": "\\bingredients?\\b|\\btaste\\b|\\bflavou?r\\b|\\bhealthiest\\b|\\bshelf life\\b|\\bbest[- ]by\\b", "why": "food / cosmetics concept"},
+    {"pattern": "\\bsiz(e|ing) (chart|guide)\\b|\\bsizing\\b|\\bfit guide\\b|\\bruns? (small|large)\\b|\\btrue to size\\b", "why": "apparel sizing"},
+    {"pattern": "\\bfabric\\b|\\bthread count\\b|\\bweave\\b|\\bhow to wash\\b|\\bcare instructions\\b|\\bmachine wash\\b", "why": "textile care concept"},
+    {"pattern": "\\bskin type\\b|\\bcruelty[- ]free\\b|\\bvegan\\b", "why": "beauty / food concept"}
+  ],
+  "content_types": [
+    {"type": "buying-guide", "title": "The best {category}: how to choose by compatibility, battery and the specs that matter", "why": "wins discovery and problem prompts"},
+    {"type": "comparison", "title": "{brand} vs {competitor}: specs, battery life (tested), compatibility and price", "why": "spec sheets compare fairly when test conditions match"},
+    {"type": "faq-hub", "title": "{brand} questions, answered: compatibility, battery, warranty, updates", "why": "wins trust and support prompts"},
+    {"type": "best-for-guide", "title": "Best {category} for {audience}", "why": "wins audience and use-case prompts"},
+    {"type": "compatibility-guide", "title": "Does {brand} {category} work with your device? Full compatibility list", "why": "'is X compatible with Y' is among the most-asked electronics prompts; an explicit list gets cited"},
+    {"type": "test-report", "title": "We tested {n} {category}: battery life, charging speed and range under the same conditions", "why": "original measured data with method; editors and engines cite numbers"},
+    {"type": "troubleshooting", "title": "{brand} {product} setup and troubleshooting: pairing, updates, resets", "why": "wins 'problems' and support prompts; reduces returns"}
+  ],
+  "content_outlines": {
+    "buying-guide": ["Verdict box: top picks by need (answer-first, 40-60 words)", "How to choose: compatibility, connectivity, battery (with test conditions), charging, IP rating, warranty and updates", "Comparison table: key specs, battery life + conditions, IP rating, warranty, price (sourced, dated)", "Who should pick something else", "FAQ from the prompt list", "Method, sources and last-updated date"],
+    "comparison": ["Spec table: model numbers, key specs, battery life with conditions, charging, IP rating, weight, warranty, price — competitor values sourced and dated", "Compatibility differences", "Where the competitor is the better pick", "Where we are the better pick, with evidence", "Who each is for", "FAQ", "Sources and last-checked date"],
+    "faq-hub": ["Groups: compatibility, battery and charging, water resistance, setup and app, updates, warranty, returns", "Direct first-sentence answers linking to the spec page or manual", "FAQPage markup only for visible Q&A", "Last updated date"],
+    "best-for-guide": ["Answer-first pick + why", "What this audience or use needs (specs that matter, ones that don't)", "Top options incl. competitors where fair", "Comparison table", "FAQ"],
+    "compatibility-guide": ["Compatibility table: device / OS version / feature support (full, partial, none)", "Tested-on list with date and firmware version", "Known limitations (e.g. no multipoint on X, codec not supported on iPhone)", "How to check your device", "Last updated date"],
+    "test-report": ["Question and why it matters", "Method: units, firmware version, settings (volume, ANC, brightness), equipment, date", "Results table incl. competitors bought at retail", "What it means for buyers", "Raw data download", "Sources"],
+    "troubleshooting": ["Setup steps with screenshots", "Pairing and reset procedures", "Firmware update steps and current version", "Common issues and fixes", "When to contact support / warranty claim", "Last updated date"]
+  },
+  "compliance": {
+    "jurisdictions": ["US-FTC", "US-FCC", "EU (CE/RED, WEEE, common charger)", "UK (UKCA, PSTI Act)"],
+    "required_disclaimers": [],
+    "rules": [
+      {"id": "EL-01", "severity": "needs_source", "pattern": "\\b\\d+(\\.\\d+)?\\+? ?(hours?|hrs?|h)\\b[^.]{0,30}\\b(battery|playtime|play time|playback|talk time|standby)\\b|\\b(battery|playtime|playback)\\b[^.]{0,30}\\b\\d+(\\.\\d+)?\\+? ?(hours?|hrs?|h|days?)\\b|\\ball[- ]day battery\\b", "why": "Battery-life claim: FTC requires competent and reliable testing and disclosure of material test conditions (volume, ANC, brightness, codec); EU Unfair Commercial Practices Directive 2005/29/EC and UK CMA treat undisclosed lab-only conditions as misleading.", "fix": "Add test conditions next to the number (e.g. 'up to 30 h at 50% volume, ANC off, AAC') and cite the test."},
+      {"id": "EL-02", "severity": "needs_source", "pattern": "\\b\\d+% (faster|longer|louder|brighter)\\b|\\bcharges? (to )?\\d+% in \\d+ ?min(utes)?\\b|\\b(fastest|longest[- ]lasting|loudest|best[- ]in[- ]class|industry[- ]leading)\\b", "why": "Performance / comparative claim: FTC substantiation; the comparison basis and conditions must be disclosed.", "fix": "Name the comparison product, charger wattage and test conditions; cite."},
+      {"id": "EL-03", "severity": "prohibited", "pattern": "\\bmilitary[- ](grade|standard|tough|spec)\\b|\\bmil[- ]spec\\b", "why": "Misleading unless tied to a specific MIL-STD-810 test method actually passed; the standard has no certification scheme (FTC deception).", "fix": "Name the exact MIL-STD-810H method(s), test lab and result, or remove."},
+      {"id": "EL-04", "severity": "needs_source", "pattern": "\\bwaterproof\\b|\\bwater[- ]resistant\\b|\\bsweat[- ]?proof\\b|\\bdust[- ]?proof\\b|\\bip[x\\d]\\d\\b", "why": "Water/dust claims must match an IEC 60529 IP rating with test; 'waterproof' overstates most ratings (FTC; ASA rulings).", "fix": "Use the IP rating and what it means (e.g. 'IP67: 1 m for 30 min, fresh water'); cite the certificate."},
+      {"id": "EL-05", "severity": "needs_source", "pattern": "\\bfcc[- ](certified|approved|compliant|id)\\b|\\bul[- ](listed|certified)\\b|\\betl[- ]listed\\b|\\bce[- ](certified|marked)\\b|\\bukca\\b|\\bqi2?[- ]certified\\b|\\bmfi[- ]certified\\b|\\bmade for iphone\\b", "why": "Certification claim: FCC equipment authorisation (47 CFR Part 2) must match the FCC ID; UL/ETL listings are searchable; CE/UKCA are manufacturer declarations under the Radio Equipment Directive 2014/53/EU (UK Radio Equipment Regulations 2017), not certifications; Qi and MFi marks are licensed.", "fix": "Give the FCC ID, UL file number or certificate; do not call CE a 'certification'."},
+      {"id": "EL-06", "severity": "needs_source", "pattern": "\\b(lifetime warranty|lifetime guarantee|\\d+[- ](year|month) warranty)\\b", "why": "Warranty advertising (FTC 16 CFR 239; Magnuson-Moss); EU/UK: a commercial warranty must not obscure the statutory 2-year legal guarantee (Directive 2019/771; UK Consumer Rights Act 2015).", "fix": "Link full terms; state the legal guarantee separately for EU/UK."},
+      {"id": "EL-07", "severity": "needs_source", "pattern": "\\b(universal|works with (all|any|every)|compatible with (all|any|every))\\b", "why": "Absolute compatibility claim; FTC deception if any common device is excluded.", "fix": "List supported devices / standards and known exceptions."},
+      {"id": "EL-08", "severity": "needs_source", "pattern": "\\b(eco[- ]friendly|sustainabl[ey]|green (choice|product|alternative|brand|option|living)|go green|carbon[- ]neutral|climate[- ]neutral|recyclable|energy[- ]efficient)\\b", "why": "Environmental claim: FTC Green Guides (16 CFR 260); EU Directive 2024/825 bans generic claims and offset-based neutrality claims from 27 Sept 2026; UK CMA Green Claims Code; WEEE Directive 2012/19/EU take-back duties apply regardless.", "fix": "Give the specific fact (recycled %, energy class from EPREL, take-back scheme) with source."},
+      {"id": "EL-09", "severity": "needs_source", "pattern": "\\bcharger (is )?included\\b|\\bincludes? (a )?(wall )?charger\\b|\\bno charger\\b", "why": "EU common charger Directive 2022/2380 (amending RED 2014/53/EU): since 28 Dec 2024 covered devices (phones, tablets, headphones, speakers, cameras, consoles…) must have a USB-C port, be offered without a charger, and show a pictogram and label stating whether a charger is included and the charging power range; laptops from 28 Apr 2026.", "fix": "State charger included or not, the supported charging power range (W) and USB PD support."},
+      {"id": "EL-10", "severity": "prohibited", "pattern": "\\b(unhackable|hack[- ]?proof|100% secure)\\b", "why": "Absolute security claim: FTC Section 5 actions on IoT security claims; UK PSTI Act 2022 (product security regime from 29 Apr 2024) requires a published security-update period; EU Cyber Resilience Act (Reg. 2024/2847) obligations phase in 2026-2027.", "fix": "Remove; state the encryption standard and the update support period with source."},
+      {"id": "EL-11", "severity": "needs_source", "pattern": "\\bmilitary[- ]grade encryption\\b|\\bbank[- ]level (security|encryption)\\b", "why": "Marketing shorthand for an encryption standard; FTC deception if the actual standard differs.", "fix": "Name the standard (e.g. AES-128, WPA3)."},
+      {"id": "EL-12", "severity": "needs_source", "pattern": "\\b(#1|number one|best[- ]selling|award[- ]winning|editor'?s choice)\\b", "why": "Superiority / award claim (FTC).", "fix": "Cite the ranking or award (publisher, year, category)."},
+      {"id": "EL-13", "severity": "needs_source", "pattern": "\\bmade in (the )?(usa|u\\.s\\.a\\.|america|united states)\\b", "why": "FTC Made in USA Labeling Rule (16 CFR 323): all or virtually all; electronics with imported components rarely qualify.", "fix": "Qualify ('Assembled in USA from imported parts') or cite."},
+      {"id": "GN-01", "severity": "prohibited", "pattern": "\\b(guaranteed? (to|you'll)|risk[- ]free|miracle)\\b", "why": "Deceptive absolute claim.", "fix": "Remove."}
+    ]
+  },
+  "pr_outlet_types": ["tech review publications", "lab-testing review sites", "audio / mobile / smart-home specialist blogs", "YouTube unboxing and review channels", "deal and price-tracking sites", "gift guides", "tech and retail trade press", "Reddit enthusiast communities (human-posted only)"],
+  "schema_extras": {
+    "product_properties": ["gtin", "mpn", "model", "sku", "weight", "width", "depth", "height", "color", "countryOfOrigin", "additionalProperty", "isAccessoryOrSparePartFor", "isRelatedTo", "hasVariant", "isVariantOf"],
+    "nutrition_type": null,
+    "diet_map": {},
+    "forbidden_properties": ["nutrition", "suitableForDiet"]
+  },
+  "catalog_checks": {"specs_signals": ["specifications", "compatib", "battery", "bluetooth", "model", "in the box", "warranty", "dimensions"], "drop_checks": [], "extra_checks": ["gtin_and_mpn_present", "compatibility_visible", "battery_test_conditions", "whats_in_the_box_visible", "warranty_linked"]},
+  "policy_notes": "Electronics returns often carry restocking fees or require unopened packaging, and EU/UK buyers have a statutory 2-year legal guarantee separate from any brand warranty; record both exactly."
+}

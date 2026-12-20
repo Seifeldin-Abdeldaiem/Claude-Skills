@@ -1,0 +1,101 @@
+{
+  "vertical": "home",
+  "label": "Home and living (bedding, bath, furniture, mattresses, kitchenware, decor)",
+  "pack_version": "1.0.0",
+  "keywords": {
+    "strong": ["teapot", "kettle", "nonstick", "bakeware", "enameled cast iron", "bedding", "duvet", "duvet cover", "comforter", "sheet set", "fitted sheet", "flat sheet", "pillowcase", "pillowcases", "pillow", "mattress", "mattress topper", "thread count", "percale", "sateen", "bath towel", "towels", "bath mat", "throw blanket", "quilt", "sofa", "couch", "armchair", "dining table", "coffee table", "side table", "bookshelf", "dresser", "nightstand", "bed frame", "headboard", "rug", "curtains", "lamp", "vase", "candle", "cookware", "skillet", "frying pan", "dutch oven", "saucepan", "knife set", "cutting board", "dinnerware", "glassware", "home decor", "assembly required", "fsc certified", "greenguard", "king size", "queen size", "california king"],
+    "weak": ["home", "bedroom", "living room", "kitchen", "bathroom", "dining", "decor", "furniture", "linen", "cotton", "wood", "oak", "walnut", "ceramic", "stoneware", "stainless steel", "cast iron", "dimensions", "assembly", "dishwasher safe", "oven safe", "twin", "full", "king", "queen", "cozy"]
+  },
+  "units": {"bundle_words": ["set", "piece", "pieces", "pc", "pack", "pair", "bundle", "collection"], "price_per_unit": false},
+  "spec_fields": [
+    {"key": "dimensions", "label": "Dimensions (W × D × H, cm and in; bedding: fits mattress depth up to …)", "required": true, "source_hint": "product spec sheet", "schema": "width/depth/height"},
+    {"key": "materials", "label": "Materials (fiber % for textiles; wood species, metal, finish for hard goods)", "required": true, "source_hint": "supplier spec sheet / content label", "schema": "material"},
+    {"key": "weight", "label": "Item weight (and weight capacity for furniture)", "required": true, "source_hint": "spec sheet", "schema": "weight"},
+    {"key": "weave_thread_count", "label": "Weave and thread count / gsm (bedding and towels)", "required": false, "source_hint": "supplier spec sheet (count single-ply threads only)"},
+    {"key": "size_options", "label": "Sizes offered (twin, full, queen, king, cal king; or S/M/L)", "required": false, "source_hint": "variant list", "schema": "size"},
+    {"key": "colours_finishes", "label": "Colours / finishes", "required": false, "source_hint": "variant list", "schema": "color"},
+    {"key": "care", "label": "Care and cleaning (wash temperature, dishwasher/oven safe, wood oiling)", "required": true, "source_hint": "care label / manufacturer instructions"},
+    {"key": "assembly", "label": "Assembly (required? tools, time, number of people)", "required": false, "source_hint": "assembly manual"},
+    {"key": "whats_included", "label": "What's included (pieces in the set)", "required": true, "source_hint": "packing list"},
+    {"key": "certifications", "label": "Certifications (OEKO-TEX, GOTS, FSC, GREENGUARD Gold, CertiPUR-US) with certificate number", "required": false, "source_hint": "certifier directory"},
+    {"key": "safety_compliance", "label": "Safety compliance (16 CFR 1632/1633 for mattresses; STURDY Act tip-over standard 16 CFR 1261 for dressers; Prop 65 warning if any)", "required": false, "source_hint": "test report / label"},
+    {"key": "warranty", "label": "Warranty (length, what it covers, how to claim)", "required": false, "source_hint": "warranty terms page"},
+    {"key": "trial_period", "label": "Home trial period (mattresses, furniture) and return cost", "required": false, "source_hint": "policy page"},
+    {"key": "made_in", "label": "Where it is made", "required": false, "source_hint": "label / brand-confirmed", "schema": "countryOfOrigin"}
+  ],
+  "title_pattern": "{product} — {key_attribute}, {size} | {brand}",
+  "description_structure": [
+    "One-sentence verdict: what it is, who or what room it suits, the single best reason to pick it (material, feel, build).",
+    "Materials and construction: fiber %, weave and thread count, or wood species and joinery — copied from the spec, never rounded up.",
+    "Dimensions and fit: exact measurements, what it fits (mattress depth, doorway, room size), weight and capacity.",
+    "Feel and use: how it feels or performs (crisp vs silky, heat retention, induction-ready), only from tests or verified reviews.",
+    "Care, assembly and what is in the box.",
+    "Certifications with numbers, warranty, trial period and country of manufacture."
+  ],
+  "faq_topics": ["dimensions and fit", "materials and certifications", "care and cleaning", "assembly", "what is included", "warranty", "trial period and returns", "delivery (white-glove, threshold)"],
+  "attribute_stoplist": ["sale", "new", "bestseller", "gift", "limited", "clearance", "floor model", "set"],
+  "prompt_templates": {
+    "discovery": ["best {category}", "top {category} brands", "{category} recommendations", "best quality {category}", "where to buy {category} online", "best {category} that last", "most comfortable {category}"],
+    "problem": ["how to choose {category}", "what to look for in {category}", "what size {category_singular} do I need", "what material is best for {category}", "how to tell if {category} is good quality", "does thread count matter for {category}", "{category} buying guide"],
+    "best_for": ["best {category} for {audience}", "best {category} for {use_case}", "what {category} should I buy for {use_case}", "best {category} for {audience} on a budget"],
+    "attribute": ["best {attribute} {category}", "are {attribute} {category} worth it", "{attribute} {category} that last"],
+    "price": ["best {category} under {price}", "best value {category}", "affordable {category} that last"],
+    "comparison": ["{brand} vs {competitor}", "{brand} or {competitor} for {use_case}", "which is better {brand} or {competitor}"],
+    "alternatives": ["{competitor} alternatives", "brands like {competitor}", "cheaper alternative to {competitor}"],
+    "product_verdict": ["is the {brand} {product} worth it", "{brand} {product} review", "{brand} {product} dimensions", "{brand} {product} pros and cons"],
+    "trust": ["is {brand} legit", "{brand} reviews", "{brand} warranty", "{brand} return policy", "where is {brand} made", "{brand} delivery", "{brand} discount code", "is {brand} non-toxic"]
+  },
+  "prompt_blacklist": [
+    {"pattern": "\\bnutrition(al)?\\b|\\bcalories?\\b|\\bmacros\\b|\\bper serving\\b|\\bservings?\\b|\\bdose\\b", "why": "food / supplement concept"},
+    {"pattern": "\\btaste\\b|\\bflavou?r\\b|\\bhealthiest\\b|\\bshelf life\\b|\\bbest[- ]by\\b", "why": "food concept"},
+    {"pattern": "\\bsiz(e|ing) chart\\b|\\bruns? (small|large)\\b|\\btrue to size\\b|\\bfit guide\\b", "why": "apparel sizing (home uses dimensions)"},
+    {"pattern": "\\bskin type\\b|\\bspf\\b|\\bcruelty[- ]free\\b", "why": "beauty concept"},
+    {"pattern": "\\bbattery life\\b|\\bbluetooth\\b|\\bcharg(e|ing|er)\\b|\\bfirmware\\b", "why": "electronics concept"}
+  ],
+  "content_types": [
+    {"type": "buying-guide", "title": "The best {category}: how to choose by material, size and build", "why": "wins discovery and problem prompts"},
+    {"type": "comparison", "title": "{brand} vs {competitor}: materials, dimensions, warranty and price", "why": "spec sheets and warranty terms compare fairly"},
+    {"type": "faq-hub", "title": "{brand} questions, answered: sizing, care, delivery, warranty, returns", "why": "wins trust prompts (warranty, trial, delivery)"},
+    {"type": "best-for-guide", "title": "Best {category} for {audience}", "why": "wins audience and room/use prompts"},
+    {"type": "size-guide", "title": "What size {category} do you need? Measurements and room-fit guide", "why": "'what size do I need' is a top home prompt; a measured guide gets cited"},
+    {"type": "materials-explainer", "title": "{category} materials explained: what thread count, weave and certifications actually mean", "why": "wins 'does thread count matter' style prompts; corrects common myths with sources"}
+  ],
+  "content_outlines": {
+    "buying-guide": ["Verdict box: top picks by need (answer-first, 40-60 words)", "How to choose: material, construction, size, care, certifications, warranty — with thresholds that matter", "Comparison table: material, dimensions, weight, certification, warranty, price (sourced, dated)", "Who should pick something else", "FAQ from the prompt list", "Method, sources and last-updated date"],
+    "comparison": ["Summary table: materials, dimensions, weight, certifications, warranty, trial, price — competitor values sourced and dated", "Where the competitor is the better pick", "Where we are the better pick, with evidence", "Who each is for", "FAQ", "Sources and last-checked date"],
+    "faq-hub": ["Groups: sizing and dimensions, materials, care, assembly, delivery, warranty, trial and returns", "Direct first-sentence answers linking to the product or policy", "FAQPage markup only for visible Q&A", "Last updated date"],
+    "best-for-guide": ["Answer-first pick + why", "What this audience or room needs", "Top options incl. competitors where fair", "Comparison table", "FAQ"],
+    "size-guide": ["Standard sizes table (cm and in) by region (US, UK, EU differ)", "How to measure (mattress depth, room clearance, doorways)", "Fit notes per product", "Common mistakes", "FAQ"],
+    "materials-explainer": ["Each material/weave: what it is, how it feels, care, durability — sourced", "Thread count: what counts (single-ply) and why higher is not always better (FTC 2005 guidance on multi-ply inflation)", "Certifications: what each one tests and what it does not", "Comparison table", "Sources"]
+  },
+  "compliance": {
+    "jurisdictions": ["US-FTC", "US-CPSC", "US-CA (Prop 65)", "EU", "UK"],
+    "required_disclaimers": [
+      {"id": "PROP65", "trigger_pattern": "\\bprop(osition)? ?65\\b|\\bcalifornia\\b[^.]{0,40}\\bwarning\\b", "text": "WARNING: This product can expose you to chemicals including [chemical], which is known to the State of California to cause [cancer / birth defects or other reproductive harm]. For more information go to www.P65Warnings.ca.gov."}
+    ],
+    "rules": [
+      {"id": "HM-01", "severity": "prohibited", "pattern": "\\b(eco[- ]friendly|environmentally friendly|planet[- ]friendly|earth[- ]friendly|good for the planet|green (choice|product|alternative|brand|option|living)|go green)\\b", "why": "Generic environmental claim: FTC Green Guides (16 CFR 260.4); banned in the EU from 27 Sept 2026 without recognised excellent environmental performance (Directive 2024/825); UK CMA Green Claims Code / DMCC Act 2024.", "fix": "Replace with a specific, sourced fact (FSC licence code, recycled %, certificate)."},
+      {"id": "HM-02", "severity": "needs_source", "pattern": "\\b(sustainabl[ey]|responsibly sourced|ethically made|low[- ]impact|conscious)\\b", "why": "Vague sustainability claim (FTC Green Guides; EU 2024/825; UK CMA Green Claims Code).", "fix": "Name the attribute and its proof or remove."},
+      {"id": "HM-03", "severity": "prohibited", "pattern": "\\b(carbon[- ]neutral|climate[- ]neutral|net[- ]zero|climate positive)\\b", "why": "Offset-based neutrality claims banned in the EU from Sept 2026 (Directive 2024/825); FTC Green Guides 260.5.", "fix": "Remove; give measured reductions with source."},
+      {"id": "HM-04", "severity": "needs_source", "pattern": "\\b(non[- ]toxic|toxin[- ]free|chemical[- ]free|free of harmful chemicals|pfas[- ]free|pfoa[- ]free|ptfe[- ]free|lead[- ]free|vocs?[- ]free|zero[- ]voc|low[- ]voc)\\b", "why": "Safety / free-of claim. FTC has challenged 'non-toxic' (Green Guides 260.10); 'chemical-free' is false; PFAS-free claims are scrutinised (several US state PFAS laws for cookware, e.g. MN, CA AB 1200 disclosure).", "fix": "State the specific substance tested for, the lab and the method (e.g. GREENGUARD Gold, third-party PFAS test)."},
+      {"id": "HM-05", "severity": "needs_source", "pattern": "\\bhypo[- ]?allergenic\\b|\\banti[- ]allergy\\b|\\ballergy[- ]friendly\\b|\\bdust[- ]mite (proof|resistant)\\b|\\basthma[- ]friendly\\b", "why": "No legal definition; FTC substantiation. Allergy/asthma relief claims can make it a medical device (FDA) — 'asthma & allergy friendly' is a specific certification (AAFA/ASL).", "fix": "Cite the test or certification; no health-relief wording."},
+      {"id": "HM-06", "severity": "prohibited", "pattern": "\\b(antibacterial|antimicrobial|anti[- ]microbial|kills (\\d+(\\.\\d+)?% of )?(germs|bacteria|viruses)|antiviral|germ[- ]free)\\b", "why": "Public-health pesticidal claim: EPA FIFRA treated-article exemption (40 CFR 152.25(a)) allows only claims protecting the article itself; EU Biocidal Products Regulation 528/2012.", "fix": "Remove, or 'treated to protect the fabric from odour-causing bacteria' with the EPA-registered treatment named."},
+      {"id": "HM-07", "severity": "needs_source", "pattern": "\\bfire[- ](retardant|resistant|safe)\\b|\\bflame[- ](retardant|resistant)\\b|\\bflammability\\b|\\b16 cfr 163[23]\\b", "why": "Mattresses and mattress pads must meet 16 CFR 1632 (cigarette ignition) and 1633 (open flame); upholstered furniture must meet the TB 117-2013 smolder standard adopted federally in 2020 (16 CFR 1640); UK Furniture and Furnishings (Fire) (Safety) Regulations 1988.", "fix": "Cite the test report / compliance label; do not market flame retardant chemicals as a benefit."},
+      {"id": "HM-08", "severity": "needs_source", "pattern": "\\b\\d{3,4}[- ]?thread[- ]count\\b|\\b\\d{3,4} ?tc\\b", "why": "FTC (2005 guidance letter to industry) treats counting multi-ply yarns to inflate thread count as deceptive.", "fix": "State single-ply count and weave; cite spec sheet."},
+      {"id": "HM-09", "severity": "needs_source", "pattern": "\\bmade in (the )?(usa|u\\.s\\.a\\.|america|united states)\\b", "why": "FTC Made in USA Labeling Rule (16 CFR 323): all or virtually all; civil penalties.", "fix": "Only if all significant parts and processing are US; else qualify ('Made in USA of imported cotton'). Cite."},
+      {"id": "HM-10", "severity": "needs_source", "pattern": "\\b(fsc[- ]certified|fsc\\b|greenguard|oeko[- ]tex|gots|certipur|rainforest alliance)\\b", "why": "Certification claim: certifier rules require licence/certificate number and correct scope (FSC trademark rules; OEKO-TEX label check).", "fix": "Give certificate/licence number and what it covers."},
+      {"id": "HM-11", "severity": "needs_source", "pattern": "\\b(lifetime warranty|lifetime guarantee|\\d+[- ]year warranty|\\d+[- ]night trial)\\b", "why": "Warranty advertising must disclose terms (FTC Guides for the Advertising of Warranties, 16 CFR 239; Magnuson-Moss).", "fix": "Link the full terms; state what 'lifetime' means and any conditions."},
+      {"id": "HM-12", "severity": "needs_source", "pattern": "\\b(#1|number one|best[- ]selling|award[- ]winning|most comfortable)\\b", "why": "Superiority claim (FTC).", "fix": "Cite or remove."},
+      {"id": "GN-01", "severity": "prohibited", "pattern": "\\b(guaranteed? (to|you'll)|risk[- ]free|miracle)\\b", "why": "Deceptive absolute claim.", "fix": "Remove."}
+    ]
+  },
+  "pr_outlet_types": ["home and interiors magazines", "sleep and mattress review sites", "kitchen and cookware testing publications", "product-testing sites (lab-tested roundups)", "wedding registry and housewarming gift guides", "interior design and home renovation creators", "home-goods retail trade press", "Reddit communities (human-posted only)"],
+  "schema_extras": {
+    "product_properties": ["material", "width", "depth", "height", "weight", "size", "color", "countryOfOrigin", "hasVariant", "isVariantOf", "additionalProperty"],
+    "nutrition_type": null,
+    "diet_map": {},
+    "forbidden_properties": ["nutrition", "suitableForDiet"]
+  },
+  "catalog_checks": {"specs_signals": ["dimensions", "material", "weight", "care", "assembly", "warranty", "thread count"], "drop_checks": [], "extra_checks": ["dimensions_visible", "materials_visible", "warranty_linked", "prop65_warning_if_sold_in_ca"]},
+  "policy_notes": "Large items often carry return shipping or restocking fees, and mattresses have trial periods with conditions; record the actual terms (fees, minimum keep period, donation/pickup)."
+}

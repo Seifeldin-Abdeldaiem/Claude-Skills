@@ -1,0 +1,102 @@
+{
+  "vertical": "apparel",
+  "label": "Apparel, footwear and accessories (clothing, activewear, outerwear, shoes)",
+  "pack_version": "1.0.0",
+  "keywords": {
+    "strong": ["coat", "midi", "maxi dress", "viscose", "polyamide", "dry clean only", "double-breasted", "blazer", "shirt", "t-shirt", "tee", "hoodie", "sweatshirt", "sweater", "cardigan", "jacket", "parka", "dress", "skirt", "jeans", "denim", "chinos", "trousers", "leggings", "joggers", "shorts", "activewear", "outerwear", "sneakers", "socks", "underwear", "bra", "size chart", "size guide", "true to size", "inseam", "relaxed fit", "slim fit", "regular fit", "oversized fit", "model is wearing", "merino wool", "fiber content", "fibre content", "elastane", "spandex", "polyester blend", "bluesign", "machine wash cold", "womenswear", "menswear", "sleeve", "neckline"],
+    "weak": ["cotton", "wool", "linen", "nylon", "fit", "size", "sizes", "xs", "xl", "xxl", "petite", "tall", "waist", "hem", "collar", "zip", "button", "pocket", "wear", "outfit", "layering", "colorway", "colourway", "recycled", "gots", "oeko-tex", "tumble dry low"]
+  },
+  "units": {"bundle_words": ["pack", "multipack", "set", "pair", "pairs", "bundle", "3-pack", "5-pack"], "price_per_unit": false},
+  "spec_fields": [
+    {"key": "fiber_content", "label": "Fiber content (% by weight, e.g. 95% organic cotton, 5% elastane)", "required": true, "source_hint": "care/content label (FTC Textile Act) or supplier spec sheet", "schema": "material"},
+    {"key": "fabric_weight_gsm", "label": "Fabric weight (gsm or oz/yd²)", "required": false, "source_hint": "supplier spec sheet"},
+    {"key": "fabric_construction", "label": "Construction (jersey, twill, rib, fleece, woven…)", "required": false, "source_hint": "supplier spec sheet"},
+    {"key": "fit", "label": "Fit (slim, regular, relaxed, oversized) and what it means here", "required": true, "source_hint": "product page / pattern spec"},
+    {"key": "size_range", "label": "Size range (incl. petite / tall / plus where offered)", "required": true, "source_hint": "variant list", "schema": "size"},
+    {"key": "size_chart", "label": "Size chart (body measurements in cm and in) linked from the product", "required": true, "source_hint": "size chart page"},
+    {"key": "model_size", "label": "Model height and size worn", "required": false, "source_hint": "photo shoot record"},
+    {"key": "garment_measurements", "label": "Key garment measurements (length, chest, inseam, rise)", "required": false, "source_hint": "pattern / grading spec"},
+    {"key": "colours", "label": "Colours offered", "required": true, "source_hint": "variant list", "schema": "color"},
+    {"key": "care_instructions", "label": "Care instructions (as on the care label)", "required": true, "source_hint": "care label (FTC Care Labeling Rule, 16 CFR 423)"},
+    {"key": "audience", "label": "Cut for (women, men, unisex, kids + age range)", "required": true, "source_hint": "product page", "schema": "audience"},
+    {"key": "made_in", "label": "Country of manufacture", "required": true, "source_hint": "label (FTC Textile Act requires country of origin on imported textiles)", "schema": "countryOfOrigin"},
+    {"key": "certifications", "label": "Certifications (OEKO-TEX STANDARD 100, bluesign, RWS, GOTS, GRS) with certificate number", "required": false, "source_hint": "certificate / certifier label check"},
+    {"key": "closures_features", "label": "Closures and features (zip, pockets, hood, thumbholes, reflective)", "required": false, "source_hint": "product page"},
+    {"key": "price_per_item", "label": "Price per item (multipacks)", "required": false, "source_hint": "computed: variant price / items"}
+  ],
+  "title_pattern": "{product} — {key_attribute}, {fit} | {brand}",
+  "description_structure": [
+    "One-sentence verdict: what it is, who it suits, the single best reason to pick it (fabric, fit, use).",
+    "Fabric: exact fiber content in %, weight and construction — copied from the label, never rounded.",
+    "Fit and sizing: how it fits against the size chart, model height and size worn, whether to size up or down.",
+    "Use: what it is good for (commute, running, layering) and what it is not built for.",
+    "Care: wash and dry instructions as on the care label; how it holds up, only if tested.",
+    "Colours, size range, country of manufacture and certifications (each certification with its number)."
+  ],
+  "faq_topics": ["sizing and fit (size up or down?)", "fabric and fiber content", "care and washing", "shrinkage", "where it is made", "certifications", "exchanges for size", "returns window"],
+  "attribute_stoplist": ["sale", "new", "new arrival", "bestseller", "final sale", "gift", "limited", "restock", "online exclusive"],
+  "prompt_templates": {
+    "discovery": ["best {category}", "top {category} brands", "{category} recommendations", "best quality {category}", "where to buy {category} online", "most comfortable {category}", "best {category} that last"],
+    "problem": ["how to choose {category}", "what to look for in {category}", "how should {category} fit", "how to find the right {category_singular} size", "what fabric is best for {category}", "how to tell if {category} is good quality", "{category} buying guide"],
+    "best_for": ["best {category} for {audience}", "best {category} for {use_case}", "what {category} should I buy for {use_case}", "best {category} for {audience} on a budget"],
+    "attribute": ["best {attribute} {category}", "are {attribute} {category} worth it", "{attribute} {category} that don't shrink"],
+    "price": ["best {category} under {price}", "best value {category}", "affordable {category} that last"],
+    "comparison": ["{brand} vs {competitor}", "{brand} or {competitor} for {use_case}", "which is better {brand} or {competitor}", "{brand} vs {competitor} sizing"],
+    "alternatives": ["{competitor} alternatives", "brands like {competitor}", "cheaper alternative to {competitor}"],
+    "product_verdict": ["is the {brand} {product} worth it", "{brand} {product} review", "does the {brand} {product} run small", "{brand} {product} fit"],
+    "trust": ["is {brand} legit", "{brand} reviews", "{brand} sizing", "where is {brand} made", "is {brand} ethical", "{brand} return policy", "{brand} discount code", "does {brand} ship internationally"]
+  },
+  "prompt_blacklist": [
+    {"pattern": "\\bnutrition(al)?\\b|\\bcalories?\\b|\\bmacros\\b|\\bsugar\\b", "why": "nutrition is a food concept"},
+    {"pattern": "\\bingredients?\\b", "why": "food / cosmetics concept; apparel has fiber content"},
+    {"pattern": "\\bserving(s)?\\b|\\bper serving\\b|\\bdose\\b", "why": "food / supplement concept"},
+    {"pattern": "\\bshelf life\\b|\\bbest[- ]by\\b|\\bexpir(y|ation|es)\\b", "why": "perishables concept"},
+    {"pattern": "\\btaste\\b|\\bflavou?r\\b|\\bhealthiest\\b", "why": "food concept"},
+    {"pattern": "\\bbattery\\b|\\bcharg(e|ing|er)\\b|\\bcompatib\\w*|\\bbluetooth\\b", "why": "electronics concept"},
+    {"pattern": "\\bassembly\\b|\\bthread count\\b", "why": "furniture / bedding concept"}
+  ],
+  "content_types": [
+    {"type": "buying-guide", "title": "The best {category}: how to choose by fabric, fit and use", "why": "wins discovery and problem prompts; fabric and fit are what engines quote"},
+    {"type": "comparison", "title": "{brand} vs {competitor}: fabric, fit, sizing and price", "why": "wins comparison prompts; fiber content and size charts compare fairly"},
+    {"type": "faq-hub", "title": "{brand} questions, answered: sizing, fabric, care, returns", "why": "wins trust and sizing prompts"},
+    {"type": "best-for-guide", "title": "Best {category} for {audience}", "why": "wins audience and use-case prompts"},
+    {"type": "fit-guide", "title": "{brand} fit guide: how our {category} fit, with measurements", "why": "'does it run small' is the most-asked apparel question; a measured fit page gets cited"},
+    {"type": "wear-test", "title": "We wore and washed {category} for {n} weeks: shrinkage, pilling, colour", "why": "original test data; cited by editors and engines for durability prompts"}
+  ],
+  "content_outlines": {
+    "buying-guide": ["Verdict box: top picks by need (answer-first, 40-60 words)", "How to choose: fiber content, fabric weight (gsm), construction, fit, care — with what each means in wear", "Comparison table: fiber %, gsm, fit, size range, price (sourced, dated)", "Who should pick something else (body type, climate, use)", "FAQ from the prompt list (2-3 sentence answers)", "Method, sources and last-updated date"],
+    "comparison": ["Summary table: fiber content, weight, fit, size range, care, price — competitor values sourced and dated", "Sizing side by side (same size, chest/length in cm)", "Where the competitor is the better pick", "Where we are the better pick, with evidence", "Who each is for", "FAQ", "Sources and last-checked date"],
+    "faq-hub": ["Groups: sizing and fit, fabric, care, origin and certifications, shipping, exchanges, returns", "Direct first-sentence answers, then detail, then link to the size chart or product", "FAQPage markup only for visible Q&A", "Last updated date"],
+    "best-for-guide": ["Answer-first pick + why", "What this audience or use needs (fabric, fit, features)", "Top options incl. competitors where fair", "Comparison table", "FAQ"],
+    "fit-guide": ["How to measure yourself (chest, waist, hip, inseam) with a diagram", "Size chart in cm and in, per product line", "Fit notes per product: runs true / small / large, based on return reasons and garment measurements", "Model heights and sizes worn", "Between sizes? what to pick", "Exchange policy for size"],
+    "wear-test": ["Question and why it matters", "Method: products, sizes, wash cycle (temperature, detergent, drying), number of washes, date", "Measurements before and after: length, width, pilling grade, colour change", "Findings table incl. competitors bought at retail", "What it means for shoppers", "Raw data and photos", "Sources"]
+  },
+  "compliance": {
+    "jurisdictions": ["US-FTC", "US-EPA", "EU", "UK"],
+    "required_disclaimers": [],
+    "rules": [
+      {"id": "AP-01", "severity": "needs_source", "pattern": "\\b\\d{1,3}\\s?% ?(organic )?(cotton|wool|merino|cashmere|silk|linen|polyester|nylon|elastane|spandex|lyocell|tencel|viscose|rayon|modal|hemp|alpaca)\\b|\\b(100%|pure|all) (cotton|wool|merino|cashmere|silk|linen)\\b", "why": "Fiber content claim. FTC Textile Fiber Products Identification Act (16 CFR 303) and Wool Products Labeling Act (16 CFR 300) require accurate % by weight using generic fiber names; EU Textile Regulation 1007/2011 likewise.", "fix": "Copy the % exactly from the content label or supplier spec; cite it."},
+      {"id": "AP-02", "severity": "needs_source", "pattern": "\\bcashmere\\b|\\bmerino\\b|\\bbamboo\\b", "why": "Named-fiber claim. FTC has acted against 'cashmere' blends and 'bamboo' that is really rayon/viscose (Textile Act; 'rayon made from bamboo' is the required form).", "fix": "Use the generic fiber name from the label (e.g. 'viscose from bamboo'); cite the spec."},
+      {"id": "AP-03", "severity": "prohibited", "pattern": "\\b(eco[- ]friendly|environmentally friendly|planet[- ]friendly|earth[- ]friendly|green (choice|product|alternative|brand|option|living)|go green|good for the planet)\\b", "why": "Generic environmental claim. FTC Green Guides (16 CFR 260.4) say unqualified general claims are hard to substantiate; EU Directive 2024/825 (Empowering Consumers) bans generic environmental claims without recognised excellent environmental performance from 27 Sept 2026; UK CMA Green Claims Code and DMCC Act 2024 enforcement.", "fix": "Replace with a specific, sourced fact (e.g. '60% recycled polyester, GRS certificate no. …')."},
+      {"id": "AP-04", "severity": "needs_source", "pattern": "\\b(sustainabl[ey]|responsibl[ey] made|conscious|ethical(ly)?|low[- ]impact|circular)\\b", "why": "Vague green / ethical claim. FTC Green Guides; EU 2024/825 (generic claims banned from Sept 2026, sustainability labels must be certification-based); UK CMA Green Claims Code.", "fix": "Name the specific attribute and its proof (certificate, LCA, supplier audit) or remove."},
+      {"id": "AP-05", "severity": "prohibited", "pattern": "\\b(carbon[- ]neutral|climate[- ]neutral|net[- ]zero|climate positive|co2[- ]neutral)\\b", "why": "EU Directive 2024/825 bans product-level neutrality claims based on offsetting from 27 Sept 2026; FTC Green Guides (260.5) require disclosure of offsets; UK CMA scrutiny.", "fix": "Remove; state measured emissions reductions with source if any."},
+      {"id": "AP-06", "severity": "needs_source", "pattern": "\\b(recycled|organic|biodegradable|compostable|plastic[- ]free)\\b", "why": "Specific environmental claim. Green Guides 260.7-260.13 (recycled content as % of product; degradable claims need proof of complete breakdown in a reasonably short time); organic fiber should be GOTS/OCS-certified.", "fix": "Give the % and certificate (GRS/RCS/GOTS/OCS) or test result."},
+      {"id": "AP-07", "severity": "prohibited", "pattern": "\\b(antibacterial|anti[- ]bacterial|antimicrobial|anti[- ]microbial|kills (\\d+(\\.\\d+)?% of )?(germs|bacteria|viruses)|antiviral|protects against (germs|bacteria|viruses))\\b", "why": "Public-health pesticidal claim. Under EPA FIFRA treated-article exemption (40 CFR 152.25(a)) only claims protecting the article itself are allowed, and the treatment must be EPA-registered; EU Biocidal Products Regulation 528/2012 similar.", "fix": "Remove, or limit to 'treated to resist odour-causing bacteria on the fabric' with the registered treatment named."},
+      {"id": "AP-08", "severity": "needs_source", "pattern": "\\b(odou?r[- ](proof|free|resistant|control)|stays fresh|never smells)\\b", "why": "Odour claims usually rely on an antimicrobial treatment (EPA FIFRA treated-article rules) or must be substantiated by test (FTC).", "fix": "Name the treatment and its registration, or the test; drop absolutes like 'proof' and 'never'."},
+      {"id": "AP-09", "severity": "needs_source", "pattern": "\\bmade in (the )?(usa|u\\.s\\.a\\.|america|united states)\\b", "why": "FTC Made in USA Labeling Rule (16 CFR 323): 'all or virtually all' standard; civil penalties apply. Textile Act also requires origin disclosure.", "fix": "Only if all significant parts and processing are US; else 'Made in USA of imported fabric'. Cite."},
+      {"id": "AP-10", "severity": "needs_source", "pattern": "\\b(waterproof|water[- ]repellent|windproof|breathable|uv protection|upf ?\\d+)\\b", "why": "Performance claim; FTC requires substantiation (e.g. hydrostatic head, ISO 811 / AATCC 22, UPF per AATCC 183 / AS/NZS 4399).", "fix": "Cite the test method and result."},
+      {"id": "AP-11", "severity": "needs_source", "pattern": "\\b(oeko[- ]tex|bluesign|gots|rws|responsible wool|fair trade|fairtrade|grs|b corp)\\b", "why": "Certification claim; certifiers require licence number and scope (e.g. OEKO-TEX label check).", "fix": "Give the certificate number and what it covers (fabric vs finished product)."},
+      {"id": "AP-12", "severity": "needs_source", "pattern": "\\b(#1|number one|best[- ]selling|award[- ]winning|softest|most comfortable)\\b", "why": "Superiority claim (FTC).", "fix": "Cite the ranking or test, or remove."},
+      {"id": "GN-01", "severity": "prohibited", "pattern": "\\b(guaranteed? (to|you'll)|risk[- ]free|miracle)\\b", "why": "Deceptive absolute claim.", "fix": "Remove."}
+    ]
+  },
+  "pr_outlet_types": ["fashion and style publications", "menswear / womenswear editors and newsletters", "outdoor and running gear review sites", "sustainable fashion directories (certification-based)", "gift guides", "YouTube try-on and wear-test channels", "fit and sizing communities (Reddit, human-posted only)", "retail and fashion trade press"],
+  "schema_extras": {
+    "product_properties": ["size", "color", "material", "audience", "countryOfOrigin", "pattern", "hasVariant", "isVariantOf", "variesBy", "productGroupID"],
+    "nutrition_type": null,
+    "diet_map": {},
+    "forbidden_properties": ["nutrition", "suitableForDiet"]
+  },
+  "catalog_checks": {"specs_signals": ["fabric", "material", "cotton", "size chart", "fit", "care", "wash", "made in"], "drop_checks": [], "extra_checks": ["fiber_content_visible", "size_chart_linked", "care_visible", "variant_group_schema"]},
+  "policy_notes": "Apparel buyers ask about free exchanges for size and return windows; record the real policy (who pays return shipping, final-sale exclusions)."
+}

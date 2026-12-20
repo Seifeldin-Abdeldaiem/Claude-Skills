@@ -1,0 +1,506 @@
+{
+  "vertical": "food",
+  "label": "Food & beverage (packaged snacks, bars, drinks, pantry)",
+  "pack_version": "1.0.0",
+  "keywords": {
+    "strong": [
+      "protein bar",
+      "snack bar",
+      "granola",
+      "nutrition facts",
+      "ingredients:",
+      "calories",
+      "grams of protein",
+      "usda organic",
+      "best by",
+      "shelf life",
+      "keto",
+      "paleo",
+      "vegan snack",
+      "coffee beans",
+      "nut butter",
+      "jerky",
+      "cereal",
+      "seasoning",
+      "pantry",
+      "sparkling water",
+      "electrolyte drink"
+    ],
+    "weak": [
+      "organic",
+      "plant-based",
+      "sugar",
+      "protein",
+      "box",
+      "pack",
+      "case",
+      "bar",
+      "bars",
+      "taste",
+      "dates",
+      "almonds",
+      "cacao",
+      "oats",
+      "flavour",
+      "recipe",
+      "tea",
+      "chocolate",
+      "flavor",
+      "snack",
+      "gluten-free",
+      "non-gmo",
+      "per serving",
+      "sauce",
+      "beverage"
+    ]
+  },
+  "units": {
+    "bundle_words": [
+      "pack",
+      "box",
+      "case",
+      "count",
+      "ct",
+      "bundle",
+      "variety"
+    ],
+    "price_per_unit": true
+  },
+  "spec_fields": [
+    {
+      "key": "ingredients",
+      "label": "Ingredients",
+      "required": true,
+      "source_hint": "label / product page"
+    },
+    {
+      "key": "allergens",
+      "label": "Allergens (contains / may contain)",
+      "required": true,
+      "source_hint": "label"
+    },
+    {
+      "key": "serving_size",
+      "label": "Serving size",
+      "required": true,
+      "source_hint": "nutrition facts panel"
+    },
+    {
+      "key": "calories",
+      "label": "Calories per serving",
+      "required": true,
+      "source_hint": "nutrition facts panel",
+      "schema": "calories"
+    },
+    {
+      "key": "protein_g",
+      "label": "Protein (g)",
+      "required": true,
+      "source_hint": "nutrition facts panel",
+      "schema": "proteinContent"
+    },
+    {
+      "key": "total_sugars_g",
+      "label": "Total sugars (g)",
+      "required": true,
+      "source_hint": "nutrition facts panel",
+      "schema": "sugarContent"
+    },
+    {
+      "key": "added_sugars_g",
+      "label": "Added sugars (g)",
+      "required": false,
+      "source_hint": "nutrition facts panel"
+    },
+    {
+      "key": "fiber_g",
+      "label": "Dietary fiber (g)",
+      "required": false,
+      "source_hint": "nutrition facts panel",
+      "schema": "fiberContent"
+    },
+    {
+      "key": "fat_g",
+      "label": "Total fat (g)",
+      "required": false,
+      "source_hint": "nutrition facts panel",
+      "schema": "fatContent"
+    },
+    {
+      "key": "carbs_g",
+      "label": "Total carbohydrate (g)",
+      "required": false,
+      "source_hint": "nutrition facts panel",
+      "schema": "carbohydrateContent"
+    },
+    {
+      "key": "sodium_mg",
+      "label": "Sodium (mg)",
+      "required": false,
+      "source_hint": "nutrition facts panel",
+      "schema": "sodiumContent"
+    },
+    {
+      "key": "net_weight",
+      "label": "Net weight per unit",
+      "required": true,
+      "source_hint": "label"
+    },
+    {
+      "key": "units_per_pack",
+      "label": "Units per pack",
+      "required": true,
+      "source_hint": "variant title"
+    },
+    {
+      "key": "price_per_unit",
+      "label": "Price per unit",
+      "required": false,
+      "source_hint": "computed: variant price / units"
+    },
+    {
+      "key": "certifications",
+      "label": "Certifications (USDA Organic, Non-GMO Project, certified gluten-free…)",
+      "required": false,
+      "source_hint": "certificate or certifier directory"
+    },
+    {
+      "key": "diets",
+      "label": "Suitable for (vegan, gluten-free, kosher…)",
+      "required": false,
+      "source_hint": "label / certifier"
+    },
+    {
+      "key": "shelf_life",
+      "label": "Shelf life / best-by window",
+      "required": false,
+      "source_hint": "brand-confirmed"
+    },
+    {
+      "key": "storage",
+      "label": "Storage",
+      "required": false,
+      "source_hint": "label"
+    },
+    {
+      "key": "made_in",
+      "label": "Where it is made",
+      "required": false,
+      "source_hint": "brand-confirmed"
+    }
+  ],
+  "title_pattern": "{product} — {key_attribute}, {units_per_pack} | {brand}",
+  "description_structure": [
+    "One-sentence verdict: what it is, who it suits, the single best reason to pick it (taste, macros, ingredients).",
+    "Taste and texture, in plain words.",
+    "Nutrition at a glance: calories, protein, sugars, fiber per serving — copied from the panel, never rounded up.",
+    "Ingredients and what is not in it (allergens; 'contains' and 'may contain' exactly as on the label).",
+    "Who it suits and who should pick something else (diet, allergies, goals) — no health or disease claims.",
+    "Pack sizes and price per bar/unit; storage and shelf life."
+  ],
+  "faq_topics": [
+    "allergens and cross-contact",
+    "sugar and sweeteners",
+    "protein source",
+    "storage and shelf life",
+    "pack sizes and price per unit",
+    "subscription and shipping",
+    "returns on food"
+  ],
+  "attribute_stoplist": [
+    "sale",
+    "new",
+    "bestseller",
+    "subscription",
+    "bundle",
+    "variety pack",
+    "case"
+  ],
+  "prompt_templates": {
+    "discovery": [
+      "best {category}",
+      "top {category} brands",
+      "healthiest {category}",
+      "{category} recommendations",
+      "cleanest {category} ingredients",
+      "where to buy {category} online",
+      "best tasting {category}"
+    ],
+    "problem": [
+      "how to choose {category}",
+      "what to look for in {category}",
+      "are {category} healthy",
+      "what ingredients to avoid in {category}",
+      "how to read a {category_singular} nutrition label",
+      "how much sugar is too much in {category}",
+      "{category} buying guide"
+    ],
+    "best_for": [
+      "best {category} for {audience}",
+      "best {category} for {use_case}",
+      "what {category} should I buy for {use_case}",
+      "best {category} for {audience} on a budget"
+    ],
+    "attribute": [
+      "best {attribute} {category}",
+      "are {attribute} {category} worth it",
+      "{attribute} {category} with the least sugar"
+    ],
+    "price": [
+      "best {category} under {price}",
+      "best value {category}",
+      "cheapest {category} per bar"
+    ],
+    "comparison": [
+      "{brand} vs {competitor}",
+      "{brand} or {competitor} for {use_case}",
+      "which is better {brand} or {competitor}"
+    ],
+    "alternatives": [
+      "{competitor} alternatives",
+      "brands like {competitor}",
+      "healthier alternative to {competitor}"
+    ],
+    "product_verdict": [
+      "is the {brand} {product} worth it",
+      "{brand} {product} review",
+      "{brand} {product} nutrition facts"
+    ],
+    "trust": [
+      "is {brand} legit",
+      "{brand} reviews",
+      "{brand} ingredients",
+      "{brand} return policy",
+      "is {brand} actually organic",
+      "where is {brand} made",
+      "{brand} discount code",
+      "{brand} subscription",
+      "does {brand} ship internationally"
+    ]
+  },
+  "prompt_blacklist": [
+    {
+      "pattern": "\\bwarrant(y|ies)\\b",
+      "why": "food has no warranty"
+    },
+    {
+      "pattern": "\\bcare for\\b|\\bcare instructions\\b|\\bhow to wash\\b",
+      "why": "care instructions are a textile/durable-goods concept"
+    },
+    {
+      "pattern": "\\bsiz(e|ing) (chart|guide)\\b|\\bsizing\\b|\\bfit guide\\b",
+      "why": "apparel sizing"
+    },
+    {
+      "pattern": "\\bweave\\b|\\bthread count\\b|\\bmaterials?\\b|\\bfabric\\b",
+      "why": "textile attributes"
+    },
+    {
+      "pattern": "\\bmost durable\\b|\\bdurability\\b|\\bhow long do .* last\\b|\\bthat last\\b",
+      "why": "durability is a durable-goods concept (use shelf life)"
+    },
+    {
+      "pattern": "\\bassembly\\b|\\bbattery\\b|\\bcompatib",
+      "why": "hardware / electronics concept"
+    }
+  ],
+  "content_types": [
+    {
+      "type": "buying-guide",
+      "title": "The best {category}: how to choose (by ingredients, protein and sugar)",
+      "why": "wins discovery and best-for prompts"
+    },
+    {
+      "type": "comparison",
+      "title": "{brand} vs {competitor}: ingredients, nutrition and price per bar",
+      "why": "wins comparison prompts; nutrition panels are easy to compare fairly"
+    },
+    {
+      "type": "label-study",
+      "title": "We read {n} {category} labels: what is really in them",
+      "why": "original data asset; cited by editors and engines"
+    },
+    {
+      "type": "faq-hub",
+      "title": "{brand} questions, answered: ingredients, allergens, shipping",
+      "why": "wins trust prompts"
+    },
+    {
+      "type": "best-for-guide",
+      "title": "Best {category} for {audience}",
+      "why": "wins audience prompts"
+    }
+  ],
+  "content_outlines": {
+    "buying-guide": [
+      "Verdict box: top picks by need (answer-first, 40-60 words)",
+      "How to choose: protein source, sugar and sweeteners, fiber, allergens, certifications — with label thresholds",
+      "Comparison table: calories, protein, sugars, fiber, price per bar (sourced, dated)",
+      "Who should pick something else (allergies, diets)",
+      "FAQ from the prompt list (2-3 sentence answers)",
+      "Method, sources and last-updated date"
+    ],
+    "comparison": [
+      "Summary table: nutrition per serving, ingredients, certifications, price per bar — each competitor value sourced and dated",
+      "Where the competitor is the better pick",
+      "Where we are the better pick, with evidence",
+      "Who each is for",
+      "FAQ",
+      "Sources and last-checked date"
+    ],
+    "faq-hub": [
+      "Groups: ingredients, allergens, nutrition, storage, shipping, subscriptions, returns",
+      "Direct first-sentence answers, then detail, then link to the canonical page",
+      "FAQPage markup only for visible Q&A",
+      "Last updated date"
+    ],
+    "best-for-guide": [
+      "Answer-first pick + why",
+      "What this audience needs (criteria, no medical advice)",
+      "Top options incl. competitors where fair",
+      "Comparison table",
+      "FAQ"
+    ],
+    "label-study": [
+      "Question and why it matters",
+      "Method: which products, where labels came from, date read",
+      "Findings table",
+      "What it means for shoppers (no health claims)",
+      "Full data download",
+      "Sources"
+    ]
+  },
+  "compliance": {
+    "jurisdictions": [
+      "US-FDA",
+      "US-FTC",
+      "EU",
+      "UK"
+    ],
+    "required_disclaimers": [],
+    "rules": [
+      {
+        "id": "FD-01",
+        "severity": "prohibited",
+        "pattern": "\\b(cures?|treats?|prevents?|heals?|reverses?)\\b[^.]{0,40}\\b(disease|diabetes|cancer|heart disease|arthritis|depression|anxiety|obesity|inflammation|infection)",
+        "why": "Disease claim. Foods may not claim to cure, treat or prevent disease (FDA; EU Reg. 1924/2006).",
+        "fix": "Remove; describe ingredients and nutrition instead."
+      },
+      {
+        "id": "FD-02",
+        "severity": "prohibited",
+        "pattern": "\\b(detox(ify|ifies|ing)?|cleanse[sd]?|boosts? (your )?immun\\w*|fat[- ]burning|burns? fat|melts? fat)\\b",
+        "why": "Unauthorised function/health claim.",
+        "fix": "Remove."
+      },
+      {
+        "id": "FD-03",
+        "severity": "prohibited",
+        "pattern": "\\bfda[- ]approved\\b",
+        "why": "The FDA does not approve foods or their labels.",
+        "fix": "Remove."
+      },
+      {
+        "id": "FD-04",
+        "severity": "needs_source",
+        "pattern": "\\b(usda )?organic\\b",
+        "why": "Organic claims require USDA NOP certification (or EU/UK equivalent) for that product.",
+        "fix": "Cite the certificate or certifier listing."
+      },
+      {
+        "id": "FD-05",
+        "severity": "needs_source",
+        "pattern": "\\bgluten[- ]free\\b",
+        "why": "FDA: < 20 ppm gluten; must be substantiated.",
+        "fix": "Cite label or certificate."
+      },
+      {
+        "id": "FD-06",
+        "severity": "needs_source",
+        "pattern": "\\bnon[- ]gmo\\b",
+        "why": "Verification claim; cite Non-GMO Project or equivalent.",
+        "fix": "Cite verifier."
+      },
+      {
+        "id": "FD-07",
+        "severity": "needs_source",
+        "pattern": "\\b(high[- ]protein|excellent source of protein|good source of (fiber|protein)|low[- ]sugar|no added sugar|sugar[- ]free|low[- ]fat|low[- ]calorie)\\b",
+        "why": "Nutrient content claim with defined FDA thresholds (21 CFR 101.13/101.54-101.62).",
+        "fix": "Cite the nutrition panel value that meets the threshold."
+      },
+      {
+        "id": "FD-08",
+        "severity": "needs_source",
+        "pattern": "\\bhealthy\\b",
+        "why": "'Healthy' is a defined nutrient content claim (FDA rule effective 2025).",
+        "fix": "Use only if the product meets the criteria; cite them."
+      },
+      {
+        "id": "FD-09",
+        "severity": "needs_source",
+        "pattern": "\\b(clinically|scientifically) (proven|tested|shown)\\b|\\bstudies show\\b",
+        "why": "Substantiation claim (FTC).",
+        "fix": "Cite the study or remove."
+      },
+      {
+        "id": "FD-10",
+        "severity": "needs_source",
+        "pattern": "\\b(#1|number one|best[- ]selling|award[- ]winning)\\b",
+        "why": "Comparative/superiority claim (FTC).",
+        "fix": "Cite the ranking or award source, or remove."
+      },
+      {
+        "id": "GN-01",
+        "severity": "prohibited",
+        "pattern": "\\b(guaranteed? (to|you'll)|risk[- ]free|miracle)\\b",
+        "why": "Deceptive absolute claim.",
+        "fix": "Remove."
+      }
+    ]
+  },
+  "pr_outlet_types": [
+    "nutrition and dietitian blogs",
+    "fitness and running publications",
+    "food and snack review sites",
+    "grocery and retail trade press",
+    "outdoor / hiking gear-and-food roundups",
+    "parenting lunchbox guides",
+    "YouTube snack taste-test channels",
+    "Reddit communities (human-posted only)"
+  ],
+  "schema_extras": {
+    "product_properties": [
+      "nutrition",
+      "suitableForDiet",
+      "countryOfOrigin"
+    ],
+    "nutrition_type": "NutritionInformation",
+    "diet_map": {
+      "vegan": "https://schema.org/VeganDiet",
+      "vegetarian": "https://schema.org/VegetarianDiet",
+      "gluten-free": "https://schema.org/GlutenFreeDiet",
+      "gluten free": "https://schema.org/GlutenFreeDiet",
+      "kosher": "https://schema.org/KosherDiet",
+      "halal": "https://schema.org/HalalDiet",
+      "low-sodium": "https://schema.org/LowSaltDiet",
+      "low sodium": "https://schema.org/LowSaltDiet",
+      "dairy-free": "https://schema.org/LowLactoseDiet"
+    },
+    "forbidden_properties": []
+  },
+  "catalog_checks": {
+    "specs_signals": [
+      "ingredients",
+      "nutrition",
+      "allergen",
+      "calories",
+      "protein"
+    ],
+    "drop_checks": [],
+    "extra_checks": [
+      "allergens_visible",
+      "nutrition_visible"
+    ]
+  },
+  "policy_notes": "Food returns are often refused for safety; record the brand's actual policy, never assume a window."
+}

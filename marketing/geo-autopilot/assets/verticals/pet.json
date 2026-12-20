@@ -1,0 +1,101 @@
+{
+  "vertical": "pet",
+  "label": "Pet food, treats and supplies (dogs, cats, small animals)",
+  "pack_version": "1.0.0",
+  "keywords": {
+    "strong": ["for dogs", "for cats", "dogs and cats", "soft chews", "pet supplement", "litter", "dog", "dogs", "cat", "cats", "puppy", "puppies", "kitten", "kittens", "pet", "pets", "dog food", "cat food", "dry dog food", "wet cat food", "kibble", "dog treats", "cat treats", "chews", "dental chews", "guaranteed analysis", "aafco", "complete and balanced", "life stages", "all life stages", "adult maintenance", "kcal/cup", "kcal/kg", "feeding guidelines", "crude protein", "crude fat", "cat litter", "litter box", "leash", "harness", "dog collar", "dog bed", "cat tree", "scratching post", "chew toy", "fetch", "grooming", "flea", "small breed", "large breed", "senior dog", "fediaf", "pet parent"],
+    "weak": ["paw", "paws", "fur", "coat", "breed", "vet", "veterinarian", "toy", "toys", "bowl", "crate", "walk", "training", "chew", "bully", "salmon", "chicken", "grain-free", "freeze-dried", "topper", "kennel", "tail"]
+  },
+  "units": {"bundle_words": ["bag", "lb bag", "kg bag", "can", "cans", "case", "pouch", "pouches", "count", "ct", "pack", "bundle"], "price_per_unit": true},
+  "spec_fields": [
+    {"key": "species_life_stage", "label": "Species and life stage (dog/cat; growth, adult maintenance, all life stages; breed size incl. large-breed growth)", "required": true, "source_hint": "label / AAFCO statement"},
+    {"key": "aafco_statement", "label": "Nutritional adequacy statement (exactly as on label; formulation vs feeding trial)", "required": true, "source_hint": "label (AAFCO Model Pet Food Regulations PF7)"},
+    {"key": "guaranteed_analysis", "label": "Guaranteed analysis (crude protein min, crude fat min, crude fiber max, moisture max, plus any guaranteed nutrients)", "required": true, "source_hint": "label"},
+    {"key": "ingredients", "label": "Ingredients (in descending order by weight, as on label)", "required": true, "source_hint": "label"},
+    {"key": "calorie_content", "label": "Calorie content (kcal ME/kg and kcal/cup or per can/treat)", "required": true, "source_hint": "label (AAFCO PF9 calorie statement)"},
+    {"key": "feeding_guidelines", "label": "Feeding guidelines (by body weight, as on label)", "required": true, "source_hint": "label"},
+    {"key": "package_size", "label": "Package size (lb / kg / oz; cans per case)", "required": true, "source_hint": "label", "schema": "size"},
+    {"key": "format", "label": "Format (dry, wet, raw, freeze-dried, air-dried, topper, treat)", "required": true, "source_hint": "product page"},
+    {"key": "allergens_proteins", "label": "Animal protein sources and common allergens (for elimination-diet shoppers)", "required": false, "source_hint": "ingredient list"},
+    {"key": "price_per_unit", "label": "Price per lb / kg / can / day of feeding", "required": false, "source_hint": "computed: price / weight, or / daily ration"},
+    {"key": "made_in", "label": "Where it is made and sourced", "required": false, "source_hint": "brand-confirmed", "schema": "countryOfOrigin"},
+    {"key": "materials", "label": "Supplies: materials (and stuffing / fill for beds and toys)", "required": false, "source_hint": "supplier spec sheet", "schema": "material"},
+    {"key": "dimensions", "label": "Supplies: dimensions and the pet size/weight it fits", "required": false, "source_hint": "spec sheet / size guide"},
+    {"key": "care", "label": "Supplies: cleaning (machine-washable cover, dishwasher safe)", "required": false, "source_hint": "care label"},
+    {"key": "safety", "label": "Supplies: safety notes (supervise play, choking size, non-toxic materials test)", "required": false, "source_hint": "brand-confirmed / test report"}
+  ],
+  "title_pattern": "{product} — {key_attribute}, {size} | {brand}",
+  "description_structure": [
+    "One-sentence verdict: what it is, which pet and life stage it suits, the single best reason to pick it (first ingredient, format, fit).",
+    "Food: the AAFCO / FEDIAF nutritional adequacy statement exactly as on the label, then the guaranteed analysis and calories (kcal/kg, kcal/cup) — never rounded.",
+    "Ingredients in label order, protein sources and what is not in it — no disease or treatment claims.",
+    "Supplies: materials, dimensions and what size of pet it fits; how to clean it.",
+    "Who it suits and who should pick something else (allergies, life stage, breed size) — vet advice for health conditions.",
+    "Feeding guidelines or sizing, package sizes, price per lb/kg or per day, where it is made."
+  ],
+  "faq_topics": ["life stage and breed size", "AAFCO statement: complete and balanced?", "protein sources and allergens", "calories and how much to feed", "transitioning foods", "sizing beds, harnesses and toys", "where it is made and sourced", "subscription, shipping and returns on opened food"],
+  "attribute_stoplist": ["sale", "new", "bestseller", "subscription", "autoship", "bundle", "variety pack", "case", "gift"],
+  "prompt_templates": {
+    "discovery": ["best {category}", "top {category} brands", "{category} recommendations", "best quality {category}", "most trusted {category} brands", "where to buy {category} online", "best {category} vets recommend"],
+    "problem": ["how to choose {category}", "what to look for in {category}", "what ingredients to avoid in {category}", "how to read a {category_singular} label", "how much {category} should I feed", "how to switch {category}", "{category} buying guide"],
+    "best_for": ["best {category} for {audience}", "best {category} for {use_case}", "what {category} should I buy for {use_case}", "best {category} for {audience} on a budget"],
+    "attribute": ["best {attribute} {category}", "are {attribute} {category} worth it", "is {attribute} {category} better"],
+    "price": ["best {category} under {price}", "best value {category}", "cheapest {category} per pound"],
+    "comparison": ["{brand} vs {competitor}", "{brand} or {competitor} for {use_case}", "which is better {brand} or {competitor}"],
+    "alternatives": ["{competitor} alternatives", "brands like {competitor}", "cheaper alternative to {competitor}"],
+    "product_verdict": ["is the {brand} {product} worth it", "{brand} {product} review", "{brand} {product} ingredients", "is {brand} {product} complete and balanced"],
+    "trust": ["is {brand} legit", "{brand} reviews", "{brand} recalls", "where is {brand} made", "is {brand} AAFCO compliant", "{brand} subscription", "{brand} return policy", "{brand} discount code"]
+  },
+  "prompt_blacklist": [
+    {"pattern": "\\bsiz(e|ing) chart\\b|\\btrue to size\\b|\\bruns? (small|large)\\b|\\bfit guide\\b", "why": "apparel sizing (pet supplies use pet weight / measurements)"},
+    {"pattern": "\\bthread count\\b|\\bweave\\b|\\bpercale\\b|\\bsateen\\b", "why": "bedding textile concept"},
+    {"pattern": "\\bskin type\\b|\\bspf\\b|\\bcruelty[- ]free\\b|\\bmakeup\\b", "why": "human beauty concept"},
+    {"pattern": "\\bbluetooth\\b|\\bfirmware\\b|\\bcharg(e|ing|er)\\b|\\bbattery life\\b", "why": "electronics concept"},
+    {"pattern": "\\bketo\\b|\\bpaleo\\b|\\bmacros\\b|\\bfor weight loss\\b", "why": "human diet concepts"},
+    {"pattern": "\\b(cure|cures|treat|treats|heal|heals)\\b[^?]*\\b(disease|kidney|arthritis|allerg\\w*|diabetes|cancer|infection|anxiety|uti)\\b", "why": "tracking treatment prompts invites animal-drug claims (FDA CVM); note 'treats' as a noun is caught here only alongside a disease word"}
+  ],
+  "content_types": [
+    {"type": "buying-guide", "title": "How to choose {category}: life stage, AAFCO statement, ingredients and calories", "why": "wins discovery and problem prompts with label-based criteria"},
+    {"type": "comparison", "title": "{brand} vs {competitor}: guaranteed analysis, ingredients, calories and cost per day", "why": "label panels and cost per day compare fairly"},
+    {"type": "faq-hub", "title": "{brand} questions, answered: ingredients, sourcing, feeding, shipping", "why": "wins trust prompts (recalls, sourcing, AAFCO)"},
+    {"type": "best-for-guide", "title": "Best {category} for {audience}", "why": "wins life-stage and breed-size prompts"},
+    {"type": "feeding-calculator", "title": "How much {category} to feed: by weight, age and activity", "why": "'how much should I feed' is a top pet prompt; a sourced table with kcal gets cited"},
+    {"type": "label-study", "title": "We read {n} {category} labels: protein, calories and AAFCO statements compared", "why": "original data asset; cited by editors and engines"},
+    {"type": "sizing-guide", "title": "{brand} size guide: how to measure your pet for beds, harnesses and collars", "why": "wins supplies sizing prompts and reduces returns"}
+  ],
+  "content_outlines": {
+    "buying-guide": ["Verdict box: top picks by life stage and need (answer-first, 40-60 words)", "How to choose: species and life stage, AAFCO statement (formulation vs feeding trial), first ingredients, guaranteed analysis on a dry-matter basis, calories, format, cost per day", "Comparison table: protein/fat/fiber/moisture, kcal/cup, AAFCO statement, price per lb and per day (sourced, dated)", "Who should ask a vet first (health conditions, prescription diets)", "FAQ from the prompt list", "Method, sources and last-updated date"],
+    "comparison": ["Label-to-label table: AAFCO statement, guaranteed analysis, dry-matter protein, kcal, first five ingredients, cost per day — competitor values sourced and dated", "Recall history from FDA / company notices, both brands, neutral wording", "Where the competitor is the better pick", "Where we are the better pick, with evidence", "Who each is for", "FAQ", "Sources and last-checked date"],
+    "faq-hub": ["Groups: ingredients and sourcing, nutrition and AAFCO, feeding, life stage, supplies sizing, shipping and subscription, returns", "Direct first-sentence answers; vet referral for health questions", "FAQPage markup only for visible Q&A", "Last updated date"],
+    "best-for-guide": ["Answer-first pick + why", "What this life stage / breed size needs (AAFCO profile, calorie density, kibble size)", "Top options incl. competitors where fair", "Comparison table", "Vet note", "FAQ"],
+    "feeding-calculator": ["Feeding table by body weight and life stage, from the label", "How to adjust for activity and body condition (with source: WSAVA body condition score)", "Treats under 10% of daily calories", "Transition schedule (7-10 days)", "Vet referral for weight loss or health conditions"],
+    "label-study": ["Question and why it matters", "Method: which products, where labels came from, date read, dry-matter conversion", "Findings table", "What it means for pet owners (no health claims)", "Full data download", "Sources"],
+    "sizing-guide": ["How to measure (neck, chest girth, length, sleeping length) with diagram", "Size table by pet weight and measurements", "Fit checks (two-finger rule)", "Breed examples", "Exchange policy for size"]
+  },
+  "compliance": {
+    "jurisdictions": ["US-FDA CVM", "US-AAFCO (state feed laws)", "US-FTC", "EU (Reg. 767/2009, FEDIAF codes)", "UK (PFMA/UK Pet Food codes; ASA/CAP)"],
+    "required_disclaimers": [],
+    "rules": [
+      {"id": "PT-01", "severity": "prohibited", "pattern": "\\b(cures?|treats?|prevents?|heals?|reverses?|eliminates?)\\b[^.]{0,40}\\b(disease|kidney disease|arthritis|diabetes|cancer|allergies|infection|uti|urinary tract infection|anxiety|separation anxiety|hip dysplasia|heartworm|fleas|ticks|worms|obesity|pancreatitis|seizures)\\b", "why": "Disease/treatment claim: makes the product an animal drug requiring FDA approval (FD&C Act 201(g); FDA CVM CPG 690.150 on therapeutic claims for pet food). EU Reg. 767/2009 Art. 13(3): feed may not claim to prevent, treat or cure disease (except particular nutritional purposes, Reg. 2020/354). Flea/tick claims need EPA (FIFRA) or FDA registration.", "fix": "Remove; describe nutrients and ingredients. For PARNUTS/veterinary diets use the authorised wording."},
+      {"id": "PT-02", "severity": "needs_source", "pattern": "\\bcomplete (and|&) balanced\\b|\\b100% complete\\b|\\bcomplete nutrition\\b|\\bcomplete feed\\b", "why": "AAFCO Model Regulations PF7: a 'complete and balanced' claim requires the nutritional adequacy statement (meets an AAFCO nutrient profile by formulation, or passed an AAFCO feeding trial) for a stated life stage; EU: 'complete feed' per Reg. 767/2009 and FEDIAF nutritional guidelines.", "fix": "Quote the exact adequacy statement and life stage from the label."},
+      {"id": "PT-03", "severity": "needs_source", "pattern": "\\bhuman[- ]grade\\b|\\bhuman[- ]quality\\b|\\bfit for human consumption\\b", "why": "AAFCO: 'human-grade' is acceptable only if every ingredient and the finished product are stored, handled, processed and transported in a manner consistent with 21 CFR 117 (human food) — the whole product, not individual ingredients.", "fix": "Only use if the full product meets the AAFCO human-grade criteria; cite the facility licence."},
+      {"id": "PT-04", "severity": "needs_source", "pattern": "\\b(vet|veterinarian)[- ](recommended|approved|formulated|developed|trusted)\\b|\\b#1 vet\\b", "why": "Endorsement claim: FTC Endorsement Guides (16 CFR 255) — survey method or the named vet and their involvement must be substantiable; EU/UK ASA rules on professional endorsement.", "fix": "Cite the survey (n, date, question) or name the veterinary nutritionist and their role."},
+      {"id": "PT-05", "severity": "needs_source", "pattern": "\\b(natural|all[- ]natural|holistic|organic|grain[- ]free|limited ingredient|no by[- ]products|no fillers)\\b", "why": "AAFCO defines 'natural' (with 'with added vitamins, minerals' qualifier when synthetics are added); 'organic' needs USDA NOP certification; 'holistic' and 'no fillers' have no definition (FTC substantiation). FDA's ongoing review of grain-free diets and DCM means grain-free should not be framed as healthier.", "fix": "Cite the certifier or ingredient list; use AAFCO-compliant 'natural with added vitamins and minerals'."},
+      {"id": "PT-06", "severity": "needs_source", "pattern": "\\b(supports?|promotes?|helps? maintain|improves?)\\b[^.]{0,30}\\b(joint|hip|skin|coat|digest\\w*|immun\\w*|dental|teeth|breath|urinary|heart|brain|cognitive|calm\\w*)\\b", "why": "Structure/function claim for an animal product: FDA CVM may treat it as a drug claim; AAFCO/NASC guidance and FTC substantiation apply. EU: only authorised functional claims under Reg. 767/2009 Art. 13.", "fix": "Cite substantiation; keep to nutritional wording ('contains glucosamine'); dental claims: cite VOHC acceptance."},
+      {"id": "PT-07", "severity": "prohibited", "pattern": "\\bfda[- ]approved\\b|\\bapproved by the fda\\b|\\baafco[- ](approved|certified)\\b", "why": "FDA does not approve pet food (except approved drugs and food additives); AAFCO does not approve, certify or test products.", "fix": "Say 'formulated to meet the AAFCO Dog/Cat Food Nutrient Profiles for …' as on the label."},
+      {"id": "PT-08", "severity": "needs_source", "pattern": "\\bmade in (the )?(usa|u\\.s\\.a\\.|america|united states)\\b|\\bsourced (only )?in the usa\\b", "why": "FTC Made in USA Labeling Rule (16 CFR 323): all or virtually all, including significant ingredients such as vitamin/mineral premixes, which are often imported.", "fix": "Qualify ('Made in USA with globally sourced vitamins') or cite."},
+      {"id": "PT-09", "severity": "needs_source", "pattern": "\\b(non[- ]toxic|pet[- ]safe|safe for (pets|dogs|cats)|indestructible|chew[- ]proof)\\b", "why": "Supplies safety / durability claim: FTC substantiation; 'indestructible' toys draw ASA and FTC complaints when they fail.", "fix": "Cite the materials test (e.g. CPSIA-style heavy-metal test) or chew test; remove absolutes."},
+      {"id": "PT-10", "severity": "needs_source", "pattern": "\\b(#1|number one|best[- ]selling|award[- ]winning|clinically proven|studies show)\\b", "why": "Superiority / substantiation claim (FTC).", "fix": "Cite or remove."},
+      {"id": "GN-01", "severity": "prohibited", "pattern": "\\b(guaranteed? (to|you'll)|risk[- ]free|miracle)\\b", "why": "Deceptive absolute claim.", "fix": "Remove."}
+    ]
+  },
+  "pr_outlet_types": ["pet care publications and pet-parent blogs", "veterinary and vet-tech creators (disclosed partnerships only)", "pet food review and label-analysis sites", "dog trainer and breed-club newsletters", "pet-industry trade press", "YouTube and TikTok pet review channels (FTC-disclosed)", "local rescue and shelter partner newsletters", "Reddit pet communities (human-posted only)"],
+  "schema_extras": {
+    "product_properties": ["size", "weight", "material", "color", "countryOfOrigin", "hasVariant", "isVariantOf", "additionalProperty"],
+    "nutrition_type": null,
+    "diet_map": {},
+    "forbidden_properties": ["nutrition", "suitableForDiet", "healthCondition", "indication", "drug"]
+  },
+  "catalog_checks": {"specs_signals": ["guaranteed analysis", "ingredients", "aafco", "kcal", "feeding", "life stage", "dimensions", "material"], "drop_checks": [], "extra_checks": ["aafco_statement_visible", "guaranteed_analysis_visible", "calorie_statement_visible", "supplies_size_guide"]},
+  "policy_notes": "Opened pet food is usually non-returnable, though some brands offer a satisfaction guarantee; record the exact terms (opened bag, refund vs credit, donation)."
+}
