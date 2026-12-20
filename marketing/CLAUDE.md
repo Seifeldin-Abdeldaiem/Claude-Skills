@@ -12,7 +12,7 @@ This guide covers the 42 production-ready marketing skills across content, SEO/A
 
 **SEO / AI search:**
 - **seo-specialist/**, **seo-audit/**, **programmatic-seo/**, **ai-seo/** (AI search ranking — Perplexity, AI Overviews)
-- **geo-autopilot/** *(Dec 2026)* — Two-click GEO for e-commerce: store URL → research → 49-check audit → 150 tracked prompts → catalogue optimisation + merchant feed → every deployable asset, 4 content briefs, digital PR kit → plan optimised by local search → quality gate → one approval releases the execution bundle (calendar, tasks, deploy files). Includes competitor intelligence, 4-layer AI attribution and a monthly strategy-meeting pack. Orchestrated by `cs-geo-strategist` / `/geo` (12 Python tools; gate exits 1 when blocked, auditor exits 1 on critical failures)
+- **geo-autopilot/** *(Dec 2026)* — Two-click GEO for e-commerce: store URL → research → 49-check audit → 150 tracked prompts → catalogue optimisation + merchant feed → every deployable asset, 4 content briefs, digital PR kit → plan optimised by local search → quality gate → one approval releases the execution bundle (calendar, tasks, deploy files). Includes competitor intelligence, 4-layer AI attribution and a monthly strategy-meeting pack. Orchestrated by `cs-geo-strategist` / `/geo` (13 Python tools; gate exits 1 when blocked, auditor exits 1 on critical failures)
 - **aeo/** *(Apr 2026)* — Answer Engine Optimization (LLM citation in ChatGPT/Claude/Gemini answers); distinct from ai-seo (3 Python tools: content auditor, citation extractor, Q&A schema generator)
 
 **AI-era compliance & paid AI placements:**
@@ -296,6 +296,9 @@ python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.exa
 # …or hand the client a web page instead of a command (Liquid Glass UI, decision file bound to the plan hash)
 python geo-autopilot/scripts/approval_app.py build /tmp/geo-runs/fennmoor.example-<date>
 python geo-autopilot/scripts/approval_app.py accept /tmp/geo-runs/fennmoor.example-<date> geo-decision-fennmoor.example.json
+
+# AI revenue funnel — how much money AI visibility makes (shown as the "AI Revenue" view in the approval app)
+python geo-autopilot/scripts/ai_revenue.py geo-autopilot/assets/sample-funnel.csv --orders geo-autopilot/assets/sample-orders.csv --start 2027-01-04 --end 2027-01-31 --cost 3000 --sample
 
 # Conversational ads (exit 2 = blocker / copy error)
 python conversational-ads/scripts/conversational_ad_planner.py conversational-ads/assets/sample_plan_input.json

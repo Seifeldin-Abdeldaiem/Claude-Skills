@@ -1,0 +1,379 @@
+order_id,date,total,referring_site,hdyhau
+1001,2027-01-04,194.16,,A friend
+1002,2027-01-04,121.63,google.com,Instagram
+1003,2027-01-04,205.41,instagram.com,Instagram
+1004,2027-01-04,218.97,,Instagram
+1005,2027-01-04,189.76,,Google search
+1006,2027-01-04,95.06,google.com,Google search
+1007,2027-01-04,199.59,instagram.com,
+1008,2027-01-04,166.77,instagram.com,
+1009,2027-01-04,212.9,,Instagram
+1010,2027-01-04,178.9,,Instagram
+1011,2027-01-04,134.67,,Google search
+1012,2027-01-04,174.85,google.com,A friend
+1013,2027-01-04,184.79,,A friend
+1014,2027-01-04,103.03,google.com,A friend
+1015,2027-01-04,205.94,,Instagram
+1016,2027-01-04,202.71,,
+1017,2027-01-04,171.23,google.com,
+1018,2027-01-05,172.43,,ChatGPT
+1019,2027-01-05,201.39,,Google search
+1020,2027-01-05,144.11,,A friend
+1021,2027-01-05,155.75,,
+1022,2027-01-05,197.0,,
+1023,2027-01-05,162.25,,
+1024,2027-01-05,106.06,,ChatGPT
+1025,2027-01-05,122.58,instagram.com,
+1026,2027-01-05,120.49,instagram.com,Podcast
+1027,2027-01-05,136.53,,Instagram
+1028,2027-01-05,169.06,google.com,Google search
+1029,2027-01-06,112.28,instagram.com,Email
+1030,2027-01-06,187.45,google.com,ChatGPT
+1031,2027-01-06,193.65,google.com,Google search
+1032,2027-01-06,209.42,,
+1033,2027-01-06,184.64,google.com,Instagram
+1034,2027-01-06,148.08,,
+1035,2027-01-06,152.49,google.com,Instagram
+1036,2027-01-06,129.7,,
+1037,2027-01-06,171.87,,
+1038,2027-01-06,171.64,google.com,Google search
+1039,2027-01-06,137.67,,Google search
+1040,2027-01-06,112.24,,Google search
+1041,2027-01-07,108.03,instagram.com,Instagram
+1042,2027-01-07,96.81,instagram.com,Google search
+1043,2027-01-07,99.01,instagram.com,Email
+1044,2027-01-07,146.06,,Instagram
+1045,2027-01-07,125.93,,Google search
+1046,2027-01-07,158.77,google.com,
+1047,2027-01-07,222.19,,Email
+1048,2027-01-07,171.94,,Instagram
+1049,2027-01-07,158.06,instagram.com,
+1050,2027-01-07,171.73,,Google search
+1051,2027-01-07,144.48,,Google search
+1052,2027-01-08,151.94,instagram.com,Google search
+1053,2027-01-08,166.6,instagram.com,
+1054,2027-01-08,165.94,instagram.com,ChatGPT
+1055,2027-01-08,158.9,,Instagram
+1056,2027-01-08,190.65,instagram.com,A friend
+1057,2027-01-08,164.28,google.com,
+1058,2027-01-08,96.1,,Google search
+1059,2027-01-08,219.23,,Podcast
+1060,2027-01-08,171.98,instagram.com,Google search
+1061,2027-01-08,175.6,google.com,A friend
+1062,2027-01-08,96.37,,Email
+1063,2027-01-08,217.93,google.com,A friend
+1064,2027-01-08,95.81,google.com,
+1065,2027-01-08,108.05,,Instagram
+1066,2027-01-08,226.56,,A friend
+1067,2027-01-08,102.93,,
+1068,2027-01-08,223.28,,Google search
+1069,2027-01-09,110.26,,Google search
+1070,2027-01-09,151.3,,Podcast
+1071,2027-01-09,141.03,,Google search
+1072,2027-01-09,114.08,google.com,Asked an AI assistant
+1073,2027-01-09,188.92,,Google search
+1074,2027-01-09,190.49,google.com,ChatGPT
+1075,2027-01-09,163.38,,Google search
+1076,2027-01-09,97.91,google.com,A friend
+1077,2027-01-09,126.81,instagram.com,Asked an AI assistant
+1078,2027-01-09,204.58,,A friend
+1079,2027-01-09,137.31,google.com,A friend
+1080,2027-01-09,119.17,instagram.com,Perplexity
+1081,2027-01-10,98.91,,Instagram
+1082,2027-01-10,122.93,google.com,
+1083,2027-01-10,207.85,,A friend
+1084,2027-01-10,187.72,google.com,Email
+1085,2027-01-10,178.09,google.com,Instagram
+1086,2027-01-10,215.61,,Perplexity
+1087,2027-01-10,218.41,,Google search
+1088,2027-01-10,158.8,google.com,Email
+1089,2027-01-10,130.13,instagram.com,Google search
+1090,2027-01-10,137.42,google.com,Google search
+1091,2027-01-10,229.4,instagram.com,Email
+1092,2027-01-11,193.01,instagram.com,Email
+1093,2027-01-11,200.39,,Google search
+1094,2027-01-11,222.69,instagram.com,Google search
+1095,2027-01-11,136.68,,Google search
+1096,2027-01-11,123.0,instagram.com,Google search
+1097,2027-01-11,132.07,instagram.com,
+1098,2027-01-11,98.93,instagram.com,Google search
+1099,2027-01-11,166.58,,
+1100,2027-01-11,136.21,instagram.com,Google search
+1101,2027-01-11,145.01,google.com,Instagram
+1102,2027-01-11,106.36,instagram.com,A friend
+1103,2027-01-11,115.85,,Instagram
+1104,2027-01-11,124.87,google.com,
+1105,2027-01-11,119.17,,Google search
+1106,2027-01-11,167.04,,A friend
+1107,2027-01-11,200.46,,Instagram
+1108,2027-01-12,191.68,google.com,
+1109,2027-01-12,110.12,google.com,Google search
+1110,2027-01-12,202.48,,Instagram
+1111,2027-01-12,171.71,google.com,ChatGPT
+1112,2027-01-12,171.94,,A friend
+1113,2027-01-12,171.97,google.com,Google search
+1114,2027-01-12,152.61,,A friend
+1115,2027-01-12,189.1,instagram.com,Instagram
+1116,2027-01-12,213.44,google.com,Instagram
+1117,2027-01-12,225.24,google.com,Google search
+1118,2027-01-12,108.25,instagram.com,Email
+1119,2027-01-13,153.66,google.com,Google search
+1120,2027-01-13,124.18,instagram.com,Google search
+1121,2027-01-13,146.89,,Google search
+1122,2027-01-13,223.47,instagram.com,Instagram
+1123,2027-01-13,187.38,google.com,
+1124,2027-01-13,141.73,instagram.com,
+1125,2027-01-13,148.9,instagram.com,Podcast
+1126,2027-01-13,216.59,google.com,Google search
+1127,2027-01-13,107.12,google.com,Perplexity
+1128,2027-01-13,124.71,google.com,Instagram
+1129,2027-01-13,112.81,google.com,ChatGPT
+1130,2027-01-14,98.4,,A friend
+1131,2027-01-14,224.83,,
+1132,2027-01-14,138.59,,
+1133,2027-01-14,229.9,,Google search
+1134,2027-01-14,211.17,,Google search
+1135,2027-01-14,156.27,google.com,Google search
+1136,2027-01-14,200.89,,
+1137,2027-01-14,130.53,instagram.com,
+1138,2027-01-14,164.07,,A friend
+1139,2027-01-14,148.58,,Email
+1140,2027-01-14,143.36,,Instagram
+1141,2027-01-14,147.11,google.com,Email
+1142,2027-01-14,101.79,google.com,A friend
+1143,2027-01-14,228.24,,Email
+1144,2027-01-14,105.11,,Email
+1145,2027-01-14,104.44,instagram.com,Google search
+1146,2027-01-15,95.22,google.com,
+1147,2027-01-15,196.0,google.com,Google search
+1148,2027-01-15,132.66,,Email
+1149,2027-01-15,178.38,instagram.com,Google search
+1150,2027-01-15,96.46,,A friend
+1151,2027-01-15,192.27,,Google search
+1152,2027-01-15,122.26,,Email
+1153,2027-01-15,212.76,,
+1154,2027-01-15,153.17,,Email
+1155,2027-01-15,138.86,google.com,Instagram
+1156,2027-01-15,127.67,,
+1157,2027-01-15,123.4,google.com,Instagram
+1158,2027-01-16,202.72,google.com,ChatGPT
+1159,2027-01-16,190.49,google.com,Google search
+1160,2027-01-16,118.02,instagram.com,Google search
+1161,2027-01-16,223.17,instagram.com,Email
+1162,2027-01-16,158.12,,
+1163,2027-01-16,161.08,instagram.com,Email
+1164,2027-01-16,143.19,google.com,Google search
+1165,2027-01-16,202.96,instagram.com,
+1166,2027-01-16,187.51,google.com,
+1167,2027-01-16,181.22,google.com,Instagram
+1168,2027-01-16,221.07,,Google search
+1169,2027-01-16,100.42,,Google search
+1170,2027-01-17,229.31,google.com,
+1171,2027-01-17,103.8,,Google search
+1172,2027-01-17,132.34,,
+1173,2027-01-17,152.98,instagram.com,
+1174,2027-01-17,178.96,instagram.com,
+1175,2027-01-17,212.38,google.com,Email
+1176,2027-01-17,167.47,instagram.com,Instagram
+1177,2027-01-17,108.42,google.com,
+1178,2027-01-17,122.44,,Google search
+1179,2027-01-17,198.43,,ChatGPT
+1180,2027-01-17,208.57,,Podcast
+1181,2027-01-17,117.74,google.com,Instagram
+1182,2027-01-17,208.57,,Instagram
+1183,2027-01-17,112.33,,ChatGPT
+1184,2027-01-17,174.5,,Instagram
+1185,2027-01-17,143.94,google.com,Google search
+1186,2027-01-17,96.43,,
+1187,2027-01-18,165.49,instagram.com,Instagram
+1188,2027-01-18,195.71,instagram.com,Instagram
+1189,2027-01-18,130.22,google.com,
+1190,2027-01-18,163.59,,Podcast
+1191,2027-01-18,145.82,,Email
+1192,2027-01-18,107.76,,
+1193,2027-01-18,117.51,google.com,Google search
+1194,2027-01-18,208.8,instagram.com,
+1195,2027-01-18,130.35,instagram.com,
+1196,2027-01-18,135.52,google.com,Instagram
+1197,2027-01-18,140.45,instagram.com,Google search
+1198,2027-01-18,100.02,instagram.com,Google search
+1199,2027-01-18,190.7,,Google search
+1200,2027-01-18,144.13,instagram.com,Google search
+1201,2027-01-18,208.26,google.com,Instagram
+1202,2027-01-18,199.74,,Google search
+1203,2027-01-18,202.82,,A friend
+1204,2027-01-19,151.48,,
+1205,2027-01-19,223.06,,Google search
+1206,2027-01-19,99.19,instagram.com,
+1207,2027-01-19,119.76,instagram.com,
+1208,2027-01-19,128.0,google.com,Email
+1209,2027-01-19,187.92,instagram.com,
+1210,2027-01-19,201.23,,Instagram
+1211,2027-01-19,97.06,google.com,Google search
+1212,2027-01-19,139.47,,
+1213,2027-01-19,181.99,instagram.com,Google search
+1214,2027-01-19,121.89,google.com,Instagram
+1215,2027-01-19,181.13,,A friend
+1216,2027-01-19,169.39,instagram.com,
+1217,2027-01-19,168.27,google.com,Google search
+1218,2027-01-19,118.39,,Google search
+1219,2027-01-19,180.94,google.com,Instagram
+1220,2027-01-19,136.87,google.com,
+1221,2027-01-20,207.48,instagram.com,Instagram
+1222,2027-01-20,207.24,,
+1223,2027-01-20,164.86,google.com,Google search
+1224,2027-01-20,163.6,instagram.com,
+1225,2027-01-20,200.04,instagram.com,Email
+1226,2027-01-20,208.79,instagram.com,Email
+1227,2027-01-20,195.56,,Instagram
+1228,2027-01-20,186.4,google.com,
+1229,2027-01-20,151.42,,
+1230,2027-01-20,215.99,google.com,Google search
+1231,2027-01-20,205.73,google.com,Google search
+1232,2027-01-20,189.85,instagram.com,Instagram
+1233,2027-01-20,134.94,instagram.com,ChatGPT
+1234,2027-01-20,184.0,instagram.com,Google search
+1235,2027-01-20,225.18,,Google search
+1236,2027-01-20,216.61,instagram.com,A friend
+1237,2027-01-21,201.86,instagram.com,
+1238,2027-01-21,175.03,,
+1239,2027-01-21,111.26,,
+1240,2027-01-21,99.25,google.com,
+1241,2027-01-21,140.62,,
+1242,2027-01-21,180.59,instagram.com,
+1243,2027-01-21,113.3,google.com,Google search
+1244,2027-01-21,194.87,,
+1245,2027-01-21,135.8,,Google search
+1246,2027-01-21,217.65,,Instagram
+1247,2027-01-21,192.3,,
+1248,2027-01-21,227.45,instagram.com,A friend
+1249,2027-01-22,200.71,,
+1250,2027-01-22,129.44,,A friend
+1251,2027-01-22,187.9,,Instagram
+1252,2027-01-22,216.01,,Google search
+1253,2027-01-22,141.29,,
+1254,2027-01-22,180.01,instagram.com,Google search
+1255,2027-01-22,204.21,,Instagram
+1256,2027-01-22,139.2,,
+1257,2027-01-22,107.03,instagram.com,Google search
+1258,2027-01-22,182.45,google.com,Google search
+1259,2027-01-22,225.15,,Google search
+1260,2027-01-22,217.48,instagram.com,
+1261,2027-01-22,226.23,instagram.com,
+1262,2027-01-23,127.51,instagram.com,A friend
+1263,2027-01-23,218.61,,
+1264,2027-01-23,193.43,google.com,
+1265,2027-01-23,116.04,,Google search
+1266,2027-01-23,148.9,,A friend
+1267,2027-01-23,132.7,,Instagram
+1268,2027-01-23,108.01,instagram.com,Instagram
+1269,2027-01-23,205.42,,Google search
+1270,2027-01-23,171.51,,Google search
+1271,2027-01-23,165.59,,Google search
+1272,2027-01-23,122.75,google.com,A friend
+1273,2027-01-24,118.75,instagram.com,Google search
+1274,2027-01-24,124.09,google.com,
+1275,2027-01-24,104.24,,Instagram
+1276,2027-01-24,144.21,google.com,
+1277,2027-01-24,102.1,google.com,Google search
+1278,2027-01-24,148.24,google.com,Google search
+1279,2027-01-24,124.46,,Email
+1280,2027-01-24,174.74,instagram.com,
+1281,2027-01-24,217.46,,Instagram
+1282,2027-01-24,184.58,,
+1283,2027-01-24,128.41,instagram.com,ChatGPT
+1284,2027-01-25,123.24,instagram.com,A friend
+1285,2027-01-25,142.91,,A friend
+1286,2027-01-25,129.73,instagram.com,
+1287,2027-01-25,217.29,,Instagram
+1288,2027-01-25,199.65,instagram.com,Instagram
+1289,2027-01-25,124.95,,
+1290,2027-01-25,99.63,,Google search
+1291,2027-01-25,154.24,,Google search
+1292,2027-01-25,204.92,,
+1293,2027-01-25,133.71,,A friend
+1294,2027-01-25,152.37,,Email
+1295,2027-01-26,149.91,,Google search
+1296,2027-01-26,168.87,,Google search
+1297,2027-01-26,141.68,,Google search
+1298,2027-01-26,228.81,,Email
+1299,2027-01-26,127.72,,Instagram
+1300,2027-01-26,217.96,,
+1301,2027-01-26,148.43,google.com,
+1302,2027-01-26,110.84,,Instagram
+1303,2027-01-26,129.86,instagram.com,Google search
+1304,2027-01-26,96.3,google.com,
+1305,2027-01-26,152.76,instagram.com,Google search
+1306,2027-01-26,118.0,instagram.com,Google search
+1307,2027-01-26,197.21,google.com,Google search
+1308,2027-01-26,112.84,google.com,
+1309,2027-01-27,209.83,google.com,Email
+1310,2027-01-27,219.85,instagram.com,
+1311,2027-01-27,133.4,google.com,Podcast
+1312,2027-01-27,134.45,instagram.com,A friend
+1313,2027-01-27,142.12,,Google search
+1314,2027-01-27,175.67,,Instagram
+1315,2027-01-27,150.29,,Google search
+1316,2027-01-27,193.17,google.com,Google search
+1317,2027-01-27,125.23,instagram.com,ChatGPT
+1318,2027-01-27,222.64,,Google search
+1319,2027-01-27,120.47,,Google search
+1320,2027-01-27,114.62,,Email
+1321,2027-01-27,193.68,google.com,Email
+1322,2027-01-27,105.67,google.com,Google search
+1323,2027-01-27,156.21,google.com,ChatGPT
+1324,2027-01-28,164.17,,ChatGPT
+1325,2027-01-28,131.96,,Google search
+1326,2027-01-28,161.27,instagram.com,Instagram
+1327,2027-01-28,200.41,instagram.com,Instagram
+1328,2027-01-28,192.29,,
+1329,2027-01-28,209.97,,Email
+1330,2027-01-28,125.84,,ChatGPT
+1331,2027-01-28,182.97,,A friend
+1332,2027-01-28,218.95,instagram.com,Email
+1333,2027-01-28,179.22,,
+1334,2027-01-28,161.69,,Email
+1335,2027-01-28,144.44,,ChatGPT
+1336,2027-01-28,211.58,google.com,ChatGPT
+1337,2027-01-28,97.0,instagram.com,
+1338,2027-01-28,166.95,google.com,Instagram
+1339,2027-01-28,127.52,,ChatGPT
+1340,2027-01-29,116.5,,Podcast
+1341,2027-01-29,183.99,instagram.com,
+1342,2027-01-29,124.8,,Email
+1343,2027-01-29,206.87,,Instagram
+1344,2027-01-29,113.19,,
+1345,2027-01-29,102.75,,Google search
+1346,2027-01-29,117.61,google.com,A friend
+1347,2027-01-29,150.3,google.com,Instagram
+1348,2027-01-29,214.9,google.com,ChatGPT
+1349,2027-01-29,210.09,,Google search
+1350,2027-01-29,224.19,,Email
+1351,2027-01-29,143.14,instagram.com,Email
+1352,2027-01-29,197.54,instagram.com,A friend
+1353,2027-01-29,96.49,google.com,Instagram
+1354,2027-01-29,135.74,google.com,Instagram
+1355,2027-01-29,105.2,google.com,Google search
+1356,2027-01-29,124.63,google.com,
+1357,2027-01-30,175.77,,Google search
+1358,2027-01-30,136.04,,
+1359,2027-01-30,126.47,instagram.com,Email
+1360,2027-01-30,130.95,,
+1361,2027-01-30,194.21,,Google search
+1362,2027-01-30,136.95,,Instagram
+1363,2027-01-30,100.0,google.com,A friend
+1364,2027-01-30,128.15,,
+1365,2027-01-30,171.93,google.com,Google search
+1366,2027-01-30,196.99,instagram.com,A friend
+1367,2027-01-30,210.84,google.com,Google search
+1368,2027-01-31,108.44,,Instagram
+1369,2027-01-31,209.45,,
+1370,2027-01-31,116.93,,Email
+1371,2027-01-31,126.06,google.com,Google search
+1372,2027-01-31,197.89,google.com,Google search
+1373,2027-01-31,167.06,,Perplexity
+1374,2027-01-31,103.57,,Podcast
+1375,2027-01-31,198.7,,Google search
+1376,2027-01-31,113.39,google.com,
+1377,2027-01-31,182.48,instagram.com,Google search
+1378,2027-01-31,134.17,,A friend

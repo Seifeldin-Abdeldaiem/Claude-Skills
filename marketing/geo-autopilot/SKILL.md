@@ -132,6 +132,25 @@ For a client who should not touch a terminal: `approval_app.py build RUN_DIR` wr
 
 ---
 
+### AI revenue — `ai_revenue.py`
+The answer to "how much money does AI visibility make?", read the way an email platform reports attributed revenue. It follows shoppers from being named in an AI answer to paying:
+
+`named in AI answers → AI visits → viewed a product → added to cart → started checkout → orders → revenue`
+
+Each step is shown for AI shoppers and for the whole site, and revenue is split by engine (ChatGPT, Perplexity, Gemini, Copilot, Claude, Meta AI, Grok…), by week (with that week's visibility score) and by landing page. Last-click revenue is the headline. Three wider layers sit beside it, each labelled: **assisted** (AI touched the path earlier), **self-reported** (the post-purchase "how did you hear about us?" answer says an AI assistant), and a **dark AI estimate** (the rise in direct visits to deep pages, valued at AI revenue per visit). They overlap, so their sum is reported only as an upper bound. With `--cost` it gives ROAS on both bases.
+
+Inputs, refreshed weekly:
+1. **Analytics export**, one row per date × source (× landing page). In GA4, use Explore → Free form with the dimensions Date, Session source, Landing page and the metrics Sessions, Engaged sessions, Views of items (or the `view_item` event count), Add to carts, Checkouts, Purchases and Purchase revenue. Any tool with the same columns works (`--template` prints the header). An optional `path` column (source names joined by `>`) enables the assisted layer.
+2. **Orders export** (optional): `order_id, date, total, referring_site, hdyhau`. This is Shopify's export plus the survey answer.
+3. **visibility.json** files from `visibility_tracker.py` (optional), for the top of the funnel.
+
+```bash
+python scripts/ai_revenue.py assets/sample-funnel.csv --orders assets/sample-orders.csv \
+  --start 2027-01-04 --end 2027-01-31 --cost 3000 --sample --format json --out RUN_DIR/ai_revenue.json
+```
+
+`approval_app.py build` picks up `RUN_DIR/ai_revenue.json` (or `--revenue FILE`) and shows it as the **AI Revenue** view: KPI tiles with change against the previous period, the funnel, engines, weekly revenue, landing pages and the layers. With no file, the view explains what will be tracked and which exports it needs; it never shows invented numbers. `--sample` marks fictional data, and the page then shows a banner. The bundled `sample-funnel.csv` and `sample-orders.csv` describe the fictional Fennmoor store.
+
 ## The three improvement loops
 
 | Loop | Runs | What improves |
@@ -158,6 +177,7 @@ For a client who should not touch a terminal: `approval_app.py build RUN_DIR` wr
 | `visibility_tracker.py` | Prompt-run scoring, SoV, lost prompts, deltas | 0 / 2 |
 | `ai_attribution.py` | 4-layer AI attribution + GA4 regex | 0 / 2 |
 | `monthly_review.py` | Strategy meeting pack | 0 / 2 |
+| `ai_revenue.py` | AI revenue funnel: visits → orders → revenue by engine, week, page; assisted, self-reported, dark-AI layers; ROAS | 0 / 2 |
 | `approval_app.py` | `build` client approval web app; `accept` a client decision file → Click 2 | 0 / 1 rejected / 2 |
 
 All stdlib Python 3.9+; no LLM or engine API calls. The crawler is the only tool that touches the network.
@@ -173,6 +193,7 @@ All stdlib Python 3.9+; no LLM or engine API calls. The crawler is the only tool
 - `assets/research-template.json` — the research contract between agent and scripts
 - `assets/sample-store/`, `assets/sample-research.json` — fictional flawed store for demos and tests (audit exits 1 by design)
 - `assets/sample-prompt-runs-*.csv`, `assets/sample-analytics.csv` — fictional measurement data
+- `assets/sample-funnel.csv`, `assets/sample-orders.csv` — fictional AI revenue funnel and orders export for `ai_revenue.py`
 
 ## Related skills
 

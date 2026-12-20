@@ -79,7 +79,7 @@ def collect_files(assets: Path) -> list[dict]:
     return out
 
 
-def build_payload(rd: Path, submit_url: str | None) -> dict:
+def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = None) -> dict:
     need = ["approval.json", "plan.json", "audit.json", "prompts.json", "gate.json"]
     missing = [n for n in need if not (rd / n).exists()]
     if missing:
@@ -121,6 +121,7 @@ def build_payload(rd: Path, submit_url: str | None) -> dict:
         "catalog": {"avg": cat.get("avg_score"), "batch": cat.get("batch", []),
                     "products": [{k: p.get(k) for k in ("handle", "title", "url", "score", "issues")} for p in cat.get("products", [])]},
         "files": collect_files(assets), "facts": facts, "roles": ROLE_NAMES, "submit_url": submit_url,
+        "revenue": jload(Path(revenue_path), None) if revenue_path else jload(rd / "ai_revenue.json", None),
     }
 
 
@@ -141,7 +142,7 @@ def themed_css() -> str:
 
 def cmd_build(a) -> int:
     rd = Path(a.run_dir)
-    payload = build_payload(rd, a.submit_url)
+    payload = build_payload(rd, a.submit_url, a.revenue)
     out = Path(a.out) if a.out else rd / "approval-app.html"
     title = f"Approve GEO plan — {payload['brand']}"
     search = (f"A {len(payload['plan']['tasks'])}-task, four-week generative engine optimisation (GEO) plan prepared for "
@@ -217,6 +218,7 @@ def main() -> int:
     b.add_argument("run_dir")
     b.add_argument("--out", help="Output file (default RUN_DIR/approval-app.html)")
     b.add_argument("--submit-url", help="Optional HTTPS endpoint the page POSTs the decision to")
+    b.add_argument("--revenue", help="ai_revenue.json from ai_revenue.py (default: RUN_DIR/ai_revenue.json if present)")
     b.set_defaults(fn=cmd_build)
     c = sub.add_parser("accept", help="Verify a client decision file and run Click 2 if approved")
     c.add_argument("run_dir")
@@ -406,6 +408,23 @@ button.row{cursor:default}button.row:hover{background:var(--fill)}
 .btn svg{width:16px;height:16px;vertical-align:-3px}
 .bar-row{display:grid;grid-template-columns:110px 1fr 42px;gap:12px;align-items:center}
 .bar-row .meter{height:8px;border-radius:4px}.bar-row .meter b{border-radius:4px}
+/* revenue */
+.delta{font-weight:600;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--fill)}
+.delta.up{color:var(--green)}.delta.down{color:var(--red)}
+.funnel .fn-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) 110px;gap:16px;align-items:center;padding:11px 14px;position:relative}
+.funnel .fn-row+.fn-row:before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}
+.fn-l b,.fn-v b{display:block;font-weight:600}.fn-l span,.fn-v span{display:block;font-size:11px;color:var(--label2)}
+.fn-v{text-align:right;font-variant-numeric:tabular-nums}
+.fn-bar .meter{height:10px;border-radius:5px}.fn-bar .meter b{border-radius:5px}
+.fn-row.muted{opacity:.55}.fn-row.total .fn-v b{font-size:17px}
+.wk-chart{display:flex;gap:12px;align-items:flex-end;height:220px;padding:16px 16px 10px}
+.wk{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;min-width:0}
+.wk-col{flex:1;width:100%;max-width:56px;display:flex;align-items:flex-end}
+.wk-col b{display:block;width:100%;border-radius:6px 6px 3px 3px;background:var(--tint)}
+.wk:hover .wk-col b{opacity:.8}
+.wk-v{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wk-l{font-size:11px;color:var(--label2)}
+@media (max-width:760px){.funnel .fn-row{grid-template-columns:minmax(0,1fr) 90px}.funnel .fn-bar{grid-column:1/-1;order:3}.wk-v{font-size:9px}}
 /* disclosure */
 .disc{display:none;padding:0 14px 12px 14px;color:var(--label2);font-size:12px;line-height:1.5}
 .disc.open{display:block}.disc b{color:var(--label);font-weight:600}
@@ -526,7 +545,8 @@ const P = {
   chev:"M1 1l6 6-6 6",
   download:"M12 4v11M7 10l5 5 5-5M5 20h14",
   copy:"M9 9h10v11H9zM5 15V4h10",
-  pen:"M4 20h4L19 9l-4-4L4 16zM14 6l4 4"
+  pen:"M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  revenue:"M4 20V10M10 20V4M16 20v-7M22 20H2"
 };
 function icon(name, cls){
   const s = document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -551,9 +571,10 @@ const decided = () => S.decision && S.decision.plan_sha256 === D.plan_sha256;
 /* ---------- navigation ---------- */
 const VIEWS = [
   {id:"overview", label:"Overview", icon:"overview", tab:true},
+  {id:"revenue", label:"AI Revenue", short:"Revenue", icon:"revenue", tab:true},
   {id:"plan", label:"4-Week Plan", short:"Plan", icon:"plan", tab:true, badge:()=>D.plan.tasks.length},
-  {id:"audit", label:"Site Audit", short:"Audit", icon:"audit", tab:true, badge:()=>fails.length},
-  {id:"prompts", label:"AI Prompts", short:"Prompts", icon:"prompts", tab:true, badge:()=>D.prompts.count},
+  {id:"audit", label:"Site Audit", short:"Audit", icon:"audit", badge:()=>fails.length},
+  {id:"prompts", label:"AI Prompts", short:"Prompts", icon:"prompts", badge:()=>D.prompts.count},
   {id:"products", label:"Products", icon:"products", badge:()=>D.catalog.products.length},
   {id:"files", label:"Files", icon:"files", badge:()=>D.files.length},
   {id:"approve", label:"Review & Approve", short:"Approve", icon:"approve", tab:true, badge:()=>D.facts.length ? D.facts.length : null}
@@ -576,7 +597,7 @@ function buildChrome(){
   const nav = document.getElementById("nav");
   nav.append(h("div",{class:"side-h",text:"GEO Plan"}));
   VIEWS.forEach((v,i)=>{
-    if (i === 6) nav.append(h("div",{class:"side-h",text:"Decision"}));
+    if (v.id === "approve") nav.append(h("div",{class:"side-h",text:"Decision"}));
     const b = v.badge ? v.badge() : null;
     nav.append(h("button",{class:"nav-item","data-nav":v.id,onclick:()=>go(v.id)}, icon(v.icon), h("span",{text:v.label}), b != null ? h("span",{class:"badge",text:b}) : null));
   });
@@ -710,6 +731,8 @@ RENDER.overview = () => {
     h("div",{class:"tile"}, h("div",{class:"k",text:"Tasks this month"}), h("div",{class:"v",text:String(t.length)}), h("div",{class:"s",text:hours(D.plan.total_hours) + " across 4 weeks"})),
     h("div",{class:"tile"}, h("div",{class:"k",text:"AI prompts tracked"}), h("div",{class:"v",text:String(D.prompts.count)}), h("div",{class:"s",text:pct(cov) + " covered by the plan"})),
     h("div",{class:"tile"}, h("div",{class:"k",text:"Facts to confirm"}), h("div",{class:"v",text:String(D.facts.length)}), h("div",{class:"s",text:D.facts.length ? "Answer on the Approve page" : "Nothing to confirm"}))));
+  if (D.revenue && D.revenue.headline){ const R = D.revenue, hh = R.headline;
+    v.append(group("Revenue from AI", [row({title:money(hh.ai_revenue) + " from " + nOf(hh.ai_orders,"order"), sub:nOf(hh.ai_visits,"visit") + " from AI assistants · " + fmtDate(R.period.start) + " – " + fmtDate(R.period.end) + (R.sample ? " · sample data" : ""), onclick:()=>go("revenue"), trail:hh.revenue_change != null ? h("span",{text:(hh.revenue_change >= 0 ? "▲ " : "▼ ") + pct(Math.abs(hh.revenue_change))}) : null})])); }
   v.append(group("Biggest gaps", fails.slice(0,5).map(c => row({lead:pill(c.severity), title:c.title, sub:c.evidence, onclick:()=>go("audit")})), {aside: fails.length + " issues in total"}));
   const weeks = [1,2,3,4];
   const load = D.plan.load, capa = D.plan.capacity;
@@ -727,7 +750,70 @@ RENDER.overview = () => {
       h("li",{}, icon("x","no"), h("span",{text:"Does not publish anything by itself, and does not approve unconfirmed facts."})),
       h("li",{}, icon("x","no"), h("span",{text:"Does not guarantee placement: AI answers vary. The plan maximises and measures it."}))))));
   const more = window.matchMedia("(max-width:760px)").matches;
-  if (more) v.append(group("More", [row({title:"Products", sub:D.catalog.products.length + " products scored", onclick:()=>go("products")}), row({title:"Files", sub:D.files.length + " prepared files", onclick:()=>go("files")})]));
+  if (more) v.append(group("More", [row({title:"Site Audit", sub:fails.length + " issues found", onclick:()=>go("audit")}), row({title:"AI Prompts", sub:D.prompts.count + " tracked prompts", onclick:()=>go("prompts")}), row({title:"Products", sub:D.catalog.products.length + " products scored", onclick:()=>go("products")}), row({title:"Files", sub:D.files.length + " prepared files", onclick:()=>go("files")})]));
+  return v;
+};
+
+const money = x => x == null ? "—" : new Intl.NumberFormat(undefined,{style:"currency",currency:(D.revenue && D.revenue.currency) || "USD",maximumFractionDigits:Math.abs(x) >= 100 || x === 0 ? 0 : 2}).format(x);
+const fmtN = x => x == null ? "—" : Math.round(x).toLocaleString();
+const nOf = (x, one, many) => fmtN(x) + " " + (Math.round(x) === 1 ? one : (many || one + "s"));
+const pct1 = x => x == null ? "—" : (Math.round(x*1000)/10) + "%";
+function deltaChip(x){ if (x == null) return null; const up = x >= 0; return h("span",{class:"delta " + (up ? "up" : "down"),title:"vs previous period"}, (up ? "▲ " : "▼ ") + pct1(Math.abs(x))); }
+RENDER.revenue = () => {
+  const v = h("div",{}), R = D.revenue;
+  v.append(h("h1",{class:"large-title",text:"AI Revenue"}));
+  if (!R || !R.headline){
+    v.append(h("p",{class:"subtitle",text:"How much money AI visibility makes: every shopper an AI assistant sends you, from the answer that names " + D.brand + " to the order."}));
+    v.append(callout("","info", h("span",{text:"No sales data yet. Tracking is set up in week 1 of the plan; numbers appear here after the first weekly export."})));
+    v.append(group("The funnel we'll track", [["Named in AI answers","Share of the " + D.prompts.count + " tracked prompts where AI recommends you"],["AI visits","Shoppers who click through from ChatGPT, Perplexity, Gemini, Copilot or Claude"],["Viewed a product","AI visitors who opened a product page"],["Added to cart",""],["Started checkout",""],["Orders and revenue","Money from AI shoppers, by engine, week and landing page"]].map(([a,b]) => row({title:a, sub:b||null, trail:h("span",{text:"—"})}))));
+    v.append(group("Beyond the last click", [row({title:"Assisted", sub:"AI sent the shopper first; another channel got the last click"}), row({title:"Self-reported", sub:"Shoppers who answer \"an AI assistant\" in the post-purchase survey"}), row({title:"Dark AI (estimate)", sub:"Extra direct visits to deep pages that AI likely caused, clearly labelled as an estimate"})]));
+    v.append(group("How the data gets here", [row({title:"1. Analytics", sub:"Google Analytics 4 or Shopify: visits, product views, carts, checkouts, orders and revenue by source and day"}), row({title:"2. Orders + survey", sub:"Your order export with the \"How did you hear about us?\" answer"}), row({title:"3. AI visibility", sub:"The weekly run of tracked prompts across six AI engines"})], {footer:"Your GEO team runs ai_revenue.py on these exports each week and this page updates."}));
+    return v;
+  }
+  const hh = R.headline;
+  v.append(h("p",{class:"subtitle",text:fmtLong(R.period.start) + " – " + fmtLong(R.period.end) + (R.period.previous ? " · compared with the 28 days before" : "") + ". Like email-attributed revenue, but for AI assistants."}));
+  if (R.sample) v.append(callout("warn","info", h("span",{text:"Sample data from a fictional store, to show how this page reads. Your own numbers replace it once tracking is live."})));
+  v.append(h("div",{class:"tiles"},
+    h("div",{class:"tile"}, h("div",{class:"k",text:"Revenue from AI"}), h("div",{class:"v",text:money(hh.ai_revenue)}), h("div",{class:"s"}, deltaChip(hh.revenue_change), " " + pct1(hh.share_of_revenue) + " of all revenue")),
+    h("div",{class:"tile"}, h("div",{class:"k",text:"Orders from AI"}), h("div",{class:"v",text:fmtN(hh.ai_orders)}), h("div",{class:"s"}, deltaChip(hh.orders_change), " AOV " + money(hh.aov))),
+    h("div",{class:"tile"}, h("div",{class:"k",text:"Visits from AI"}), h("div",{class:"v",text:fmtN(hh.ai_visits)}), h("div",{class:"s"}, deltaChip(hh.visits_change), " " + pct1(hh.share_of_visits) + " of visits")),
+    h("div",{class:"tile"}, h("div",{class:"k",text:"Revenue per AI visit"}), h("div",{class:"v",text:money(hh.revenue_per_visit)}), h("div",{class:"s",text:"Converts " + pct1(hh.conversion) + " vs " + pct1(hh.site_conversion) + " site-wide"}))));
+  // funnel
+  const steps = [];
+  const vis = (R.visibility||[]).slice(-1)[0];
+  if (vis) steps.push(h("div",{class:"fn-row"}, h("div",{class:"fn-l"}, h("b",{text:"Named in AI answers"}), h("span",{text:"share of tracked prompts" + (vis.date ? " · " + fmtDate(vis.date) : "")})), h("div",{class:"fn-bar"}, meter(vis.mention_rate||0, 1, pct1(vis.mention_rate) + " of prompts")), h("div",{class:"fn-v"}, h("b",{text:pct1(vis.mention_rate)}), h("span",{text:"cited " + pct1(vis.citation_rate)}))));
+  const top = (R.funnel.find(s=>s.key==="sessions")||{}).ai || 0;
+  R.funnel.forEach(s => {
+    if (!s.tracked){ steps.push(h("div",{class:"fn-row muted"}, h("div",{class:"fn-l"}, h("b",{text:s.label}), h("span",{text:"not tracked yet"})), h("div",{class:"fn-bar"}), h("div",{class:"fn-v"}, h("b",{text:"—"})))); return; }
+    steps.push(h("div",{class:"fn-row"},
+      h("div",{class:"fn-l"}, h("b",{text:s.label}), h("span",{text:s.ai_step_rate != null ? pct1(s.ai_step_rate) + " of previous step · site " + pct1(s.site_step_rate) : "from ChatGPT, Perplexity, Gemini, Copilot, Claude"})),
+      h("div",{class:"fn-bar"}, meter(s.ai, top || 1, s.label + ": " + fmtN(s.ai))),
+      h("div",{class:"fn-v"}, h("b",{text:fmtN(s.ai)}), h("span",{text:s.key === "sessions" ? "visits" : pct1(s.ai_rate_from_visits) + " of visits"}))));
+  });
+  steps.push(h("div",{class:"fn-row total"}, h("div",{class:"fn-l"}, h("b",{text:"Revenue"}), h("span",{text:"AOV " + money(hh.aov) + " · site " + money(hh.site_aov)})), h("div",{class:"fn-bar"}), h("div",{class:"fn-v"}, h("b",{text:money(hh.ai_revenue)}))));
+  v.append(h("section",{class:"group"}, h("h2",{class:"group-h"}, h("span",{text:"The AI funnel"}), h("small",{text:"from being named to paying"})), h("div",{class:"list funnel"}, steps)));
+  // engines
+  const maxRev = Math.max(1, ...R.engines.map(e=>e.revenue));
+  v.append(group("By AI engine", R.engines.map(e => row({title:e.engine, sub:nOf(e.sessions,"visit") + " · " + nOf(e.orders,"order") + " · converts " + pct1(e.conversion),
+    trail:[h("div",{class:"d-only",style:"width:140px"}, meter(e.revenue, maxRev, e.engine + ": " + money(e.revenue))), h("span",{style:"min-width:84px;text-align:right",text:money(e.revenue)})]}))));
+  // weekly
+  if (R.weekly.length){
+    const mx = Math.max(1, ...R.weekly.map(w=>w.revenue));
+    v.append(h("section",{class:"group"}, h("h2",{class:"group-h"}, h("span",{text:"Revenue from AI by week"}), h("small",{text:"hover a bar for details"})),
+      h("div",{class:"list"}, h("div",{class:"wk-chart",role:"img","aria-label":"Weekly AI revenue"}, R.weekly.map(w => h("div",{class:"wk",title:w.week + ": " + money(w.revenue) + " · " + nOf(w.orders,"order") + " · " + nOf(w.sessions,"visit") + (w.visibility_score != null ? " · visibility " + w.visibility_score : "")},
+        h("span",{class:"wk-v",text:money(w.revenue)}), h("div",{class:"wk-col"}, h("b",{style:"height:" + Math.max(2, w.revenue/mx*100) + "%"})), h("span",{class:"wk-l",text:w.week.replace(/^\d{4}-/,"")})))))));
+  }
+  // layers
+  const L = R.layers, layer = (t, x, note) => row({title:t, sub:note, trail:h("span",{style:"font-weight:600",text:x == null ? "not tracked" : money(x)})});
+  const lr = [layer("Attributed (last click from AI)", L.attributed.revenue, L.attributed.note)];
+  lr.push(layer("Assisted", L.assisted ? L.assisted.revenue : null, L.assisted ? L.assisted.note : "Needs path data in the analytics export"));
+  lr.push(layer("Self-reported in the survey", L.self_reported ? L.self_reported.self_reported_revenue : null, L.self_reported ? (nOf(L.self_reported.self_reported_orders,"order") + " · " + pct1(L.self_reported.self_reported_share) + " of survey answers said an AI assistant") : "Needs the order export with the survey answer"));
+  lr.push(layer("Dark AI (estimate)", L.dark_estimate ? L.dark_estimate.est_revenue : null, L.dark_estimate ? L.dark_estimate.note : "Needs data from before the period"));
+  lr.push(row({title:"AI-influenced revenue (upper bound)", sub:"All four layers added together. Layers can overlap, so this is a ceiling, not a total.", trail:h("b",{text:money(L.influenced_upper_bound)})}));
+  if (R.roi) lr.push(row({title:"Return on GEO spend", sub:"On " + money(R.roi.cost) + " spent this period", trail:h("b",{text:R.roi.attributed_roas + "× attributed · " + R.roi.influenced_roas + "× influenced"})}));
+  v.append(group("Beyond the last click", lr, {footer:"AI often recommends a brand that the shopper later finds on Google or types in directly. These layers show that hidden demand, each labelled by how certain it is."}));
+  if (R.landing_pages.length) v.append(group("Where AI shoppers land", R.landing_pages.slice(0,8).map(p => row({title:p.page, sub:nOf(p.sessions,"visit") + " · " + nOf(p.orders,"order"), trail:h("span",{text:money(p.revenue)})}))));
+  if ((R.not_tracked||[]).length) v.append(h("p",{class:"group-f",text:"Not tracked yet: " + R.not_tracked.join(", ") + "."}));
   return v;
 };
 

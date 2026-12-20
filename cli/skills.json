@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T20:00:31+00:00",
+  "generated_at": "2026-12-20T20:37:29+00:00",
   "skill_count": 386,
   "domain_count": 21,
   "skills": [
@@ -3708,6 +3708,8 @@
         "SKILL.md",
         "assets/research-template.json",
         "assets/sample-analytics.csv",
+        "assets/sample-funnel.csv",
+        "assets/sample-orders.csv",
         "assets/sample-prompt-runs-baseline.csv",
         "assets/sample-prompt-runs-month1.csv",
         "assets/sample-research.json",
@@ -3733,6 +3735,7 @@
         "references/geo-ecommerce-playbook.md",
         "references/measurement-and-attribution.md",
         "scripts/ai_attribution.py",
+        "scripts/ai_revenue.py",
         "scripts/approval_app.py",
         "scripts/asset_builder.py",
         "scripts/catalog_optimizer.py",
@@ -3746,8 +3749,8 @@
         "scripts/strategy_optimizer.py",
         "scripts/visibility_tracker.py"
       ],
-      "size_bytes": 381872,
-      "tools_count": 13,
+      "size_bytes": 481908,
+      "tools_count": 14,
       "has_scripts": true,
       "has_references": true,
       "has_assets": true
