@@ -159,7 +159,7 @@ def results(rd: Path) -> dict | None:
         "shipped": {"pages": [titles.get(x, x) for x in shipped.get("content", []) + shipped.get("data", [])],
                     "products": [cat.get(x, x) for x in shipped.get("catalog", [])],
                     "pitched": len(shipped.get("pr_targets", []))},
-        "emails_sent": sum(1 for _ in sent.open(encoding="utf-8")) if sent.exists() else 0,
+        "emails_sent": len(sent.read_text(encoding="utf-8").splitlines()) if sent.exists() else 0,
         "replies": {k: v for k, v in replies.items() if k in ("interested", "question", "not_interested")},
         "revenue": {"amount": rev["ai_revenue"], "orders": rev["ai_orders"]} if rev else None,
         "prompts_tracked": after.get("prompts_tracked"),

@@ -568,7 +568,8 @@ JS = r"""
 "use strict";
 const D = JSON.parse(document.getElementById("data").textContent);
 /* the client page carries no team material: fill the shapes the shared code reads */
-const CLIENT = !!D.client;
+const SALES = D.mode === "snapshot" || D.mode === "proposal" ? D.mode : null;
+const CLIENT = !!D.client || !!SALES;
 D.audit = D.audit || {checks:[], pillars:{}, score:0, grade:""}; D.prompts = D.prompts || {count:0, items:[], by_intent:{}};
 D.plan = D.plan || {tasks:[], capacity:{}, load:{}, iterations:[], deferred:[], scope:{}}; D.catalog = D.catalog || {products:[], batch:[]};
 D.files = D.files || []; D.roles = D.roles || {}; D.gate = D.gate || {status:"pass"}; D.human_steps = D.human_steps || [];
@@ -652,7 +653,19 @@ const TEAM_VIEWS = [
   {id:"files", label:"Files", icon:"files", badge:()=>D.files.length},
   {id:"approve", label:"Review & Approve", short:"Approve", icon:"approve", tab:true, badge:()=>D.facts.length ? D.facts.length : null}
 ];
-const VIEWS = CLIENT ? CLIENT_VIEWS : TEAM_VIEWS;
+const SNAP_VIEWS = [
+  {id:"overview", label:"Your AI Snapshot", short:"Snapshot", icon:"overview", tab:true},
+  {id:"fixes", label:"What to Fix", short:"Fixes", icon:"audit", tab:true, badge:()=>(D.fixes||[]).length || null},
+  {id:"plans", label:"Plans", icon:"plan", tab:true}
+];
+const PROP_VIEWS = [
+  {id:"overview", label:"Our Proposal", short:"Proposal", icon:"overview", tab:true},
+  {id:"fixes", label:"What We Found", short:"Findings", icon:"audit", badge:()=>(D.fixes||[]).length || null},
+  {id:"scope", label:"Scope & Timeline", short:"Scope", icon:"plan", tab:true},
+  {id:"plans", label:"Investment", short:"Price", icon:"revenue", tab:true},
+  {id:"accept", label:"Accept", icon:"approve", tab:true}
+];
+const VIEWS = SALES === "snapshot" ? SNAP_VIEWS : SALES === "proposal" ? PROP_VIEWS : CLIENT ? CLIENT_VIEWS : TEAM_VIEWS;
 let current = "overview";
 function go(id){ location.hash = id; }
 function route(){
@@ -664,6 +677,7 @@ function route(){
   document.getElementById("tb-title").textContent = VIEWS.find(x=>x.id===current).label;
 }
 function buildChrome(){
+  if (SALES) return salesChrome();
   document.getElementById("sb-host").textContent = (CLIENT ? "For " : "Prepared for ") + D.brand;
   if (CLIENT){ document.getElementById("tb-fp").hidden = true; document.getElementById("tb-approve").textContent = "Your Decision"; }
   document.getElementById("tb-sub").textContent = D.brand + " · " + fmtDate(D.start) + " – " + fmtLong(D.end);
@@ -683,6 +697,140 @@ function buildChrome(){
   VIEWS.filter(v=>v.tab).forEach(v => tab.append(h("button",{"data-nav":v.id,onclick:()=>go(v.id)}, icon(v.icon), h("span",{text:v.short||v.label}))));
 }
 
+const SALES_RENDER = {};
+function salesChrome(){
+  const A = D.agency || {};
+  document.getElementById("sb-host").textContent = "For " + D.brand;
+  document.getElementById("tb-fp").hidden = true;
+  document.getElementById("tb-sub").textContent = D.brand + " · " + (SALES === "snapshot" ? "AI visibility snapshot" : "Proposal") + " · " + fmtLong(D.created ? D.created.slice(0,10) : "");
+  const tb = document.getElementById("tb-approve");
+  if (SALES === "proposal"){ tb.textContent = "Accept Proposal"; tb.addEventListener("click", ()=>go("accept")); }
+  else { tb.textContent = A.booking_url ? "Book a Call" : "Get in Touch"; tb.addEventListener("click", contact); }
+  const nav = document.getElementById("nav");
+  nav.append(h("div",{class:"side-h",text:SALES === "snapshot" ? "AI Visibility" : "Proposal"}));
+  VIEWS.forEach(v => { const b = v.badge ? v.badge() : null;
+    nav.append(h("button",{class:"nav-item","data-nav":v.id,onclick:()=>go(v.id)}, icon(v.icon), h("span",{text:v.label}), b != null ? h("span",{class:"badge",text:b}) : null)); });
+  const foot = document.getElementById("sb-foot");
+  foot.append(h("span",{text:"Prepared by " + (A.name || "") + (A.email ? " · " + A.email : "")}));
+  const tab = document.getElementById("tabbar");
+  VIEWS.filter(v=>v.tab).forEach(v => tab.append(h("button",{"data-nav":v.id,onclick:()=>go(v.id)}, icon(v.icon), h("span",{text:v.short||v.label}))));
+}
+function contact(){
+  const A = D.agency || {};
+  if (A.booking_url){ window.open(A.booking_url, "_blank", "noopener"); return; }
+  openSheet("Get in touch", h("div",{}, h("p",{text:"Reply to the email this came with, or write to:"}), h("p",{}, h("b",{text:A.email || A.website || A.name || ""}))),
+    [h("button",{class:"btn primary",onclick:closeSheet}, "Done")]);
+}
+const money0 = x => new Intl.NumberFormat(undefined,{style:"currency",currency:(D.terms && D.terms.currency) || "USD",maximumFractionDigits:0}).format(x);
+function visGroup(v){
+  const V = D.visibility;
+  if (!V || !V.board || !V.board.length){
+    v.append(callout("","info", h("span",{text:"Your AI visibility is measured once the AI assistants are connected. The site findings below need no connection."})));
+    return;
+  }
+  const per100 = Math.max(0, Math.round((V.mention_rate || 0) * 100)), mx = Math.max(...V.board.map(b => b.share), 0.01);
+  v.append(h("h1",{class:"large-title",text:per100 >= 1 ? "AI assistants name " + D.brand + " in about " + per100 + " of every 100 shopping answers" : "AI assistants rarely name " + D.brand + " when shoppers ask"}),
+    h("p",{class:"subtitle",text:"Measured on " + (V.questions || "") + " shopping questions across " + V.engines.join(", ") + "."}));
+  v.append(group("Who they recommend instead", [h("div",{class:"vis",style:"padding:12px 14px;display:flex;flex-direction:column;gap:10px"},
+    V.board.map(b => { const you = b.brand === D.brand;
+      return h("div",{class:"bar-row" + (you ? " you" : "")}, h("span",{style:you ? "font-weight:600" : null,text:b.brand}), meter(b.share, mx, b.brand), h("span",{style:"text-align:right;font-variant-numeric:tabular-nums",text:pct1(b.share)})); }))],
+    {footer:V.example ? "Asked \u201c" + V.example.q + "\u201d, assistants recommended " + V.example.named.join(", ") + (V.example.named.includes(D.brand) ? "." : ", not " + D.brand + ".") : null}));
+}
+SALES_RENDER.fixes = () => {
+  const v = h("div",{});
+  v.append(h("h1",{class:"large-title",text:SALES === "proposal" ? "What We Found" : "What to Fix"}),
+    h("p",{class:"subtitle",text:"The checks that most limit how often AI assistants can find, trust and recommend " + D.brand + ". Your AI readiness: " + D.audit.score + "/100."}));
+  v.append(group("Highest impact first", (D.fixes || []).map(f => row({title:f.title, subPre:cap(f.severity), sub:"Now: " + f.evidence + (f.fix ? ". Fix: " + f.fix : ""), trail:pill(f.severity === "critical" ? "high" : f.severity === "high" ? "medium" : "low", cap(f.severity))}))));
+  const P = D.audit.pillars || {};
+  if (Object.keys(P).length) v.append(group("Readiness by area", [h("div",{style:"padding:12px 14px;display:flex;flex-direction:column;gap:9px"},
+    Object.entries(P).sort((a,b)=>a[1]-b[1]).map(([k,s]) => h("div",{class:"bar-row"}, h("span",{text:cap(k)}), meter(s,100,cap(k) + ": " + s + "/100"), h("span",{style:"text-align:right;font-variant-numeric:tabular-nums",text:String(s)}))))]));
+  return v;
+};
+SALES_RENDER.plans = () => {
+  const v = h("div",{}), T = D.terms || {};
+  v.append(h("h1",{class:"large-title",text:SALES === "proposal" ? "Investment" : "Plans"}),
+    h("p",{class:"subtitle",text:"Every plan includes tracking, page and product rewrites from your own facts, structured data, press outreach and a monthly results report. You approve each month before anything goes live."}));
+  (D.tiers || []).forEach(t => {
+    const chosen = D.tier && D.tier.id === t.id;
+    v.append(group(t.name + (chosen ? " · recommended" : ""), [
+      row({title:money0(t.price) + " per month", sub:T.setup_fee ? "plus " + money0(T.setup_fee) + " setup" + (T.min_term_months ? " · minimum " + T.min_term_months + " months" : "") : null, trail:chosen ? pill("low","Recommended") : null}),
+      row({title:t.prompts + " shopping questions tracked", sub:"on " + t.engines.length + " AI assistants, re-checked weekly"}),
+      row({title:t.pages + " pages and " + t.products + " product pages a month", sub:"written from your labels and site, fact-checked"}),
+      row({title:t.recipients + " editors pitched a month", sub:"personal notes, published addresses only"}),
+      ...(t.extras || []).map(x => row({title:x}))]));
+  });
+  if (SALES === "snapshot") v.append(h("div",{class:"actions"}, h("button",{class:"btn primary large",onclick:contact}, (D.agency || {}).booking_url ? "Book a Call" : "Get in Touch")));
+  return v;
+};
+SALES_RENDER.scope = () => {
+  const v = h("div",{}), t = D.tier || {};
+  v.append(h("h1",{class:"large-title",text:"Scope & Timeline"}), h("p",{class:"subtitle",text:"What the " + (t.name || "") + " plan delivers each month, and how the first month runs."}));
+  v.append(group("First month", (D.timeline || []).map(w => row({title:"Week " + w.week + ": " + w.title, sub:w.items.join(" · ")}))));
+  v.append(group("Every month", [
+    row({title:"Measure", sub:"Your " + (t.prompts || "") + " questions on " + ((t.engines || []).length) + " AI assistants, weekly, with a results report at month end"}),
+    row({title:"Build", sub:(t.pages || 0) + " pages, " + (t.products || 0) + " product pages, structured data and feeds, all from your own facts"}),
+    row({title:"Reach", sub:(t.recipients || 0) + " editors who already cover your category"}),
+    row({title:"Approve", sub:"One page to review each month; nothing goes live without your approval, and everything except sent emails can be undone"})]));
+  if ((D.needs || []).length) v.append(group("What we need from you", D.needs.map(n => row({title:n.what, sub:n.why}))));
+  return v;
+};
+SALES_RENDER.accept = () => {
+  const v = h("div",{}), t = D.tier || {}, T = D.terms || {};
+  if (S.accepted) return acceptedView();
+  v.append(h("h1",{class:"large-title",text:"Accept"}), h("p",{class:"subtitle",text:"Accepting starts onboarding. Your first month's plan comes to you for approval before anything changes on your store."}));
+  v.append(group("Summary", [row({title:t.name + " plan", sub:money0(t.price) + " per month" + (T.setup_fee ? " + " + money0(T.setup_fee) + " setup" : "") + (T.min_term_months ? " · minimum " + T.min_term_months + " months" : "") + (T.payment_terms_days ? " · invoices due in " + T.payment_terms_days + " days" : "")})]));
+  const F = S.intake = S.intake || {};
+  const fld = (id, label, kind) => { const i = h("input",{class:"field",id:"in-" + id,type:kind || "text",autocomplete:id === "email" ? "email" : null}); i.value = F[id] || ""; i.addEventListener("input", ()=>{ F[id] = i.value; save(); sync(); }); return h("div",{class:"form-row"}, h("label",{for:"in-" + id,text:label}), i); };
+  v.append(group("Who approves each month", [fld("name","Name"), fld("role","Role"), fld("email","Email","email")]));
+  v.append(group("Billing contact", [fld("billing_name","Name"), fld("billing_email","Email","email")]));
+  const ck = (id, label) => { const c = h("input",{type:"checkbox",class:"switch",id:"ck-" + id,role:"switch"}); c.checked = !!F[id]; c.addEventListener("change", ()=>{ F[id] = c.checked; save(); sync(); }); return h("div",{class:"toggle-row"}, c, h("label",{for:"ck-" + id,text:label})); };
+  v.append(group("Permissions", [
+    ck("store_changes", "You may make the changes I approve each month to our store, product feed, Search Console and analytics."),
+    ck("outreach", "You may email editors in our name, from a mailbox we provide, at addresses they publish, with an opt-out in every email."),
+    ck("terms", "I accept the proposal and the terms in the service agreement.")], {footer:"You can withdraw either permission at any time; approved store changes can be undone."}));
+  const btn = h("button",{class:"btn primary large",onclick:()=>{ S.accepted = {at:new Date().toISOString()}; save(); route(); }}, "Accept " + (t.name || "") + " Plan");
+  function sync(){ btn.disabled = !(F.name && F.email && F.store_changes && F.terms); }
+  v.append(h("div",{class:"actions"}, btn)); sync();
+  return v;
+};
+function acceptanceDoc(){
+  const t = D.tier || {}, F = S.intake || {};
+  return {kind:"geo-proposal-acceptance", version:1, proposal_id:D.proposal_id, brand:D.brand, store_url:D.url, platform:D.platform,
+    tier:t.id, price:t.price, currency:(D.terms || {}).currency, setup_fee:(D.terms || {}).setup_fee, accepted_at:S.accepted.at,
+    approver:{name:F.name, role:F.role || null, email:F.email}, billing:{name:F.billing_name || null, email:F.billing_email || null},
+    permissions:{store_changes:!!F.store_changes, outreach:!!F.outreach, terms:!!F.terms}};
+}
+function acceptedView(){
+  const txt = JSON.stringify(acceptanceDoc(), null, 2);
+  const copy = h("button",{class:"btn primary large"}, "Copy acceptance"); copy.addEventListener("click", ()=>copyText(txt, copy));
+  return h("div",{class:"done"}, h("h2",{text:"Thank you, " + (S.intake.name || "").split(" ")[0] + "."}),
+    h("p",{text:"Send the acceptance to " + ((D.agency || {}).email || "us") + " and we start onboarding: we'll send a short list of access to grant, then your first month's plan for approval."}),
+    h("div",{class:"actions",style:"justify-content:center;flex-wrap:wrap"}, copy,
+      canDownload() ? h("button",{class:"btn large",onclick:()=>saveFile("acceptance-" + D.host + ".json", txt, "application/json")}, "Download") : null,
+      h("button",{class:"btn large",onclick:()=>{ S.accepted = null; save(); route(); }}, "Change")));
+}
+function salesOverview(){
+  const v = h("div",{}), A = D.agency || {};
+  v.append(h("div",{class:"hero"}, h("div",{class:"app-icon big-icon","aria-hidden":"true"}),
+    h("div",{}, h("h2",{text:D.brand}), h("div",{class:"meta"}, h("span",{class:"chip",text:D.host}), h("span",{class:"chip",text:"AI readiness " + D.audit.score + "/100"}))),
+    h("div",{class:"cta"}, h("button",{class:"btn primary large",onclick:SALES === "proposal" ? ()=>go("accept") : contact}, SALES === "proposal" ? "Accept Proposal" : (A.booking_url ? "Book a Call" : "Get in Touch")))));
+  visGroup(v);
+  const top = (D.fixes || []).slice(0,3);
+  if (top.length) v.append(group("The three biggest gaps", top.map(f => row({title:f.title, sub:"Now: " + f.evidence, onclick:()=>go("fixes")}))));
+  if (SALES === "proposal" && D.tier){
+    const t = D.tier;
+    v.append(group("We recommend " + t.name, [row({title:money0(t.price) + " per month", sub:t.prompts + " questions tracked · " + t.pages + " pages and " + t.products + " product pages a month · " + t.recipients + " editors pitched", onclick:()=>go("plans")}),
+      row({title:"See the first month, week by week", onclick:()=>go("scope")})]));
+  } else {
+    v.append(group("What a month with us looks like", [
+      row({title:"Fix what stops AI assistants finding you", sub:"crawler access, structured data, product facts"}),
+      row({title:"Publish pages AI assistants can quote", sub:"from your own labels and site, fact-checked"}),
+      row({title:"Get mentioned where AI looks", sub:"editors and sites that assistants already cite"}),
+      row({title:"Measure every week", sub:"and approve each month before anything goes live", onclick:()=>go("plans")})]));
+  }
+  if (D.catalog && D.catalog.total) v.append(h("p",{class:"group-f",text:"Product pages: " + D.catalog.weak + " of " + D.catalog.total + " score under 60/100 for AI readiness (average " + D.catalog.avg + ")."}));
+  return v;
+}
 /* ---------- building blocks ---------- */
 function group(title, items, opts){
   opts = opts||{};
@@ -792,6 +940,7 @@ function taskSheet(t){
 
 /* ---------- views ---------- */
 const RENDER = {};
+Object.assign(RENDER, SALES_RENDER);
 RENDER.results = () => {
   const v = h("div",{}), R = D.results;
   if (!R) return v;
@@ -850,6 +999,7 @@ function clientOverview(){
   return v;
 }
 RENDER.overview = () => {
+  if (SALES) return salesOverview();
   if (CLIENT) return clientOverview();
   const t = D.plan.tasks, cov = D.plan.coverage;
   const v = h("div",{});

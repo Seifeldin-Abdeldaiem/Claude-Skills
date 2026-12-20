@@ -44,3 +44,5 @@ marketing/geo-autopilot/secrets/
 marketing/geo-autopilot/clients/*
 !marketing/geo-autopilot/clients/_template/
 marketing/geo-autopilot/geo-sim/
+marketing/geo-autopilot/agency/
+marketing/geo-autopilot/prospects/

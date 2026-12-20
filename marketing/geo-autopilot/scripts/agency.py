@@ -158,6 +158,11 @@ def init(d: Path, logo_file: str | None = None) -> Path:
                 ".webp": "image/webp"}[Path(logo_file).suffix.lower()]
         data["logo"] = f"data:{mime};base64," + base64.b64encode(Path(logo_file).read_bytes()).decode()
     out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    tdir = d / "templates"      # contract and SOW templates the agency edits (sales.py and onboarding use them)
+    tdir.mkdir(exist_ok=True)
+    for f in (SKILL / "assets" / "agency-templates").glob("*.md"):
+        if not (tdir / f.name).exists():
+            (tdir / f.name).write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
     return out
 
 
