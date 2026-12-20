@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T23:01:43+00:00",
+  "generated_at": "2026-12-20T23:40:12+00:00",
   "repository": "claude-skills",
   "skill_count": 386,
   "domain_count": 21,
@@ -1684,7 +1684,7 @@
     {
       "name": "geo-autopilot",
       "domain": "marketing",
-      "description": "GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude or Google AI Overviews / AI Mode.",
+      "description": "GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude, Grok or Google AI Overviews / AI Mode.",
       "tags": [
         "[geo",
         "generative-engine-optimization",

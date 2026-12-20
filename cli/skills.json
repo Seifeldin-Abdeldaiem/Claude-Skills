@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T23:01:43+00:00",
+  "generated_at": "2026-12-20T23:40:12+00:00",
   "skill_count": 386,
   "domain_count": 21,
   "skills": [
@@ -3687,7 +3687,7 @@
     {
       "name": "geo-autopilot",
       "domain": "marketing",
-      "description": "GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude or Google AI Overviews / AI Mode.",
+      "description": "GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude, Grok or Google AI Overviews / AI Mode.",
       "tags": [
         "[geo",
         "generative-engine-optimization",
@@ -4091,7 +4091,9 @@
         "evals/baseline.json",
         "references/agency-playbook.md",
         "references/ai-engine-landscape.md",
+        "references/api-verification-2026-12.md",
         "references/geo-ecommerce-playbook.md",
+        "references/go-live-checklist.md",
         "references/measurement-and-attribution.md",
         "references/operations-runbook.md",
         "references/verticals/apparel.md",
@@ -4104,6 +4106,7 @@
         "references/verticals/supplement.md",
         "scripts/agency.py",
         "scripts/agency_site.py",
+        "scripts/agent_ready.py",
         "scripts/ai_attribution.py",
         "scripts/ai_feeds.py",
         "scripts/ai_revenue.py",
@@ -4179,7 +4182,9 @@
         "tests/fixture_builder.py",
         "tests/test_agency.py",
         "tests/test_agent_analytics.py",
+        "tests/test_agent_ready.py",
         "tests/test_answer_audit.py",
+        "tests/test_api_conformance.py",
         "tests/test_executors.py",
         "tests/test_golden.py",
         "tests/test_golive.py",
@@ -4188,8 +4193,8 @@
         "tests/test_phase7.py",
         "tests/test_realworld.py"
       ],
-      "size_bytes": 2334947,
-      "tools_count": 74,
+      "size_bytes": 2484327,
+      "tools_count": 75,
       "has_scripts": true,
       "has_references": true,
       "has_assets": true
