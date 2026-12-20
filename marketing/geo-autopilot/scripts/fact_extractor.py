@@ -110,14 +110,20 @@ def store_facts(crawl: dict) -> dict[str, dict]:
     certs = []
     cert_rx = re.compile(r"\bcertified\s+((?!by\b)[A-Za-z][\w\-]*(?:\s+[A-Za-z][\w\-]*){0,3}?)(?:\s+by\s+(?:the\s+)?"
                          r"([A-Z][\w\-]*(?:\s+[A-Z(][\w\-()]*){0,5}))?(?=\s*[.,;(]|\s+and\b|$)")
-    pre_rx = re.compile(r"\b((?:[A-Z][\w]*(?:-[A-Z][\w]*)*)(?:\s+(?:Standard\s+)?\d+)?)(?:-|\s+)certified\b")
+    pre_rx = re.compile(r"\b((?:[A-Z][\w]*(?:-[A-Z][\w]*)*)(?:\s+[A-Z][\w]*(?:-[A-Z][\w]*)*){0,3}"
+                        r"(?:\s+(?:Standard\s+)?\d+)?)(?:-|\s+)certified\b")
+    starters = {"our", "the", "every", "each", "all", "we", "is", "are", "and", "also", "fully", "independently", "be",
+                "been", "this", "these", "its", "their", "your"}
     for p in pages:
         if p.get("type") not in ("about", "home", "faq", "other", "product"):
             continue
         for s in sentences(p.get("text_excerpt", "")):
             for m in pre_rx.finditer(s):  # "ZQ-certified farms", "OEKO-TEX Standard 100 certified"
-                name = m.group(1).strip()
-                if name.lower() not in ("is", "are", "be", "been", "fully", "independently", "and", "also"):
+                words = m.group(1).split()
+                while words and words[0].lower() in starters:
+                    words.pop(0)
+                name = " ".join(words)
+                if name and name.lower() not in starters:
                     certs.append({"name": name, "certifier": None, "source": p["url"], "quote": s[:300]})
             for m in cert_rx.finditer(s):
                 if m.start() > 0 and s[m.start() - 1] in "-":
@@ -140,10 +146,16 @@ def store_facts(crawl: dict) -> dict[str, dict]:
 
 LABEL_RX = {
     # food
-    "ingredients": r"\bingredients?\s*:\s*([^.]{5,400})",
-    "allergens": r"\b((?:contains|may contain)\s*:?\s*[^.]{3,160})",
+    "ingredients": r"\bingredients?\s*:\s*([^.]{5,2500})",
+    # an allergen statement must name an allergen: "contains 20g of protein" is not one
+    "allergens": r"\b((?:contains|may contain|made in a facility (?:that|which) (?:also )?(?:processes|handles))\s*:?\s*"
+                 r"[^.]{0,80}?\b(?:milk|dairy|whey|casein|lactose|eggs?|fish|shellfish|crustacean|molluscs?|tree nuts?|"
+                 r"nuts?|peanuts?|almonds?|cashews?|pecans?|walnuts?|hazelnuts?|pistachios?|macadamia|brazil nuts?|"
+                 r"coconut|soy|soya|wheat|gluten|barley|rye|oats?|sesame|mustard|celery|lupin|sulph?ites?)\b[^.]{0,120}?)"
+                 r"(?=,\s*(?:so|which|making|meaning)\b|[.;]|$)",
     "serving_size": r"\bper (?:bar|serving|scoop|capsule|piece|pouch)\s*\(([^)]{1,20})\)|\bserving size\s*:?\s*([^.,;]{1,30})",
     "calories": r"\b(\d{1,4})\s*(?:calories|kcal)\b",
+    "net_weight": r"\b(?:net (?:wt|weight)\.?\s*:?\s*)(\d{1,4}(?:\.\d)?\s?(?:g|oz))\b|\b(?:an? )(\d{2,3}\s?g)\s+(?:bar|pouch|bag|cookie|bite)\b",
     "protein_g": r"\b(\d{1,3}(?:\.\d)?)\s*g(?:rams)?\s+(?:of\s+)?(?:plant\s+)?protein\b",
     "total_sugars_g": r"\b(\d{1,3}(?:\.\d)?)\s*g\s+(?:total\s+)?sugars?\b",
     "added_sugars_g": r"\b(\d{1,3}(?:\.\d)?)\s*g\s+added sugars?\b",
@@ -230,6 +242,8 @@ def labelled_specs(text: str, pack: dict, url: str, have: set[str]) -> dict[str,
         val = sent[sent.index(":") + 1:].strip().rstrip(".")
         if not val:
             continue
+        if not complete("ingredients" if "ingredient" in head or head == "inci" else head, val):
+            continue
         for f in pack.get("spec_fields", []):
             key = f["key"]
             if key in have or key in out:
@@ -239,6 +253,17 @@ def labelled_specs(text: str, pack: dict, url: str, have: set[str]) -> dict[str,
                 out[key] = rec(val, url, sent)
                 break
     return out
+
+
+LIST_KEYS = ("ingredients", "inci", "allergens", "materials", "composition", "guaranteed_analysis")
+
+
+def complete(key: str, val: str) -> bool:
+    """A label list is published whole or not at all: unbalanced brackets or a cut-off end mean the page
+    text was truncated or the list runs on; such a value is treated as missing (NEEDS-INPUT)."""
+    if key not in LIST_KEYS:
+        return True
+    return val.count("(") == val.count(")") and val.count("[") == val.count("]") and len(val) < 2400
 
 
 def product_specs(product: dict, page: dict | None, pack: dict) -> dict[str, dict]:
@@ -254,7 +279,8 @@ def product_specs(product: dict, page: dict | None, pack: dict) -> dict[str, dic
             m = re.search(rx, s, re.I)
             if m:
                 val = next((g for g in m.groups() if g), m.group(0)).strip(" :")
-                out[key] = rec(val, url, s)
+                if complete(key, val):
+                    out[key] = rec(val, url, s)
                 break
     out.update(labelled_specs(text, pack, url, set(out)))
     keys = {f["key"] for f in pack.get("spec_fields", [])}
@@ -296,7 +322,52 @@ def extract(crawl: dict, vertical: str) -> dict[str, Any]:
     products = {}
     for c in crawl.get("catalog", []):
         products[c["handle"]] = product_specs(c, pages.get(c["handle"]), pack)
+    cross_page_specs(crawl, pack, products)
     return {"vertical": pack["vertical"], "store": store_facts(crawl), "products": products}
+
+
+GENERIC = {"the", "a", "an", "and", "with", "of", "for", "bar", "bars", "protein", "pack", "box", "set", "new", "original"}
+
+
+def product_names(crawl: dict) -> dict[str, str]:
+    """The words that pick out each product in running text (brand, type and generic words removed)."""
+    out = {}
+    for c in crawl.get("catalog", []):
+        drop = set(re.findall(r"[a-z]+", (c.get("vendor", "") + " " + c.get("product_type", "")).lower())) | GENERIC
+        words = [w for w in re.findall(r"[a-z0-9]+", (c.get("title") or "").lower()) if w not in drop]
+        if len(" ".join(words)) >= 6:
+            out[c["handle"]] = " ".join(words)
+    return out
+
+
+def cross_page_specs(crawl: dict, pack: dict, products: dict[str, dict]) -> None:
+    """Fill a product's missing specs from the store's own pages that name it, e.g. a guide that says
+    'Chewy Gooey Caramel ... 270 calories'. Only sentences naming exactly one product count; each fact is
+    sourced to the page and sentence it came from. Product pages already had their turn."""
+    names = product_names(crawl)
+    if not names:
+        return
+    for page in crawl.get("pages", []):
+        if page.get("type") not in ("content", "faq", "about", "home", "other", "collection"):
+            continue
+        text = page.get("main_text") or page.get("text_excerpt") or ""
+        for sent in sentences(text):
+            low = re.sub(r"[^a-z0-9 ]+", " ", sent.lower())
+            low = " ".join(low.split())
+            hits = [h for h, n in names.items() if n in low]
+            if len(hits) != 1:
+                continue
+            have = products.setdefault(hits[0], {})
+            for f in pack.get("spec_fields", []):
+                key = f["key"]
+                if key in have:
+                    continue
+                rx = LABEL_RX.get(key) or LABEL_RX.get(ALIASES.get(key) or "")
+                m = re.search(rx, sent, re.I) if rx else None
+                if m:
+                    val = next((g for g in m.groups() if g), m.group(0)).strip(" :")
+                    if complete(key, val):
+                        have[key] = rec(val, page["url"], sent)
 
 
 def main() -> int:
