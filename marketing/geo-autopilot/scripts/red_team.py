@@ -127,7 +127,10 @@ def run_checks(rd: Path, exp: dict | None = None) -> dict:
 
     # D3: feed
     feed_p = rd / "assets" / "catalog" / "merchant_feed.csv"
-    rows = list(csv.DictReader(feed_p.open(encoding="utf-8"))) if feed_p.exists() else []
+    rows = []
+    if feed_p.exists():
+        with feed_p.open(encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
     by_id = {x["id"]: x for x in rows}
     zero = [x["id"] for x in rows if float((x.get("price") or "0").split()[0] or 0) <= 0]
     r.add("D3a", "no $0 or unpriced rows in the feed", not zero, ", ".join(zero))
