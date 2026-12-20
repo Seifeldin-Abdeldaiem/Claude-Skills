@@ -14,7 +14,13 @@ Rules enforced here:
   * only targets with a published business contact get a recipient (``status: ready``);
     the rest are drafted for a human to send once a contact is found;
   * no two pitches are identical, and no two are near-duplicates (word-shingle Jaccard
-    of the pitch bodies >= --max-similarity, default 0.6, fails the run);
+    of the pitch bodies >= --max-similarity, default 0.6). When a pitch would come too close to
+    an earlier one (small fact pools pick the same facts), other fact sets are tried - different
+    facts, the other order, one fact instead of two; if none is distinct enough the lower-priority
+    pitch is held (``status: held``, reason "not enough distinct facts for a personal pitch") and
+    never emailed;
+  * month 2+: targets marked ``already_pitched`` (geo_autopilot.py --previous-run) get no sequence;
+    targets ``carried_over`` from last month's deferred wave are written first;
   * the outreach never mentions AI engines, citations or prompts: it is about the reader.
 
 Outputs: assets/pr/sequences.json (machine-readable, used for the changeset and the approval
@@ -124,7 +130,8 @@ def topic_line(headline: str, facts: list[dict]) -> dict | None:
              kind="connective")
 
 
-def pick_facts(headline: str, pool: list[dict], used: dict[str, int], n: int = 3) -> list[dict]:
+def rank_facts(headline: str, pool: list[dict], used: dict[str, int]) -> list[dict]:
+    """Pool ordered by fit to the headline, penalising facts already used in other pitches."""
     ht = toks(headline)
     scored = []
     for i, s in enumerate(pool):
@@ -135,11 +142,31 @@ def pick_facts(headline: str, pool: list[dict], used: dict[str, int], n: int = 3
     for _, _, _, s in scored:
         if s["text"] not in {x["text"] for x in out}:
             out.append(s)
-        if len(out) == n:
-            break
+    return out
+
+
+def pick_facts(headline: str, pool: list[dict], used: dict[str, int], n: int = 3) -> list[dict]:
+    out = rank_facts(headline, pool, used)[:n]
     for s in out:
         used[s["text"]] = used.get(s["text"], 0) + 1
     return out
+
+
+def fact_options(ranked: list[dict], width: int = 6):
+    """Fact sets to try, best first: the default top 3, then other pairs / orders, then single facts."""
+    top = ranked[:width]
+    yield ranked[:3]
+    seen = {tuple(x["text"] for x in ranked[:2])}
+    for a in top:
+        for b in top:
+            if a is b or (a["text"], b["text"]) in seen:
+                continue
+            seen.add((a["text"], b["text"]))
+            rest = [x for x in ranked if x is not a and x is not b][:1]
+            yield [a, b] + rest
+    for a in top:
+        rest = [x for x in ranked if x is not a][:1]
+        yield [a, None] + rest  # one fact in the pitch, one kept for the follow-up
 
 
 def add_business_days(d: date, n: int) -> date:
@@ -180,7 +207,7 @@ def text_of(doc: list[dict]) -> str:
 
 def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: str, sender_bg: str | None,
                    founder_e: dict | None, reply_to: str | None, link: tuple[str, str] | None,
-                   start: date) -> list[dict]:
+                   start: date, facts: list[dict | None] | None = None) -> list[dict]:
     first = (t.get("author") or "").split()[0] if t.get("author") else ""
     greet = f"Hi {first}," if first else "Hello,"
     when = ""
@@ -189,7 +216,9 @@ def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: st
             when = f" ({date.fromisoformat(t['published']).strftime('%B %Y')})"
         except ValueError:
             when = ""
-    facts = pick_facts(t.get("headline") or t["outlet"], pool, used)
+    if facts is None:
+        facts = pick_facts(t.get("headline") or t["outlet"], pool, used)
+    lead = [f for f in facts[:2] if f is not None]
     topic = (t.get("headline") or "").strip().rstrip(".")
     sig = [S(f"{sender}" + (f", {sender_bg}" if sender_bg else "") + f" — {brand}", founder_e, kind="meta")]
     if reply_to:
@@ -198,15 +227,16 @@ def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: st
     p1 = [{"type": "p", "sentences": [S(greet, kind="meta")]},
           {"type": "p", "sentences": [S(f"I read \"{topic}\"{when} on {t['outlet']}.", kind="meta"),
                                       S(variant(INTRO, t["outlet"]).format(brand=brand), kind="connective")]}]
-    tl = topic_line(topic, facts[:2])
+    tl = topic_line(topic, lead)
     if tl:
         p1.append({"type": "p", "sentences": [tl]})
-    p1.append({"type": "ul", "items": facts[:2]})
+    if lead:
+        p1.append({"type": "ul", "items": lead})
     if link:
         p1.append({"type": "p", "sentences": [S(f"Full label data and sources: {link[1]}", kind="meta")]})
     p1 += [{"type": "p", "sentences": [S(variant(OFFER, t["outlet"] + "o"), kind="connective")]},
            {"type": "p", "sentences": sig, "lines": True}, off]
-    extra = facts[2:3]
+    extra = [f for f in facts[2:3] if f is not None]
     p2 = [{"type": "p", "sentences": [S(greet, kind="meta")]},
           {"type": "p", "sentences": [S(f"A short follow-up on my note about \"{topic}\".", kind="meta")]}]
     if extra:
@@ -263,10 +293,9 @@ def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6)
     start = start or add_business_days(date.today(), 1)
     used: dict[str, int] = {}
     seqs, problems = [], []
-    for i, t in enumerate(sorted(pr.get("targets", []), key=lambda x: (x.get("priority", "C"), -x.get("gap_value", 0)))):
-        touches = build_sequence(t, pool, used, brand, sender, bg, fo, rt["value"] if rt else None, link,
-                                 start + timedelta(days=i // 5))  # at most 5 first touches a day
-        out_t = []
+
+    def render(t: dict, touches: list[dict]) -> tuple[list[dict], list[str]]:
+        out_t, probs = [], []
         for tc in touches:
             doc = tc["doc"]
             fc = wc.fact_check(doc, pack, comps)
@@ -275,38 +304,69 @@ def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6)
                 doc, _ = wc.apply_fixes(doc, errs, {"issues": []})
                 fc = [x for x in wc.fact_check(doc, pack, comps) if x["severity"] == "error"]
                 if fc:
-                    problems.append(f"{t['outlet']} touch {tc['touch']}: {fc[0]['check']} {fc[0]['text'][:60]}")
+                    probs.append(f"{t['outlet']} touch {tc['touch']}: {fc[0]['check']} {fc[0]['text'][:60]}")
             body = text_of(doc)
             if re.search(r"\b(ai|chatgpt|perplexity|gemini|copilot|llm|engine|citation|prompt)s?\b", body, re.I):
-                problems.append(f"{t['outlet']} touch {tc['touch']}: mentions AI engines or prompts")
+                probs.append(f"{t['outlet']} touch {tc['touch']}: mentions AI engines or prompts")
             out_t.append({"touch": tc["touch"], "send_after": tc["send_after"], "subject": tc["subject"],
                           "body": body, "provenance": wc.provenance(doc)})
-        seqs.append({"sequence_id": f"pr-{i + 1:02d}-{re.sub(r'[^a-z0-9]+', '-', t['outlet'].lower()).strip('-')}",
-                     "outlet": t["outlet"], "article": t.get("url"), "headline": t.get("headline"),
-                     "to": t.get("contact_email") if t.get("status") == "ready" else None,
-                     "to_name": t.get("author"), "contact_source": t.get("contact_source"),
-                     "priority": t.get("priority"), "status": "ready" if t.get("status") == "ready" and
-                     t.get("contact_email") else "needs-contact", "touches": out_t})
+        return out_t, probs
+
+    targets = [t for t in pr.get("targets", []) if not t.get("already_pitched")]  # month 2+: never re-pitch
+    for i, t in enumerate(sorted(targets, key=lambda x: (not x.get("carried_over"), x.get("priority", "C"),
+                                                         -x.get("gap_value", 0)))):
+        args = (t, pool, used, brand, sender, bg, fo, rt["value"] if rt else None, link,
+                start + timedelta(days=i // 5))  # at most 5 first touches a day
+        earlier = [personal(s["touches"][0]["body"]) for s in seqs if s.get("touches")]
+        chosen = None
+        for facts in fact_options(rank_facts(t.get("headline") or t["outlet"], pool, used)):
+            out_t, probs = render(t, build_sequence(*args, facts=facts))
+            mine = personal(out_t[0]["body"])
+            if all(mine != e and jaccard(mine, e) < max_similarity for e in earlier):
+                chosen = (facts, out_t, probs)
+                break
+        sid = f"pr-{i + 1:02d}-{re.sub(r'[^a-z0-9]+', '-', t['outlet'].lower()).strip('-')}"
+        base = {"sequence_id": sid, "outlet": t["outlet"], "article": t.get("url"), "headline": t.get("headline"),
+                "to_name": t.get("author"), "contact_source": t.get("contact_source"), "priority": t.get("priority")}
+        if chosen is None:  # lower priority than every earlier pitch: hold it rather than send a near-copy
+            seqs.append({**base, "to": None, "status": "held",
+                         "reason": "not enough distinct facts for a personal pitch", "touches": []})
+            continue
+        facts, out_t, probs = chosen
+        for f in facts:
+            if f is not None:
+                used[f["text"]] = used.get(f["text"], 0) + 1
+        problems += probs
+        seqs.append({**base, "to": t.get("contact_email") if t.get("status") == "ready" else None,
+                     "status": "ready" if t.get("status") == "ready" and t.get("contact_email") else "needs-contact",
+                     **({"carried_over": True} if t.get("carried_over") else {}), "touches": out_t})
     # no two pitches identical or near-identical (compare touch-1 bodies)
     sims = []
-    for a in range(len(seqs)):
-        for b in range(a + 1, len(seqs)):
-            j = jaccard(personal(seqs[a]["touches"][0]["body"]), personal(seqs[b]["touches"][0]["body"]))
+    live = [s for s in seqs if s.get("touches")]
+    for a in range(len(live)):
+        for b in range(a + 1, len(live)):
+            j = jaccard(personal(live[a]["touches"][0]["body"]), personal(live[b]["touches"][0]["body"]))
             sims.append(j)
             if j >= max_similarity:
-                problems.append(f"pitches to {seqs[a]['outlet']} and {seqs[b]['outlet']} are {j:.0%} alike")
+                problems.append(f"pitches to {live[a]['outlet']} and {live[b]['outlet']} are {j:.0%} alike")
     out = run_dir / "assets" / "pr"
     out.mkdir(parents=True, exist_ok=True)
     res = {"generated": date.today().isoformat(), "sender": sender, "reply_to": rt["value"] if rt else None,
            "sequences": seqs, "ready": sum(1 for s in seqs if s["status"] == "ready"),
-           "needs_contact": sum(1 for s in seqs if s["status"] != "ready"),
+           "needs_contact": sum(1 for s in seqs if s["status"] == "needs-contact"),
+           "held": sum(1 for s in seqs if s["status"] == "held"),
            "max_pitch_similarity": round(max(sims), 3) if sims else 0.0, "problems": problems,
            "rules": "Published business contacts only. Opt-out honoured. Sequence stops on any reply."}
     (out / "sequences.json").write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
     md = [f"# PR outreach — {brand}", "",
-          f"{res['ready']} sequences ready to send, {res['needs_contact']} need a contact. Every email below is sent "
+          f"{res['ready']} sequences ready to send, {res['needs_contact']} need a contact"
+          + (f", {res['held']} held (not enough distinct facts for a personal pitch)" if res["held"] else "")
+          + ". Every email below is sent "
           "exactly as written, only after approval. A reply from the recipient stops their sequence.", ""]
     for s in seqs:
+        if s["status"] == "held":
+            md += [f"## {s['outlet']} — \"{s['headline']}\"", "", f"- **HELD:** {s['reason']}; not sent.", ""]
+            continue
         md += [f"## {s['outlet']} — \"{s['headline']}\"", "",
                f"- **To:** {s['to'] or 'NEEDS CONTACT (draft only; a human sends it once a published contact is found)'}"
                + (f" ({s['to_name']}; published at {s['contact_source']})" if s["to"] else ""),

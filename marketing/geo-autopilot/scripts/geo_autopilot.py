@@ -30,9 +30,19 @@ Usage:
         --research ../assets/sample-research.json --out ./geo-runs --start 2026-12-28
     python3 geo_autopilot.py approve ./geo-runs/fennmoor.example-2026-12-20 --approver "Jane Doe"
     python3 geo_autopilot.py status ./geo-runs/fennmoor.example-2026-12-20
-    # month 2: feed last month's re-measure back in; shipped content is not repeated
+    # month 2 ("one click"): everything last month shipped is skipped, its deferred outreach wave and
+    # held items are carried over, its visibility + learned priors re-weight the plan
     python3 geo_autopilot.py run https://shop.example.com --research research.json \
-        --visibility visibility-month1.json --previous-run ./geo-runs/shop.example.com-2026-12-20
+        --previous-run ./geo-runs/shop.example.com-2026-12-20
+
+Month 2+ (--previous-run, see carryover.py): content pages, data pages and product rewrites that
+were verified live (executor reports / journal; an approved-but-unexecuted changeset counts as
+committed) and PR targets already pitched are not repeated; suppressed addresses are carried into
+the new run; last month's deferred outreach wave (and outreach that failed to send) goes first;
+held content is carried with a value boost; the newest visibility file (month-end, else weekly)
+feeds competitor intel unless --visibility is given; learner.py folds last month into the
+vertical's priors (idempotent) and the planner reads them. All of it is recorded in
+carryover.json and run.json["carryover"].
 
 Exit codes: run — 0 packet ready, 1 gate blocked (packet lists blockers), 2 bad input;
             approve — 0 approved, 1 refused (gate blocked / plan changed), 2 bad input.
@@ -66,6 +76,8 @@ import brand_intel  # noqa: E402
 import catalog_writer  # noqa: E402
 import content_writer  # noqa: E402
 import pr_writer  # noqa: E402
+import carryover  # noqa: E402
+import learner  # noqa: E402
 import head_to_head  # noqa: E402
 import data_asset_builder  # noqa: E402
 import schema_engineer  # noqa: E402
@@ -152,8 +164,24 @@ def run(args: argparse.Namespace) -> int:
             research[k] = merged
     url = args.url if "://" in args.url else "https://" + args.url
     host = url.split("://", 1)[1].split("/")[0]
-    rd = Path(args.out).resolve() / f"{host}-{date.today().isoformat()}"
+    rd = Path(args.out).resolve() / (getattr(args, "run_name", None) or f"{host}-{date.today().isoformat()}")
     rd.mkdir(parents=True, exist_ok=True)
+    carry = None
+    if args.previous_run:  # month N+1: what shipped, what carries over (carryover.py)
+        try:
+            carry = carryover.build(Path(args.previous_run))
+        except (ValueError, OSError) as e:
+            log(f"ERROR --previous-run: {e}")
+            return 2
+        if carry["suppression"]:  # never email an address suppressed in an earlier month
+            old = json.loads((rd / "suppression.json").read_text(encoding="utf-8")) \
+                if (rd / "suppression.json").exists() else []
+            old = old.get("addresses", []) if isinstance(old, dict) else old
+            jw(rd / "suppression.json", sorted({*map(str.lower, old), *carry["suppression"]}))
+        sh = carry["shipped"]
+        log(f"0/8 carrying over from {carry['previous_run']} ({carry['source']}): already shipped "
+            f"{len(sh['content'])} content, {len(sh['catalog'])} product rewrites, {len(sh['pr_targets'])} PR targets; "
+            f"{len(carry['carried']['deferred_outreach'])} deferred outreach to send first")
     jw(rd / "research.json", research)
     jw(rd / "intake.json", {"url": url, "objective": args.objective, "started": datetime.now(timezone.utc).isoformat(
         timespec="seconds"), "training_bots": args.training_bots, "capacity": args.capacity})
@@ -217,6 +245,8 @@ def run(args: argparse.Namespace) -> int:
         jw(rd / "measurement" / "source_map.json", smap)
         pr = pr_researcher.research(smap, WebFetcher(transport=transport, audit_dir=rd / "measurement"),
                                     today=date.today())
+        if carry:
+            pr = carry_pr_targets(pr, carry)
         jw(rd / "measurement" / "pr_targets.json", pr)
         research["pr_targets"] = pr["targets"]
         research["community_sources"] = pr["human_only"]
@@ -249,10 +279,16 @@ def run(args: argparse.Namespace) -> int:
 
     log("4/8 scoring the catalogue")
     cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch, pack["vertical"])
+    carry_excluded = None
+    if carry:  # products rewritten and live in an earlier month are not rewritten again
+        carry_excluded = sorted(carry["shipped"]["catalog"])
+        cat["batch"] = [h for h in cat.get("batch", []) if h not in set(carry_excluded)]
     feed_stats = catalog_optimizer.write_outputs(cat, rd / "assets" / "catalog", crawl["url"], brand,
                                                  prompts["prompts"], args.catalog_batch)
     log(f"   feed: {feed_stats['feed_rows']} variant rows, {feed_stats['feed_excluded']} excluded ($0 / unpriced)")
     cat = {k: v for k, v in cat.items() if not k.startswith("_")}
+    if carry_excluded is not None:
+        cat["_carry_excluded"] = carry_excluded
 
     log("5/8 building deployable assets")
     manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots, pack, facts)
@@ -266,11 +302,13 @@ def run(args: argparse.Namespace) -> int:
                                         f"{vert['confidence']:.2f}; confirm so the right templates and compliance rules apply"})
         jw(rd / "assets" / "needs_input.json", manifest["needs_input"])
 
-    if args.previous_run:  # month N+1: never re-commission content that already shipped
-        prev = json.loads((Path(args.previous_run) / "plan.json").read_text(encoding="utf-8"))
-        done = {c.removeprefix("content:") for c in prev.get("content_assets", [])}
+    carried_content: set[str] = set()
+    if carry:  # month N+1: never re-commission content that already shipped; held content carries over
+        done = set(carry["shipped"]["content"]) | set(carry.get("superseded", []))
         manifest["content_candidates"] = [c for c in manifest["content_candidates"] if c["id"] not in done]
-        log(f"   excluded {len(done)} content asset(s) shipped in {Path(args.previous_run).name}")
+        held = set(carry["carried"]["held"]["content"]) - done
+        carried_content = {"content:" + c["id"] for c in manifest["content_candidates"] if c["id"] in held}
+        log(f"   excluded {len(done)} content asset(s) already shipped; carrying {len(carried_content)} held one(s)")
 
     comp = claim_checker.run(crawl, pack["vertical"], rd / "assets", facts)
     jw(rd / "compliance.json", comp)
@@ -297,7 +335,20 @@ def run(args: argparse.Namespace) -> int:
         c["id"] for c in rt["checks"] if c["status"] == "warn")))
 
     intel: dict = {}
-    vis = json.loads(Path(args.visibility).read_text(encoding="utf-8")) if args.visibility else seed_vis
+    vis_path = args.visibility or (carry or {}).get("visibility")
+    vis = json.loads(Path(vis_path).read_text(encoding="utf-8")) if vis_path else seed_vis
+    if vis and "overall" not in vis and isinstance(vis.get("visibility"), dict):
+        vis = vis["visibility"]  # a weekly_loop.py report: use its visibility block
+    priors, learned = None, None
+    learning_dir = Path(args.learning_dir) if getattr(args, "learning_dir", None) else \
+        Path(args.out).resolve() / "learning"
+    if carry:  # fold last month into the vertical's priors (idempotent), then plan with them
+        learned = learner.update(Path(args.previous_run), learning_dir,
+                                 Path(args.pool_dir) if getattr(args, "pool_dir", None) else None)
+        log(f"   learner: {learned['status']} (priors {learned['vertical']} v{learned['version']})")
+    priors = learner.load(learning_dir, pack["vertical"]) if (carry or getattr(args, "learning_dir", None)) else None
+    if priors:
+        log(f"   planning with learned priors {pack['vertical']} v{priors['version']} ({priors['n_months']} month(s))")
     comp_audits: dict[str, dict] = {}
     if args.crawl_competitors and research.get("competitor_urls") and not args.from_dir:
         log("6/8 crawling competitors")
@@ -319,7 +370,8 @@ def run(args: argparse.Namespace) -> int:
     gate: dict = {}
     for attempt in range(1, 5):  # self-repair loop: fix what the machine can, re-plan, re-gate
         planner = so.Planner(audit, prompts["prompts"], manifest, cat, args.objective, cap, args.content_assets,
-                             intel.get("action_boosts", {}), args.catalog_batch, args.hours_per_product)
+                             intel.get("action_boosts", {}), args.catalog_batch, args.hours_per_product,
+                             priors=priors, carry=carried_content)
         try:
             sched, hist = planner.optimise()
         except ValueError as e:
@@ -347,13 +399,22 @@ def run(args: argparse.Namespace) -> int:
             repair_log[-1]["repair"] = "remaining blockers need human research input"
             break
     log("   writing: catalogue rewrites, content pages, PR sequences (fact-check + editor loops, max 3 rounds)")
-    written = write_assets(rd, cat, pack, transport)
+    if carry:
+        jw(rd / "carryover.json", carry)  # read by changeset_builder: shipped work never becomes an op again
+    outreach_start = date.fromisoformat(args.outreach_start) if getattr(args, "outreach_start", None) else None
+    written = write_assets(rd, cat, pack, transport, outreach_start)
     log(f"   catalogue {written['catalog']['ready']} ready / {written['catalog']['held']} held; content "
         f"{written['content']['ready']} ready / {written['content']['held']} held; PR "
         f"{written['pr']['ready']} sequences ready (max pitch similarity {written['pr']['max_pitch_similarity']:.0%})")
     cs = changeset_builder.build(rd)
     log(f"   changeset: {cs['counts']['ops']} operations ({cs['counts']['emails']} emails), "
         f"{len(cs['human_steps'])} steps left to people")
+    if carry:
+        runinfo["carryover"] = carry_record(rd, carry, cs, carried_content, vis_path, learned)
+    if priors:
+        runinfo["priors"] = {"vertical": priors["vertical"], "version": priors["version"],
+                             "n_months": priors["n_months"]}
+    jw(rd / "run.json", runinfo)
     rt = red_team.run_checks(rd, json.loads(Path(args.expected).read_text()) if args.expected else None)
     jw(rd / "red_team.json", rt)
     (rd / "red_team.md").write_text(red_team.render_md(rt), encoding="utf-8")
@@ -381,7 +442,58 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def write_assets(rd: Path, cat: dict, pack: dict, transport=None) -> dict:
+def carry_pr_targets(pr: dict, carry: dict) -> dict:
+    """Mark targets pitched in an earlier month (or suppressed) so pr_writer skips them; make sure last
+    month's deferred wave is in. Researched targets stay listed: the research did find them."""
+    done = {x.get("outlet") for x in carry["shipped"]["pr_targets"]}
+    no = {(x.get("to") or "").lower() for x in carry["shipped"]["pr_targets"]} | set(carry["suppression"])
+    keep = []
+    for t in pr.get("targets", []):
+        t = dict(t)
+        if t.get("outlet") in done or (t.get("contact_email") or "").lower() in no:
+            t["already_pitched"] = True
+        keep.append(t)
+    prev = {}
+    if carry.get("previous_run_dir"):
+        pp = Path(carry["previous_run_dir"]) / "measurement" / "pr_targets.json"
+        if pp.exists():
+            prev = {t.get("outlet"): t for t in json.loads(pp.read_text(encoding="utf-8")).get("targets", [])}
+    added = []
+    for d in carry["carried"]["deferred_outreach"]:
+        hit = next((t for t in keep if t.get("outlet") == d["outlet"]), None)
+        if hit:
+            hit["carried_over"] = True
+        elif d["outlet"] in prev and (prev[d["outlet"]].get("contact_email") or "").lower() not in no:
+            keep.append({**prev[d["outlet"]], "carried_over": True})
+            added.append(d["outlet"])
+    return {**pr, "targets": keep, "ready": sum(1 for t in keep if t.get("status") == "ready"),
+            "carryover": {"already_pitched": sorted(done & {t.get("outlet") for t in keep}),
+                          "re_added_from_last_month": added}}
+
+
+def carry_record(rd: Path, carry: dict, cs: dict, carried_content: set[str], vis_path, learned) -> dict:
+    """What month N+1 took over from month N, for run.json."""
+    seqp = rd / "assets" / "pr" / "sequences.json"
+    seqs = json.loads(seqp.read_text(encoding="utf-8"))["sequences"] if seqp.exists() else []
+    to_outlet = {(s.get("to") or "").lower(): s.get("outlet") for s in seqs}
+    firsts = {d["outlet"] for d in carry["carried"]["deferred_outreach"]}
+    wave = {to_outlet.get(o["payload"]["to"].lower()) for o in cs["ops"] if o["connector"] == "email"}
+    return {"previous_run": carry["previous_run"], "source": carry["source"], "month": carry["months"] + 1,
+            "not_repeated": {"content": carry["shipped"]["content"], "data": carry["shipped"]["data"],
+                             "superseded_content": carry.get("superseded", []),
+                             "catalog": carry["shipped"]["catalog"],
+                             "pr_targets": [x.get("outlet") for x in carry["shipped"]["pr_targets"]]},
+            "deferred_outreach_carried": sorted(firsts),
+            "deferred_outreach_scheduled": sorted(wave & firsts),
+            "held_carried": {"content": sorted(c.removeprefix("content:") for c in carried_content),
+                             "catalog": carry["carried"]["held"]["catalog"],
+                             "needs_input": carry["carried"]["held"]["needs_input"]},
+            "suppressed_addresses": len(carry["suppression"]), "visibility_used": vis_path,
+            "skipped_repeats": cs.get("skipped_repeats", []),
+            "learner": {k: learned[k] for k in ("status", "version") if k in learned} if learned else None}
+
+
+def write_assets(rd: Path, cat: dict, pack: dict, transport=None, outreach_start: date | None = None) -> dict:
     """Phase 4 writers. Held assets are reported (with reasons), never shipped.
 
     Order: competitor head-to-head (sourced competitor facts) -> data asset -> catalogue
@@ -394,10 +506,17 @@ def write_assets(rd: Path, cat: dict, pack: dict, transport=None) -> dict:
     prof = json.loads((rd / "brand_profile.json").read_text(encoding="utf-8"))
     research = json.loads((rd / "research.json").read_text(encoding="utf-8")) if (rd / "research.json").exists() \
         else {}
-    c = catalog_writer.write(crawl, facts, prof, pack["vertical"], rd / "assets" / "catalog" / "rewrites",
-                             cat.get("batch"), answers=research.get("product_answers"))
+    if cat.get("_carry_excluded") is not None and not cat.get("batch"):
+        # every batch product already shipped: an empty batch would make the writer rewrite the whole catalogue
+        (rd / "assets" / "catalog" / "rewrites").mkdir(parents=True, exist_ok=True)
+        jw(rd / "assets" / "catalog" / "rewrites" / "index.json",
+           {"products": [], "note": "every batch product was rewritten in an earlier month"})
+        c = {"ready": 0, "held": 0}
+    else:
+        c = catalog_writer.write(crawl, facts, prof, pack["vertical"], rd / "assets" / "catalog" / "rewrites",
+                                 cat.get("batch"), answers=research.get("product_answers"))
     w = content_writer.write(rd)
-    pr = pr_writer.write(rd) if (rd / "measurement" / "pr_targets.json").exists() else \
+    pr = pr_writer.write(rd, outreach_start) if (rd / "measurement" / "pr_targets.json").exists() else \
         {"ready": 0, "needs_contact": 0, "max_pitch_similarity": 0.0, "problems": []}
     sch = schema_engineer.build(rd)
     out = {"head_to_head": {"status": h2h.get("status"), "competitors": [x.get("name") for x in
@@ -586,7 +705,7 @@ def status(args: argparse.Namespace) -> int:
     return 0
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Two-click GEO autopilot for e-commerce.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="Click 1: research → plan → approval packet")
@@ -610,7 +729,12 @@ def main() -> int:
     r.add_argument("--capacity", default="")
     r.add_argument("--training-bots", choices=["allow", "block"], default="allow")
     r.add_argument("--visibility", help="Existing visibility.json (e.g. last month's re-measure)")
-    r.add_argument("--previous-run", help="Last month's run dir: its content assets are not repeated")
+    r.add_argument("--previous-run", help="Last month's run dir: shipped work is not repeated, deferred outreach "
+                   "and held items carry over, its visibility + learned priors feed the plan")
+    r.add_argument("--run-name", help="Run directory name (default <host>-<today>)")
+    r.add_argument("--learning-dir", help="Priors store (default <out>/learning; see learner.py)")
+    r.add_argument("--pool-dir", help="Pooled priors across clients (used only if research.json opts in)")
+    r.add_argument("--outreach-start", help="First PR send date YYYY-MM-DD (default next business day)")
     r.add_argument("--crawl-competitors", action="store_true", help="Crawl research.competitor_urls (live only)")
     r.add_argument("--start", help="Plan start YYYY-MM-DD (default next Monday)")
     r.add_argument("--fixture", help="Fixture dir (assets/fixtures/<name>): offline store + mock engines, web and APIs")
@@ -628,7 +752,11 @@ def main() -> int:
     a.add_argument("--fixture", help="Fixture dir: execute against the mock services (tests and demos)")
     s = sub.add_parser("status")
     s.add_argument("run_dir")
-    args = ap.parse_args()
+    return ap
+
+
+def main() -> int:
+    args = build_parser().parse_args()
     return {"run": run, "approve": approve, "status": status}[args.cmd](args)
 
 

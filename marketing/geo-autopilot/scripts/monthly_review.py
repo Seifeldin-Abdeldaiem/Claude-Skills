@@ -8,6 +8,7 @@ pipeline produced — nothing is narrated that the data does not show:
   1. Scorecard        GEO readiness, visibility score, mention/citation rate, share of
                       voice, AI sessions/orders/revenue — this month vs baseline
   2. What shipped     plan tasks done / slipped (from a status CSV or plan.json)
+  2b. Weekly trend    weekly_loop.py measurements, carry-over from last month, outreach replies
   3. Prompt movers    biggest gains and losses across the 150 tracked prompts
   4. Competitors      share-of-voice table and the top plays from competitor intel
   5. Catalogue        readiness score and remaining gaps
@@ -109,6 +110,29 @@ def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict 
     if slipped:
         L += ["", f"**Slipped ({len(slipped)}):** " + "; ".join(slipped[:10])]
 
+    weekly = sorted((run / "measurement" / "weekly").glob("????-??-??.json")) \
+        if (run / "measurement" / "weekly").exists() else []
+    weekly = [w for w in (opt(p) for p in weekly) if w and w.get("prompts_measured")]
+    if weekly:
+        L += ["", "**Weekly trend** (weekly_loop.py, matched prompts vs baseline):", "",
+              "| Week of | Prompts | Mention rate | Share of voice | Citation rate | Won / lost |", "|---|---|---|---|---|---|"]
+        for w in weekly:
+            vb = w.get("vs_baseline") or {}
+            cell = lambda k: (f"{vb[k]['now']:.0%} ({vb[k]['delta'] * 100:+.1f})" if isinstance(vb.get(k), dict)
+                              else pct(w["overall"].get(k)))
+            L.append(f"| {w['date']} | {w['prompts_measured']} | {cell('mention_rate')} | {cell('share_of_voice')} | "
+                     f"{cell('citation_rate')} | {len(w.get('won', []))} / {len(w.get('lost', []))} |")
+    carry = (opt(run / "run.json") or {}).get("carryover")
+    if carry:
+        nr = carry.get("not_repeated", {})
+        L += ["", f"**Carried over from {carry['previous_run']}:** not repeated — {len(nr.get('content', []))} content, "
+              f"{len(nr.get('catalog', []))} product rewrites, {len(nr.get('pr_targets', []))} PR targets; deferred "
+              f"outreach sent first: {', '.join(carry.get('deferred_outreach_scheduled', [])) or 'none'}."]
+    replies = opt(run / "assets" / "pr" / "replies.json")
+    if replies and replies.get("counts"):
+        L += ["", "**Outreach replies:** " + ", ".join(f"{k} {v}" for k, v in sorted(replies["counts"].items()))
+              + " (assets/pr/replies.md)"]
+
     L += ["", "## 3. Prompt movers", ""]
     movers = d.get("top_movers", []) if d else []
     if movers:
@@ -152,7 +176,8 @@ def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict 
     L += ["", "## 7. Proposed next month", "",
           "- Content candidates: " + ("; ".join(c["title"] for c in nxt) or "rebuild candidates from new prompt data"),
           "- Carry-over / deferred: " + ("; ".join(x["title"] for x in deferred) or "none"),
-          "- Re-run the pipeline after this meeting: the new visibility + intel files re-weight the plan automatically."]
+          "- Re-run the pipeline after this meeting with `--previous-run` (one click): shipped work is skipped, "
+          "deferred outreach and held items carry over, and the new visibility + learned priors re-weight the plan."]
     return "\n".join(L) + "\n"
 
 

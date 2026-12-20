@@ -15,6 +15,10 @@ Rules:
   * outbound email only for PR sequences with status ``ready`` (published business contact on the
     outlet's own domain); each touch carries its ``send_after`` date and stops on reply;
   * irreversible ops (email, IndexNow) are flagged ``irreversible: true`` for the packet;
+  * month 2+: ``RUN_DIR/carryover.json`` (written by geo_autopilot.py --previous-run) lists work
+    already shipped in earlier months; a content page, data page, product rewrite or PR target in it
+    never becomes an operation again, suppressed addresses are never emailed, and last month's
+    deferred outreach wave is sent first;
   * steps that cannot be automated safely (llms.txt hosting on Shopify, review apps that are not
     connected, GTINs, Reddit/forums, paid placements) are listed under ``human_steps``.
 
@@ -94,6 +98,18 @@ class Builder:
         self.urls: list[str] = []
         self.deferred_outreach: list[dict] = []
         self.pages = {p.get("url"): p for p in self.crawl.get("pages", [])}
+        self.carry = rj(rd / "carryover.json", {}) or {}
+        sh = self.carry.get("shipped") or {}
+        self.done_content = set(sh.get("content") or [])
+        self.done_data = set(sh.get("data") or [])
+        self.done_catalog = set(sh.get("catalog") or [])
+        self.done_outlets = {x.get("outlet") for x in sh.get("pr_targets") or [] if x.get("outlet")}
+        sup = rj(rd / "suppression.json", []) or []
+        sup = sup.get("addresses", []) if isinstance(sup, dict) else sup
+        self.no_email = {str(a).lower() for a in sup} | {
+            (x.get("to") or "").lower() for x in sh.get("pr_targets") or [] if x.get("to")}
+        self.first_outlets = [d.get("outlet") for d in (self.carry.get("carried") or {}).get("deferred_outreach", [])]
+        self.skipped_repeats: list[dict] = []
 
     def op(self, connector, action, task, payload, verify, target=None, irreversible=False, note=""):
         o = {"op_id": f"op-{len(self.ops) + 1:03d}", "task_id": task, "connector": connector, "action": action,
@@ -191,6 +207,9 @@ class Builder:
             if item.get("status") != "ready":
                 continue
             h = item["handle"]
+            if h in self.done_catalog:
+                self.skipped_repeats.append({"kind": "product", "id": h, "why": "rewritten and live in an earlier month"})
+                continue
             rec = rj(self.rd / "assets" / "catalog" / "rewrites" / f"{h}.json", {}) or {}
             body = strip_draft_comment((self.rd / "assets" / "catalog" / "rewrites" / f"{h}.html")
                                        .read_text(encoding="utf-8"))
@@ -259,6 +278,9 @@ class Builder:
         for a in idx.get("assets", []):
             if a.get("status") != "ready":
                 continue
+            if a["id"] in self.done_content:
+                self.skipped_repeats.append({"kind": "content", "id": a["id"], "why": "published in an earlier month"})
+                continue
             rec = rj(self.rd / "assets" / "content" / "pages" / f"{a['id']}.json", {}) or {}
             body = strip_draft_comment((self.rd / "assets" / "content" / "pages" / f"{a['id']}.html")
                                        .read_text(encoding="utf-8"))
@@ -296,6 +318,9 @@ class Builder:
         for j in sorted(data.glob("*.json")) if data.exists() else []:
             rec = rj(j, {}) or {}
             if rec.get("status") != "ready" or not (data / f"{j.stem}.html").exists():
+                continue
+            if j.stem in self.done_data:
+                self.skipped_repeats.append({"kind": "data page", "id": j.stem, "why": "published in an earlier month"})
                 continue
             body = (data / f"{j.stem}.html").read_text(encoding="utf-8")
             body = drop_h1(re.sub(r"(?is)^.*?<body[^>]*>|</body>.*$", "", body))
@@ -343,8 +368,18 @@ class Builder:
     def outreach(self, max_recipients: int = 8):
         """Outreach goes in waves: the top targets this month, the rest in next month's packet."""
         seq = rj(self.rd / "assets" / "pr" / "sequences.json", {}) or {}
-        ready = [s for s in seq.get("sequences", []) if s.get("status") == "ready" and s.get("to")]
-        ready.sort(key=lambda s: (s.get("priority") or "Z", s["sequence_id"]))
+        ready = []
+        for s in seq.get("sequences", []):
+            if s.get("status") != "ready" or not s.get("to"):
+                continue
+            if s.get("outlet") in self.done_outlets or s["to"].lower() in self.no_email:
+                self.skipped_repeats.append({"kind": "pr target", "id": s.get("outlet"),
+                                             "why": "pitched in an earlier month or suppressed"})
+                continue
+            ready.append(s)
+        first = {o: i for i, o in enumerate(self.first_outlets)}  # last month's deferred wave goes first
+        ready.sort(key=lambda s: (0 if s.get("outlet") in first else 1, first.get(s.get("outlet"), 0),
+                                  s.get("priority") or "Z", s["sequence_id"]))
         self.deferred_outreach = [{"sequence_id": s["sequence_id"], "outlet": s.get("outlet"),
                                    "priority": s.get("priority")} for s in ready[max_recipients:]]
         for s in ready[:max_recipients]:
@@ -386,6 +421,7 @@ class Builder:
         return {"run": self.rd.name, "store_url": self.base, "platform": self.crawl.get("platform"),
                 "ops": self.ops, "changes": self.changes, "human_steps": self.human,
                 "deferred_outreach": self.deferred_outreach,
+                **({"skipped_repeats": self.skipped_repeats} if self.carry else {}),
                 "counts": {"ops": len(self.ops),
                            "irreversible": sum(1 for o in self.ops if o.get("irreversible")),
                            "emails": sum(1 for o in self.ops if o["connector"] == "email"),
