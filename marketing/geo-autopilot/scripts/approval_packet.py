@@ -248,6 +248,12 @@ def write(rd: Path, plan_md: str = "", gate: dict | None = None) -> dict:
     minutes = max(3, round(decision_words / WPM + len(site) * 0.3 + len(other) * 0.1 + recipients * 0.45 +
                            len(held) * 0.05 + 0.5))
     answer_minutes = max(1, round(len(qs) * 0.5)) if qs else 0
+    # the client app (approval_app.py) shows the same decision box; the fingerprints are unchanged
+    approval["summary"] = {"cost": cost_line, "risk": risk_line, "rollback": rollback, "minutes": minutes,
+                           "answer_minutes": answer_minutes, "site_changes": len(site), "emails": len(emails),
+                           "recipients": recipients, "first_send": first_send, "last_send": last_send,
+                           "held": len(held), "questions": len(qs)}
+    (rd / "approval.json").write_text(json.dumps(approval, indent=2) + "\n", encoding="utf-8")
     h = [f"<h1>Approve this month's GEO work — {esc(brand)}</h1>",
          f"<p class='muted'>{esc(crawl['host'])} · prepared {approval['created'][:10]} · about {minutes} minutes to "
          "review" + (f" · answering the questions takes about {answer_minutes} more (optional)" if qs else "")

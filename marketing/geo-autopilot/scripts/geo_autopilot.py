@@ -72,6 +72,8 @@ import schema_engineer  # noqa: E402
 import changeset_builder  # noqa: E402
 import approval_packet  # noqa: E402
 import executor  # noqa: E402
+import approval_app  # noqa: E402
+import ai_revenue  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -358,6 +360,16 @@ def run(args: argparse.Namespace) -> int:
     log(f"   red team after writing: {rt['warnings']} ⚠; gate {gate['status']}")
     jw(rd / "gate.json", {**gate, "repair_log": repair_log})
 
+    if args.analytics:
+        rev = ai_revenue.build(argparse.Namespace(
+            analytics=args.analytics, orders=args.orders, visibility=[str(p) for p in
+                                                                     [rd / "measurement" / "visibility.json"]
+                                                                     if p.exists()],
+            start=None, end=None, cost=args.geo_cost, currency=args.currency, sample=False))
+        jw(rd / "ai_revenue.json", rev)
+        h = rev["headline"]
+        log(f"   AI revenue: {rev['currency']} {h['ai_revenue']:,.2f} from {h['ai_orders']:.0f} orders "
+            f"({h['ai_visits']:.0f} AI visits)")
     log("8/8 writing the approval packet")
     write_packet(rd, crawl, audit, prompts, cat, manifest, plan, gate, repair_log, intel)
     if gate["status"] != "pass":
@@ -449,6 +461,8 @@ def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, m
            "only if every check passes; emails go out on their dates and stop on reply. Held items stay held."]
     text = "\n".join(md) + "\n"
     approval_packet.write(rd, text, gate)
+    payload = approval_app.build_payload(rd, None)
+    approval_app.write_html(rd / "approval-app.html", payload)
 
 
 # =========================================================================== CLICK 2
@@ -577,6 +591,10 @@ def main() -> int:
     r.add_argument("url")
     r.add_argument("--research", help="research.json gathered by the agent")
     r.add_argument("--answers", help="answers.json from the approval packet's NEEDS-INPUT form")
+    r.add_argument("--analytics", help="Analytics export CSV for the AI revenue report (see ai_revenue.py)")
+    r.add_argument("--orders", help="Orders export CSV with the 'how did you hear about us' answer")
+    r.add_argument("--geo-cost", type=float, help="GEO spend for the period, for ROAS in the revenue report")
+    r.add_argument("--currency", default="USD")
     r.add_argument("--objective", choices=sorted(so.OBJECTIVE_PILLAR), default="revenue")
     r.add_argument("--out", default="geo-runs")
     r.add_argument("--from-dir", help="Offline mirror instead of the live site")

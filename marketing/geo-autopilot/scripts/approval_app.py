@@ -24,6 +24,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import approval_packet  # noqa: E402  (shared NEEDS-INPUT questions and held-asset list)
+
 MAX_FILE_CHARS = 60_000
 ROLE_NAMES = {"dev": "Developer", "content": "Content", "ops": "Operations", "pr": "PR", "analyst": "Analyst"}
 FACT_FORM = {
@@ -99,9 +102,26 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
               "prompts": len(t.get("prompt_ids", [])), "asset": rel_asset(t.get("asset", ""), assets)}
              for t in plan["tasks"]]
     facts = []
-    for n in needs:
-        spec = FACT_FORM.get(n["field"], {"label": n["field"].split(".")[-1].replace("_", " ").capitalize(), "kind": "text"})
-        facts.append({"field": n["field"], "why": n.get("why", ""), **spec})
+    for q in approval_packet.needs_input(rd):
+        field = f"product:{q['handle']}:{q['key']}" if q["scope"] == "product" else f"brand:{q['key']}"
+        spec = FACT_FORM.get(q["key"], {"label": q["label"], "kind": "text"})
+        facts.append({"field": field, "help": q.get("why", ""), "group": q.get("handle") or "", **spec})
+    changeset = jload(rd / "changeset.json", {}) or {}
+    previews = {}
+    for c in changeset.get("changes", []):
+        pv = c.get("preview")
+        if pv and (rd / pv).is_file():
+            previews[pv] = (rd / pv).read_text(encoding="utf-8")[:MAX_FILE_CHARS]
+    seqs = {sq["sequence_id"]: sq for sq in (jload(assets / "pr" / "sequences.json", {}) or {}).get("sequences", [])}
+    emails: dict[str, dict] = {}
+    for o in changeset.get("ops", []):
+        if o.get("connector") != "email":
+            continue
+        pl = o["payload"]
+        sq = seqs.get(pl.get("sequence_id"), {})
+        e = emails.setdefault(pl["sequence_id"], {"to": pl["to"], "to_name": sq.get("to_name"), "outlet": sq.get("outlet"),
+                                                  "contact_source": sq.get("contact_source"), "touches": []})
+        e["touches"].append({k: pl.get(k) for k in ("touch", "send_after", "subject", "body")})
     return {
         "brand": manifest.get("brand") or research.get("brand") or crawl.get("host", "Store"),
         "host": crawl.get("host", ""), "url": crawl.get("url") or intake.get("url", ""), "platform": audit.get("platform", ""),
@@ -122,6 +142,13 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
                     "products": [{k: p.get(k) for k in ("handle", "title", "url", "score", "issues")} for p in cat.get("products", [])]},
         "files": collect_files(assets), "facts": facts, "roles": ROLE_NAMES, "submit_url": submit_url,
         "revenue": jload(Path(revenue_path), None) if revenue_path else jload(rd / "ai_revenue.json", None),
+        "changeset_sha256": approval.get("changeset_sha256"), "summary": approval.get("summary") or {},
+        "changes": [{k: c.get(k) for k in ("kind", "url", "summary", "title_before", "title_after", "meta_before",
+                                          "meta_after", "words_before", "words_after", "preview")}
+                    for c in changeset.get("changes", [])],
+        "previews": previews, "emails": list(emails.values()),
+        "held": [{"what": a, "why": r} for a, r in approval_packet.held_assets(rd)],
+        "human_steps": changeset.get("human_steps", []), "deferred_outreach": changeset.get("deferred_outreach", []),
     }
 
 
@@ -144,6 +171,12 @@ def cmd_build(a) -> int:
     rd = Path(a.run_dir)
     payload = build_payload(rd, a.submit_url, a.revenue)
     out = Path(a.out) if a.out else rd / "approval-app.html"
+    write_html(out, payload)
+    print(f"approval app written: {out} ({out.stat().st_size // 1024} KB, {len(payload['files'])} files embedded)")
+    return 0
+
+
+def write_html(out: Path, payload: dict) -> None:
     title = f"Approve GEO plan — {payload['brand']}"
     search = (f"A {len(payload['plan']['tasks'])}-task, four-week generative engine optimisation (GEO) plan prepared for "
               f"{payload['brand']}, waiting for the client's approval. The reader browses the plan, site audit, tracked AI "
@@ -153,8 +186,6 @@ def cmd_build(a) -> int:
     html_doc = (PAGE.replace("__TITLE__", esc(title)).replace("__SEARCH__", esc(search))
                 .replace("__CSS__", themed_css()).replace("__JS__", JS).replace("__DATA__", safe_json(payload)))
     out.write_text(html_doc, encoding="utf-8")
-    print(f"approval app written: {out} ({out.stat().st_size // 1024} KB, {len(payload['files'])} files embedded)")
-    return 0
 
 
 def cmd_accept(a) -> int:
@@ -169,6 +200,10 @@ def cmd_accept(a) -> int:
         current = sha(rd / "plan.json")
         if dec.get("plan_sha256") != approval.get("plan_sha256") or current != approval.get("plan_sha256"):
             problems.append("plan fingerprint does not match: the plan changed after the client reviewed it")
+        cs = rd / "changeset.json"
+        if approval.get("changeset_sha256") and (dec.get("changeset_sha256") != approval["changeset_sha256"]
+                                                 or not cs.exists() or sha(cs) != approval["changeset_sha256"]):
+            problems.append("changeset fingerprint does not match: the changes or emails changed after review")
         if dec.get("decision") not in ("approve", "changes"):
             problems.append("decision must be 'approve' or 'changes'")
         if not str(dec.get("approver", "")).strip():
@@ -182,6 +217,14 @@ def cmd_accept(a) -> int:
         facts = {k: v for k, v in (dec.get("facts") or {}).items() if str(v).strip() != ""}
         if facts:
             (rd / "confirmed_facts.json").write_text(json.dumps(facts, indent=2), encoding="utf-8")
+            answers: dict = {"product_answers": {}, "brand_answers": {}, "confirmed_by": dec["approver"]}
+            for k, v in facts.items():
+                parts = k.split(":", 2)
+                if parts[0] == "product" and len(parts) == 3:
+                    answers["product_answers"].setdefault(parts[1], {})[parts[2]] = v
+                else:
+                    answers["brand_answers"][parts[-1]] = {"value": v, "confirmed_by": dec["approver"]}
+            (rd / "answers.json").write_text(json.dumps(answers, indent=2), encoding="utf-8")
         result.update(decision=dec["decision"], approver=dec["approver"], facts_confirmed=sorted(facts),
                       task_notes=len(dec.get("task_notes") or {}))
         if dec["decision"] == "approve":
@@ -193,8 +236,8 @@ def cmd_accept(a) -> int:
                 result["accepted"] = False
                 problems.append("geo_autopilot.py approve refused the plan")
         if facts:
-            result["next"] = ("Copy confirmed_facts.json into research.json and re-run: files held as .HOLD "
-                              "publish only after the facts are in the run.")
+            result["next"] = (f"Re-run Click 1 with --answers {rd / 'answers.json'}: held items are released "
+                              "only once the confirmed facts are in the run.")
     if a.json:
         print(json.dumps(result, indent=2))
     else:
@@ -572,6 +615,8 @@ const decided = () => S.decision && S.decision.plan_sha256 === D.plan_sha256;
 const VIEWS = [
   {id:"overview", label:"Overview", icon:"overview", tab:true},
   {id:"revenue", label:"AI Revenue", short:"Revenue", icon:"revenue", tab:true},
+  {id:"changes", label:"Site Changes", short:"Changes", icon:"pen", badge:()=>D.changes.length || null},
+  {id:"emails", label:"Emails", icon:"copy", badge:()=>D.emails.length || null},
   {id:"plan", label:"4-Week Plan", short:"Plan", icon:"plan", tab:true, badge:()=>D.plan.tasks.length},
   {id:"audit", label:"Site Audit", short:"Audit", icon:"audit", badge:()=>fails.length},
   {id:"prompts", label:"AI Prompts", short:"Prompts", icon:"prompts", badge:()=>D.prompts.count},
@@ -895,6 +940,39 @@ RENDER.products = () => {
 };
 
 const GROUP_NAMES = {technical:"Technical", schema:"Structured data", content:"Content briefs", catalog:"Product catalogue", pr:"Digital PR", measurement:"Measurement", other:"Other"};
+function previewSheet(c){
+  const doc = D.previews[c.preview];
+  const body = h("div",{},
+    h("p",{class:"subtitle",text:c.summary}),
+    c.title_after ? group("Page title", [row({title:c.title_after, sub:"Now: " + (c.title_before || "—")})]) : null,
+    c.meta_after ? group("Search description", [row({title:c.meta_after, sub:"Now: " + (c.meta_before || "(none)")})]) : null,
+    doc ? h("iframe",{class:"preview",sandbox:"",title:"Before and after: " + c.url,srcdoc:doc,style:"width:100%;height:60vh;border:0;border-radius:10px;background:#fff"}) : null);
+  openSheet(c.url, body, [h("button",{class:"btn primary",onclick:closeSheet}, "Done")]);
+}
+RENDER.changes = () => {
+  const v = h("div",{}), site = D.changes.filter(c => /^(product|page|data)/.test(c.kind)), other = D.changes.filter(c => !/^(product|page|data)/.test(c.kind));
+  v.append(h("h1",{class:"large-title",text:"Site Changes"}), h("p",{class:"subtitle",text:"Everything approval changes on your store, with a before-and-after preview. Changes go to a copy of your theme first, are re-checked, and only then go live."}));
+  if (site.length) v.append(group("Pages", site.map(c => row({title:c.url.replace(/^https?:\/\/[^/]+/,"") || c.url, subPre:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
+  if (other.length) v.append(group("Behind the scenes", other.map(c => row({title:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
+  if (D.held.length) v.append(group("Held back", D.held.map(x => row({title:x.what, sub:x.why, trail:pill("high","Held")})), {footer:"Not published and not sent, whatever you decide, until the facts are confirmed."}));
+  if (!D.changes.length) v.append(h("p",{class:"empty",text:"No site changes this month."}));
+  return v;
+};
+RENDER.emails = () => {
+  const v = h("div",{});
+  v.append(h("h1",{class:"large-title",text:"Emails"}), h("p",{class:"subtitle",text:"Every email approval sends, word for word. Each address was published by the outlet on its own site; sending stops for anyone who replies or opts out."}));
+  D.emails.forEach(e => {
+    const first = e.touches[0];
+    v.append(group((e.to_name ? e.to_name + " · " : "") + (e.outlet || e.to), [
+      row({title:first.subject, sub:"To " + e.to + " · not before " + fmtDate(first.send_after)}),
+      h("pre",{class:"code",text:first.body}),
+      ...e.touches.slice(1).map(t => row({title:"Follow-up " + (t.touch - 1) + ": " + t.subject, sub:"Not before " + fmtDate(t.send_after) + ", only if there was no reply", onclick:()=>openSheet(t.subject, h("pre",{class:"code",text:t.body}), [h("button",{class:"btn primary",onclick:closeSheet}, "Done")])}))
+    ], {footer:e.contact_source ? "Address published at " + e.contact_source : null}));
+  });
+  if (D.deferred_outreach.length) v.append(group("Next month", [row({title:D.deferred_outreach.length + " more pitches are ready", sub:"They come in next month's approval, so each month stays quick to review."})]));
+  if (!D.emails.length) v.append(h("p",{class:"empty",text:"No emails this month."}));
+  return v;
+};
 RENDER.files = () => {
   const v = h("div",{});
   v.append(h("h1",{class:"large-title",text:"Files"}), h("p",{class:"subtitle",text:D.files.length + " files prepared for your team. Tap any file to preview, copy or download it."}));
@@ -911,9 +989,16 @@ RENDER.approve = () => {
   v.append(h("h1",{class:"large-title",text:"Review & Approve"}), h("p",{class:"subtitle",text:"One decision releases the month. You can request changes instead — nothing happens until your GEO team receives your decision."}));
   if (blocked) v.append(callout("bad","warn", [h("b",{text:"This plan can't be approved yet. "}), h("span",{text:"The quality gate found: " + (D.gate.blockers||[]).join("; ")})]));
   else if ((D.gate.warnings||[]).length) v.append(callout("warn","warn", h("span",{text:D.gate.warnings.map(humanise).join(" · ")})));
+  const Su = D.summary || {};
+  if (Su.cost) v.append(group("What approving does", [
+    row({title:(Su.site_changes||0) + " page changes", sub:"Previewed under Site Changes", onclick:()=>go("changes")}),
+    row({title:(Su.emails||0) + " emails to " + (Su.recipients||0) + " editors", sub:Su.first_send ? fmtDate(Su.first_send) + " – " + fmtDate(Su.last_send) : null, onclick:()=>go("emails")}),
+    row({title:"Cost", sub:Su.cost}), row({title:"Risk", sub:Su.risk}), row({title:"Undo", sub:Su.rollback})],
+    {footer:(Su.held||0) + " items stay held back whatever you decide, until their facts are confirmed."}));
   // facts
-  if (D.facts.length){
-    v.append(group("Confirm a few facts", D.facts.map(f => {
+  const fgroups = {}; D.facts.forEach(f => (fgroups[f.group||""] = fgroups[f.group||""] || []).push(f));
+  Object.keys(fgroups).sort((a,b) => (a !== "") - (b !== "")).forEach(gname => {
+    v.append(group(gname ? "Confirm facts · " + gname : "Confirm a few facts", fgroups[gname].map(f => {
       const id = "f-" + f.field.replace(/\W/g,"-");
       let input;
       if (f.kind === "select") input = h("select",{class:"field",id}, h("option",{value:"",text:"Choose…"}), f.options.map(([val,txt]) => h("option",{value:val,text:txt})));
@@ -922,8 +1007,9 @@ RENDER.approve = () => {
       input.addEventListener("input", () => { S.facts[f.field] = input.value; save(); });
       input.addEventListener("change", () => { S.facts[f.field] = input.value; save(); });
       return h("div",{class:"form-row"}, h("label",{for:id,text:f.label}), input, f.help ? h("div",{class:"help",text:f.help}) : null);
-    }), {footer:"Files that depend on these facts stay held back until they are confirmed. Leave a field blank if you're not sure."}));
-  }
+    }), {footer:"Things that depend on these facts stay held back until they are confirmed. Leave a field blank if you're not sure."}));
+  });
+  if (D.human_steps.length) v.append(group("Left to people", D.human_steps.map(x => row({title:x.what, sub:x.why}))));
   const notes = Object.keys(S.notes);
   if (notes.length) v.append(group("Your task notes", notes.map(id => { const t = D.plan.tasks.find(x=>x.id===id); return row({title:t ? t.title : id, sub:S.notes[id], onclick:t ? ()=>taskSheet(t) : null}); })));
   const comment = h("textarea",{class:"field",id:"comment","aria-label":"Comments",placeholder:"Anything the team should know (required if you request changes)"}); comment.value = S.comment;
@@ -957,11 +1043,12 @@ function confirmDecision(kind){
   const ic = icon(approve ? "approve" : "pen", "a-icon"); ic.style.color = approve ? "var(--green)" : "var(--tint)";
   openSheet(approve ? "Approve plan" : "Request changes", h("div",{}, ic,
     h("h3",{text:approve ? "Approve this month's plan?" : "Send this plan back?"}),
-    h("p",{text:approve ? D.plan.tasks.length + " tasks will be released to your team for " + fmtDate(D.start) + " – " + fmtDate(D.end) + "." : "The GEO team will revise the plan using your comments and notes."})),
+    h("p",{text:approve ? D.plan.tasks.length + " tasks will be released to your team for " + fmtDate(D.start) + " – " + fmtDate(D.end) + ((D.summary||{}).site_changes != null ? ", " + D.summary.site_changes + " page changes go live after their checks, and " + D.summary.emails + " emails go out on their dates." : ".") : "The GEO team will revise the plan using your comments and notes."})),
     [h("button",{class:"btn primary",onclick:()=>{ record(kind); }}, approve ? "Approve" : "Send back"), h("button",{class:"btn",onclick:closeSheet}, "Cancel")], "alert");
 }
 function decisionDoc(){
   return {kind:"geo-approval-decision", version:1, brand:D.brand, host:D.host, plan_sha256:D.plan_sha256,
+    changeset_sha256:D.changeset_sha256 || null,
     decision:S.decision.decision, approver:S.decision.approver, approver_role:S.role || null, decided_at:S.decision.decided_at,
     facts:Object.fromEntries(Object.entries(S.facts).filter(([,v]) => String(v).trim() !== "")),
     task_notes:S.notes, comment:S.comment || null, training_bots:D.training_bots, user_agent:navigator.userAgent};

@@ -495,5 +495,65 @@ class EndToEnd(unittest.TestCase):
                 self.assertEqual(executors_mock.state_snapshot(t), before, f"{name}: rollback not byte-identical")
 
 
+class ClientApp(unittest.TestCase):
+    """The client approval app shows the same decision and its accept step keeps the same guarantees."""
+
+    def run_copy(self, name: str) -> Path:
+        src = run_click1(name)
+        dst = TMP / f"{name}-app-{len(list(TMP.glob('*-app-*')))}"
+        shutil.copytree(src, dst)
+        return dst
+
+    def payload(self, rd: Path) -> dict:
+        import approval_app
+        return approval_app.build_payload(rd, None)
+
+    def test_app_built_with_changes_emails_and_questions(self):
+        for name in FIXTURES:
+            with self.subTest(name):
+                rd = run_click1(name)
+                self.assertTrue((rd / "approval-app.html").exists())
+                d = self.payload(rd)
+                cs = json.loads((rd / "changeset.json").read_text())
+                n_mail = sum(1 for o in cs["ops"] if o["connector"] == "email")
+                self.assertEqual(sum(len(e["touches"]) for e in d["emails"]), n_mail)
+                self.assertEqual(len(d["changes"]), len(cs["changes"]))
+                self.assertEqual(d["changeset_sha256"], json.loads((rd / "approval.json").read_text())["changeset_sha256"])
+                self.assertTrue(all(f["field"].startswith(("product:", "brand:")) for f in d["facts"]))
+
+    def decide(self, rd: Path, **kw) -> Path:
+        ap = json.loads((rd / "approval.json").read_text())
+        dec = {"decision": "approve", "approver": "Test Client", "plan_sha256": ap["plan_sha256"],
+               "changeset_sha256": ap["changeset_sha256"], "facts": {}, **kw}
+        path = rd / "decision.json"
+        path.write_text(json.dumps(dec))
+        return path
+
+    def accept(self, rd: Path, dec: Path) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(SCRIPTS / "approval_app.py"), "accept", str(rd), str(dec), "--json"],
+                              capture_output=True, text=True)
+
+    def test_accept_runs_click2_and_turns_facts_into_answers(self):
+        rd = self.run_copy("food")
+        q = next(f for f in self.payload(rd)["facts"] if f["field"].startswith("product:"))
+        p = self.accept(rd, self.decide(rd, facts={q["field"]: "organic oats", "brand:socials": ""}))
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        res = json.loads(p.stdout)
+        self.assertEqual(res["click2_exit"], 0)
+        self.assertEqual(json.loads((rd / "approval.json").read_text())["status"], "approved")
+        ans = json.loads((rd / "answers.json").read_text())
+        _, handle, key = q["field"].split(":", 2)
+        self.assertEqual(ans["product_answers"][handle][key], "organic oats")
+        self.assertNotIn("socials", ans["brand_answers"])  # blank answers stay held
+
+    def test_accept_refuses_a_stale_changeset(self):
+        rd = self.run_copy("food")
+        dec = self.decide(rd, changeset_sha256="0" * 64)
+        p = self.accept(rd, dec)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("changeset fingerprint", p.stdout)
+        self.assertNotEqual(json.loads((rd / "approval.json").read_text())["status"], "approved")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
