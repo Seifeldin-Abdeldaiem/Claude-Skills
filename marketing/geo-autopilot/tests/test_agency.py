@@ -112,7 +112,7 @@ class Website(unittest.TestCase):
         html = agency_site.build(agency.load())
         for t in agency.load()["tiers"]:
             self.assertIn(t["name"], html)
-        for word in ("guaranteed results", "#1", "trusted by", "<blockquote", "5 stars", "★"):
+        for word in ("guaranteed results", "#1 ", "number one", "trusted by", "<blockquote", "5 stars", "★"):
             self.assertNotIn(word.lower(), html.lower())    # no invented endorsements or results claims
         self.assertIn("Illustration with made-up brands", html)
 
