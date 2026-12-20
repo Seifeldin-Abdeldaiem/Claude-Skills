@@ -184,9 +184,20 @@ def write_html(out: Path, payload: dict, title: str | None = None, search: str |
               "prompts, products and prepared files, confirms a few facts and approves or requests changes. "
               "Styled like an Apple Liquid Glass app with a sidebar, grouped lists and sheets.")
     title, search = title_override or title, search_override or search
+    import agency
+    b = payload.get("agency") or agency.brand()
+    payload["agency"] = b
+    logo = (f'<img class="app-icon" src="{b["logo"]}" alt="" aria-hidden="true" style="object-fit:contain;background:#fff">'
+            if b.get("logo") else '<div class="app-icon" aria-hidden="true"></div>')
+    brand_css = (f":root{{--tint:{b['accent']};--tint-soft:color-mix(in srgb,{b['accent']} 8%,transparent);"
+                 f"--on-tint:{b['on_accent']}}}@media (prefers-color-scheme:dark){{:root{{--tint:{b['accent_dark']};"
+                 f"--tint-soft:color-mix(in srgb,{b['accent_dark']} 10%,transparent);--on-tint:{b['on_accent_dark']}}}}}"
+                 f":root[data-theme=light]{{--tint:{b['accent']};--on-tint:{b['on_accent']}}}"
+                 f":root[data-theme=dark]{{--tint:{b['accent_dark']};--on-tint:{b['on_accent_dark']}}}")
     esc = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
     html_doc = (PAGE.replace("__TITLE__", esc(title)).replace("__SEARCH__", esc(search))
-                .replace("__CSS__", themed_css()).replace("__JS__", JS).replace("__DATA__", safe_json(payload)))
+                .replace("__LOGO__", logo).replace("__BRAND__", esc(b["name"]))
+                .replace("__CSS__", themed_css() + "\n" + brand_css).replace("__JS__", JS).replace("__DATA__", safe_json(payload)))
     out.write_text(html_doc, encoding="utf-8")
 
 
@@ -291,7 +302,7 @@ PAGE = """<!DOCTYPE html>
   <div class="window" role="application">
     <aside class="sidebar" aria-label="Sections">
       <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="side-brand"><div class="app-icon" aria-hidden="true"></div><div><b>GEO Plan</b><span id="sb-host"></span></div></div>
+      <div class="side-brand">__LOGO__<div><b>__BRAND__</b><span id="sb-host"></span></div></div>
       <nav id="nav"></nav>
       <div class="side-foot" id="sb-foot"></div>
     </aside>
@@ -622,6 +633,7 @@ const decided = () => S.decision && S.decision.plan_sha256 === D.plan_sha256;
 
 /* ---------- navigation ---------- */
 const CLIENT_VIEWS = [
+  ...(D.results ? [{id:"results", label:"Last Month", short:"Results", icon:"revenue", tab:true}] : []),
   {id:"overview", label:"This Month", short:"Month", icon:"overview", tab:true},
   {id:"changes", label:"Your Pages", short:"Pages", icon:"pen", tab:true, badge:()=>D.changes.filter(c => /^(product|page|data)/.test(c.kind)).length || null},
   {id:"emails", label:"Emails", icon:"copy", tab:true, badge:()=>D.emails.length || null},
@@ -780,6 +792,34 @@ function taskSheet(t){
 
 /* ---------- views ---------- */
 const RENDER = {};
+RENDER.results = () => {
+  const v = h("div",{}), R = D.results;
+  if (!R) return v;
+  const p100 = x => x == null ? "—" : String(Math.round(x * 100));
+  v.append(h("h1",{class:"large-title",text:"Named in " + p100(R.before.mention_rate) + " → " + p100(R.after.mention_rate) + " of every 100 AI answers"}),
+    h("p",{class:"subtitle",text:"Last month, " + fmtDate(R.period.start) + " – " + fmtDate(R.period.end) + ", across the " + (R.prompts_tracked || "") + " shopping questions we track."}));
+  const chg = (a, b) => (a == null || b == null) ? null : h("span",{class:"delta " + (b >= a ? "up" : "down")}, (b >= a ? "▲ " : "▼ ") + Math.abs(Math.round((b - a) * 100)) + " pts");
+  v.append(group("The numbers", [
+    row({title:"Mentioned in AI answers", sub:pct1(R.before.mention_rate) + " → " + pct1(R.after.mention_rate), trail:chg(R.before.mention_rate, R.after.mention_rate)}),
+    row({title:"Your site cited as a source", sub:pct1(R.before.citation_rate) + " → " + pct1(R.after.citation_rate), trail:chg(R.before.citation_rate, R.after.citation_rate)}),
+    row({title:"Share of all brand mentions", sub:pct1(R.before.share_of_voice) + " → " + pct1(R.after.share_of_voice), trail:chg(R.before.share_of_voice, R.after.share_of_voice)}),
+    ...(R.revenue ? [row({title:money(R.revenue.amount) + " from AI shoppers", sub:Math.round(R.revenue.orders) + " orders", onclick:()=>go("revenue")})] : [])]));
+  if (R.trend.length > 1){
+    const mx = Math.max(1, ...R.trend.map(t => Math.abs(t.gain || 0)));
+    v.append(h("section",{class:"group"}, h("h2",{class:"group-h"}, h("span",{text:"Points gained since the start, week by week"})),
+      h("div",{class:"list"}, h("div",{class:"wk-chart",role:"img","aria-label":"Points gained in AI answers since the start, by week"}, R.trend.map(t => h("div",{class:"wk",title:t.date + ": " + (t.gain >= 0 ? "+" : "") + t.gain + " points on " + (t.n || "") + " questions"},
+        h("span",{class:"wk-v",text:(t.gain >= 0 ? "+" : "") + Math.round(t.gain)}), h("div",{class:"wk-col"}, h("b",{style:"height:" + Math.max(2, Math.max(0, t.gain) / mx * 100) + "%"})), h("span",{class:"wk-l",text:fmtDate(t.date)}))))),
+      h("p",{class:"group-f",text:"Each weekly check compares the same questions with the start. Weekly checks use a sample; the last bar covers every tracked question."})));
+  }
+  if (R.engines.length) v.append(group("By AI assistant", R.engines.map(e => row({title:e.engine, sub:pct1(e.before) + " → " + pct1(e.after), trail:[h("div",{class:"d-only",style:"width:140px"}, meter(e.after || 0, 1, e.engine)), chg(e.before, e.after)]}))));
+  if (R.won.length) v.append(group("Questions where you gained the most", R.won.map(w => row({title:"\u201c" + w.prompt + "\u201d", trail:h("span",{class:"delta up",text:"▲ " + w.gain})}))));
+  const S2 = R.shipped || {};
+  const shippedRows = [...(S2.pages || []).map(t => row({title:t, subPre:"Page", sub:"Published"})), ...(S2.products || []).map(t => row({title:t, subPre:"Product page", sub:"Rewritten"}))];
+  if (S2.pitched) shippedRows.push(row({title:S2.pitched + " editors pitched", sub:R.emails_sent + " emails sent" + (Object.keys(R.replies).length ? " · replies: " + Object.entries(R.replies).map(([k,n]) => n + " " + k.replace("_"," ")).join(", ") : "")}));
+  if (shippedRows.length) v.append(group("What we shipped", shippedRows));
+  if (R.board.length) v.append(group("Share of brand mentions", R.board.map(b => row({title:b.brand + (b.brand === D.brand ? " (you)" : ""), sub:pct1(b.before) + " → " + pct1(b.after)}))));
+  return v;
+};
 function clientOverview(){
   const v = h("div",{}), V = D.visibility, Su = D.summary || {};
   const pages = D.changes.filter(c => /^(product|page|data)/.test(c.kind));
@@ -788,7 +828,8 @@ function clientOverview(){
     h("div",{}, h("h2",{text:D.brand}), h("div",{class:"meta"}, h("span",{class:"chip",text:fmtDate(D.start) + " – " + fmtDate(D.end)}))),
     h("div",{class:"cta"}, h("button",{class:"btn primary large",onclick:()=>go("approve")}, decided() ? "View decision" : "Review & Approve"))));
   if (decided()) v.append(callout("", "check", h("span",{text:(S.decision.decision === "approve" ? "Approved" : "Changes requested") + " by " + S.decision.approver + "."})));
-  if (V && V.board && V.board.length){
+  if (D.results) v.append(callout("", "check", [h("b",{text:"Last month: "}), h("span",{text:"named in " + Math.round((D.results.before.mention_rate||0)*100) + " → " + Math.round((D.results.after.mention_rate||0)*100) + " of every 100 AI answers. "}), h("a",{href:"#results",text:"See the results"})]));
+  if (V && V.board && V.board.length && !D.results){
     const per100 = Math.max(1, Math.round((V.mention_rate || 0) * 100)), mx = Math.max(...V.board.map(b => b.share), 0.01);
     v.append(h("h1",{class:"large-title",text:"Named in about " + per100 + " of every 100 AI shopping answers"}),
       h("p",{class:"subtitle",text:"Today, across " + V.engines.length + " AI assistants. This month's work aims to raise it."}));

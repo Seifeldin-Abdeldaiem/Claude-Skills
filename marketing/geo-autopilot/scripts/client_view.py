@@ -104,6 +104,68 @@ def visibility(rd: Path) -> dict | None:
             if example else None}
 
 
+def results(rd: Path) -> dict | None:
+    """Last month's results for the client: the run this one carries over from (or ``rd`` itself when it
+    has its own month-end measurement and no successor yet). Only measured numbers; nothing estimated."""
+    carry = jload(rd / "carryover.json", {}) or {}
+    prev = Path(carry["previous_run_dir"]) if carry.get("previous_run_dir") else None
+    src = prev if prev and (prev / "measurement" / "visibility.json").exists() else \
+        (rd if (rd / "measurement" / "visibility.json").exists() and (rd / "measurement" / "visibility-baseline.json").exists() else None)
+    if not src:
+        return None
+    m = src / "measurement"
+    after = jload(m / "visibility.json", {}) or {}
+    before = jload(m / "visibility-baseline.json", {}) or jload(m / "visibility-seed.json", {}) or {}
+    if not after.get("overall") or not before.get("overall"):
+        return None
+    plan = jload(src / "plan.json", {}) or {}
+    prompts = {p["id"]: p["text"] for p in (jload(src / "prompts.json", {}) or {}).get("prompts", [])}
+    # like for like: each week's gain against the start on the same questions it measured
+    trend = []
+    for f in sorted((m / "weekly").glob("*.json")) if (m / "weekly").exists() else []:
+        w = jload(f, {}) or {}
+        d = ((w.get("vs_baseline") or {}).get("mention_rate") or {}).get("delta")
+        if w.get("kind") == "weekly" and d is not None:
+            trend.append({"date": w["date"], "gain": round(d * 100, 1), "n": (w.get("vs_baseline") or {}).get("n_prompts")})
+    if after["overall"].get("mention_rate") is not None and before["overall"].get("mention_rate") is not None:
+        trend.append({"date": (after.get("run_dates") or [plan.get("end")])[-1], "n": after.get("prompts_tracked"),
+                      "gain": round((after["overall"]["mention_rate"] - before["overall"]["mention_rate"]) * 100, 1)})
+    engines = []
+    for e, v in sorted((after.get("by_engine") or {}).items()):
+        b = (before.get("by_engine") or {}).get(e, {})
+        engines.append({"engine": ENGINES.get(e, e), "before": b.get("mention_rate"), "after": v.get("mention_rate")})
+    won = [{"prompt": prompts.get(pid, pid), "gain": round(g)} for pid, g in (after.get("delta") or {}).get("top_movers", [])
+           if g > 0][:6]
+    try:
+        import carryover
+        shipped = carryover.shipped_this_month(src)
+    except Exception:  # noqa: BLE001 - a results page never fails on bookkeeping
+        shipped = {}
+    titles = {a["id"]: (jload(src / "assets" / "content" / "pages" / f"{a['id']}.json", {}) or {}).get("title", a["id"])
+              for a in (jload(src / "assets" / "content" / "pages" / "index.json", {}) or {}).get("assets", [])}
+    cat = {c["handle"]: c.get("title", c["handle"]) for c in (jload(src / "crawl.json", {}) or {}).get("catalog", [])}
+    replies = (jload(src / "assets" / "pr" / "replies.json", {}) or {}).get("counts", {})
+    sent = src / "execution" / "email_sent.jsonl"
+    rev = (jload(src / "ai_revenue.json", {}) or {}).get("headline")
+    board = lambda v: {b["brand"]: b["share_of_voice"] for b in (v.get("leaderboard") or [])}
+    bb, ab = board(before), board(after)
+    names = [b["brand"] for b in (after.get("leaderboard") or [])[:6]]
+    return {
+        "period": {"start": plan.get("start"), "end": plan.get("end")},
+        "before": {k: before["overall"].get(k) for k in ("mention_rate", "citation_rate", "share_of_voice")},
+        "after": {k: after["overall"].get(k) for k in ("mention_rate", "citation_rate", "share_of_voice")},
+        "trend": trend, "engines": engines, "won": won,
+        "board": [{"brand": n, "before": bb.get(n), "after": ab.get(n)} for n in names],
+        "shipped": {"pages": [titles.get(x, x) for x in shipped.get("content", []) + shipped.get("data", [])],
+                    "products": [cat.get(x, x) for x in shipped.get("catalog", [])],
+                    "pitched": len(shipped.get("pr_targets", []))},
+        "emails_sent": sum(1 for _ in sent.open(encoding="utf-8")) if sent.exists() else 0,
+        "replies": {k: v for k, v in replies.items() if k in ("interested", "question", "not_interested")},
+        "revenue": {"amount": rev["ai_revenue"], "orders": rev["ai_orders"]} if rev else None,
+        "prompts_tracked": after.get("prompts_tracked"),
+    }
+
+
 def payload(rd: Path) -> dict:
     """The approval app's data, cut down to what the client needs, in the client's words."""
     d = approval_app.build_payload(rd, None)
@@ -119,6 +181,7 @@ def payload(rd: Path) -> dict:
         "changes": d["changes"], "previews": d.get("previews", {}), "emails": d["emails"],
         "facts": [q for q in (client_question(f, d["brand"]) for f in d["facts"]) if q],
         "deferred_outreach": d.get("deferred_outreach", []), "submit_url": None,
+        "results": results(rd),
     }
 
 
