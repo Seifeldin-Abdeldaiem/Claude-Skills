@@ -128,13 +128,29 @@ def safe_json(obj) -> str:
     return json.dumps(obj, ensure_ascii=False).replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
 
 
+def themed_css() -> str:
+    """Follow the OS theme, and also an explicit data-theme="light|dark" set on <html> by a host viewer."""
+    import re
+    light = re.search(r":root\{(.*?)\n\}", CSS, re.S).group(1)
+    dark = re.search(r"@media \(prefers-color-scheme:dark\)\{:root\{(.*?)\n\}\}", CSS, re.S).group(1)
+    seg_dark = ".seg button[aria-pressed=true]{background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(0,0,0,.3)}"
+    return (CSS + "\n:root[data-theme=dark]{color-scheme:dark;" + dark + "}\n:root[data-theme=dark] " + seg_dark
+            + "\n:root[data-theme=light]{color-scheme:light;" + light + "}"
+            + "\n:root[data-theme=light] .seg button[aria-pressed=true]{background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,0,0,.12)}\n")
+
+
 def cmd_build(a) -> int:
     rd = Path(a.run_dir)
     payload = build_payload(rd, a.submit_url)
     out = Path(a.out) if a.out else rd / "approval-app.html"
     title = f"Approve GEO plan — {payload['brand']}"
-    html_doc = (PAGE.replace("__TITLE__", title.replace("&", "&amp;").replace("<", "&lt;"))
-                .replace("__CSS__", CSS).replace("__JS__", JS).replace("__DATA__", safe_json(payload)))
+    search = (f"A {len(payload['plan']['tasks'])}-task, four-week generative engine optimisation (GEO) plan prepared for "
+              f"{payload['brand']}, waiting for the client's approval. The reader browses the plan, site audit, tracked AI "
+              "prompts, products and prepared files, confirms a few facts and approves or requests changes. "
+              "Styled like an Apple Liquid Glass app with a sidebar, grouped lists and sheets.")
+    esc = lambda x: x.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
+    html_doc = (PAGE.replace("__TITLE__", esc(title)).replace("__SEARCH__", esc(search))
+                .replace("__CSS__", themed_css()).replace("__JS__", JS).replace("__DATA__", safe_json(payload)))
     out.write_text(html_doc, encoding="utf-8")
     print(f"approval app written: {out} ({out.stat().st_size // 1024} KB, {len(payload['files'])} files embedded)")
     return 0
@@ -220,6 +236,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
 <style>__CSS__</style>
 </head>
 <body>
@@ -227,7 +244,7 @@ PAGE = """<!DOCTYPE html>
   <div class="window" role="application">
     <aside class="sidebar" aria-label="Sections">
       <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="side-brand"><div class="app-icon" aria-hidden="true"></div><div><b id="sb-brand"></b><span id="sb-host"></span></div></div>
+      <div class="side-brand"><div class="app-icon" aria-hidden="true"></div><div><b>GEO Plan</b><span id="sb-host"></span></div></div>
       <nav id="nav"></nav>
       <div class="side-foot" id="sb-foot"></div>
     </aside>
@@ -549,8 +566,7 @@ function route(){
   document.getElementById("tb-title").textContent = VIEWS.find(x=>x.id===current).label;
 }
 function buildChrome(){
-  document.getElementById("sb-brand").textContent = D.brand;
-  document.getElementById("sb-host").textContent = D.host;
+  document.getElementById("sb-host").textContent = "Prepared for " + D.brand;
   document.getElementById("tb-sub").textContent = D.brand + " · " + fmtDate(D.start) + " – " + fmtLong(D.end);
   document.getElementById("tb-fp").textContent = (D.plan_sha256||"").slice(0,12);
   const tb = document.getElementById("tb-approve"); tb.addEventListener("click", ()=>go("approve"));
@@ -636,9 +652,23 @@ function fileSheet(path){
     f.hold ? callout("warn","warn", h("span",{text:"Held back: this file contains facts marked NEEDS-INPUT. It will not publish until those facts are confirmed on the Approve page."})) : null,
     f.truncated ? callout("","info", h("span",{text:"Preview shows the first 60,000 characters."})) : null,
     h("pre",{class:"code",text:f.text}));
-  const copy = h("button",{class:"btn",onclick:()=>{ navigator.clipboard && navigator.clipboard.writeText(f.text).then(()=>{copy.textContent="Copied";}); }}, "Copy");
-  const dl = h("button",{class:"btn primary",onclick:()=>download(f.name, f.text, "text/plain")}, "Download");
+  const copy = h("button",{class:"btn" + (canDownload() ? "" : " primary"),onclick:()=>copyText(f.text, copy)}, "Copy");
+  const dl = canDownload() ? h("button",{class:"btn primary",onclick:()=>saveFile(f.name, f.text, "text/plain")}, "Download") : null;
   openSheet(f.path, body, [copy, dl]);
+}
+/* ---------- host capabilities (Claude artifact viewer) or plain browser ---------- */
+const HOST = !!(window.claude && window.claude.use);
+let DL = null;
+if (HOST){ window.claude.use("downloads").then(x => { DL = x; if (current === "approve" || current === "files") route(); }).catch(()=>{}); }
+const canDownload = () => HOST ? !!DL : true;
+function saveFile(name, text, type){
+  if (HOST) return DL ? DL.save({filename:name, data:text}).catch(()=>{}) : Promise.resolve();
+  download(name, text, type); return Promise.resolve();
+}
+function copyText(text, btn){
+  const done = ok => { btn.textContent = ok ? "Copied" : "Copy failed"; setTimeout(()=>{ btn.textContent = btn.dataset.label; }, 1600); };
+  btn.dataset.label = btn.dataset.label || btn.textContent;
+  try { navigator.clipboard.writeText(text).then(()=>done(true), ()=>done(false)); } catch(e){ done(false); }
 }
 function download(name, text, type){
   const a = h("a",{href:URL.createObjectURL(new Blob([text],{type:type||"application/octet-stream"})),download:name});
@@ -850,13 +880,28 @@ function decisionDoc(){
 function record(kind){
   S.decision = {decision:kind, approver:S.approver.trim(), decided_at:new Date().toISOString(), plan_sha256:D.plan_sha256};
   save(); closeSheet();
-  if (D.submit_url){
+  if (HOST){
+    S.decision.stored = "saving"; save();
+    const fail = () => { S.decision.stored = "failed"; save(); if (current === "approve") route(); };
+    const t = setTimeout(fail, 15000);
+    window.claude.use("db").then(db => {
+      if (!db) throw new Error("no db");
+      return db.doc("decisions/" + D.plan_sha256.slice(0,16)).set(decisionDoc());
+    }).then(() => { clearTimeout(t); S.decision.stored = "saved"; save(); if (current === "approve") route(); }, () => { clearTimeout(t); fail(); });
+  } else if (D.submit_url){
     S.decision.sent = "sending"; save();
     fetch(D.submit_url, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(decisionDoc())})
       .then(r => { S.decision.sent = r.ok ? "sent" : "failed"; save(); if (current === "approve") route(); })
       .catch(() => { S.decision.sent = "failed"; save(); if (current === "approve") route(); });
   }
   go("approve"); route();
+}
+function deliveryLine(){
+  const st = S.decision.stored, sent = S.decision.sent;
+  if (HOST) return st === "saved" ? "Your decision is saved and your GEO team can see it." : st === "saving" ? "Saving your decision…" : "Saving needs a signed-in Claude account with edit access — copy the decision and email it to your GEO team.";
+  if (sent === "sent") return "Your decision was sent.";
+  if (sent === "failed") return "Sending failed — download the decision file and email it to your GEO team.";
+  return D.submit_url ? "" : "Download the decision file and send it to your GEO team.";
 }
 function doneView(){
   const ok = S.decision.decision === "approve";
@@ -868,17 +913,19 @@ function doneView(){
   const sent = S.decision.sent;
   return h("div",{class:"done"}, s,
     h("h2",{text:ok ? "Plan approved" : "Changes requested"}),
-    h("p",{text:(ok ? "Thanks, " + S.decision.approver + ". Your team gets the calendar, tasks and files for " + fmtDate(D.start) + " – " + fmtDate(D.end) + "." : "Thanks, " + S.decision.approver + ". The GEO team will send a revised plan.")
-      + (sent === "sent" ? " Your decision was sent." : sent === "failed" ? " Sending failed — please download the decision file and email it to your GEO team." : D.submit_url ? "" : " Download the decision file and send it to your GEO team.")}),
-    h("div",{class:"actions",style:"justify-content:center"},
-      h("button",{class:"btn primary large",onclick:()=>download("geo-decision-" + D.host + ".json", JSON.stringify(decisionDoc(), null, 2), "application/json")}, icon("download"), " Download decision file"),
+    h("p",{text:(ok ? "Thanks, " + S.decision.approver + ". Your team gets the calendar, tasks and files for " + fmtDate(D.start) + " – " + fmtDate(D.end) + "." : "Thanks, " + S.decision.approver + ". The GEO team will send a revised plan.") + " " + deliveryLine()}),
+    h("div",{class:"actions",style:"justify-content:center;flex-wrap:wrap"},
+      canDownload() ? h("button",{class:"btn primary large",onclick:()=>saveFile("geo-decision-" + D.host + ".json", JSON.stringify(decisionDoc(), null, 2), "application/json")}, icon("download"), " Download decision file") : null,
+      (()=>{ const b = h("button",{class:"btn large" + (canDownload() ? "" : " primary")}, "Copy decision"); b.addEventListener("click", ()=>copyText(JSON.stringify(decisionDoc(), null, 2), b)); return b; })(),
       h("button",{class:"btn large",onclick:()=>{ S.decision = null; save(); route(); }}, "Change my decision")),
     h("p",{class:"group-f",style:"margin-top:22px",text:"Bound to plan fingerprint " + D.plan_sha256}));
 }
 
 buildChrome();
 window.addEventListener("hashchange", route);
-route();
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => S);
+if (hot && hot.ready) hot.ready(d => { if (d && typeof d === "object" && d.notes) { Object.assign(S, d); save(); } route(); }); else route();
 })();
 """
 
