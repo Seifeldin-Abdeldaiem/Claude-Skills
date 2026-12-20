@@ -61,7 +61,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the Claude Code plugin, MCP
 - **Runs the business, not just the codebase.** Business operations (capacity planning, process mapping, vendor and procurement management), applied research ops (market, product, clinical study design, research finance), and a stdlib-only markdown→HTML publishing pipeline with a CI-ready review gate.
 - **Audits your code and runs your LinkedIn.** A multi-agent source security audit (`security-audit` + the `cs-security-auditor` agent) that verifies every finding with a second agent and reports confirmed, needs-validation and rejected separately. And a 12-skill LinkedIn suite in [`tools/`](tools/): story interviews, planning, post writing, humanizing, comments and replies, profile, team advocacy and engagement analysis. Offline tools, nothing is posted for you.
 
-*Supporting evidence:* 386 skills · 912 Python tools · 78 agents · 18 compliance frameworks · 21 domains · 11 platforms.
+*Supporting evidence:* 386 skills · 912 Python tools · 77 agents · 18 compliance frameworks · 21 domains · 11 platforms.
 
 ---
 
@@ -81,7 +81,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the Claude Code plugin, MCP
 
 `startup-cto` · `growth-marketer` · `solo-founder` · `content-strategist` · `devops-engineer` · `finance-lead` · `product-manager` · `skill-creator`
 
-Activate with `/persona startup-cto` or just mention it in conversation. Add the 70 single-domain `cs-*` agents (e.g. `cs-cto-advisor`, `cs-fintech-advisor`, `cs-scrum-master`) for narrower expertise.
+Activate with `/persona startup-cto` or just mention it in conversation. Add the 69 single-domain `cs-*` agents (e.g. `cs-cto-advisor`, `cs-fintech-advisor`, `cs-scrum-master`) for narrower expertise.
 
 ### Deep-dive skill packs
 
@@ -170,7 +170,7 @@ Thanks to [@rishaankgupta](https://github.com/rishaankgupta) for responsibly dis
 ---
 
 <p align="center">
-  <strong>386 skills · 912 tools · 21 domains · 78 agents · 11 platforms.</strong><br>
+  <strong>386 skills · 912 tools · 21 domains · 77 agents · 11 platforms.</strong><br>
   <a href="https://borghei.me">borghei.me</a>
 </p>
 
