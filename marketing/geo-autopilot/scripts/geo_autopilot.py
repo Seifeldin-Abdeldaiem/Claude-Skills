@@ -57,6 +57,8 @@ sys.path.insert(0, str(HERE))
 import asset_builder  # noqa: E402
 import catalog_optimizer  # noqa: E402
 import competitor_intel  # noqa: E402
+import fact_extractor  # noqa: E402
+import vertical_classifier  # noqa: E402
 import geo_auditor  # noqa: E402
 import geo_crawler  # noqa: E402
 import monthly_review  # noqa: E402
@@ -109,36 +111,44 @@ def run(args: argparse.Namespace) -> int:
         log(f"ERROR {crawl['error']}")
         return 2
 
-    log("2/8 auditing (49 checks)")
+    log("2/8 classifying the vertical, extracting sourced facts, auditing")
+    vert = vertical_classifier.classify(crawl, override=args.vertical)
+    pack = vertical_classifier.load_pack(vert["vertical"])
+    jw(rd / "vertical.json", vert)
+    facts = fact_extractor.extract(crawl, pack["vertical"])
+    jw(rd / "facts.json", facts)
+    if crawl.get("untrusted_instructions"):
+        jw(rd / "injection_findings.json", crawl["untrusted_instructions"])
+        log(f"   {len(crawl['untrusted_instructions'])} passage(s) of site text address AI agents: recorded as data, "
+            "not followed")
+    log(f"   vertical {vert['vertical']} (confidence {vert['confidence']:.2f}"
+        + (", NEEDS CONFIRMATION" if vert["needs_confirmation"] else "") + ")")
     audit = geo_auditor.audit(crawl, research)
     jw(rd / "audit.json", audit)
     (rd / "audit.md").write_text(geo_auditor.render_md(audit), encoding="utf-8")
 
     log("3/8 building the prompt universe")
-    inputs = prompt_universe.derive_inputs(crawl, research)
+    inputs = prompt_universe.derive_inputs(crawl, research, pack)
     if not inputs["categories"]:
         log("ERROR no product categories found; add `categories` to research.json")
         return 2
-    prompts = prompt_universe.build(inputs, args.objective, args.prompts)
+    prompts = prompt_universe.build(inputs, args.objective, args.prompts, pack)
     jw(rd / "prompts.json", prompts)
 
     log("4/8 scoring the catalogue")
     brand = research.get("brand") or inputs["brand"]
-    cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch)
-    cdir = rd / "assets" / "catalog"
-    (cdir / "product_briefs").mkdir(parents=True, exist_ok=True)
-    jw(cdir / "catalog_scores.json", {**cat, "products": [catalog_optimizer.public(r) for r in cat["products"]]})
-    with open(cdir / "merchant_feed.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=catalog_optimizer.FEED_COLUMNS)
-        w.writeheader()
-        for r in cat["products"]:
-            w.writerow(catalog_optimizer.feed_row(r, crawl["url"], brand))
-    for r in cat["products"][: args.catalog_batch]:
-        (cdir / "product_briefs" / f"{r['handle']}.md").write_text(
-            catalog_optimizer.brief(r, brand, prompts["prompts"]), encoding="utf-8")
+    cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch, pack["vertical"])
+    feed_stats = catalog_optimizer.write_outputs(cat, rd / "assets" / "catalog", crawl["url"], brand,
+                                                 prompts["prompts"], args.catalog_batch)
+    log(f"   feed: {feed_stats['feed_rows']} variant rows, {feed_stats['feed_excluded']} excluded ($0 / unpriced)")
+    cat = {k: v for k, v in cat.items() if not k.startswith("_")}
 
     log("5/8 building deployable assets")
-    manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots)
+    manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots, pack, facts)
+    if vert["needs_confirmation"]:
+        manifest["needs_input"].append({"field": "vertical", "why": f"classified as {vert['vertical']} with confidence "
+                                        f"{vert['confidence']:.2f}; confirm so the right templates and compliance rules apply"})
+        jw(rd / "assets" / "needs_input.json", manifest["needs_input"])
 
     if args.previous_run:  # month N+1: never re-commission content that already shipped
         prev = json.loads((Path(args.previous_run) / "plan.json").read_text(encoding="utf-8"))
@@ -445,6 +455,7 @@ def main() -> int:
     r.add_argument("--previous-run", help="Last month's run dir: its content assets are not repeated")
     r.add_argument("--crawl-competitors", action="store_true", help="Crawl research.competitor_urls (live only)")
     r.add_argument("--start", help="Plan start YYYY-MM-DD (default next Monday)")
+    r.add_argument("--vertical", help="Override the vertical classifier (food, supplement, apparel, beauty, home, ...)")
     a = sub.add_parser("approve", help="Click 2: approve and release the execution bundle")
     a.add_argument("run_dir")
     a.add_argument("--approver", default="approver")

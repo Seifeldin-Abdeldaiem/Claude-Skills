@@ -36,6 +36,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 OBJECTIVE_WEIGHTS: dict[str, dict[str, float]] = {
     "revenue":   {"best_for": 1.0, "comparison": 0.95, "alternatives": 0.85, "price": 0.9, "product_verdict": 0.9,
                   "attribute": 0.75, "trust": 0.7, "problem": 0.45, "discovery": 0.6},
@@ -74,7 +76,8 @@ TEMPLATES: dict[str, list[str]] = {
               "is {brand} good quality", "{brand} warranty", "where is {brand} made", "{brand} discount code"],
 }
 
-STOP_TAGS = {"sale", "new", "featured", "bestseller", "best seller", "gift", "all", "default", "hidden"}
+STOP_TAGS = {"sale", "new", "featured", "bestseller", "best seller", "gift", "all", "default", "hidden", "wholesale"}
+LIMITS = {"audience": 4, "use_case": 5, "competitor": 6, "product": 6, "attribute": 5, "price": 3, "category": 5}
 
 
 def _clean(s: str) -> str:
@@ -88,6 +91,20 @@ def plural(word: str) -> str:
     if w.endswith("y") and len(w) > 2 and w[-2] not in "aeiou":
         return w[:-1] + "ies"
     return w + "s"
+
+
+def singular(phrase: str) -> str:
+    words = phrase.split()
+    if not words:
+        return phrase
+    w = words[-1]
+    if w.endswith("ies") and len(w) > 4:
+        w = w[:-3] + "y"
+    elif w.endswith(("ches", "shes", "sses", "xes")):
+        w = w[:-2]
+    elif w.endswith("s") and not w.endswith("ss"):
+        w = w[:-1]
+    return " ".join(words[:-1] + [w])
 
 
 def price_points(prices: list[float]) -> list[str]:
@@ -106,8 +123,10 @@ def price_points(prices: list[float]) -> list[str]:
     return [f"${a}" for a in dict.fromkeys(anchors)]
 
 
-def derive_inputs(crawl: dict, research: dict) -> dict[str, Any]:
-    catalog = crawl.get("catalog", [])
+def derive_inputs(crawl: dict, research: dict, pack: dict | None = None) -> dict[str, Any]:
+    # only products someone can buy: wholesale / $0 placeholder items must not shape the prompt set
+    catalog = [c for c in crawl.get("catalog", []) if c.get("price_min") or not c.get("variants")]
+    stop = STOP_TAGS | {t.lower() for t in (pack or {}).get("attribute_stoplist", [])}
     pages = crawl.get("pages", [])
     home = next((p for p in pages if p.get("type") == "home"), {})
 
@@ -127,7 +146,7 @@ def derive_inputs(crawl: dict, research: dict) -> dict[str, Any]:
 
     products = research.get("hero_products")
     if not products:
-        products = [_clean(c["title"]) for c in catalog[:6] if c.get("title")]
+        products = [re.sub(r"\s+[-–]\s+", " ", _clean(c["title"])) for c in catalog[:6] if c.get("title")]
     if not products:
         products = [_clean(p.get("headings", [{}])[0].get("text", "")) for p in pages
                     if p.get("type") == "product" and p.get("headings")][:6]
@@ -135,7 +154,7 @@ def derive_inputs(crawl: dict, research: dict) -> dict[str, Any]:
     attributes = research.get("attributes")
     if not attributes:
         tags = Counter(_clean(t).lower() for c in catalog for t in c.get("tags", []))
-        attributes = [t for t, n in tags.most_common(12) if t not in STOP_TAGS and len(t) <= 24
+        attributes = [t for t, n in tags.most_common(12) if t not in stop and len(t) <= 24
                       and not any(ch.isdigit() for ch in t)][:4]
 
     prices = [c["price_min"] for c in catalog if c.get("price_min")]
@@ -152,14 +171,25 @@ def derive_inputs(crawl: dict, research: dict) -> dict[str, Any]:
     }
 
 
-def build(inputs: dict, objective: str = "revenue", max_prompts: int = 150) -> dict[str, Any]:
+def build(inputs: dict, objective: str = "revenue", max_prompts: int = 150, pack: dict | None = None) -> dict[str, Any]:
+    """Expand the vertical pack's templates over the inputs, drop blacklisted prompts, rank and cap."""
     weights = OBJECTIVE_WEIGHTS[objective]
     brand = inputs["brand"]
+    templates = {**TEMPLATES, **((pack or {}).get("prompt_templates") or {})}
+    blacklist = [(re.compile(b["pattern"], re.I), b["why"]) for b in (pack or {}).get("prompt_blacklist", [])]
     prompts: dict[str, dict] = {}
+    rejected: dict[str, str] = {}
 
     def add(text: str, intent: str, boost: float = 1.0, src: str = "template") -> None:
         text = _clean(text).lower().rstrip("?")
         if not text or "{" in text:
+            return
+        for rx, why in blacklist:
+            if rx.search(text):
+                rejected[text] = why
+                return
+        if re.search(r"\b(\w{3,}) \1\b", text):
+            rejected[text] = "doubled word (attribute repeats the category)"
             return
         key = re.sub(r"[^a-z0-9 ]", "", text)
         w = round(weights.get(intent, 0.5) * boost, 3)
@@ -169,46 +199,35 @@ def build(inputs: dict, objective: str = "revenue", max_prompts: int = 150) -> d
                         "target_page": TARGET_PAGE.get(intent, "buying-guide"), "weight": w,
                         "branded": brand.lower() in text if brand else False, "source": src}
 
-    cats = inputs["categories"]
-    for ci, cat in enumerate(cats):
-        cat_boost = 1.0 - 0.12 * ci  # first category = biggest by catalog share
-        for t in TEMPLATES["discovery"]:
-            add(t.format(category=cat), "discovery", cat_boost)
-        for t in TEMPLATES["problem"]:
-            add(t.format(category=cat), "problem", cat_boost)
-        for aud in inputs["audiences"]:
-            add(TEMPLATES["best_for"][0].format(category=cat, audience=aud), "best_for", cat_boost)
-            add(TEMPLATES["best_for"][3].format(category=cat, audience=aud), "best_for", cat_boost * 0.8)
-        for uc in inputs["use_cases"]:
-            for t in TEMPLATES["best_for"][1:3]:
-                add(t.format(category=cat, use_case=uc), "best_for", cat_boost * 0.95)
-        for attr in inputs["attributes"]:
-            for t in TEMPLATES["attribute"]:
-                add(t.format(attribute=attr, category=cat), "attribute", cat_boost * 0.9)
-        for price in inputs["prices"]:
-            add(TEMPLATES["price"][0].format(category=cat, price=price), "price", cat_boost)
-        for t in TEMPLATES["price"][1:]:
-            add(t.format(category=cat), "price", cat_boost * 0.85)
+    values = {"category": inputs["categories"], "category_singular": [singular(c) for c in inputs["categories"]], "audience": inputs["audiences"], "use_case": inputs["use_cases"],
+              "attribute": inputs["attributes"], "price": inputs["prices"], "competitor": inputs["competitors"],
+              "product": [p if brand.lower() not in p.lower() else p.lower().replace(brand.lower(), "").strip()
+                          for p in inputs["products"]], "brand": [brand] if brand else []}
 
-    if brand:
-        for comp in inputs["competitors"]:
-            add(TEMPLATES["comparison"][0].format(brand=brand, competitor=comp), "comparison")
-            add(TEMPLATES["comparison"][2].format(brand=brand, competitor=comp), "comparison", 0.9)
-            if inputs["use_cases"]:
-                add(TEMPLATES["comparison"][1].format(brand=brand, competitor=comp,
-                                                      use_case=inputs["use_cases"][0]), "comparison", 0.85)
-            for t in TEMPLATES["alternatives"]:
-                add(t.format(competitor=comp), "alternatives")
-        for prod in inputs["products"]:
-            short = prod if brand.lower() not in prod.lower() else prod.lower().replace(brand.lower(), "").strip()
-            for t in TEMPLATES["product_verdict"]:
-                add(t.format(brand=brand, product=short), "product_verdict", 0.9)
-        for t in TEMPLATES["trust"]:
-            add(t.format(brand=brand), "trust")
+    def expand(tpl: str) -> list[tuple[str, float]]:
+        names = re.findall(r"{(\w+)}", tpl)
+        combos: list[tuple[dict, float]] = [({}, 1.0)]
+        for n in dict.fromkeys(names):
+            vals = values.get(n, [])[: LIMITS.get(n.replace("_singular", ""), 6)]
+            if n == "use_case" and "competitor" in names:
+                vals = vals[:1]
+            nxt = []
+            for d, b in combos:
+                for i, v in enumerate(vals):
+                    # first category = biggest by catalog share
+                    nxt.append(({**d, n: v}, b * ((1.0 - 0.12 * i) if n.startswith("category") else 1.0)))
+            combos = nxt
+        return [(tpl.format(**d), b) for d, b in combos]
+
+    for intent, tpls in templates.items():
+        for ti, tpl in enumerate(tpls):
+            position = 1.0 - 0.05 * ti  # earlier templates are the more common phrasing
+            for text, b in expand(tpl):
+                add(text, intent, round(b * max(position, 0.7), 3))
 
     for cp in inputs["custom_prompts"]:
         if isinstance(cp, dict):
-            add(cp.get("text", ""), cp.get("intent", "best_for"), float(cp.get("boost", 1.2)), "research")
+            add(cp.get("text", ""), cp.get("intent", "best_for"), float(cp.get("boost", 1.2)), cp.get("source", "research"))
         else:
             add(str(cp), "best_for", 1.2, "research")
 
@@ -232,7 +251,9 @@ def build(inputs: dict, objective: str = "revenue", max_prompts: int = 150) -> d
         p["id"] = f"P{i:03d}"
 
     by_intent = Counter(p["intent"] for p in chosen)
-    return {"objective": objective, "inputs": inputs, "count": len(chosen), "target": max_prompts,
+    return {"objective": objective, "vertical": (pack or {}).get("vertical", "general"), "inputs": inputs,
+            "count": len(chosen), "target": max_prompts,
+            "rejected": [{"text": t, "why": w} for t, w in sorted(rejected.items())],
             "by_intent": dict(by_intent), "by_stage": dict(Counter(p["stage"] for p in chosen)),
             "unbranded_share": round(sum(1 for p in chosen if not p["branded"]) / max(len(chosen), 1), 2),
             "prompts": chosen}
@@ -260,6 +281,7 @@ def main() -> int:
     ap.add_argument("--research", help="research.json (brand, categories, competitors, audiences, use_cases ...)")
     ap.add_argument("--objective", choices=sorted(OBJECTIVE_WEIGHTS), default="revenue")
     ap.add_argument("--max", type=int, default=150, help="Max tracked prompts (default 150)")
+    ap.add_argument("--vertical", help="Vertical pack (default: classify the crawl)")
     ap.add_argument("--format", choices=["md", "json"], default="json")
     ap.add_argument("--out", help="Output file (default stdout)")
     args = ap.parse_args()
@@ -269,11 +291,13 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
-    inputs = derive_inputs(crawl, research)
+    import vertical_classifier
+    pack = vertical_classifier.load_pack(args.vertical or vertical_classifier.classify(crawl)["vertical"])
+    inputs = derive_inputs(crawl, research, pack)
     if not inputs["categories"]:
         print("ERROR: no product categories found in crawl or research.json; add `categories`.", file=sys.stderr)
         return 2
-    u = build(inputs, args.objective, args.max)
+    u = build(inputs, args.objective, args.max, pack)
     text = json.dumps(u, indent=2) if args.format == "json" else render_md(u)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")

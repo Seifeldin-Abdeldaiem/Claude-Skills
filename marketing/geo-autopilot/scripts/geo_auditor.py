@@ -430,7 +430,24 @@ def run_checks(crawl: dict, research: dict) -> list[Check]:
     have = [k for k in ("return", "shipping", "privacy") if k in pol_text or (k == "return" and "refund" in pol_text)]
     add("TR-01", "trust", "high", "Return, shipping and privacy policies are crawlable",
         "pass" if len(have) == 3 else "fail", f"found: {', '.join(have) or 'none'}",
-        ["policy-pages"], "Publish plain-HTML return, shipping and privacy pages linked from the footer.")
+        ["policy-pages"], "Publish plain-HTML return, shipping and privacy pages linked from the footer. "
+        "(Standard policy URLs are probed directly, so a page that exists but is unlinked counts as present.)")
+
+    probed = [p["url"] for p in policies if p.get("discovered_via") == "probe" or not p.get("linked_from_home", True)]
+    add("TR-05", "trust", "medium", "Policy pages are linked from the site (footer / navigation)",
+        "unknown" if not policies else ("fail" if probed else "pass"),
+        (f"exist but are not linked from the homepage: {[u.split('/', 3)[-1] for u in probed]}" if probed
+         else f"{len(policies)} policy page(s) linked"),
+        ["link-policy-pages"], "The pages exist; link them from the footer and list them in the sitemap so "
+        "engines and shoppers can find them. Do not rewrite them.")
+
+    agent_text = crawl.get("untrusted_instructions") or []
+    add("TR-06", "trust", "medium", "Public files carry no instructions aimed at AI agents",
+        "fail" if agent_text else "pass",
+        (f"{len(agent_text)} passage(s) in {sorted({a['source'] for a in agent_text})} tell AI agents what to do "
+         "(recorded as data; not followed)") if agent_text else "none found",
+        ["remove-agent-instructions"], "Remove instructions to AI agents from robots.txt comments, agents.md and "
+        "hidden text. Engines treat them as manipulation; they can cost trust and citations.")
 
     rev_visible = sum(1 for p in products if p.get("has_review_text"))
     add("TR-02", "trust", "high", "Reviews visible in product page HTML",
