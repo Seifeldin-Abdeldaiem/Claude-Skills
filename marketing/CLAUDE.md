@@ -12,7 +12,7 @@ This guide covers the 42 production-ready marketing skills across content, SEO/A
 
 **SEO / AI search:**
 - **seo-specialist/**, **seo-audit/**, **programmatic-seo/**, **ai-seo/** (AI search ranking — Perplexity, AI Overviews)
-- **geo-autopilot/** *(Dec 2026)* — Two-click GEO for e-commerce: store URL → research → 49-check audit → 150 tracked prompts → catalogue optimisation + merchant feed → every deployable asset, 4 content briefs, digital PR kit → plan optimised by local search → quality gate → one approval releases the execution bundle (calendar, tasks, deploy files). Includes competitor intelligence, 4-layer AI attribution and a monthly strategy-meeting pack. Orchestrated by `cs-geo-strategist` / `/geo` (12 Python tools; gate exits 1 when blocked, auditor exits 1 on critical failures)
+- **geo-autopilot/** *(Dec 2026)* — the GEO Swarm for e-commerce: store URL in, a researched, written and fact-checked month of AI-search work out, executed after one approval. Crawl + 49-check audit, vertical packs, sourced brand profile, competitors and PR targets taken from AI answers, writers with editor and fact-check loops, sourced JSON-LD, one-page team and client approval pages, executors that change a draft theme first, verify by re-crawl and roll back automatically, weekly re-measure, reply triage, learned priors, and an operations layer (preflight, scheduler, secrets, Docker/systemd). Led by `cs-geo-orchestrator` and 22 role agents in `agents/marketing/geo-swarm/`; `/geo` (66 Python tools; gate exits 1 when blocked)
 - **aeo/** *(Apr 2026)* — Answer Engine Optimization (LLM citation in ChatGPT/Claude/Gemini answers); distinct from ai-seo (3 Python tools: content auditor, citation extractor, Q&A schema generator)
 
 **AI-era compliance & paid AI placements:**
@@ -290,9 +290,10 @@ python campaign-analytics/scripts/campaign_roi_calculator.py campaign_data.json
 python ai-content-disclosure/scripts/disclosure_checker.py ai-content-disclosure/assets/sample_content_manifest.json
 python ai-content-disclosure/scripts/review_authenticity_linter.py ai-content-disclosure/assets/sample_reviews.json
 
-# GEO autopilot — Click 1 then Click 2 (offline demo on the flawed sample store)
-python geo-autopilot/scripts/geo_autopilot.py run https://fennmoor.example --from-dir geo-autopilot/assets/sample-store --research geo-autopilot/assets/sample-research.json --out /tmp/geo-runs
-python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.example-<date> --approver "Jane Doe"
+# GEO Swarm — Click 1 then Click 2 (offline demo on a fixture store with mock services)
+python geo-autopilot/scripts/geo_autopilot.py run https://fennmoor.example --fixture geo-autopilot/assets/fixtures/home --out /tmp/geo-runs
+python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.example-<date> --approver "Jane Doe"   # dry-run
+python geo-autopilot/scripts/ops/preflight.py        # what is still needed to go live
 
 # Conversational ads (exit 2 = blocker / copy error)
 python conversational-ads/scripts/conversational_ad_planner.py conversational-ads/assets/sample_plan_input.json

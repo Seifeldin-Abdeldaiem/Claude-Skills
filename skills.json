@@ -51,7 +51,7 @@
     },
     "marketing": {
       "count": 42,
-      "tools": 134
+      "tools": 188
     },
     "personal-productivity": {
       "count": 13,
@@ -2086,12 +2086,12 @@
     },
     {
       "name": "geo-autopilot",
-      "description": "Two-click GEO for e-commerce: store URL in, researched month-long AI-search plan with every asset prepared, one approval out. Use when someone wants a store recommended by ChatGPT, Perplexity, Gemini, Copilot or AI Overviews.",
+      "description": "GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude or Google AI Overviews / AI Mode.",
       "path": "marketing/geo-autopilot/SKILL.md",
       "domain": "marketing",
       "category": "marketing",
       "subdomain": "",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "license": "MIT",
       "tags": [
         "[geo",
@@ -2102,7 +2102,7 @@
         "ai-visibility",
         "share-of-voice"
       ],
-      "tools": 12,
+      "tools": 66,
       "has_references": true,
       "has_assets": true
     },
