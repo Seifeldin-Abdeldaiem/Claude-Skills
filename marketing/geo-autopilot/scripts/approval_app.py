@@ -805,6 +805,7 @@ function acceptedView(){
   const copy = h("button",{class:"btn primary large"}, "Copy acceptance"); copy.addEventListener("click", ()=>copyText(txt, copy));
   return h("div",{class:"done"}, h("h2",{text:"Thank you, " + (S.intake.name || "").split(" ")[0] + "."}),
     h("p",{text:"Send the acceptance to " + ((D.agency || {}).email || "us") + " and we start onboarding: we'll send a short list of access to grant, then your first month's plan for approval."}),
+    D.payment_link ? h("div",{class:"actions",style:"justify-content:center"}, h("button",{class:"btn primary large",onclick:()=>window.open(D.payment_link, "_blank", "noopener")}, "Pay setup and first month")) : null,
     h("div",{class:"actions",style:"justify-content:center;flex-wrap:wrap"}, copy,
       canDownload() ? h("button",{class:"btn large",onclick:()=>saveFile("acceptance-" + D.host + ".json", txt, "application/json")}, "Download") : null,
       h("button",{class:"btn large",onclick:()=>{ S.accepted = null; save(); route(); }}, "Change")));

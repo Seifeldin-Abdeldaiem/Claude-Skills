@@ -104,7 +104,8 @@ def proposal_payload(rd: Path, tier_id: str, valid_days: int) -> dict:
     pid = f"{d['host']}-{date.today().isoformat()}-{t['id']}"
     d.update({"mode": "proposal", "tier": t, "proposal_id": pid, "plan_sha256": "proposal-" + pid,
               "valid_until": (date.today() + timedelta(days=valid_days)).isoformat(), "timeline": timeline(rd),
-              "needs": [{"what": a, "why": b} for a, b in NEEDS]})
+              "needs": [{"what": a, "why": b} for a, b in NEEDS],
+              "payment_link": (ag.get("payment_links") or {}).get(t["id"], "")})
     return d
 
 

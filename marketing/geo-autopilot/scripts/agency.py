@@ -45,6 +45,8 @@ DEFAULT = {
     "logo": "",
     "currency": "USD",
     "booking_url": "",
+    "snapshot_form_url": "",   # where the website's free-snapshot form posts (Tally, Formspree, a CRM webhook)
+    "payment_links": {},   # tier id -> checkout link (Stripe Payment Link, Square, PayPal) for setup + first month
     "signature": "",
     "setup_fee": 1500,
     "min_term_months": 3,
@@ -87,6 +89,9 @@ def problems(a: dict) -> list[str]:
     for k, v in a.items():
         if re.search(r"(token|secret|password|api_?key)", k, re.I) or (isinstance(v, str) and SECRETISH.search(v)):
             out.append(f"{k}: looks like a credential; agency.json holds no secrets")
+    for tid, link in (a.get("payment_links") or {}).items():
+        if link and not str(link).startswith("https://"):
+            out.append(f"payment_links.{tid} must be an https:// link")
     ids = set()
     for t in a.get("tiers", []):
         for k in ("id", "name", "price", "prompts", "engines", "pages", "products", "recipients"):

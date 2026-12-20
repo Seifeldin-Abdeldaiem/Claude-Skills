@@ -106,5 +106,16 @@ class SalesAndOnboarding(unittest.TestCase):
             onboard.build(self.acceptance(terms=False), "x", TMP / "home-terms")
 
 
+class Website(unittest.TestCase):
+    def test_site_lists_every_tier_and_claims_nothing_unproven(self):
+        import agency_site
+        html = agency_site.build(agency.load())
+        for t in agency.load()["tiers"]:
+            self.assertIn(t["name"], html)
+        for word in ("testimonial", "guaranteed results", "#1", "trusted by"):
+            self.assertNotIn(word.lower(), html.lower())
+        self.assertIn("Illustration with made-up brands", html)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
