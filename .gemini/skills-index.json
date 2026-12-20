@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-20T22:41:21+00:00",
+  "updated": "2026-12-20T23:01:43+00:00",
   "total_skills": 386,
   "skills": [
     {
@@ -1761,8 +1761,12 @@
       "domain": "marketing",
       "path": "marketing/geo-autopilot/SKILL.md",
       "tools": [
+        "agency.py",
+        "agency_site.py",
         "ai_attribution.py",
+        "ai_feeds.py",
         "ai_revenue.py",
+        "answer_audit.py",
         "approval_app.py",
         "approval_packet.py",
         "asset_builder.py",
@@ -1773,6 +1777,7 @@
         "changeset_builder.py",
         "claim_checker.py",
         "client_view.py",
+        "community_brief.py",
         "competitor_intel.py",
         "competitor_scout.py",
         "connectors/__init__.py",
@@ -1790,6 +1795,7 @@
         "connectors/shopify.py",
         "connectors/web.py",
         "content_writer.py",
+        "crawler_logs.py",
         "data_asset_builder.py",
         "eval_suite.py",
         "executor.py",
@@ -1802,6 +1808,7 @@
         "learner.py",
         "live_check.py",
         "monthly_review.py",
+        "onboard.py",
         "ops/__init__.py",
         "ops/client_config.py",
         "ops/envspec.py",
@@ -1817,6 +1824,7 @@
         "prompt_universe.py",
         "red_team.py",
         "reply_triage.py",
+        "sales.py",
         "schema_engineer.py",
         "simulate.py",
         "source_mapper.py",

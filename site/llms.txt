@@ -1,6 +1,6 @@
 # Claude Skills
 
-> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 972 Python automation tools.
+> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 980 Python automation tools.
 
 Website: https://borghei.github.io/Claude-Skills
 Repository: https://github.com/borghei/Claude-Skills
@@ -33,7 +33,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - HR Operations: 4 skills, 12 tools
 - Legal: 17 skills, 33 tools
 - Markdown Html: 4 skills, 14 tools
-- Marketing: 42 skills, 188 tools
+- Marketing: 42 skills, 196 tools
 - Personal Productivity: 13 skills, 17 tools
 - Product: 13 skills, 30 tools
 - Project Management: 70 skills, 83 tools
@@ -476,7 +476,9 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - cs-frontend-engineer: Senior frontend engineer for scaffolding, component generation, bundle analysis, and performance optimization across...
 - cs-fullstack-engineer: Senior full-stack engineer for end-to-end product engineering — project scaffolding, code quality analysis, and...
 - cs-fundraising-advisor: Fundraising advisor for round preparation, investor deck structure, financial scenario modeling, and metrics dashboards
+- cs-geo-account-manager: Runs the agency side of the GEO Swarm, from free AI-visibility snapshot to proposal, acceptance, onboarding and...
 - cs-geo-analytics-engineer: Sets up GA4 so AI-assistant traffic is measured: AI Assistants channel group and the data the revenue report needs
+- cs-geo-answer-auditor: Checks what AI assistants say about the brand against sourced facts, ranks the misinformation to fix, and finds the...
 - cs-geo-attribution-analyst: Reports AI revenue: last-click, assisted, self-reported and dark-AI layers, funnel, engines and ROAS
 - cs-geo-brand-intelligence: Builds brand_profile.json: positioning, learned voice, sourced claims, audiences, hero SKUs, certifications; every...
 - cs-geo-catalogue-writer: Rewrites product pages to score ≥ 80 with sourced specs, titles and meta; holds products whose label facts are missing
