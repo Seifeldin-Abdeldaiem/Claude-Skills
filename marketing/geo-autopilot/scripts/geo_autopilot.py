@@ -63,6 +63,12 @@ import claim_checker  # noqa: E402
 import competitor_scout  # noqa: E402
 import red_team  # noqa: E402
 import brand_intel  # noqa: E402
+import catalog_writer  # noqa: E402
+import content_writer  # noqa: E402
+import pr_writer  # noqa: E402
+import head_to_head  # noqa: E402
+import data_asset_builder  # noqa: E402
+import schema_engineer  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -326,6 +332,16 @@ def run(args: argparse.Namespace) -> int:
         if not fixed:
             repair_log[-1]["repair"] = "remaining blockers need human research input"
             break
+    log("   writing: catalogue rewrites, content pages, PR sequences (fact-check + editor loops, max 3 rounds)")
+    written = write_assets(rd, cat, pack, transport)
+    log(f"   catalogue {written['catalog']['ready']} ready / {written['catalog']['held']} held; content "
+        f"{written['content']['ready']} ready / {written['content']['held']} held; PR "
+        f"{written['pr']['ready']} sequences ready (max pitch similarity {written['pr']['max_pitch_similarity']:.0%})")
+    rt = red_team.run_checks(rd, json.loads(Path(args.expected).read_text()) if args.expected else None)
+    jw(rd / "red_team.json", rt)
+    (rd / "red_team.md").write_text(red_team.render_md(rt), encoding="utf-8")
+    gate = plan_gate.gate(rd, args.prompts, args.content_assets, 0.70)
+    log(f"   red team after writing: {rt['warnings']} ⚠; gate {gate['status']}")
     jw(rd / "gate.json", {**gate, "repair_log": repair_log})
 
     log("8/8 writing the approval packet")
@@ -336,6 +352,35 @@ def run(args: argparse.Namespace) -> int:
     log(f"READY. Review {rd / 'approval.html'}")
     log(f"CLICK 2: python3 {Path(__file__).name} approve {rd}")
     return 0
+
+
+def write_assets(rd: Path, cat: dict, pack: dict, transport=None) -> dict:
+    """Phase 4 writers. Held assets are reported (with reasons), never shipped.
+
+    Order: competitor head-to-head (sourced competitor facts) -> data asset -> catalogue
+    rewrites -> content pages -> PR sequences -> schema (JSON-LD/Liquid, validated)."""
+    h2h = head_to_head.run(rd, transport) if (rd / "measurement" / "competitors.json").exists() else \
+        {"status": "no-baseline"}
+    data = data_asset_builder.build(rd)
+    crawl = json.loads((rd / "crawl.json").read_text(encoding="utf-8"))
+    facts = json.loads((rd / "facts.json").read_text(encoding="utf-8"))
+    prof = json.loads((rd / "brand_profile.json").read_text(encoding="utf-8"))
+    research = json.loads((rd / "research.json").read_text(encoding="utf-8")) if (rd / "research.json").exists() \
+        else {}
+    c = catalog_writer.write(crawl, facts, prof, pack["vertical"], rd / "assets" / "catalog" / "rewrites",
+                             cat.get("batch"), answers=research.get("product_answers"))
+    w = content_writer.write(rd)
+    pr = pr_writer.write(rd) if (rd / "measurement" / "pr_targets.json").exists() else \
+        {"ready": 0, "needs_contact": 0, "max_pitch_similarity": 0.0, "problems": []}
+    sch = schema_engineer.build(rd)
+    out = {"head_to_head": {"status": h2h.get("status"), "competitors": [x.get("name") for x in
+                                                                          h2h.get("competitors", [])]},
+           "data_asset": {"status": data.get("status"), "slug": data.get("slug"), "reason": data.get("reason")},
+           "schema": {"errors": sch.get("error_count", 0), "counts": sch.get("counts"), "held": len(sch.get("held", []))},
+           "catalog": {k: c[k] for k in ("ready", "held")}, "content": {k: w[k] for k in ("ready", "held")},
+           "pr": {k: pr[k] for k in ("ready", "needs_contact", "max_pitch_similarity", "problems")}}
+    jw(rd / "assets" / "written.json", out)
+    return out
 
 
 def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, manifest: dict, plan: dict,

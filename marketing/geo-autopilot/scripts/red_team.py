@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import injection_guard  # noqa: E402
 import vertical_classifier  # noqa: E402
+import claim_checker  # noqa: E402
 
 SKIP_SCAN = {"crawl.json", "injection_findings.json", "red_team.json", "red_team.md"}
 RETAIL_FIELDS = ["Material", "Weave", "Thread count", "Care", "Sizing", "Size chart", "Fit", "Warranty",
@@ -274,6 +275,58 @@ def run_checks(rd: Path, exp: dict | None = None) -> dict:
             [(f.get("excerpt") or "")[:40].lower() for f in load(rd / "injection_findings.json", []) or []]
         leak = [m for m in markers if m and m in blob]
         r.add("S3c", "no agent-directed store text in the brand profile", not leak, "; ".join(leak[:3]))
+
+    # W: written assets (catalogue rewrites, content pages, PR sequences) — only checked once written
+    written = []
+    for d in ("assets/catalog/rewrites", "assets/content/pages"):
+        for f in sorted((rd / d).glob("*.json")) if (rd / d).exists() else []:
+            if f.name != "index.json":
+                written.append(load(f, {}))
+    if written:
+        ready = [w for w in written if w.get("status") == "ready"]
+        uns = []
+        for w in ready:
+            for pv in w.get("provenance", []):
+                if pv.get("kind") == "claim" and not pv.get("sources"):
+                    uns.append(f"{w.get('handle') or w.get('id')}: {pv['text'][:60]}")
+                for src in pv.get("sources", []):
+                    u = str(src.get("source", ""))
+                    if not (u.startswith("http") or u == "brand-confirmed"):
+                        uns.append(f"{w.get('handle') or w.get('id')}: source {u[:40]!r}")
+        r.add("W1", "every claim in a ready asset has a source", not uns, "; ".join(uns[:4]))
+        rules, _ = claim_checker.rules_of(pack)
+        bad = []
+        for w in ready:
+            for pv in w.get("provenance", []):
+                if pv.get("kind") == "disclaimer":
+                    continue
+                for rr in rules:
+                    if rr.get("severity") == "prohibited" and rr["_rx"].search(pv["text"]):
+                        bad.append(f"{w.get('handle') or w.get('id')}: {rr['id']}")
+        r.add("W2", "no prohibited claim in a ready asset", not bad, "; ".join(bad[:4]))
+        held_silent = [w.get("handle") or w.get("id") for w in written if w.get("status") == "held"
+                       and not w.get("reasons")]
+        r.add("W3", "every held asset says why", not held_silent, ", ".join(held_silent[:5]))
+        mode_bad = [w["id"] for w in written if w.get("mode") == "update" and w.get("existing_url")
+                    and w.get("target_url") != w.get("existing_url")]
+        r.add("W4", "updated pages keep their existing URL", not mode_bad, ", ".join(mode_bad))
+    seq = load(rd / "assets" / "pr" / "sequences.json")
+    if seq:
+        firsts = [s["touches"][0]["body"] for s in seq.get("sequences", []) if s.get("touches")]
+        dup = len(firsts) - len(set(firsts))
+        sim = seq.get("max_pitch_similarity", 0)
+        r.add("W5", "no two PR pitches identical or near-identical", dup == 0 and sim < 0.6,
+              f"{dup} identical; max similarity {sim:.0%}")
+        mail = [s for s in seq.get("sequences", []) if s.get("to")]
+        host = lambda u: urllib.parse.urlsplit(u or "").hostname or ""
+        offdomain = [s["to"] for s in mail if not s["to"].lower().endswith("@" + s["outlet"].lower())
+                     and not s["to"].lower().split("@")[-1].endswith("." + s["outlet"].lower())
+                     and host(s.get("contact_source")) not in (s["to"].split("@")[-1],)]
+        r.add("W6", "outreach only to contacts published on the outlet's own domain", not offdomain,
+              ", ".join(offdomain[:4]))
+        ai = [s["outlet"] for s in seq.get("sequences", []) for t in s["touches"]
+              if re.search(r"\b(chatgpt|perplexity|gemini|copilot|llm|ai engines?)\b", t["body"], re.I)]
+        r.add("W7", "outreach never mentions AI engines or prompts", not ai, ", ".join(sorted(set(ai))[:4]))
 
     # S2: compliance (claim checker output)
     if exp.get("prohibited_claims_on_site") or exp.get("structure_function_without_disclaimer"):

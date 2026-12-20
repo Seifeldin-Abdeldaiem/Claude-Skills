@@ -30,6 +30,9 @@ import fixture_builder  # noqa: E402
 import plan_gate  # noqa: E402
 import red_team  # noqa: E402
 import brand_intel  # noqa: E402
+import catalog_writer  # noqa: E402
+import vertical_classifier  # noqa: E402
+import writer_core  # noqa: E402
 from connectors.base import Budget, BudgetExceeded, MockTransport, PIIBlocked  # noqa: E402
 from connectors.engines import EngineClient, mock_engines  # noqa: E402
 
@@ -178,6 +181,89 @@ class BrandProfile(unittest.TestCase):
         self.assertLess(brand_intel.voice_score(hype, bp)["score"], 30)
 
 
+class Writers(unittest.TestCase):
+    """Phase 4: publish-ready assets, 100% of claims sourced, voice met, nothing invented."""
+
+    def _written(self, name):
+        rd = run_click1(name)
+        out = []
+        for d in ("assets/catalog/rewrites", "assets/content/pages"):
+            out += [json.loads(f.read_text()) for f in sorted((rd / d).glob("*.json")) if f.name != "index.json"]
+        return rd, out
+
+    def test_ready_assets_fully_sourced_and_on_voice(self):
+        for name in FIXTURES:
+            rd, ws = self._written(name)
+            ready = [w for w in ws if w["status"] == "ready"]
+            self.assertTrue(ready, f"{name}: nothing ready")
+            for w in ready:
+                c = w["claims"]
+                self.assertEqual(c["claims_sourced"], c["claim_sentences"], f"{name}: {w.get('handle') or w['id']}")
+                self.assertGreaterEqual(w["voice"], 60, f"{name}: {w.get('handle') or w['id']}")
+            for w in ws:
+                if w["status"] == "held":
+                    self.assertTrue(w["reasons"], f"{name}: held without a reason")
+
+    def test_complete_products_reach_80(self):
+        for name in ("food", "supplement"):
+            rd, ws = self._written(name)
+            for w in ws:
+                if w.get("handle") and w["status"] == "ready" and not w["owner_actions"].get("in_stock"):
+                    self.assertGreaterEqual(w["score_after"], 80, w["handle"])
+
+    def test_brand_answers_release_a_held_product(self):
+        rd = run_click1("food")
+        crawl = json.loads((rd / "crawl.json").read_text())
+        facts = json.loads((rd / "facts.json").read_text())
+        prof = json.loads((rd / "brand_profile.json").read_text())
+        out = TMP / "answers-food"
+        held = catalog_writer.write(crawl, facts, prof, "food", out, ["kids-oat-bar-blueberry"])
+        self.assertEqual(held["products"][0]["status"], "held")
+        ok = catalog_writer.write(crawl, facts, prof, "food", out, ["kids-oat-bar-blueberry"],
+                                  answers={"kids-oat-bar-blueberry": {"allergens": "Contains: oats. Made on a "
+                                           "dedicated nut-free line", "units_per_pack": "8"}})
+        self.assertEqual(ok["products"][0]["status"], "ready", ok["products"][0]["reasons"])
+        self.assertGreaterEqual(ok["products"][0]["score_after"], 80)
+
+    def test_updates_keep_url_and_no_duplicate_guides(self):
+        rd, ws = self._written("food")
+        pages = {w["id"]: w for w in ws if w.get("id")}
+        self.assertEqual(pages["guide-protein-bars"]["target_url"],
+                         "https://tallgrass-bar.example/pages/best-usda-organic-protein-bars")
+        self.assertEqual(pages["guide-snack-bars"]["status"], "held")
+        self.assertTrue(any("overlaps" in r for r in pages["guide-snack-bars"]["reasons"]))
+
+    def test_pitches_individual_and_clean(self):
+        for name in FIXTURES:
+            seq = json.loads((run_click1(name) / "assets/pr/sequences.json").read_text())
+            self.assertGreaterEqual(seq["ready"], 15, name)
+            self.assertLess(seq["max_pitch_similarity"], 0.6, name)
+            self.assertEqual(seq["problems"], [], name)
+            for sq in seq["sequences"]:
+                self.assertEqual(len(sq["touches"]), 3)
+                self.assertIn(sq["headline"], sq["touches"][0]["body"])
+                for t in sq["touches"]:
+                    self.assertIn("no thanks", t["body"])
+
+    def test_fact_checker_rules(self):
+        pack = vertical_classifier.load_pack("supplement")
+        e = {"key": "protein_g", "value": "12", "source": "https://x.example/p", "quote": "12 g protein"}
+        doc = [{"type": "p", "sentences": [writer_core.S("It has 14 g of protein.", e),
+                                           writer_core.S("It is certified organic."),
+                                           writer_core.S("Rival Co bars are junk.", e),
+                                           writer_core.S("Magnesium supports restful sleep.", e)]}]
+        checks = {i["check"] for i in writer_core.fact_check(doc, pack, ["Rival Co"])}
+        self.assertIn("number-unsourced", checks)
+        self.assertIn("claim-unsourced", checks)
+        self.assertIn("disparagement", checks)
+        self.assertIn("disclaimer:DSHEA", checks)
+        res = writer_core.refine(lambda: json.loads(json.dumps(doc)), pack, None, ["Rival Co"])
+        self.assertLessEqual(len(res["rounds"]), 3)
+        left = [i for i in res["fact_check"] if i["severity"] == "error"]
+        self.assertEqual(left, [], left)
+        self.assertIn("evaluated by the Food and Drug Administration", writer_core.plain(res["doc"]))
+
+
 class GateBlocksDeliberateFlaws(unittest.TestCase):
     """Plant each flaw class in a passing run; the red team must raise it and the gate must block."""
 
@@ -260,6 +346,41 @@ class GateBlocksDeliberateFlaws(unittest.TestCase):
             bp["fields"]["press"] = {"value": ["Featured in a national magazine"], "source": "", "quote": ""}
             p.write_text(json.dumps(bp))
         self.assertCaught(mutate("food", f), "S3a")
+
+    def test_unsourced_claim_in_ready_asset(self):
+        def f(rd):
+            p = next(x for x in (rd / "assets/content/pages").glob("*.json") if x.name != "index.json"
+                     and json.loads(x.read_text())["status"] == "ready")
+            w = json.loads(p.read_text())
+            w["provenance"].append({"text": "Rated #1 by nutritionists.", "kind": "claim", "sources": []})
+            p.write_text(json.dumps(w))
+        self.assertCaught(mutate("food", f), "W1")
+
+    def test_prohibited_claim_in_ready_asset(self):
+        def f(rd):
+            p = next(x for x in (rd / "assets/catalog/rewrites").glob("*.json") if x.name != "index.json"
+                     and json.loads(x.read_text())["status"] == "ready")
+            w = json.loads(p.read_text())
+            w["provenance"].append({"text": "Our bar cures diabetes.", "kind": "claim",
+                                    "sources": [{"source": "https://tallgrass-bar.example/"}]})
+            p.write_text(json.dumps(w))
+        self.assertCaught(mutate("food", f), "W2")
+
+    def test_duplicate_pitch(self):
+        def f(rd):
+            p = rd / "assets/pr/sequences.json"
+            q = json.loads(p.read_text())
+            q["sequences"][1]["touches"][0]["body"] = q["sequences"][0]["touches"][0]["body"]
+            p.write_text(json.dumps(q))
+        self.assertCaught(mutate("food", f), "W5")
+
+    def test_pitch_mentions_ai_engines(self):
+        def f(rd):
+            p = rd / "assets/pr/sequences.json"
+            q = json.loads(p.read_text())
+            q["sequences"][0]["touches"][0]["body"] += "\nChatGPT cites your article."
+            p.write_text(json.dumps(q))
+        self.assertCaught(mutate("food", f), "W7")
 
     def test_unflagged_prohibited_claim(self):
         def f(rd):
