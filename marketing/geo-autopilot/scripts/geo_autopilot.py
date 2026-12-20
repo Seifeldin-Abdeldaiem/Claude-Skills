@@ -59,6 +59,18 @@ import catalog_optimizer  # noqa: E402
 import competitor_intel  # noqa: E402
 import fact_extractor  # noqa: E402
 import vertical_classifier  # noqa: E402
+import claim_checker  # noqa: E402
+import competitor_scout  # noqa: E402
+import red_team  # noqa: E402
+import pr_researcher  # noqa: E402
+import prompt_researcher  # noqa: E402
+import prompt_sanity  # noqa: E402
+import source_mapper  # noqa: E402
+import visibility_runner  # noqa: E402
+import visibility_tracker  # noqa: E402
+from connectors.base import Budget  # noqa: E402
+from connectors.engines import ENGINES, MODEL_ENV  # noqa: E402
+from connectors.web import WebFetcher  # noqa: E402
 import geo_auditor  # noqa: E402
 import geo_crawler  # noqa: E402
 import monthly_review  # noqa: E402
@@ -93,7 +105,29 @@ def log(msg: str) -> None:
 
 # =========================================================================== CLICK 1
 
+def pick_engines(args: argparse.Namespace):
+    """Fixture runs use provider-shaped mocks; live runs use every engine whose key is set."""
+    if args.fixture:
+        from connectors.mocks import fixture_transport
+        want = ENGINES if args.engines == "auto" else args.engines.split(",")
+        return [e for e in want if e in ENGINES], fixture_transport(args.fixture)
+    import os
+    keyenv = {"chatgpt": "OPENAI_API_KEY", "perplexity": "PERPLEXITY_API_KEY", "gemini": "GEMINI_API_KEY",
+              "claude": "ANTHROPIC_API_KEY", "google-ai-overview": "SERPAPI_API_KEY",
+              "google-ai-mode": "SERPAPI_API_KEY", "copilot": "SERPAPI_API_KEY"}
+    want = ENGINES if args.engines == "auto" else args.engines.split(",")
+    ok = [e for e in want if os.environ.get(keyenv.get(e, ""), "") and
+          (e not in MODEL_ENV or os.environ.get(MODEL_ENV[e], ""))]
+    return ok, None
+
+
 def run(args: argparse.Namespace) -> int:
+    if args.fixture:
+        fx = Path(args.fixture)
+        args.from_dir = args.from_dir or str(fx / "store")
+        args.research = args.research or str(fx / "research.json")
+        if not args.expected and (fx / "expected.json").exists():
+            args.expected = str(fx / "expected.json")
     research = json.loads(Path(args.research).read_text(encoding="utf-8")) if args.research else {}
     url = args.url if "://" in args.url else "https://" + args.url
     host = url.split("://", 1)[1].split("/")[0]
@@ -127,16 +161,65 @@ def run(args: argparse.Namespace) -> int:
     jw(rd / "audit.json", audit)
     (rd / "audit.md").write_text(geo_auditor.render_md(audit), encoding="utf-8")
 
-    log("3/8 building the prompt universe")
+    log("3/8 building the prompt universe (pass 1: unbranded seed)")
     inputs = prompt_universe.derive_inputs(crawl, research, pack)
     if not inputs["categories"]:
         log("ERROR no product categories found; add `categories` to research.json")
         return 2
+    brand = research.get("brand") or inputs["brand"]
+    aliases = research.get("aliases", [])
+    supplied = list(research.get("competitors", []))
+    inputs["competitors"] = []  # competitors come only from AI answers (pass 2)
+    seed = prompt_universe.build(inputs, args.objective, args.prompts, pack)
+    engines, transport = pick_engines(args)
+    runinfo = {"budget_cap_usd": args.cap, "engines": engines, "runs_per_prompt": args.runs,
+               "transport": "mock (fixture)" if transport else "live" if engines else "none"}
+    seed_vis = None
+    if engines:
+        budget = Budget(args.cap)
+        sel = visibility_runner.select(seed["prompts"], args.seed_prompts, "unbranded")
+        log(f"   seed baseline: {len(sel)} unbranded prompts x {len(engines)} engines x {args.runs} runs")
+        vr = visibility_runner.run(sel, rd / "measurement" / "baseline-seed", engines, args.runs, budget,
+                                   transport, run_date=date.today().isoformat())
+        runinfo["spend"] = budget.to_dict()
+        if vr["stopped"]:
+            log(f"   SPEND CAP HIT: {vr['stopped']}")
+            runinfo["stopped"] = vr["stopped"]
+        sc = competitor_scout.scout(vr["rows"], brand, aliases, host, pack["vertical"])
+        names = [c["name"] for c in sc["competitors"]][:6]
+        sc["supplied_not_found_in_answers"] = [c for c in supplied if c.lower() not in {n.lower() for n in names}]
+        jw(rd / "measurement" / "competitors.json", sc)
+        log(f"   competitors from AI answers: {', '.join(names) or 'none met the evidence bar'}")
+        inputs["competitors"] = names
+        research["competitors"] = names
+        smap = source_mapper.build(vr["rows"], brand, aliases, host, sc["competitors"])
+        jw(rd / "measurement" / "source_map.json", smap)
+        pr = pr_researcher.research(smap, WebFetcher(transport=transport, audit_dir=rd / "measurement"),
+                                    today=date.today())
+        jw(rd / "measurement" / "pr_targets.json", pr)
+        research["pr_targets"] = pr["targets"]
+        research["community_sources"] = pr["human_only"]
+        log(f"   cited sources {smap['unique_sources']}; PR targets {len(pr['targets'])} ({pr['ready']} with a "
+            f"published contact); {len(pr['human_only'])} community sources for human posting")
+        inputs["custom_prompts"] = prompt_researcher.research_prompts(
+            crawl, brand, pr, WebFetcher(transport=transport), research.get("custom_prompts"))
+        log(f"   {len(inputs['custom_prompts'])} researched buyer phrasings (store FAQ, cited headlines, community)")
+        seed_vis = visibility_tracker.track(vr["rows"], seed["prompts"], brand, aliases, host, names)
+        jw(rd / "measurement" / "visibility-seed.json", seed_vis)
+    else:
+        log("   no engine keys found: competitors and PR targets need a baseline (see NEEDS-INPUT)")
+    jw(rd / "run.json", runinfo)
+    log("   pass 2: full universe with competitors named by the engines")
+    if not engines:
+        inputs["custom_prompts"] = prompt_researcher.research_prompts(crawl, brand, None, None,
+                                                                      research.get("custom_prompts"))
     prompts = prompt_universe.build(inputs, args.objective, args.prompts, pack)
     jw(rd / "prompts.json", prompts)
+    sanity = prompt_sanity.check(prompts["prompts"], prompts.get("inputs", inputs), pack)
+    jw(rd / "prompt_sanity.json", sanity)
+    log(f"   {prompts['count']} prompts; sanity {sanity['score']:.1%}")
 
     log("4/8 scoring the catalogue")
-    brand = research.get("brand") or inputs["brand"]
     cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch, pack["vertical"])
     feed_stats = catalog_optimizer.write_outputs(cat, rd / "assets" / "catalog", crawl["url"], brand,
                                                  prompts["prompts"], args.catalog_batch)
@@ -145,6 +228,11 @@ def run(args: argparse.Namespace) -> int:
 
     log("5/8 building deployable assets")
     manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots, pack, facts)
+    if not engines:
+        manifest["needs_input"].append({"field": "engine API keys", "why": "set at least one of OPENAI_API_KEY, "
+                                        "PERPLEXITY_API_KEY, GEMINI_API_KEY, ANTHROPIC_API_KEY, SERPAPI_API_KEY (and the "
+                                        "matching GEO_*_MODEL) so competitors and PR targets come from real AI answers"})
+        jw(rd / "assets" / "needs_input.json", manifest["needs_input"])
     if vert["needs_confirmation"]:
         manifest["needs_input"].append({"field": "vertical", "why": f"classified as {vert['vertical']} with confidence "
                                         f"{vert['confidence']:.2f}; confirm so the right templates and compliance rules apply"})
@@ -156,8 +244,32 @@ def run(args: argparse.Namespace) -> int:
         manifest["content_candidates"] = [c for c in manifest["content_candidates"] if c["id"] not in done]
         log(f"   excluded {len(done)} content asset(s) shipped in {Path(args.previous_run).name}")
 
+    comp = claim_checker.run(crawl, pack["vertical"], rd / "assets", facts)
+    jw(rd / "compliance.json", comp)
+    cc = comp["counts"]
+    log(f"   compliance: store {cc['site_prohibited']} prohibited / {cc['site_disclaimer']} missing disclaimer / "
+        f"{cc['site_needs_source']} need a source; generated assets {cc['asset_prohibited']} prohibited")
+    if cc["site_prohibited"] or cc["site_disclaimer"] or cc["site_needs_source"]:
+        ex = "; ".join(f"{f['path']}: {f['text'][:70]}" for f in comp["site_findings"]
+                       if f["severity"] != "needs_source")[:400]
+        audit["checks"].append({
+            "id": "CP-01", "pillar": "trust", "title": f"Store copy meets {pack['vertical']} claim rules",
+            "severity": "critical" if cc["site_prohibited"] or cc["site_disclaimer"] else "medium", "status": "fail",
+            "evidence": f"{cc['site_prohibited']} prohibited, {cc['site_disclaimer']} missing disclaimer, "
+                        f"{cc['site_needs_source']} unsourced claim(s). {ex}",
+            "actions": ["fix-site-claims"],
+            "fix": "Remove prohibited claims, add the required disclaimer, cite a source for each remaining claim "
+                   "(see compliance.json)."})
+        jw(rd / "audit.json", audit)
+
+    rt = red_team.run_checks(rd, json.loads(Path(args.expected).read_text()) if args.expected else None)
+    jw(rd / "red_team.json", rt)
+    (rd / "red_team.md").write_text(red_team.render_md(rt), encoding="utf-8")
+    log(f"   red team: {rt['warnings']} ⚠" + ("" if not rt["warnings"] else " — " + "; ".join(
+        c["id"] for c in rt["checks"] if c["status"] == "warn")))
+
     intel: dict = {}
-    vis = json.loads(Path(args.visibility).read_text(encoding="utf-8")) if args.visibility else None
+    vis = json.loads(Path(args.visibility).read_text(encoding="utf-8")) if args.visibility else seed_vis
     comp_audits: dict[str, dict] = {}
     if args.crawl_competitors and research.get("competitor_urls") and not args.from_dir:
         log("6/8 crawling competitors")
@@ -455,6 +567,12 @@ def main() -> int:
     r.add_argument("--previous-run", help="Last month's run dir: its content assets are not repeated")
     r.add_argument("--crawl-competitors", action="store_true", help="Crawl research.competitor_urls (live only)")
     r.add_argument("--start", help="Plan start YYYY-MM-DD (default next Monday)")
+    r.add_argument("--fixture", help="Fixture dir (assets/fixtures/<name>): offline store + mock engines, web and APIs")
+    r.add_argument("--expected", help="Fixture expected.json: the red team also checks known right answers")
+    r.add_argument("--engines", default="auto", help="Comma list or 'auto' (every engine with a key set)")
+    r.add_argument("--runs", type=int, default=3, help="Runs per prompt per engine (n>=3)")
+    r.add_argument("--seed-prompts", type=int, default=15, help="Unbranded prompts in the Click-1 seed baseline")
+    r.add_argument("--cap", type=float, default=10.0, help="API spend cap in USD for this run (stops and reports)")
     r.add_argument("--vertical", help="Override the vertical classifier (food, supplement, apparel, beauty, home, ...)")
     a = sub.add_parser("approve", help="Click 2: approve and release the execution bundle")
     a.add_argument("run_dir")

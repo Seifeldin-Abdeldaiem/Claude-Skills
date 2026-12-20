@@ -182,8 +182,19 @@ def suggest_title(r: dict, brand: str, pack: dict) -> str:
     attr = key_attribute(r, pack)
     dv = r.get("default_variant") or {}
     units = dv.get("title") if dv.get("title") and dv.get("title") != "Default Title" else ""
-    out = pack.get("title_pattern", "{product} — {key_attribute} | {brand}").format(
-        product=r["title"], key_attribute=attr, units_per_pack=units, brand=brand)
+    vals: dict[str, str] = {}
+    for k, v in (r.get("facts") or {}).items():  # sourced spec values only
+        val = v.get("value") if isinstance(v, dict) else v
+        if isinstance(val, (str, int, float)) and str(val).strip():
+            vals[k] = str(val)
+    vals.update({"product": r["title"], "key_attribute": attr, "brand": brand})
+    for k in ("units_per_pack", "size"):
+        vals.setdefault(k, units)
+
+    class Blank(dict):
+        def __missing__(self, key):  # unknown spec stays out of the title, never invented
+            return ""
+    out = pack.get("title_pattern", "{product} — {key_attribute} | {brand}").format_map(Blank(vals))
     out = re.sub(r"\s+—\s*,?\s*\|", " |", out)  # empty attribute
     out = re.sub(r",\s*\|", " |", out)
     out = re.sub(r"—\s*,\s*", "— ", out)

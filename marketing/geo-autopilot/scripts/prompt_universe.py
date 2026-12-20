@@ -123,6 +123,11 @@ def price_points(prices: list[float]) -> list[str]:
     return [f"${a}" for a in dict.fromkeys(anchors)]
 
 
+FORM_ONLY = {"capsules", "capsule", "powder", "powders", "gummies", "gummy", "softgels", "softgel", "tablets",
+             "tablet", "liquid", "drops", "tincture", "spray", "serum", "cream", "balm", "oil", "stick"}
+BUNDLE_TYPES = {"bundle", "bundles", "kit", "kits", "gift set", "gift sets", "set", "sets", "gift card"}
+
+
 def derive_inputs(crawl: dict, research: dict, pack: dict | None = None) -> dict[str, Any]:
     # only products someone can buy: wholesale / $0 placeholder items must not shape the prompt set
     catalog = [c for c in crawl.get("catalog", []) if c.get("price_min") or not c.get("variants")]
@@ -139,7 +144,17 @@ def derive_inputs(crawl: dict, research: dict, pack: dict | None = None) -> dict
     cats = research.get("categories")
     if not cats:
         counts = Counter(_clean(c.get("product_type", "")).lower() for c in catalog if c.get("product_type"))
-        cats = [plural(c) for c, _ in counts.most_common(4)]
+        # a product type that is only a form ("Capsules", "Gummies") is qualified by the tag most of the
+        # catalogue shares ("magnesium capsules"); bundles/kits are not categories
+        tagc = Counter(t.lower() for c in catalog for t in set(c.get("tags", [])))
+        lead = next((t for t, n in tagc.most_common(5) if n >= max(2, 0.6 * len(catalog)) and t not in stop
+                     and t not in FORM_ONLY and len(t) <= 20), None)
+        cats = []
+        for c, _ in counts.most_common(6):
+            if c in BUNDLE_TYPES:
+                continue
+            cats.append(plural(f"{lead} {c}") if c in FORM_ONLY and lead else plural(c))
+        cats = cats[:4]
     if not cats:  # fall back to collection page H1s
         cats = [plural(_clean(h["text"]).lower()) for p in pages if p.get("type") == "collection"
                 for h in p.get("headings", [])[:1] if h["level"] == "h1"][:4]

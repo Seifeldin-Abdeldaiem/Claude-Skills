@@ -268,11 +268,22 @@ def existing_pages(crawl: dict) -> list[dict]:
     return out
 
 
-def match_existing(core: set[str], pages: list[dict], kind: str) -> dict | None:
-    """Return the existing page this asset would duplicate, if any (core tokens contained in its URL/title)."""
+FORM_WORDS = {"capsule", "capsules", "powder", "powders", "gummy", "gummies", "softgel", "softgels", "tablet",
+              "tablets", "liquid", "liquids", "drop", "drops", "bundle", "bundles", "kit", "kits", "set", "sets",
+              "pack", "packs", "stick", "sticks"}
+
+
+def match_existing(core: set[str], pages: list[dict], kind: str, claimed: set[str] | None = None) -> dict | None:
+    """Return the existing page this asset would duplicate, if any (core tokens contained in its URL/title).
+    Form words (capsules, powders ...) are not topic words; a page is claimed by one candidate only."""
+    claimed = claimed if claimed is not None else set()
+    core = (core - FORM_WORDS) or core
     best, best_s = None, 0.0
     for p in pages:
+        if p["url"] in claimed:
+            continue
         if kind == "faq-hub" and p["type"] == "faq":
+            claimed.add(p["url"])
             return p
         pt = tokens(p["url"].rstrip("/").rsplit("/", 1)[-1]) | tokens(p["title"])
         if not core or not pt:
@@ -280,7 +291,10 @@ def match_existing(core: set[str], pages: list[dict], kind: str) -> dict | None:
         s = len(core & pt) / len(core)
         if s > best_s:
             best, best_s = p, s
-    return best if best_s >= 0.75 else None
+    if best_s >= 0.75:
+        claimed.add(best["url"])
+        return best
+    return None
 
 
 def content_candidates(prompts: list[dict], research: dict, brand: str, pack: dict | None = None,
@@ -296,12 +310,13 @@ def content_candidates(prompts: list[dict], research: dict, brand: str, pack: di
         brand=brand, n=30, **{"category": "", "competitor": "", "audience": "", **kw})
     pages = existing_pages(crawl or {})
     cands = []
+    claimed: set[str] = set()
 
     def matched(pred) -> list[dict]:
         return sorted([p for p in prompts if pred(p)], key=lambda p: -p["weight"])
 
     def add(cid: str, typ: str, ttl: str, ps: list[dict], core: set[str]) -> None:
-        ex = match_existing(core, pages, typ)
+        ex = match_existing(core, pages, typ, claimed)
         cands.append({"id": cid, "type": typ, "title": ttl, "prompts": ps, "mode": "update" if ex else "create",
                       "existing_url": ex["url"] if ex else None,
                       "existing_title": ex["title"] if ex else None})
@@ -393,23 +408,35 @@ def brief_md(c: dict, brand: str, research: dict, pack: dict | None = None, fact
 # --------------------------------------------------------------------------- PR kit
 
 def pr_kit(out: Path, research: dict, brand: str, files: list) -> int:
-    targets = list(research.get("pr_targets", []))
+    """Targets come from pr_researcher.py (cited sources + published contacts); legacy
+    research.pr_targets / third_party_mentions entries are still accepted."""
+    targets = []
+    for t in research.get("pr_targets", []):
+        targets.append({**t, "outlet": t.get("outlet"), "url": t.get("url"),
+                        "angle": t.get("angle") or t.get("headline") or "",
+                        "contact_name": t.get("contact_name") or (t.get("author") if t.get("contact_role") == "author" else ""),
+                        "contact_email": t.get("contact_email") or "", "contact_source": t.get("contact_source") or "",
+                        "contact_role": t.get("contact_role") or "editor",
+                        "status": t.get("status") or ("ready" if t.get("contact_email") else "needs-contact")})
     for m in research.get("third_party_mentions", []):
         if not m.get("brand_listed") and not any(m["source"].split("/")[0] in t.get("url", "") for t in targets):
             targets.append({"outlet": m["source"].split("/")[0], "url": m["source"],
                             "angle": f"{m.get('type', 'page')} cited by {', '.join(m.get('cited_by', []))}",
-                            "contact_role": "editor"})
+                            "contact_role": "editor", "status": "needs-contact"})
     for t in targets:
+        if t.get("priority"):
+            continue
         cites = next((len(m.get("cited_by", [])) for m in research.get("third_party_mentions", [])
                       if m["source"].split("/")[0] in t.get("url", "")), 0)
         t["priority"] = "A" if cites >= 2 else "B" if cites == 1 else "C"
     targets.sort(key=lambda t: t["priority"])
     with open(out / "pr" / "targets.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["priority", "outlet", "url", "angle", "contact_role", "contact_name",
-                                           "contact_email", "status", "sent_1", "sent_2", "sent_3", "outcome", "link_live"])
+                                           "contact_email", "contact_source", "status", "sent_1", "sent_2", "sent_3",
+                                           "outcome", "link_live"])
         w.writeheader()
         for t in targets:
-            w.writerow({k: t.get(k, "") for k in w.fieldnames} | {"status": "to-research-contact"})
+            w.writerow({k: t.get(k, "") or "" for k in w.fieldnames})
     files.append(str(out / "pr" / "targets.csv"))
     facts = research.get("facts", {})
     pitches = [f"# Digital PR pitches — {brand}", "",

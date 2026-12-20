@@ -57,6 +57,18 @@ def gate(run: Path, min_prompts: int, n_content: int, min_coverage: float) -> di
     if prompts["count"] < min_prompts:
         blockers.append(f"SCOPE: {prompts['count']} tracked prompts < {min_prompts}. Add competitors, audiences, "
                         "use_cases or custom_prompts to research.json and rebuild.")
+    rt = load(run / "red_team.json") if (run / "red_team.json").exists() else None
+    for c in (rt or {}).get("checks", []):
+        if c["status"] == "warn":
+            blockers.append(f"RED TEAM ⚠ {c['id']}: {c['title']}" + (f" — {c['detail']}" if c["detail"] else ""))
+    comp = load(run / "compliance.json") if (run / "compliance.json").exists() else None
+    if comp and comp.get("asset_findings"):
+        blockers.append(f"SAFETY: {len(comp['asset_findings'])} prohibited claim(s) in generated assets "
+                        f"(e.g. {comp['asset_findings'][0]['file']}: {comp['asset_findings'][0]['match']}).")
+    sanity = load(run / "prompt_sanity.json") if (run / "prompt_sanity.json").exists() else None
+    if sanity and sanity["score"] < 0.95:
+        blockers.append(f"QUALITY: prompt sanity {sanity['score']:.0%} < 95% ({len(sanity['failures'])} prompts a "
+                        "shopper would not type); see prompt_sanity.json.")
     if prompts.get("unbranded_share", 1) < 0.65:
         warnings.append(f"Only {prompts['unbranded_share']:.0%} of tracked prompts are unbranded (target >= 65%): "
                         "add categories, audiences or use cases.")
