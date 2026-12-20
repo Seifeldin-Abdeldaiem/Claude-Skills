@@ -69,6 +69,9 @@ import pr_writer  # noqa: E402
 import head_to_head  # noqa: E402
 import data_asset_builder  # noqa: E402
 import schema_engineer  # noqa: E402
+import changeset_builder  # noqa: E402
+import approval_packet  # noqa: E402
+import executor  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -136,6 +139,14 @@ def run(args: argparse.Namespace) -> int:
         if not args.expected and (fx / "expected.json").exists():
             args.expected = str(fx / "expected.json")
     research = json.loads(Path(args.research).read_text(encoding="utf-8")) if args.research else {}
+    if getattr(args, "answers", None):
+        # brand-confirmed answers from the packet's NEEDS-INPUT form; they fill unknowns, never override sources
+        ans = json.loads(Path(args.answers).read_text(encoding="utf-8"))
+        for k in ("product_answers", "brand_answers"):
+            merged = dict(research.get(k) or {})
+            for key, val in (ans.get(k) or {}).items():
+                merged[key] = {**merged.get(key, {}), **val} if isinstance(val, dict) else val
+            research[k] = merged
     url = args.url if "://" in args.url else "https://" + args.url
     host = url.split("://", 1)[1].split("/")[0]
     rd = Path(args.out).resolve() / f"{host}-{date.today().isoformat()}"
@@ -337,6 +348,9 @@ def run(args: argparse.Namespace) -> int:
     log(f"   catalogue {written['catalog']['ready']} ready / {written['catalog']['held']} held; content "
         f"{written['content']['ready']} ready / {written['content']['held']} held; PR "
         f"{written['pr']['ready']} sequences ready (max pitch similarity {written['pr']['max_pitch_similarity']:.0%})")
+    cs = changeset_builder.build(rd)
+    log(f"   changeset: {cs['counts']['ops']} operations ({cs['counts']['emails']} emails), "
+        f"{len(cs['human_steps'])} steps left to people")
     rt = red_team.run_checks(rd, json.loads(Path(args.expected).read_text()) if args.expected else None)
     jw(rd / "red_team.json", rt)
     (rd / "red_team.md").write_text(red_team.render_md(rt), encoding="utf-8")
@@ -385,9 +399,6 @@ def write_assets(rd: Path, cat: dict, pack: dict, transport=None) -> dict:
 
 def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, manifest: dict, plan: dict,
                  gate: dict, repair_log: list, intel: dict) -> None:
-    approval = {"status": "pending" if gate["status"] == "pass" else "blocked",
-                "plan_sha256": sha(rd / "plan.json"), "created": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    jw(rd / "approval.json", approval)
     fails = [c for c in audit["checks"] if c["status"] == "fail"]
     order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     fails.sort(key=lambda c: order[c["severity"]])
@@ -395,7 +406,7 @@ def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, m
     for t in plan["tasks"]:
         weeks.setdefault(t["week"], []).append(t)
 
-    md = [f"# GEO plan for approval — {manifest['brand']} ({crawl['host']})", "",
+    md = [f"# The plan — {manifest['brand']} ({crawl['host']})", "",
           f"**Objective:** {plan['objective']} · **Period:** {plan['start']} → {plan['end']} · "
           f"**Effort:** {plan['total_hours']}h across {len(plan['tasks'])} tasks · **Gate:** {gate['status'].upper()}", "",
           "## Where the store stands", "",
@@ -434,69 +445,10 @@ def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, m
     md += ["## What approval does not do", "",
            "- It does not guarantee placement: AI answers vary by engine, user and day. The plan maximises the "
            "share of tracked prompts where the brand is named and cited, and measures it.",
-           "- It publishes nothing by itself. It releases the execution bundle (calendar, tasks, deploy files) "
-           "to the owners — or to CMS/feed integrations if connected.", "",
-           f"**Click 2:** `python3 geo_autopilot.py approve {rd}`", "",
-           f"Plan fingerprint: `{approval['plan_sha256'][:16]}`"]
+           "- It releases the changeset: site changes go to a draft theme, are verified by re-crawl and go live "
+           "only if every check passes; emails go out on their dates and stop on reply. Held items stay held."]
     text = "\n".join(md) + "\n"
-    (rd / "APPROVAL.md").write_text(text, encoding="utf-8")
-    (rd / "approval.html").write_text(md_to_html(text, manifest["brand"]), encoding="utf-8")
-
-
-def md_to_html(md: str, title: str) -> str:
-    """Minimal, dependency-free markdown → HTML for the approval packet."""
-    import re
-    out, in_table, in_list = [], False, False
-
-    def inline(s: str) -> str:
-        s = html.escape(s)
-        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
-        return re.sub(r"`(.+?)`", r"<code>\1</code>", s)
-
-    for line in md.splitlines():
-        if line.startswith("|"):
-            cells = [c.strip() for c in line.strip("|").split("|")]
-            if set("".join(cells)) <= set("-: "):
-                continue
-            if not in_table:
-                out.append("<table>")
-                in_table = True
-                out.append("<tr>" + "".join(f"<th>{inline(c)}</th>" for c in cells) + "</tr>")
-                continue
-            out.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in cells) + "</tr>")
-            continue
-        if in_table:
-            out.append("</table>")
-            in_table = False
-        m = re.match(r"^(\s*)(?:[-*]|\d+\.)\s+(.*)", line)
-        if m:
-            if not in_list:
-                out.append("<ul>")
-                in_list = True
-            out.append(f"<li>{inline(m.group(2))}</li>")
-            continue
-        if in_list:
-            out.append("</ul>")
-            in_list = False
-        h = re.match(r"^(#{1,3})\s+(.*)", line)
-        if h:
-            out.append(f"<h{len(h.group(1))}>{inline(h.group(2))}</h{len(h.group(1))}>")
-        elif line.strip():
-            out.append(f"<p>{inline(line)}</p>")
-    if in_table:
-        out.append("</table>")
-    if in_list:
-        out.append("</ul>")
-    css = ("body{font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;max-width:1040px;margin:2rem auto;"
-           "padding:0 1.25rem;color:#1c1f24}h1{font-size:1.6rem}h2{margin-top:2.2rem;border-bottom:1px solid #e3e6ea;"
-           "padding-bottom:.3rem}table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.92rem}"
-           "th,td{border:1px solid #e3e6ea;padding:.4rem .55rem;text-align:left;vertical-align:top}"
-           "th{background:#f5f7f9}code{background:#f1f3f5;padding:.1rem .3rem;border-radius:4px}"
-           "@media(prefers-color-scheme:dark){body{background:#15171a;color:#e6e8eb}th{background:#22262b}"
-           "th,td,h2{border-color:#2f343a}code{background:#22262b}}")
-    return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' "
-            f"content='width=device-width,initial-scale=1'><title>GEO plan — {html.escape(title)}</title>"
-            f"<style>{css}</style></head><body>{''.join(out)}</body></html>\n")
+    approval_packet.write(rd, text, gate)
 
 
 # =========================================================================== CLICK 2
@@ -521,9 +473,13 @@ def approve(args: argparse.Namespace) -> int:
     if sha(rd / "plan.json") != approval["plan_sha256"]:
         print("REFUSED: plan.json changed after the approval packet was generated. Re-run Click 1.", file=sys.stderr)
         return 1
+    if (rd / "changeset.json").exists() and sha(rd / "changeset.json") != approval.get("changeset_sha256"):
+        print("REFUSED: changeset.json changed after the approval packet was generated. Re-run Click 1.",
+              file=sys.stderr)
+        return 1
     if approval["status"] == "approved":
         print(f"Already approved by {approval.get('approver')} at {approval.get('approved_at')}.")
-        return 0
+        return run_changeset(rd, args) if args.execute else 0
 
     ex = rd / "execution"
     if ex.exists():
@@ -577,12 +533,27 @@ def approve(args: argparse.Namespace) -> int:
                      "held_until_facts_confirmed": held})
     jw(rd / "approval.json", approval)
     print(f"APPROVED by {args.approver}. {len(plan['tasks'])} tasks scheduled {plan['start']} → {plan['end']}.")
+    rc = run_changeset(rd, args)
+    if rc:
+        return rc
     print(f"Execution bundle: {ex}")
     print("  calendar.ics · tasks.csv · week-1..4.md · deploy/ · meeting-pack-template.md")
     if held:
         print(f"  {len(held)} file(s) held (.HOLD) until NEEDS-INPUT facts are confirmed: {', '.join(held[:5])}"
               + (" ..." if len(held) > 5 else ""))
     return 0
+
+
+def run_changeset(rd: Path, args: argparse.Namespace) -> int:
+    """Hand the approved changeset to the executor: dry-run unless --execute."""
+    if not (rd / "changeset.json").exists():
+        return 0
+    xa = [str(rd)] + (["--apply"] if args.execute else []) + (["--fixture", args.fixture] if args.fixture else [])
+    rc = executor.main(xa)
+    print(f"Executor ({'apply' if args.execute else 'dry-run, nothing sent'}): exit {rc}")
+    if not args.execute:
+        print(f"  To execute: python3 {Path(__file__).name} approve {rd} --execute (connector credentials in env)")
+    return rc
 
 
 def status(args: argparse.Namespace) -> int:
@@ -605,6 +576,7 @@ def main() -> int:
     r = sub.add_parser("run", help="Click 1: research → plan → approval packet")
     r.add_argument("url")
     r.add_argument("--research", help="research.json gathered by the agent")
+    r.add_argument("--answers", help="answers.json from the approval packet's NEEDS-INPUT form")
     r.add_argument("--objective", choices=sorted(so.OBJECTIVE_PILLAR), default="revenue")
     r.add_argument("--out", default="geo-runs")
     r.add_argument("--from-dir", help="Offline mirror instead of the live site")
@@ -630,6 +602,9 @@ def main() -> int:
     a = sub.add_parser("approve", help="Click 2: approve and release the execution bundle")
     a.add_argument("run_dir")
     a.add_argument("--approver", default="approver")
+    a.add_argument("--execute", action="store_true",
+                   help="Run the changeset for real (default: approve + executor dry-run, nothing sent)")
+    a.add_argument("--fixture", help="Fixture dir: execute against the mock services (tests and demos)")
     s = sub.add_parser("status")
     s.add_argument("run_dir")
     args = ap.parse_args()

@@ -33,6 +33,12 @@ import brand_intel  # noqa: E402
 import catalog_writer  # noqa: E402
 import vertical_classifier  # noqa: E402
 import writer_core  # noqa: E402
+import contextlib  # noqa: E402
+import html as htmlmod  # noqa: E402
+import io  # noqa: E402
+import executor  # noqa: E402
+from connectors import executors_mock  # noqa: E402
+from connectors.mocks import fixture_transport  # noqa: E402
 from connectors.base import Budget, BudgetExceeded, MockTransport, PIIBlocked  # noqa: E402
 from connectors.engines import EngineClient, mock_engines  # noqa: E402
 
@@ -403,6 +409,90 @@ class Connectors(unittest.TestCase):
         c.ask("best bars")
         with self.assertRaises(BudgetExceeded):
             c.ask("best bars again")
+
+
+class EndToEnd(unittest.TestCase):
+    """Click 1 → packet → Click 2 → apply against the mock services → rollback, on every fixture."""
+
+    def copy_run(self, name: str) -> Path:
+        src = run_click1(name)
+        dst = TMP / f"{name}-e2e"
+        if dst.exists():
+            shutil.rmtree(dst)
+        shutil.copytree(src, dst)
+        return dst
+
+    def test_packet_shows_everything_and_holds_the_unconfirmed(self):
+        for name in FIXTURES:
+            with self.subTest(name):
+                rd = run_click1(name)
+                cs = json.loads((rd / "changeset.json").read_text())
+                ap = json.loads((rd / "approval.json").read_text())
+                page = (rd / "approval.html").read_text()
+                self.assertEqual(len(ap["changeset_sha256"]), 64)
+                # every outbound email appears verbatim with its recipient
+                for o in cs["ops"]:
+                    if o["connector"] == "email":
+                        self.assertIn(htmlmod.escape(o["payload"]["body"]), page)
+                        self.assertIn(htmlmod.escape(o["payload"]["to"]), page)
+                # nothing held becomes an operation
+                cat = json.loads((rd / "assets" / "catalog" / "rewrites" / "index.json").read_text())
+                held = {p["handle"] for p in cat["products"] if p["status"] == "held"}
+                touched = {o["payload"].get("handle") for o in cs["ops"] if o["action"] == "product.update"}
+                self.assertFalse(held & touched, held & touched)
+                content = json.loads((rd / "assets" / "content" / "pages" / "index.json").read_text())
+                held_urls = {a["target_url"].rsplit("/", 1)[-1] for a in content["assets"] if a["status"] == "held"}
+                pages = {o["payload"].get("handle") for o in cs["ops"] if o["action"] in ("page.upsert",
+                                                                                         "article.upsert")}
+                self.assertFalse(held_urls & pages, held_urls & pages)
+                # unconfirmed bylines never ship as a Person
+                for o in cs["ops"]:
+                    if o["action"] in ("page.upsert", "article.upsert") and o.get("note", "").startswith("byline"):
+                        self.assertNotIn('"@type": "Person"', o["payload"]["body_html"])
+                # the decision fits in ten minutes and the NEEDS-INPUT form is there
+                m = re.search(r"about (\d+) minutes to review", page)
+                self.assertTrue(m and int(m.group(1)) <= 10, m and m.group(0))
+                self.assertIn("Download answers.json", page)
+                for c in cs["changes"]:
+                    if c.get("preview"):
+                        self.assertTrue((rd / c["preview"]).exists(), c["preview"])
+
+    def test_changed_changeset_is_refused(self):
+        rd = self.copy_run("food")
+        cs = json.loads((rd / "changeset.json").read_text())
+        cs["ops"].append({"op_id": "op-999", "connector": "email", "action": "send",
+                          "payload": {"to": "someone@else.example", "subject": "x", "body": "y"}})
+        (rd / "changeset.json").write_text(json.dumps(cs))
+        p = subprocess.run([sys.executable, str(SCRIPTS / "geo_autopilot.py"), "approve", str(rd), "--approver", "T"],
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("changeset.json changed", p.stderr)
+
+    def test_apply_verifies_and_rollback_restores_byte_for_byte(self):
+        for name in FIXTURES:
+            with self.subTest(name):
+                rd = self.copy_run(name)
+                p = subprocess.run([sys.executable, str(SCRIPTS / "geo_autopilot.py"), "approve", str(rd),
+                                    "--approver", "Test Approver"], capture_output=True, text=True)
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                self.assertTrue((rd / "execution" / "dry-run.json").exists())
+                t = fixture_transport(FIX / name)
+                before = executors_mock.state_snapshot(t)
+                out, err = io.StringIO(), io.StringIO()
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    code = executor.main([str(rd), "--apply"], transport=t)
+                self.assertEqual(code, 0, out.getvalue()[-2000:] + err.getvalue())
+                rep = json.loads((rd / "execution" / "report.json").read_text())
+                bad = {r["op_id"]: r["status"] for r in rep["ops"] if r["status"] not in ("verified", "scheduled_later")}
+                self.assertFalse(bad, bad)
+                st = t.exec_state["shop"]
+                live = next(th for th in st["themes"].values() if th["role"] == "MAIN")
+                self.assertIn("templates/robots.txt.liquid", live["files"], "draft theme was published")
+                self.assertNotEqual(executors_mock.state_snapshot(t), before)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    code = executor.main([str(rd), "--rollback"], transport=t)
+                self.assertEqual(code, 0)
+                self.assertEqual(executors_mock.state_snapshot(t), before, f"{name}: rollback not byte-identical")
 
 
 if __name__ == "__main__":
