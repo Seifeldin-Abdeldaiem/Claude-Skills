@@ -219,6 +219,63 @@ def diet_answer(q: str, L: wc.Ledger, scopes: list[str]) -> list[dict]:
     return [S(f"Listed by the store as {d}: {names}.", *[x for _, x in hits][:3], cert)]
 
 
+# which way is better for a label number; anything else is only shown as a range
+BETTER = {"protein_g": "most", "fiber_g": "most", "spf": "highest", "battery": "longest",
+          "total_sugars_g": "least", "added_sugars_g": "least", "sodium_mg": "least", "sat_fat_g": "least"}
+WORD = {"most": ("Most", max), "highest": ("Highest", max), "longest": ("Longest", max), "least": ("Least", min)}
+
+
+def _num(v) -> float | None:
+    m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:g|mg|mcg|ml|%)?\s*", str(v))
+    return float(m.group(1)) if m else None
+
+
+def label_numbers(L: wc.Ledger, pack: dict, scopes: list[str]) -> dict[str, list[tuple[str, dict]]]:
+    """Numeric label values per field across the products on the page: {key: [(scope, entry), ...]}."""
+    out: dict[str, list] = {}
+    for f in pack.get("spec_fields", []):
+        rows = [(sc, e) for sc in scopes for e in [L.get(f["key"], sc)] if e and _num(e["value"]) is not None]
+        if len(rows) >= 2:
+            out[f["key"]] = rows
+    return out
+
+
+def picks_by_need(L: wc.Ledger, pack: dict, scopes: list[str]) -> list[dict]:
+    """'Most protein: X (20 g protein).' Each line cites every label it was compared against."""
+    out = []
+    for key, rows in label_numbers(L, pack, scopes).items():
+        if key not in BETTER:
+            continue
+        word, pick = WORD[BETTER[key]]
+        best = pick(_num(e["value"]) for _, e in rows)
+        win = [(sc, e) for sc, e in rows if _num(e["value"]) == best]
+        if len(win) != 1 or len({_num(e["value"]) for _, e in rows}) < 2:
+            continue  # a tie or no spread says nothing
+        sc, e = win[0]
+        t = L.get("title", sc)
+        name = fmt(pack, e).split(" ", 2)[-1] if re.match(r"[\d.]+ \w+ ", fmt(pack, e)) else e["key"]
+        out.append(S(f"{word} {name}: {t['value']} ({fmt(pack, e)}, of {len(rows)} compared).", t,
+                     *[x for _, x in rows]))
+    return out[:4]
+
+
+def label_ranges(L: wc.Ledger, pack: dict, scopes: list[str]) -> list[dict]:
+    """'Protein runs from 11 g to 20 g across these 4 bars.' Low and high are cited."""
+    out = []
+    unit = pack.get("units", {}).get("item", "products") if isinstance(pack.get("units"), dict) else "products"
+    for key, rows in list(label_numbers(L, pack, scopes).items())[:5]:
+        lo = min(rows, key=lambda r: _num(r[1]["value"]))
+        hi = max(rows, key=lambda r: _num(r[1]["value"]))
+        if _num(lo[1]["value"]) == _num(hi[1]["value"]):
+            continue
+        f = next(x for x in pack["spec_fields"] if x["key"] == key)
+        m = re.match(r"(.+?)\s*\((g|mg|mcg|ml|%)\)", f["label"])
+        label, u = (m.group(1), " " + m.group(2)) if m else (f["label"].split(" (")[0], "")
+        out.append(S(f"{label} runs from {lo[1]['value']}{u} to {hi[1]['value']}{u} across the {len(rows)} "
+                     f"{unit} compared here.", lo[1], hi[1]))
+    return out
+
+
 def picks(L: wc.Ledger, pack: dict, scopes: list[str], ready: set[str] | None = None) -> list[dict]:
     rows = []
     for sc in scopes:
@@ -361,6 +418,11 @@ def draft(c: dict, crawl: dict, L: wc.Ledger, pack: dict, brand: str, prompts: d
                     {"type": "p", "sentences": [S(f"Start with what is on the label: the facts below come from each "
                                                   f"product's own page.", kind="connective")]},
                     {"type": "ul", "items": lead}]
+        need = picks_by_need(L, pack, scopes)
+        if need:
+            doc += [{"type": "h2", "text": "Picks by need"},
+                    {"type": "p", "sentences": [S("Compared on the numbers each label prints.", kind="connective")]},
+                    {"type": "ul", "items": need}]
         secs = [b for sc in scopes for b in product_section(sc, L, pack)]
         if secs:
             doc += [{"type": "h2", "text": f"The {brand} options, one by one"},
@@ -376,6 +438,10 @@ def draft(c: dict, crawl: dict, L: wc.Ledger, pack: dict, brand: str, prompts: d
             doc += [{"type": "h2", "text": "How to choose"},
                     {"type": "p", "sentences": [S("Read the label before the marketing copy.", kind="connective")]},
                     {"type": "ul", "items": crit[:6]}]
+            rng = label_ranges(L, pack, scopes)
+            if rng:
+                doc += [{"type": "h3", "text": "What the labels here show"},
+                        {"type": "p", "sentences": rng}]
         tbl = comparison_table(pack, L, scopes, [(s, {}) for s in competitor_scopes(L)])
         if tbl:
             doc += [{"type": "h2", "text": "Comparison table"},
