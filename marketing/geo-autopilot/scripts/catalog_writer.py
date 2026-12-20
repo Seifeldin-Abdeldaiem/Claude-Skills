@@ -266,9 +266,10 @@ def write(crawl: dict, facts: dict, profile: dict, vertical: str, out: Path, bat
         reasons = list(res["reasons"])
         owner_only = {"identifiers", "reviews", "in_stock"}
         writable_fail = [f for f in project_score.failed if f not in owner_only]
+        miss_fields = [{"key": f["key"], "label": f["label"], "hint": f.get("source_hint", "")}
+                       for f in pack.get("spec_fields", []) if f.get("required") and f["key"] not in pfacts.get(h, {})]
         if writable_fail:
-            miss = [f["label"] for f in pack.get("spec_fields", []) if f.get("required")
-                    and f["key"] not in pfacts.get(h, {})]
+            miss = [f["label"] for f in miss_fields]
             reasons.append(f"projected score {after}; still failing: {', '.join(writable_fail)}" +
                            (f"; label facts missing (NEEDS-INPUT): {', '.join(miss)}" if miss else ""))
         res["status"] = "ready" if not reasons else "held"
@@ -279,9 +280,9 @@ def write(crawl: dict, facts: dict, profile: dict, vertical: str, out: Path, bat
             "handle": h, "url": r["url"], "title": title, "meta_description": meta, "image_alt": alts,
             "score_before": r["score"], "score_after": after, "words": page_words(res["doc"]),
             "owner_actions": {k: OWNER[k] for k in owner}, "meets_min_score": after >= min_score,
-            "vertical": pack["vertical"]}, page)
+            "vertical": pack["vertical"], "needs_input": miss_fields if reasons else []}, page)
         results.append({k: rec[k] for k in ("handle", "status", "reasons", "score_before", "score_after", "voice",
-                                            "words", "claims", "owner_actions", "meets_min_score")})
+                                            "words", "claims", "owner_actions", "meets_min_score", "needs_input")})
     summary = {"vertical": pack["vertical"], "products": results,
                "ready": sum(1 for x in results if x["status"] == "ready"),
                "held": sum(1 for x in results if x["status"] == "held")}

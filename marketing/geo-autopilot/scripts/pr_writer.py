@@ -116,7 +116,7 @@ def topic_line(headline: str, facts: list[dict]) -> dict | None:
     for f in facts:
         for w in re.findall(r"[A-Za-z][A-Za-z\-]+", f["text"]):
             sw = stem(w)
-            if sw in ht and w.lower() not in [x.lower() for x in shared] and sw not in STOP:
+            if sw in ht and len(w) >= 4 and w.lower() not in [x.lower() for x in shared] and sw not in STOP:
                 shared.append(w.lower())
     if not shared:
         return None

@@ -106,6 +106,9 @@ def check_approval(run_dir: Path) -> str | None:
         return f"approval status is {a.get('status')!r}, not 'approved'"
     if a.get("plan_sha256") != sha256_file(plan):
         return "plan.json changed after approval (plan_sha256 mismatch)"
+    cs = run_dir / "changeset.json"
+    if a.get("changeset_sha256") and cs.exists() and a["changeset_sha256"] != sha256_file(cs):
+        return "changeset.json changed after approval (changeset_sha256 mismatch)"
     return None
 
 
