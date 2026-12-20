@@ -1,0 +1,54 @@
+{
+  "_comment": "research.json — the facts the cs-geo-strategist agent gathers before Click 1 finishes. Scripts never guess these. Leave a field null when unknown: unknown is reported, never invented. Delete _help keys before use if you like; they are ignored.",
+
+  "brand": "Exact brand name as customers write it",
+  "aliases_help": "Alternate spellings the visibility tracker should count as the brand",
+  "aliases": [],
+  "objective_statement": "One sentence: what the company wants from AI search this quarter",
+  "categories": ["primary category phrase as buyers say it", "second category"],
+  "hero_products": ["Top revenue product names"],
+  "attributes": ["material / feature / certification words buyers search with"],
+  "audiences": ["who buys: 'hot sleepers', 'new parents', 'trail runners'"],
+  "use_cases": ["jobs to be done: 'a guest room', 'marathon training'"],
+  "price_points_help": "Optional: override the price anchors derived from the catalogue, e.g. ['$100', '$250']",
+  "price_points": [],
+  "custom_prompts_help": "Prompts found in research (Reddit titles, People Also Ask, sales calls). Strings or {text, intent, boost}",
+  "custom_prompts": [],
+  "competitors": ["Brands AI engines name for the category prompts (check answers, not your own list)"],
+  "competitor_urls": {"Competitor": "https://competitor.example"},
+  "locales": ["en-US"],
+
+  "logo_url": null,
+  "profiles_help": "Official profiles for Organization.sameAs: Instagram, TikTok, YouTube, LinkedIn, Amazon storefront, Trustpilot, Wikidata",
+  "profiles": [],
+  "contact_email": null,
+  "facts": {
+    "founded": null,
+    "headquarters": null,
+    "return_window_days": null,
+    "return_fees_schema": null,
+    "free_shipping_threshold": null,
+    "handling_days_min": null,
+    "handling_days_max": null,
+    "transit_days_min": null,
+    "transit_days_max": null,
+    "manufacturing": null,
+    "certifications": []
+  },
+
+  "review_platforms_help": "Third-party review platforms where the brand has a live profile",
+  "review_platforms": [],
+  "merchant_feeds_help": "true/false or list: Google Merchant Center, Microsoft Merchant Center, ChatGPT merchants, Perplexity merchants",
+  "merchant_feeds": null,
+  "third_party_mentions_help": "Pages AI engines cite for category prompts; brand_listed = is the brand on that page",
+  "third_party_mentions": [
+    {"source": "domain.com/path", "type": "listicle|review|community|video|marketplace", "brand_listed": false, "cited_by": ["chatgpt", "perplexity"]}
+  ],
+  "pr_targets": [
+    {"outlet": "Publication", "url": "domain.com/path", "angle": "why this outlet would care", "contact_role": "commerce editor"}
+  ],
+  "community_presence": null,
+  "wikidata": null,
+  "analytics": {"platform": "GA4", "ai_channel": null},
+  "visibility_baseline": null
+}

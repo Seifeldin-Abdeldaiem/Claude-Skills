@@ -1,6 +1,6 @@
 # Marketing Team Skills Collection
 
-**41 marketing skills** for scaling tech companies: content, SEO/AEO and AI search, paid and conversational ads, email, social, CRO, analytics, brand and product marketing, plus AI-content disclosure compliance. The [Skills Catalog](#skills-catalog) lists all 41; the flagship skills are covered in depth below.
+**42 marketing skills** for scaling tech companies: content, SEO/AEO and AI search, paid and conversational ads, email, social, CRO, analytics, brand and product marketing, plus AI-content disclosure compliance. The [Skills Catalog](#skills-catalog) lists all 41; the flagship skills are covered in depth below.
 
 ---
 
@@ -73,7 +73,7 @@ This marketing skills collection provides comprehensive marketing capabilities f
 
 ## 📦 Skills Catalog
 
-All 41 marketing skills. Install one with `npx @borghei/claude-skills add <skill>`.
+All 42 marketing skills. Install one with `npx @borghei/claude-skills add <skill>`.
 
 #### Content & copy (7)
 
@@ -1037,7 +1037,7 @@ What makes these marketing skills world-class:
 
 ## 🎊 Summary
 
-You now have **41 marketing skills** providing complete marketing capabilities:
+You now have **42 marketing skills** providing complete marketing capabilities:
 
 ✅ **Content Creator** - Brand voice, SEO, social media, content frameworks
 ✅ **Demand & Acquisition** - Multi-channel campaigns, paid media, SEO, partnerships

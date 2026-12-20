@@ -5,6 +5,13 @@ All notable changes to the Claude Skills Library will be documented in this file
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **marketing/geo-autopilot** — two-click Generative Engine Optimization for e-commerce stores. Click 1 (`geo_autopilot.py run <url>` or `/geo <url>`) crawls the store, runs a 49-check / 8-pillar GEO audit, builds 150 weighted buyer prompts, scores the product catalogue and writes a merchant feed, prepares every deployable asset (AI-crawler robots.txt, llms.txt, Organization/policy/Product JSON-LD, content briefs, digital PR kit, measurement templates), optimises a 4-week plan by local search under per-role capacity, and gates it with a self-repair loop. Click 2 (`approve`) checks the gate and the plan's SHA-256, then releases calendar.ics, tasks.csv, weekly checklists, deploy files and the strategy-meeting pack. Monthly scope enforced as constraints: 150 tracked prompts, technical SEO, 4 content assets, catalogue optimisation, digital PR sprint, 4-layer AI attribution, competitor intelligence and a monthly strategy meeting. 12 stdlib tools, 3 references, a fictional flawed sample store and measurement data.
+- **cs-geo-strategist** agent and **/geo** slash command orchestrating the skill.
+
 ## [4.13.1] - 2026-10-07
 
 ### Fixed

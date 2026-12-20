@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""
+geo_autopilot.py — The two-click GEO pipeline for e-commerce stores.
+
+CLICK 1  `run <store-url>`
+    crawl → audit (49 checks, 8 pillars) → 150-prompt universe → catalogue scoring
+    + merchant feed → every deployable asset → [competitor crawl] → optimised
+    4-week plan → quality gate → self-repair loop (re-plan until the gate passes or
+    only human-only blockers remain) → approval packet (APPROVAL.md + approval.html)
+
+CLICK 2  `approve <run-dir>`
+    verifies the gate passed and the plan is byte-identical to what was reviewed
+    (SHA-256), records the approval, and emits the execution bundle:
+    calendar.ics, tasks.csv (Jira/Linear/Asana/Notion import), deploy/ (files ready
+    to upload), week-by-week checklists, and the month-end strategy-meeting pack.
+
+`status <run-dir>` shows where a run stands.
+
+Nothing is published to the store, sent to a journalist or submitted to a feed by
+this tool: approval releases a fully prepared bundle to the people (or CMS / feed
+integrations) who execute it. Research the scripts cannot do (competitors, cited
+sources, PR contacts, facts) is supplied by the cs-geo-strategist agent in
+research.json before Click 1 completes.
+
+Stdlib only.
+
+Usage:
+    python3 geo_autopilot.py run https://shop.example.com --research research.json --objective revenue
+    python3 geo_autopilot.py run https://fennmoor.example --from-dir ../assets/sample-store \
+        --research ../assets/sample-research.json --out ./geo-runs --start 2026-12-28
+    python3 geo_autopilot.py approve ./geo-runs/fennmoor.example-2026-12-20 --approver "Jane Doe"
+    python3 geo_autopilot.py status ./geo-runs/fennmoor.example-2026-12-20
+    # month 2: feed last month's re-measure back in; shipped content is not repeated
+    python3 geo_autopilot.py run https://shop.example.com --research research.json \
+        --visibility visibility-month1.json --previous-run ./geo-runs/shop.example.com-2026-12-20
+
+Exit codes: run — 0 packet ready, 1 gate blocked (packet lists blockers), 2 bad input;
+            approve — 0 approved, 1 refused (gate blocked / plan changed), 2 bad input.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import html
+import json
+import shutil
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import asset_builder  # noqa: E402
+import catalog_optimizer  # noqa: E402
+import competitor_intel  # noqa: E402
+import geo_auditor  # noqa: E402
+import geo_crawler  # noqa: E402
+import monthly_review  # noqa: E402
+import plan_gate  # noqa: E402
+import prompt_universe  # noqa: E402
+import strategy_optimizer as so  # noqa: E402
+
+SCOPE_LINES = [
+    ("Tracked prompts", "150 buyer prompts × 6 AI engines, baseline wk1 + re-measure wk4"),
+    ("Technical SEO", "49-check audit incl. 14 technical checks; fix tickets + robots/sitemap/schema deploys"),
+    ("Content", "4 content assets per month, one per week, chosen for prompt coverage"),
+    ("Catalogue optimisation", "per-product AI-readiness scoring, rewrite briefs, merchant feed"),
+    ("Digital PR", "4-step sprint: contacts → pitch → follow-up → placements report"),
+    ("Attribution", "AI channel group, survey, UTMs; 4-layer report (direct, self-reported, assisted, dark-AI estimate)"),
+    ("Competitor intelligence", "share of voice, head-to-head readiness, cited-source graph, ranked plays"),
+    ("Strategy meeting", "monthly 60-min meeting pack generated from the month's data"),
+]
+
+
+def jw(path: Path, obj: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def log(msg: str) -> None:
+    print(f"[geo-autopilot] {msg}", flush=True)
+
+
+# =========================================================================== CLICK 1
+
+def run(args: argparse.Namespace) -> int:
+    research = json.loads(Path(args.research).read_text(encoding="utf-8")) if args.research else {}
+    url = args.url if "://" in args.url else "https://" + args.url
+    host = url.split("://", 1)[1].split("/")[0]
+    rd = Path(args.out).resolve() / f"{host}-{date.today().isoformat()}"
+    rd.mkdir(parents=True, exist_ok=True)
+    jw(rd / "research.json", research)
+    jw(rd / "intake.json", {"url": url, "objective": args.objective, "started": datetime.now(timezone.utc).isoformat(
+        timespec="seconds"), "training_bots": args.training_bots, "capacity": args.capacity})
+
+    log(f"1/8 crawling {url}")
+    fetcher = geo_crawler.DirFetcher(Path(args.from_dir)) if args.from_dir else geo_crawler.HttpFetcher(args.delay)
+    crawl = geo_crawler.crawl(url, fetcher, args.max_pages)
+    jw(rd / "crawl.json", crawl)
+    if "error" in crawl:
+        log(f"ERROR {crawl['error']}")
+        return 2
+
+    log("2/8 auditing (49 checks)")
+    audit = geo_auditor.audit(crawl, research)
+    jw(rd / "audit.json", audit)
+    (rd / "audit.md").write_text(geo_auditor.render_md(audit), encoding="utf-8")
+
+    log("3/8 building the prompt universe")
+    inputs = prompt_universe.derive_inputs(crawl, research)
+    if not inputs["categories"]:
+        log("ERROR no product categories found; add `categories` to research.json")
+        return 2
+    prompts = prompt_universe.build(inputs, args.objective, args.prompts)
+    jw(rd / "prompts.json", prompts)
+
+    log("4/8 scoring the catalogue")
+    brand = research.get("brand") or inputs["brand"]
+    cat = catalog_optimizer.optimize(crawl, prompts["prompts"], brand, args.catalog_batch)
+    cdir = rd / "assets" / "catalog"
+    (cdir / "product_briefs").mkdir(parents=True, exist_ok=True)
+    jw(cdir / "catalog_scores.json", {**cat, "products": [catalog_optimizer.public(r) for r in cat["products"]]})
+    with open(cdir / "merchant_feed.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=catalog_optimizer.FEED_COLUMNS)
+        w.writeheader()
+        for r in cat["products"]:
+            w.writerow(catalog_optimizer.feed_row(r, crawl["url"], brand))
+    for r in cat["products"][: args.catalog_batch]:
+        (cdir / "product_briefs" / f"{r['handle']}.md").write_text(
+            catalog_optimizer.brief(r, brand, prompts["prompts"]), encoding="utf-8")
+
+    log("5/8 building deployable assets")
+    manifest = asset_builder.build(crawl, audit, prompts, research, rd / "assets", args.training_bots)
+
+    if args.previous_run:  # month N+1: never re-commission content that already shipped
+        prev = json.loads((Path(args.previous_run) / "plan.json").read_text(encoding="utf-8"))
+        done = {c.removeprefix("content:") for c in prev.get("content_assets", [])}
+        manifest["content_candidates"] = [c for c in manifest["content_candidates"] if c["id"] not in done]
+        log(f"   excluded {len(done)} content asset(s) shipped in {Path(args.previous_run).name}")
+
+    intel: dict = {}
+    vis = json.loads(Path(args.visibility).read_text(encoding="utf-8")) if args.visibility else None
+    comp_audits: dict[str, dict] = {}
+    if args.crawl_competitors and research.get("competitor_urls") and not args.from_dir:
+        log("6/8 crawling competitors")
+        for name, curl in list(research["competitor_urls"].items())[:5]:
+            comp_audits[name] = competitor_intel.crawl_and_audit(curl, 15)
+    else:
+        log("6/8 competitor intel" + (" (from visibility data)" if vis else " (deferred to wk1 baseline)"))
+    if vis or comp_audits:
+        intel = competitor_intel.build(vis, audit, comp_audits)
+        jw(rd / "measurement" / "intel.json", intel)
+
+    log("7/8 optimising the plan (iterating until no move improves it)")
+    cap = dict(so.DEFAULT_CAPACITY)
+    for kv in filter(None, args.capacity.split(",")):
+        k, v = kv.split("=")
+        cap[k.strip()] = float(v)
+    start = date.fromisoformat(args.start) if args.start else so.next_monday(date.today())
+    repair_log = []
+    gate: dict = {}
+    for attempt in range(1, 5):  # self-repair loop: fix what the machine can, re-plan, re-gate
+        planner = so.Planner(audit, prompts["prompts"], manifest, cat, args.objective, cap, args.content_assets,
+                             intel.get("action_boosts", {}), args.catalog_batch, args.hours_per_product)
+        try:
+            sched, hist = planner.optimise()
+        except ValueError as e:
+            log(f"ERROR {e}")
+            return 2
+        plan = so.plan_document(planner, sched, hist, start, args.objective)
+        jw(rd / "plan.json", plan)
+        gate = plan_gate.gate(rd, args.prompts, args.content_assets, 0.70)
+        repair_log.append({"attempt": attempt, "plan_score": plan["score"], "iterations": sum(1 for h in hist[1:] if not h["change"].startswith("converged")),
+                           "gate": gate["status"], "blockers": len(gate["blockers"])})
+        log(f"   attempt {attempt}: plan score {plan['score']} after {repair_log[-1]["iterations"]} improving move(s); "
+            f"gate {gate['status']} ({len(gate['blockers'])} blockers)")
+        if gate["status"] == "pass":
+            break
+        fixed = False
+        if any("content assets scheduled" in b for b in gate["blockers"]):
+            cap["content"] = round(cap["content"] * 1.25, 1)
+            repair_log[-1]["repair"] = f"content capacity -> {cap['content']}h/wk"
+            fixed = True
+        if any("exceeds capacity" in b for b in gate["blockers"]) and args.catalog_batch > 5:
+            args.catalog_batch = max(5, args.catalog_batch - 5)
+            repair_log[-1]["repair"] = f"catalogue batch -> {args.catalog_batch}"
+            fixed = True
+        if not fixed:
+            repair_log[-1]["repair"] = "remaining blockers need human research input"
+            break
+    jw(rd / "gate.json", {**gate, "repair_log": repair_log})
+
+    log("8/8 writing the approval packet")
+    write_packet(rd, crawl, audit, prompts, cat, manifest, plan, gate, repair_log, intel)
+    if gate["status"] != "pass":
+        log(f"BLOCKED — fix the blockers in {rd / 'APPROVAL.md'} and re-run (Click 1).")
+        return 1
+    log(f"READY. Review {rd / 'approval.html'}")
+    log(f"CLICK 2: python3 {Path(__file__).name} approve {rd}")
+    return 0
+
+
+def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, manifest: dict, plan: dict,
+                 gate: dict, repair_log: list, intel: dict) -> None:
+    approval = {"status": "pending" if gate["status"] == "pass" else "blocked",
+                "plan_sha256": sha(rd / "plan.json"), "created": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    jw(rd / "approval.json", approval)
+    fails = [c for c in audit["checks"] if c["status"] == "fail"]
+    order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    fails.sort(key=lambda c: order[c["severity"]])
+    weeks: dict[int, list] = {}
+    for t in plan["tasks"]:
+        weeks.setdefault(t["week"], []).append(t)
+
+    md = [f"# GEO plan for approval — {manifest['brand']} ({crawl['host']})", "",
+          f"**Objective:** {plan['objective']} · **Period:** {plan['start']} → {plan['end']} · "
+          f"**Effort:** {plan['total_hours']}h across {len(plan['tasks'])} tasks · **Gate:** {gate['status'].upper()}", "",
+          "## Where the store stands", "",
+          f"GEO readiness **{audit['score']}/100 (grade {audit['grade']})** — "
+          + ", ".join(f"{k} {v}" for k, v in sorted(audit["pillar_scores"].items())), "",
+          "Most important gaps:", ""]
+    md += [f"- **{c['severity']}** {c['id']} {c['title']} — {c['evidence']}" for c in fails[:8]]
+    md += ["", "## Monthly scope delivered by this plan", "", "| Workstream | This month |", "|---|---|"]
+    md += [f"| {a} | {b} |" for a, b in SCOPE_LINES]
+    md += ["", f"Tracked prompts: **{prompts['count']}** ({', '.join(f'{k} {v}' for k, v in prompts['by_intent'].items())}); "
+           f"plan serves **{plan['prompt_coverage']:.0%}** of prompt weight. Catalogue readiness {cat['avg_score']}/100; "
+           f"this month's batch: {len(cat['batch'])} products. PR targets prepared: {manifest['pr_targets']}.", ""]
+    md += ["## The plan", ""]
+    for w in sorted(weeks):
+        md += [f"### Week {w}", "", "| Task | Owner | Hours | Done when |", "|---|---|---|---|"]
+        md += [f"| {t['title']} | {t['role']} | {t['hours']} | {t['acceptance']} |" for t in weeks[w]]
+        md.append("")
+    md += ["## How the plan was optimised", ""]
+    md += [f"- iteration {h['iteration']}: score {h['score']} — {h['change']}" for h in plan["iterations"]]
+    md += [f"- gate attempt {r['attempt']}: {r['gate']} ({r['blockers']} blockers){' — ' + r['repair'] if r.get('repair') else ''}"
+           for r in repair_log]
+    if plan["deferred"]:
+        md += ["", "Deferred to next month (lower value per hour): "
+               + "; ".join(x["title"] for x in plan["deferred"] if x["value"] > 0)[:600]]
+    md += ["", "## What approving decides", "",
+           f"1. AI training crawlers: **{manifest['training_bots']}** (search/retrieval bots are always allowed).",
+           "2. The task list, owners and weekly hours above.",
+           "3. Facts marked NEEDS-INPUT are **not** approved by this click: each affected asset stays unpublished "
+           "until its owner confirms the fact (listed below).", ""]
+    if manifest["needs_input"]:
+        md += ["### Facts to confirm", ""] + [f"- `{n['field']}` — {n['why']}" for n in manifest["needs_input"]] + [""]
+    if gate["blockers"]:
+        md += ["## BLOCKERS — cannot be approved yet", ""] + [f"- {b}" for b in gate["blockers"]] + [""]
+    if gate["warnings"]:
+        md += ["## Known limitations", ""] + [f"- {w}" for w in gate["warnings"]] + [""]
+    md += ["## What approval does not do", "",
+           "- It does not guarantee placement: AI answers vary by engine, user and day. The plan maximises the "
+           "share of tracked prompts where the brand is named and cited, and measures it.",
+           "- It publishes nothing by itself. It releases the execution bundle (calendar, tasks, deploy files) "
+           "to the owners — or to CMS/feed integrations if connected.", "",
+           f"**Click 2:** `python3 geo_autopilot.py approve {rd}`", "",
+           f"Plan fingerprint: `{approval['plan_sha256'][:16]}`"]
+    text = "\n".join(md) + "\n"
+    (rd / "APPROVAL.md").write_text(text, encoding="utf-8")
+    (rd / "approval.html").write_text(md_to_html(text, manifest["brand"]), encoding="utf-8")
+
+
+def md_to_html(md: str, title: str) -> str:
+    """Minimal, dependency-free markdown → HTML for the approval packet."""
+    import re
+    out, in_table, in_list = [], False, False
+
+    def inline(s: str) -> str:
+        s = html.escape(s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        return re.sub(r"`(.+?)`", r"<code>\1</code>", s)
+
+    for line in md.splitlines():
+        if line.startswith("|"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if set("".join(cells)) <= set("-: "):
+                continue
+            if not in_table:
+                out.append("<table>")
+                in_table = True
+                out.append("<tr>" + "".join(f"<th>{inline(c)}</th>" for c in cells) + "</tr>")
+                continue
+            out.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in cells) + "</tr>")
+            continue
+        if in_table:
+            out.append("</table>")
+            in_table = False
+        m = re.match(r"^(\s*)(?:[-*]|\d+\.)\s+(.*)", line)
+        if m:
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            out.append(f"<li>{inline(m.group(2))}</li>")
+            continue
+        if in_list:
+            out.append("</ul>")
+            in_list = False
+        h = re.match(r"^(#{1,3})\s+(.*)", line)
+        if h:
+            out.append(f"<h{len(h.group(1))}>{inline(h.group(2))}</h{len(h.group(1))}>")
+        elif line.strip():
+            out.append(f"<p>{inline(line)}</p>")
+    if in_table:
+        out.append("</table>")
+    if in_list:
+        out.append("</ul>")
+    css = ("body{font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;max-width:1040px;margin:2rem auto;"
+           "padding:0 1.25rem;color:#1c1f24}h1{font-size:1.6rem}h2{margin-top:2.2rem;border-bottom:1px solid #e3e6ea;"
+           "padding-bottom:.3rem}table{border-collapse:collapse;width:100%;margin:.8rem 0;font-size:.92rem}"
+           "th,td{border:1px solid #e3e6ea;padding:.4rem .55rem;text-align:left;vertical-align:top}"
+           "th{background:#f5f7f9}code{background:#f1f3f5;padding:.1rem .3rem;border-radius:4px}"
+           "@media(prefers-color-scheme:dark){body{background:#15171a;color:#e6e8eb}th{background:#22262b}"
+           "th,td,h2{border-color:#2f343a}code{background:#22262b}}")
+    return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' "
+            f"content='width=device-width,initial-scale=1'><title>GEO plan — {html.escape(title)}</title>"
+            f"<style>{css}</style></head><body>{''.join(out)}</body></html>\n")
+
+
+# =========================================================================== CLICK 2
+
+def ics_escape(s: str) -> str:
+    return s.replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;").replace("\n", "\\n")
+
+
+def approve(args: argparse.Namespace) -> int:
+    rd = Path(args.run_dir).resolve()
+    try:
+        approval = json.loads((rd / "approval.json").read_text(encoding="utf-8"))
+        gate = json.loads((rd / "gate.json").read_text(encoding="utf-8"))
+        plan = json.loads((rd / "plan.json").read_text(encoding="utf-8"))
+        manifest = json.loads((rd / "assets" / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"ERROR: not a complete run directory: {e}", file=sys.stderr)
+        return 2
+    if gate.get("status") != "pass":
+        print("REFUSED: the quality gate did not pass. Fix the blockers in APPROVAL.md and re-run.", file=sys.stderr)
+        return 1
+    if sha(rd / "plan.json") != approval["plan_sha256"]:
+        print("REFUSED: plan.json changed after the approval packet was generated. Re-run Click 1.", file=sys.stderr)
+        return 1
+    if approval["status"] == "approved":
+        print(f"Already approved by {approval.get('approver')} at {approval.get('approved_at')}.")
+        return 0
+
+    ex = rd / "execution"
+    if ex.exists():
+        shutil.rmtree(ex)
+    (ex / "deploy").mkdir(parents=True)
+    # tasks.csv — importable into Jira / Linear / Asana / Notion
+    with open(ex / "tasks.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["id", "title", "week", "start", "due", "owner_role", "hours", "pillar", "depends_on",
+                    "deliverable", "acceptance_criteria", "asset", "status"])
+        for t in plan["tasks"]:
+            w.writerow([t["id"], t["title"], t["week"], t["start"], t["due"], t["role"], t["hours"], t["pillar"],
+                        ";".join(t["prereqs"]), t["deliverable"], t["acceptance"], t.get("asset") or "", "todo"])
+    # calendar.ics
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ev = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//geo-autopilot//EN", "CALSCALE:GREGORIAN"]
+    for t in plan["tasks"]:
+        d0 = date.fromisoformat(t["start"])
+        d1 = date.fromisoformat(t["due"]) + timedelta(days=1)
+        if t["id"] == "monthly-strategy-meeting":
+            d0 = d1 - timedelta(days=1)
+        ev += ["BEGIN:VEVENT", f"UID:{t['id']}-{plan['start']}@geo-autopilot", f"DTSTAMP:{stamp}",
+               f"DTSTART;VALUE=DATE:{d0:%Y%m%d}", f"DTEND;VALUE=DATE:{d1:%Y%m%d}",
+               f"SUMMARY:{ics_escape('[GEO][' + t['role'] + '] ' + t['title'])}",
+               f"DESCRIPTION:{ics_escape('Done when: ' + t['acceptance'] + ' | Deliverable: ' + t['deliverable'])}",
+               "END:VEVENT"]
+    ev.append("END:VCALENDAR")
+    (ex / "calendar.ics").write_text("\r\n".join(ev) + "\r\n", encoding="utf-8")
+    # deploy/ — files that ship as-is (NEEDS-INPUT files are held back)
+    held = []
+    for sub in ("technical", "schema"):
+        for f in (rd / "assets" / sub).rglob("*"):
+            if f.is_file() and f.suffix in (".txt", ".jsonld"):
+                target = ex / "deploy" / f.relative_to(rd / "assets")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if "NEEDS-INPUT" in f.read_text(encoding="utf-8"):
+                    held.append(str(f.relative_to(rd / "assets")))
+                    target = target.with_name(target.name + ".HOLD")
+                shutil.copy2(f, target)
+    # weekly checklists
+    for w in sorted({t["week"] for t in plan["tasks"]}):
+        lines = [f"# Week {w} checklist", ""]
+        for t in [t for t in plan["tasks"] if t["week"] == w]:
+            lines += [f"- [ ] **{t['title']}** ({t['role']}, {t['hours']}h) — done when: {t['acceptance']}"
+                      + (f" · asset: `{t['asset']}`" if t.get("asset") else "")]
+        (ex / f"week-{w}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (ex / "meeting-pack-template.md").write_text(monthly_review.build(rd, None, None, None, None, None), encoding="utf-8")
+
+    approval.update({"status": "approved", "approver": args.approver,
+                     "approved_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     "held_until_facts_confirmed": held})
+    jw(rd / "approval.json", approval)
+    print(f"APPROVED by {args.approver}. {len(plan['tasks'])} tasks scheduled {plan['start']} → {plan['end']}.")
+    print(f"Execution bundle: {ex}")
+    print("  calendar.ics · tasks.csv · week-1..4.md · deploy/ · meeting-pack-template.md")
+    if held:
+        print(f"  {len(held)} file(s) held (.HOLD) until NEEDS-INPUT facts are confirmed: {', '.join(held[:5])}"
+              + (" ..." if len(held) > 5 else ""))
+    return 0
+
+
+def status(args: argparse.Namespace) -> int:
+    rd = Path(args.run_dir)
+    try:
+        a = json.loads((rd / "approval.json").read_text(encoding="utf-8"))
+        g = json.loads((rd / "gate.json").read_text(encoding="utf-8"))
+        p = json.loads((rd / "plan.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+    print(f"{rd.name}: approval={a['status']} gate={g['status']} tasks={len(p['tasks'])} "
+          f"period={p['start']}→{p['end']} coverage={p['prompt_coverage']:.0%}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Two-click GEO autopilot for e-commerce.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run", help="Click 1: research → plan → approval packet")
+    r.add_argument("url")
+    r.add_argument("--research", help="research.json gathered by the agent")
+    r.add_argument("--objective", choices=sorted(so.OBJECTIVE_PILLAR), default="revenue")
+    r.add_argument("--out", default="geo-runs")
+    r.add_argument("--from-dir", help="Offline mirror instead of the live site")
+    r.add_argument("--max-pages", type=int, default=40)
+    r.add_argument("--delay", type=float, default=0.5)
+    r.add_argument("--prompts", type=int, default=150)
+    r.add_argument("--content-assets", type=int, default=4)
+    r.add_argument("--catalog-batch", type=int, default=25)
+    r.add_argument("--hours-per-product", type=float, default=0.75)
+    r.add_argument("--capacity", default="")
+    r.add_argument("--training-bots", choices=["allow", "block"], default="allow")
+    r.add_argument("--visibility", help="Existing visibility.json (e.g. last month's re-measure)")
+    r.add_argument("--previous-run", help="Last month's run dir: its content assets are not repeated")
+    r.add_argument("--crawl-competitors", action="store_true", help="Crawl research.competitor_urls (live only)")
+    r.add_argument("--start", help="Plan start YYYY-MM-DD (default next Monday)")
+    a = sub.add_parser("approve", help="Click 2: approve and release the execution bundle")
+    a.add_argument("run_dir")
+    a.add_argument("--approver", default="approver")
+    s = sub.add_parser("status")
+    s.add_argument("run_dir")
+    args = ap.parse_args()
+    return {"run": run, "approve": approve, "status": status}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
