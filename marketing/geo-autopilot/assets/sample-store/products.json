@@ -1,0 +1,149 @@
+{
+ "products": [
+  {
+   "handle": "stonewashed-linen-sheet-set",
+   "title": "Stonewashed Linen Sheet Set",
+   "product_type": "Sheets",
+   "vendor": "Fennmoor",
+   "tags": [
+    "linen",
+    "stonewashed",
+    "bestseller"
+   ],
+   "body_html": "<p>Soft linen sheets. Machine washable.</p>",
+   "variants": [
+    {
+     "price": "189.00",
+     "sku": "FM-100",
+     "barcode": "",
+     "available": true
+    }
+   ],
+   "images": [
+    {
+     "src": "https://cdn.shopify.com/fennmoor/stonewashed-linen-sheet-set.jpg"
+    }
+   ]
+  },
+  {
+   "handle": "linen-duvet-cover",
+   "title": "Linen Duvet Cover",
+   "product_type": "Duvet Covers",
+   "vendor": "Fennmoor",
+   "tags": [
+    "linen",
+    "stonewashed"
+   ],
+   "body_html": "<p>Our classic duvet cover in pure linen.</p>",
+   "variants": [
+    {
+     "price": "229.00",
+     "sku": "FM-101",
+     "barcode": "",
+     "available": true
+    }
+   ],
+   "images": [
+    {
+     "src": "https://cdn.shopify.com/fennmoor/linen-duvet-cover.jpg"
+    }
+   ]
+  },
+  {
+   "handle": "waffle-cotton-throw",
+   "title": "Waffle Cotton Throw",
+   "product_type": "Throws",
+   "vendor": "Fennmoor",
+   "tags": [
+    "organic cotton",
+    "waffle"
+   ],
+   "body_html": "<p>Cosy waffle throw for the sofa.</p>",
+   "variants": [
+    {
+     "price": "89.00",
+     "sku": "FM-102",
+     "barcode": "",
+     "available": false
+    }
+   ],
+   "images": [
+    {
+     "src": "https://cdn.shopify.com/fennmoor/waffle-cotton-throw.jpg"
+    }
+   ]
+  },
+  {
+   "handle": "linen-pillowcase-pair",
+   "title": "Linen Pillowcase Pair",
+   "product_type": "Sheets",
+   "vendor": "Fennmoor",
+   "tags": [
+    "linen",
+    "stonewashed"
+   ],
+   "body_html": "<p>Two pillowcases.</p>",
+   "variants": [
+    {
+     "price": "59.00",
+     "sku": "FM-103",
+     "barcode": "",
+     "available": true
+    }
+   ],
+   "images": [
+    {
+     "src": "https://cdn.shopify.com/fennmoor/linen-pillowcase-pair.jpg"
+    }
+   ]
+  },
+  {
+   "handle": "percale-cotton-sheet-set",
+   "title": "Percale Cotton Sheet Set",
+   "product_type": "Sheets",
+   "vendor": "Fennmoor",
+   "tags": [
+    "organic cotton",
+    "percale",
+    "cooling"
+   ],
+   "body_html": "<p>Crisp and cool percale sheets for hot sleepers.</p>",
+   "variants": [
+    {
+     "price": "149.00",
+     "sku": "FM-104",
+     "barcode": "",
+     "available": true
+    }
+   ],
+   "images": [
+    {
+     "src": "https://cdn.shopify.com/fennmoor/percale-cotton-sheet-set.jpg"
+    }
+   ]
+  },
+  {
+   "handle": "linen-quilt",
+   "title": "Linen Quilt",
+   "product_type": "Quilts",
+   "vendor": "Fennmoor",
+   "tags": [
+    "linen"
+   ],
+   "body_html": "<p>A lightweight quilt.</p>",
+   "variants": [
+    {
+     "price": "259.00",
+     "sku": "FM-105",
+     "barcode": "",
+     "available": true
+    }
+   ],
+   "images": [
+    {
+     "src": "https://cdn.shopify.com/fennmoor/linen-quilt.jpg"
+    }
+   ]
+  }
+ ]
+}

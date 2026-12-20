@@ -1,13 +1,13 @@
 {
   "name": "claude-skills",
-  "description": "The Universal AI Skills Library — 385 production-ready skills across 21 domains. Project Management is the most-used domain (70 skills).",
+  "description": "The Universal AI Skills Library — 386 production-ready skills across 21 domains. Project Management is the most-used domain (70 skills).",
   "version": "4.13.1",
   "repository": "https://github.com/borghei/Claude-Skills",
   "website": "https://borghei.github.io/Claude-Skills",
   "author": "borghei",
   "license": "MIT + Commons Clause",
-  "total_skills": 385,
-  "updated": "2026-10-07",
+  "total_skills": 386,
+  "updated": "2026-12-20",
   "domains": {
     "business-growth": {
       "count": 20,
@@ -50,8 +50,8 @@
       "tools": 14
     },
     "marketing": {
-      "count": 41,
-      "tools": 122
+      "count": 42,
+      "tools": 134
     },
     "personal-productivity": {
       "count": 13,
@@ -2083,6 +2083,28 @@
       "tools": 3,
       "has_references": false,
       "has_assets": false
+    },
+    {
+      "name": "geo-autopilot",
+      "description": "Two-click GEO for e-commerce: store URL in, researched month-long AI-search plan with every asset prepared, one approval out. Use when someone wants a store recommended by ChatGPT, Perplexity, Gemini, Copilot or AI Overviews.",
+      "path": "marketing/geo-autopilot/SKILL.md",
+      "domain": "marketing",
+      "category": "marketing",
+      "subdomain": "",
+      "version": "1.0.0",
+      "license": "MIT",
+      "tags": [
+        "[geo",
+        "generative-engine-optimization",
+        "ai-search",
+        "ecommerce",
+        "shopify",
+        "ai-visibility",
+        "share-of-voice"
+      ],
+      "tools": 12,
+      "has_references": true,
+      "has_assets": true
     },
     {
       "name": "growth-marketer",

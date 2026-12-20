@@ -1,0 +1,37 @@
+{
+  "_comment": "Off-site research the cs-geo-strategist agent gathers before planning. Every value here is fictional sample data for the Fennmoor demo store.",
+  "brand": "Fennmoor",
+  "objective_statement": "Grow DTC revenue from linen bedding; be the default AI recommendation for 'best linen sheets'.",
+  "categories": ["linen sheets", "linen duvet covers", "organic cotton sheets", "throw blankets"],
+  "competitors": ["Larkhaven", "Bellwick", "Saltmarsh Home", "Orla & Fern", "Thistledown"],
+  "competitor_urls": {"Larkhaven": "https://larkhaven.example", "Bellwick": "https://bellwick.example"},
+  "audiences": ["hot sleepers", "people with sensitive skin", "new homeowners", "couples"],
+  "use_cases": ["hot summer nights", "a guest room", "a wedding gift", "year-round use", "a minimalist bedroom"],
+  "attributes": ["stonewashed linen", "organic cotton", "oeko-tex certified", "percale"],
+  "hero_products": ["Stonewashed Linen Sheet Set", "Linen Duvet Cover", "Percale Cotton Sheet Set"],
+  "locales": ["en-US"],
+  "facts": {
+    "founded": null,
+    "headquarters": null,
+    "return_window_days": 30,
+    "free_shipping_threshold": "150 USD",
+    "manufacturing": "Portugal (percale); linen origin unconfirmed",
+    "certifications": ["OEKO-TEX Standard 100 (percale only, unconfirmed for linen)"]
+  },
+  "review_platforms": [],
+  "merchant_feeds": false,
+  "third_party_mentions": [
+    {"source": "example-sleep-blog.com/best-linen-sheets", "type": "listicle", "brand_listed": false, "cited_by": ["perplexity", "chatgpt"]},
+    {"source": "reddit.com/r/BuyItForLife (linen sheets thread)", "type": "community", "brand_listed": false, "cited_by": ["perplexity", "google-ai-overviews"]},
+    {"source": "example-home-magazine.com/linen-bedding-tested", "type": "review", "brand_listed": false, "cited_by": ["chatgpt", "gemini"]}
+  ],
+  "pr_targets": [
+    {"outlet": "Example Home Magazine", "url": "example-home-magazine.com/linen-bedding-tested", "angle": "tested roundup refresh", "contact_role": "commerce editor"},
+    {"outlet": "Example Sleep Blog", "url": "example-sleep-blog.com/best-linen-sheets", "angle": "hot-sleeper category gap", "contact_role": "editor"},
+    {"outlet": "Example Wedding Registry Guide", "url": "example-weddings.com/registry-bedding", "angle": "wedding-gift linen", "contact_role": "gift guide editor"}
+  ],
+  "community_presence": false,
+  "wikidata": false,
+  "analytics": {"platform": "GA4", "ai_channel": false},
+  "visibility_baseline": null
+}

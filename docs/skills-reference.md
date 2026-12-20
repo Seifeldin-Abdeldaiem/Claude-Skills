@@ -1,6 +1,6 @@
 # Skills Reference
 
-Complete reference for **385 skills across 21 domains**. Each skill is a self-contained package with documentation (`SKILL.md`), Python CLI tools (`scripts/`), knowledge bases (`references/`), and user templates (`assets/`).
+Complete reference for **386 skills across 21 domains**. Each skill is a self-contained package with documentation (`SKILL.md`), Python CLI tools (`scripts/`), knowledge bases (`references/`), and user templates (`assets/`).
 
 > **Note:** The per-domain tables below are the canonical listing and are generated against `cli/skills.json`. The dated *Additions* sections that follow are a historical changelog — the skills they mention also appear in their domain table.
 
@@ -303,7 +303,7 @@ Strategic decision-making for executive leadership.
 | [general-counsel-advisor](https://github.com/borghei/Claude-Skills/blob/main/c-level-advisor/general-counsel-advisor/SKILL.md) | Legal risk register, contract portfolio analysis, regulatory calendar | 3 |
 | [vpe-advisor](https://github.com/borghei/Claude-Skills/blob/main/c-level-advisor/vpe-advisor/SKILL.md) | Engineering org health, DORA/DevEx dashboards, capacity planning | 3 |
 
-## Marketing (41)
+## Marketing (42)
 
 Data-driven marketing with Python automation tools.
 
