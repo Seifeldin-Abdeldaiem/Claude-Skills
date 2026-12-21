@@ -175,6 +175,11 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("REFUSED", err)
 
+    def test_shareable_pages_carry_no_server_path(self):
+        for f in ("approval-app.html", "client.html"):
+            if (self.rd / f).exists():
+                self.assertNotIn(str(self.rd.parent), (self.rd / f).read_text(), f)
+
     def test_shipping_question_is_not_answered_with_the_free_shipping_threshold(self):
         page = cr.main_text((self.rd / "assets/content/pages/faq-hub.html").read_text()).lower()
         self.assertEqual(page.count("ship to canada"), 1)
