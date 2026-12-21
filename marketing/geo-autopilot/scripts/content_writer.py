@@ -81,6 +81,20 @@ def store_faq(crawl: dict) -> list[dict]:
     return out
 
 
+ASK_WORDS = set("a an and are can do does for how i in is it much my of on or the to we what when where which who why "
+                "will you your come".split())
+
+
+def same_question(q: str, crawl: dict, brand: str | None) -> dict | None:
+    """The store's own FAQ entry that asks this question, if there is one."""
+    def words(x: str) -> set[str]:
+        return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", x.lower())} - \
+               {w.rstrip("s") for w in ASK_WORDS | set(re.findall(r"[a-z0-9]+", (brand or "").lower()))}
+    mine = words(q)
+    return next((k for k in store_faq(crawl) if mine and len(mine & words(k["q"])) / len(mine | words(k["q"])) >= 0.75),
+                None)
+
+
 def spec_label(pack: dict, key: str) -> str:
     f = next((f for f in pack.get("spec_fields", []) if f["key"] == key), None)
     return f["label"].split(" (")[0] if f else key.replace("_", " ")
@@ -318,7 +332,7 @@ def comparison_table(pack: dict, L: wc.Ledger, scopes: list[str], extra: list[tu
                 srcs.append(e)
         rows.append(row)
     return {"type": "table", "head": ["Product"] + [spec_label(pack, k) for k in cols], "rows": rows,
-            "sources": srcs, "caption": f"Per serving or unit, from each product's own label and page. "
+            "sources": srcs, "caption": f"{'Per serving or unit, from' if (pack.get('units') or {}).get('price_per_unit') else 'From'} each product's own label and page. "
                                         f"Checked {date.today().isoformat()}."}
 
 
@@ -469,11 +483,12 @@ def draft(c: dict, crawl: dict, L: wc.Ledger, pack: dict, brand: str, prompts: d
                     {"type": "p", "sentences": [S("Each product below is described from its own label and page.",
                                                   kind="connective")]}] + secs
         crit = []
+        per_unit = "(per serving or per unit)" if (pack.get("units") or {}).get("price_per_unit") else \
+            "in the same terms"
         for f in pack.get("spec_fields", [])[:8]:
             if f.get("required"):
-                hint = f.get("source_hint") or "label"
-                crit.append(S(f"{f['label'].split(' (')[0]}: read it on the {hint}, and compare like for like "
-                              f"(per serving or per unit).", kind="connective"))
+                crit.append(S(f"{f['label'].split(' (')[0]}: check that the product page states it, and compare "
+                              f"{per_unit}.", kind="connective"))
         if crit:
             doc += [{"type": "h2", "text": "How to choose"},
                     {"type": "p", "sentences": [S("Read the label before the marketing copy.", kind="connective")]},
@@ -552,10 +567,23 @@ def draft(c: dict, crawl: dict, L: wc.Ledger, pack: dict, brand: str, prompts: d
     for q in qs:
         if not re.match(r"(how|what|which|is|are|do|does|can|where|who|why|when|should)\b", q.lower()):
             continue  # "best X" prompts are answered by the page itself, not by an FAQ entry
-        q2 = q[0].upper() + q[1:] + ("" if q.endswith("?") else "?")
+        # label facts do not answer "is it worth it": ask the question they do answer
+        worth = re.match(r"(?:is|are) (the )?(.+?) worth (?:it|trying|the money)\??$", q, re.I)
+        q2 = f"What do you get with {worth.group(1) or ''}{worth.group(2)}?" if worth else \
+            q[0].upper() + q[1:] + ("" if q.endswith("?") else "?")
         if brand:
             q2 = re.sub(r"\b" + re.escape(brand.lower()) + r"\b", brand, q2)
-        a = diet_answer(q, L, scopes) or answer(q, L, pack, brand, scopes)
+        own = same_question(q, crawl, brand)
+        if own and t == "faq-hub":
+            continue  # already answered above, in the store's own words
+        if own:
+            e = L.add("store_copy", own["a"], own["source"], own["a"], "store")
+            q2, a = own["q"], [S(s, e) for s in brand_intel.sentences(own["a"])]
+        else:
+            a = diet_answer(q, L, scopes) or answer(q, L, pack, brand, scopes)
+            place = re.search(r"\bship\w* to ([a-z]+)", q.lower())
+            if place and place.group(1) not in " ".join(x["text"] for x in a).lower():
+                continue  # "do you ship to Canada" is not answered by the free-shipping threshold
         key = " ".join(x["text"] for x in a)
         if a and key not in seen:
             seen.add(key)

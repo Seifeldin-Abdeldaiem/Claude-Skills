@@ -152,6 +152,15 @@ def measure(rd: Path, *, kind: str = "weekly", n: int = 30, on: str | None = Non
     comps = [c["name"] for c in (rj(rd / "measurement" / "competitors.json", {}) or {}).get("competitors", [])][:6]
     before = budget.spent_usd
     vr = visibility_runner.run(sel, wk / f"{on}-{kind}", engines, runs, budget, transport, run_date=on)
+    probe_vis = None
+    if kind != "weekly" and not vr["stopped"]:  # the randomised test's own questions, kept out of every other number
+        import experiment
+        probes = experiment.probe_prompts(rd)
+        if probes:
+            pv = visibility_runner.run(probes, wk / f"{on}-{kind}-probes", engines, runs, budget, transport, run_date=on)
+            probe_vis = visibility_tracker.track(pv["rows"], probes, brand, aliases, crawl["host"], comps)
+            jw(rd / "measurement" / ("probes-baseline.json" if kind == "baseline" else "probes.json"), probe_vis)
+            vr["stopped"] = pv["stopped"]
     led["passes"].append({"date": on, "kind": kind, "prompts": len(sel), "spent_usd": round(budget.spent_usd - before, 6),
                           "stopped": vr["stopped"]})
     jw(wk / "spend.json", led)
@@ -198,6 +207,15 @@ def measure(rd: Path, *, kind: str = "weekly", n: int = 30, on: str | None = Non
             community_brief.write(rd, community_brief.brief(rd))
         except ValueError:
             pass
+        import experiment
+        try:   # did our work cause it? (randomised pairs registered at Click 1)
+            doc["proof"] = experiment.analyse(rd)["verdict"]
+        except LookupError as e:
+            doc["proof"] = {"status": "no_data", "why": str(e)}
+        except ValueError as e:  # a broken seal must be visible, never quietly skipped
+            doc["proof"] = {"status": "void", "why": str(e)}
+            jw(rd / "measurement" / "proof-void.json", doc["proof"])
+            print(f"warning: {e}", file=sys.stderr)
     return doc
 
 

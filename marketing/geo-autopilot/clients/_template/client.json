@@ -16,6 +16,7 @@
   "integrations": {"search_console": true, "ga4": true, "merchant": "google", "indexnow": true, "bing": false,
                    "reviews": "off"},
   "execute_after_approval": true,
+  "proof": "backlog",
   "research": null,
   "revenue_inputs": {"analytics_csv": null, "orders_csv": null, "geo_cost_usd": null},
   "portal_base_url": null

@@ -208,7 +208,7 @@ class PrWriterSmallPool(unittest.TestCase):
         self.assertFalse([p for p in res["problems"] if "alike" in p], res["problems"])
         held = [s for s in res["sequences"] if s["status"] == "held"]
         for s in held:
-            self.assertEqual(s["reason"], "not enough distinct facts for a personal pitch")
+            self.assertRegex(s["reason"], r"not enough distinct facts|not a fit for|nothing relevant to offer")
             self.assertIsNone(s["to"])
         rt = red_team.run_checks(rd, json.loads((FIX / "home" / "expected.json").read_text()))
         w5 = next(i for i in rt["checks"] if i["id"] == "W5")

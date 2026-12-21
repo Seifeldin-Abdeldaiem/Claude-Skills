@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approval_packet  # noqa: E402  (shared NEEDS-INPUT questions and held-asset list)
+import experiment  # noqa: E402
 
 MAX_FILE_CHARS = 60_000
 ROLE_NAMES = {"dev": "Developer", "content": "Content", "ops": "Operations", "pr": "PR", "analyst": "Analyst"}
@@ -120,7 +121,10 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
         pl = o["payload"]
         sq = seqs.get(pl.get("sequence_id"), {})
         e = emails.setdefault(pl["sequence_id"], {"to": pl["to"], "to_name": sq.get("to_name"), "outlet": sq.get("outlet"),
-                                                  "contact_source": sq.get("contact_source"), "touches": []})
+                                                  "contact_source": sq.get("contact_source"), "touches": [],
+                                                  "article": sq.get("article"), "headline": sq.get("headline"),
+                                                  "about": (sq.get("reading") or {}).get("about"),
+                                                  "mentions_us": sq.get("mentions_us")})
         e["touches"].append({k: pl.get(k) for k in ("touch", "send_after", "subject", "body")})
     return {
         "brand": manifest.get("brand") or research.get("brand") or crawl.get("host", "Store"),
@@ -149,6 +153,10 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
                     for c in changeset.get("changes", [])],
         "previews": previews, "emails": list(emails.values()),
         "held": [{"what": a, "why": r} for a, r in approval_packet.held_assets(rd)],
+        "proof_pairs": experiment.live_pairs(rd),
+        "why_lost": (((jload(rd / "reading" / "checked.json", {}) or {}).get("readings") or {}).get("why-lost") or {})
+        .get("reasons", []),
+        "team_line": (jload(assets / "pr" / "sequences.json", {}) or {}).get("team_line", False),
         "human_steps": changeset.get("human_steps", []), "deferred_outreach": changeset.get("deferred_outreach", []),
     }
 
@@ -820,6 +828,7 @@ function salesOverview(){
     h("div",{}, h("h2",{text:D.brand}), h("div",{class:"meta"}, h("span",{class:"chip",text:D.host}), h("span",{class:"chip",text:"AI readiness " + D.audit.score + "/100"}), D.agent_ready ? h("span",{class:"chip",text:"Ready for AI shopping agents " + D.agent_ready.score + "/100"}) : null)),
     h("div",{class:"cta"}, h("button",{class:"btn primary large",onclick:SALES === "proposal" ? ()=>go("accept") : contact}, SALES === "proposal" ? "Accept Proposal" : (A.booking_url ? "Book a Call" : "Get in Touch")))));
   visGroup(v);
+  const wg = whyGroup(); if (wg) v.append(wg);
   const top = (D.fixes || []).slice(0,3);
   if (top.length) v.append(group("The three biggest gaps", top.map(f => row({title:f.title, sub:"Now: " + f.evidence, onclick:()=>go("fixes")}))));
   if (SALES === "proposal" && D.tier){
@@ -945,6 +954,24 @@ function taskSheet(t){
 
 /* ---------- views ---------- */
 const RENDER = {};
+const signed = x => (x > 0 ? "+" : "") + (Math.round(x * 10) / 10) + " pts";
+function proofGroup(P){
+  if (!P) return null;
+  const rows = [row({title:P.headline, sub:P.pairs ? P.pairs + (P.pairs === 1 ? " matched pair" : " matched pairs") + " over " + P.months + (P.months === 1 ? " month" : " months") : null})];
+  P.this_month.forEach(r => rows.push(row({title:r.shipped, subPre:"Shipped", sub:"Its questions " + signed(r.shipped_change) + ". \u201c" + r.waited + "\u201d waited: " + signed(r.waited_change), trail:h("span",{class:"delta " + (r.shipped_change >= r.waited_change ? "up" : "down"),text:signed(r.shipped_change - r.waited_change)})})));
+  const C = P.comparison;
+  if (C) rows.push(row({title:"Questions we worked on " + signed(C.worked_on.change_points) + ", ones we left alone " + signed(C.not_touched.change_points), sub:"A comparison, not proof: these weren't chosen by coin flip."}));
+  return group("Did our work cause it?", rows, {footer:"We pair items of equal value and a coin flip decides which ships first. The one that waits shows what would have happened anyway."});
+}
+function whyGroup(){
+  const W = D.why_lost || [];
+  return W.length ? group("Why assistants pick others", W.map(w => row({title:w.reason, sub:"\u201c" + w.quote + "\u201d" + (w.we_have ? " \u00b7 You have this too: " + w.we_have : w.ask_client ? " \u00b7 " + w.ask_client : "")})),
+    {footer:"The reasons AI assistants gave for naming another brand, quoted from their answers."}) : null;
+}
+function pairsGroup(){
+  const L = D.proof_pairs || [];
+  return L.length ? group("Decided by coin flip", L.map(p => row({title:p.ships, subPre:"Ships now", sub:"\u201c" + p.waits + "\u201d waits for a later month"})), {footer:"Both were equally worth doing. Comparing them at month end shows whether our work causes the gains."}) : null;
+}
 Object.assign(RENDER, SALES_RENDER);
 RENDER.results = () => {
   const v = h("div",{}), R = D.results;
@@ -958,6 +985,7 @@ RENDER.results = () => {
     row({title:"Your site cited as a source", sub:pct1(R.before.citation_rate) + " → " + pct1(R.after.citation_rate), trail:chg(R.before.citation_rate, R.after.citation_rate)}),
     row({title:"Share of all brand mentions", sub:pct1(R.before.share_of_voice) + " → " + pct1(R.after.share_of_voice), trail:chg(R.before.share_of_voice, R.after.share_of_voice)}),
     ...(R.revenue ? [row({title:money(R.revenue.amount) + " from AI shoppers", sub:Math.round(R.revenue.orders) + " orders", onclick:()=>go("revenue")})] : [])]));
+  const pg = proofGroup(R.proof); if (pg) v.append(pg);
   if (R.trend.length > 1){
     const mx = Math.max(1, ...R.trend.map(t => Math.abs(t.gain || 0)));
     v.append(h("section",{class:"group"}, h("h2",{class:"group-h"}, h("span",{text:"Points gained since the start, week by week"})),
@@ -995,6 +1023,7 @@ function clientOverview(){
   const AA = D.ai_accuracy;
   if (AA && AA.wrong && AA.wrong.length) v.append(group("What AI assistants get wrong about you", AA.wrong.map(w => row({title:w.what + ": AI says " + w.ai_says, sub:"Your own pages say " + (w.truth == null ? "otherwise" : w.truth) + " · seen on " + w.engines + " assistant" + (w.engines === 1 ? "" : "s")})),
     {footer:"We correct this through your pages, structured data and feeds, and ask the sites the assistants cite to fix it."}));
+  const wg = whyGroup(); if (wg && !D.results) v.append(wg);
   v.append(group("This month", [
     row({title:pages.length + (pages.length === 1 ? " page improved" : " pages improved"), sub:"See each one before and after", onclick:()=>go("changes")}),
     row({title:D.emails.length + (D.emails.length === 1 ? " editor contacted" : " editors contacted"), sub:Su.first_send ? "Short notes in your name, " + fmtDate(Su.first_send) + " – " + fmtDate(Su.last_send) : "Short notes in your name", onclick:()=>go("emails")}),
@@ -1024,6 +1053,7 @@ RENDER.overview = () => {
     h("div",{class:"tile"}, h("div",{class:"k",text:"Facts to confirm"}), h("div",{class:"v",text:String(D.facts.length)}), h("div",{class:"s",text:D.facts.length ? "Answer on the Approve page" : "Nothing to confirm"}))));
   if (D.revenue && D.revenue.headline){ const R = D.revenue, hh = R.headline;
     v.append(group("Revenue from AI", [row({title:money(hh.ai_revenue) + " from " + nOf(hh.ai_orders,"order"), sub:nOf(hh.ai_visits,"visit") + " from AI assistants · " + fmtDate(R.period.start) + " – " + fmtDate(R.period.end) + (R.sample ? " · sample data" : ""), onclick:()=>go("revenue"), trail:hh.revenue_change != null ? h("span",{text:(hh.revenue_change >= 0 ? "▲ " : "▼ ") + pct(Math.abs(hh.revenue_change))}) : null})])); }
+  const wg = whyGroup(); if (wg) v.append(wg);
   v.append(group("Biggest gaps", fails.slice(0,5).map(c => row({lead:pill(c.severity), title:c.title, sub:c.evidence, onclick:()=>go("audit")})), {aside: fails.length + " issues in total"}));
   const weeks = [1,2,3,4];
   const load = D.plan.load, capa = D.plan.capacity;
@@ -1204,16 +1234,19 @@ RENDER.changes = () => {
   if (other.length && !CLIENT) v.append(group("Behind the scenes", other.map(c => row({title:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
   if (CLIENT && other.length) v.append(group("Behind the scenes", [row({title:"Search engines and AI crawlers", sub:"Structured data, crawler settings, your product feed and analytics are updated too."})]));
   if ((D.held||[]).length && !CLIENT) v.append(group("Held back", D.held.map(x => row({title:x.what, sub:x.why, trail:pill("high","Held")})), {footer:"Not published and not sent, whatever you decide, until the facts are confirmed."}));
+  const pq = pairsGroup(); if (pq) v.append(pq);
   if (!D.changes.length) v.append(h("p",{class:"empty",text:"No site changes this month."}));
   return v;
 };
 RENDER.emails = () => {
   const v = h("div",{});
   v.append(h("h1",{class:"large-title",text:"Emails"}), h("p",{class:"subtitle",text:"Every email approval sends, word for word. Each address was published by the outlet on its own site; sending stops for anyone who replies or opts out."}));
+  if (D.emails.length) v.append(callout("", "info", h("span",{text:"These emails say the sender" + (D.team_line ? " and the team" : "") + " read and enjoyed each article. Each article is linked below" + (D.emails.some(e => e.about) ? " with a short summary" : "") + ", so please have a look before you approve" + (D.team_line ? ", or ask us to take the team line out." : ".")})));
   D.emails.forEach(e => {
     const first = e.touches[0];
     v.append(group((e.to_name ? e.to_name + " · " : "") + (e.outlet || e.to), [
       row({title:first.subject, sub:"To " + e.to + " · not before " + fmtDate(first.send_after)}),
+      ...(e.article ? [row({title:e.headline || e.article, trail:h("a",{href:e.article,target:"_blank",rel:"noopener noreferrer",text:"Read it"}), sub:(e.about || "The article this email is about.") + (e.mentions_us ? " It already mentions " + D.brand + ", so this one is a thank-you." : "")})] : []),
       h("pre",{class:"code",text:first.body}),
       ...e.touches.slice(1).map(t => row({title:"Follow-up " + (t.touch - 1) + ": " + t.subject, sub:"Not before " + fmtDate(t.send_after) + ", only if there was no reply", onclick:()=>openSheet(t.subject, h("pre",{class:"code",text:t.body}), [h("button",{class:"btn primary",onclick:closeSheet}, "Done")])}))
     ], {footer:e.contact_source ? "Address published at " + e.contact_source : null}));

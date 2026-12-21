@@ -134,7 +134,11 @@ def gate(run: Path, min_prompts: int, n_content: int, min_coverage: float) -> di
 
     # coverage
     if plan["prompt_coverage"] < min_coverage:
-        blockers.append(f"COVERAGE: plan serves {plan['prompt_coverage']:.0%} of prompt weight < {min_coverage:.0%}.")
+        msg = f"COVERAGE: plan serves {plan['prompt_coverage']:.0%} of prompt weight < {min_coverage:.0%}."
+        if plan.get("substitutions"):  # the planned page could not ship anyway; blocking the month helps nobody
+            warnings.append(msg + " A planned page could not be written from the sources and was swapped.")
+        else:
+            blockers.append(msg)
 
     unknown = audit.get("unknown_checks", [])
     if unknown:

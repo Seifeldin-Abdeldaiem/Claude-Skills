@@ -51,7 +51,7 @@ KNOWN = {"_comment", "name", "store_url", "brand", "vertical", "platform", "time
          "prompts", "cap_usd", "schedule", "approver", "operator_email", "outreach", "integrations",
          "execute_after_approval", "research", "revenue_inputs", "portal_base_url", "fixture", "notes",
          "tier", "content_assets", "catalog_batch", "billing", "permissions", "proposal_id", "logs",
-         "agent_checkout"}
+         "agent_checkout", "proof"}
 DEFAULT_INTEGRATIONS = {"search_console": True, "ga4": True, "merchant": "google", "indexnow": True, "bing": False,
                         "reviews": "off"}
 SECRET_KEY_RX = re.compile(r"(token|secret|passw|api_?key|apikey|credential|private_?key|auth)", re.I)
@@ -204,6 +204,8 @@ def validate(cfg: dict, base_dir: Path | None = None) -> tuple[list[str], list[s
             e.append(f"integrations.reviews must be one of {', '.join(REVIEWS)}")
     if cfg.get("agent_checkout", "allow") not in ("allow", "block"):
         e.append("agent_checkout must be allow or block (user-triggered AI agents in /cart and /checkout)")
+    if cfg.get("proof", "backlog") not in ("backlog", "waves", "off"):
+        e.append("proof must be backlog, waves or off (the randomised test that shows whether the work causes the lift)")
     if "execute_after_approval" in cfg and not isinstance(cfg["execute_after_approval"], bool):
         e.append("execute_after_approval must be true/false")
     base = Path(base_dir) if base_dir else None

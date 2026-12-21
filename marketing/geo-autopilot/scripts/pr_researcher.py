@@ -33,6 +33,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import close_read  # noqa: E402
 from connectors.web import WebFetcher  # noqa: E402
 
 CONTACT_PATHS = ["/contact", "/contact-us", "/pages/contact", "/about", "/about-us", "/write-for-us", "/tips"]
@@ -107,6 +108,7 @@ def pick_email(emails: list[str], host: str, author: str | None) -> str | None:
 def research(source_map: dict, fetcher: WebFetcher, max_targets: int = 30, today: date | None = None) -> dict:
     today = today or date.today()
     targets, human_only, listings, skipped = [], [], [], []
+    articles: dict[str, dict] = {}
     seen_hosts: set[str] = set()
     for s in source_map.get("sources", []):
         if s["type"] == "community":
@@ -126,6 +128,7 @@ def research(source_map: dict, fetcher: WebFetcher, max_targets: int = 30, today
             skipped.append({"url": s["url"], "reason": art.get("reason") or f"HTTP {art.get('status')}"})
             continue
         info = article_info(art["html"])
+        articles[s["host"]] = {"url": s["url"], "headline": info["headline"], "text": close_read.main_text(art["html"])}
         scheme = urllib.parse.urlsplit(s["url"]).scheme or "https"
         email, email_src = None, None
         found = EMAIL_RX.findall(art["html"])
@@ -167,7 +170,8 @@ def research(source_map: dict, fetcher: WebFetcher, max_targets: int = 30, today
             t["priority"] = {"A": "B", "B": "C", "C": "C"}[t["priority"]]
     targets.sort(key=lambda t: (t["priority"], -t["gap_value"]))
     return {"generated": today.isoformat(), "targets": targets, "ready": sum(t["status"] == "ready" for t in targets),
-            "human_only": human_only, "marketplace_listings": listings, "skipped": skipped + fetcher.skipped}
+            "human_only": human_only, "marketplace_listings": listings, "skipped": skipped + fetcher.skipped,
+            "articles": articles}
 
 
 def main() -> int:

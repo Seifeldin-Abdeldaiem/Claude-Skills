@@ -103,6 +103,11 @@ def build(run: Path, status_csv: str | None, audit_prev: dict | None, vis: dict 
     if not vis:
         L += ["", "> No visibility run yet: this pack is a template until the week-4 re-measure lands."]
 
+    proof = opt(run / "measurement" / "proof.json")
+    if proof:
+        import experiment
+        L += ["", "### Did our work cause it?", "", f"**{experiment.headline(proof['verdict'])}** "
+              f"({proof['verdict']['pairs']} matched pair(s), month {proof['months']}; see measurement/proof.md)"]
     L += ["", "## 2. What shipped", "", "| Wk | Task | Owner | Status |", "|---|---|---|---|"]
     for t in plan.get("tasks", []):
         L.append(f"| {t['week']} | {t['title']} | {t['role']} | {status.get(t['id'], 'planned')} |")

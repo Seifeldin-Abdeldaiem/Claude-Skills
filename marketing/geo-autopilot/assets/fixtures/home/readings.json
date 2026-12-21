@@ -1,0 +1,216 @@
+{
+  "article:home-magazine.example": {
+    "about": "A three-month test of 14 linen sheet sets, with a pick each for softness, durability, value and colour range.",
+    "quote": "After three months of sleeping on them, our picks are Larkhaven Washed Linen for softness",
+    "opening": "Three months of actually sleeping on them says so much more than a first impression, and I loved that you gave a separate pick for softness, durability, value and colour.",
+    "fit": "strong",
+    "fit_reason": "It is a roundup of linen sheet sets, which is what Fennmoor makes.",
+    "fact_ids": [
+      "f053f52bc"
+    ]
+  },
+  "article:bedding-lab.example": {
+    "about": "A 20-cycle wash test that puts two linen sheet brands side by side.",
+    "quote": "Head-to-head wash test over 20 cycles. Larkhaven softer; Bellwick pilled less.",
+    "opening": "Putting both through 20 wash cycles, and saying plainly which one pilled less, is exactly what I wish more comparisons did.",
+    "fit": "weak",
+    "fit_reason": "It compares two named brands only, so there is no natural place for a third.",
+    "fact_ids": []
+  },
+  "article:gift-guide-daily.example": {
+    "about": "A short list of housewarming gifts, mostly bedding and throws.",
+    "quote": "A Larkhaven pillowcase set or a Thistledown throw.",
+    "opening": "A pillowcase set or a throw is such a thoughtful idea for a new home: useful every day, and no need to know their bed size for the throw.",
+    "fit": "strong",
+    "fit_reason": "It recommends bedding as gifts, and Fennmoor sells pillowcases and a throw.",
+    "fact_ids": [
+      "f473d50c2"
+    ]
+  },
+  "article:weddings-registry.example": {
+    "about": "The bedding couples actually use from their wedding registries. It already names Fennmoor's duvet cover.",
+    "quote": "Larkhaven and Orla & Fern bundles are registry favourites.",
+    "opening": "I loved that you focused on the bundles couples really end up using, rather than what only looks good on a registry.",
+    "fit": "strong",
+    "fit_reason": "It already mentions Fennmoor's duvet cover as a quieter pick.",
+    "fact_ids": [
+      "f473d50c2",
+      "f053f52bc"
+    ]
+  },
+  "article:guestroom-edit.example": {
+    "about": "How to make up a guest room, with easy-care sheet sets.",
+    "quote": "easy-care picks for a guest room",
+    "opening": "Choosing easy-care sets for a guest room is such sensible advice, since those sheets get washed after every visit.",
+    "fit": "strong",
+    "fit_reason": "It recommends sheet sets for guest rooms, which Fennmoor sells.",
+    "fact_ids": [
+      "f053f52bc",
+      "f473d50c2"
+    ]
+  },
+  "article:sleep-blog.example": {
+    "about": "The best linen sheets for people who sleep hot, based on the blog's own tests.",
+    "quote": "Linen breathes better than cotton sateen.",
+    "opening": "Your point that linen breathes better than cotton sateen is the clearest explanation I've seen of why the weave matters when you sleep hot.",
+    "fit": "strong",
+    "fit_reason": "It ranks linen sheets for hot sleepers, and Fennmoor makes linen and percale sheets.",
+    "fact_ids": [
+      "f473d50c2"
+    ]
+  },
+  "article:hot-sleeper-hq.example": {
+    "about": "Whether percale or linen is better for people who sleep hot.",
+    "quote": "Percale feels cooler at first touch; linen wicks better overnight.",
+    "opening": "The way you separate how percale feels at first touch from how linen wicks overnight finally made that choice make sense.",
+    "fit": "strong",
+    "fit_reason": "It recommends percale and linen for hot sleepers, and Fennmoor makes both.",
+    "fact_ids": [
+      "f473d50c2",
+      "f053f52bc"
+    ]
+  },
+  "article:sleep-data.example": {
+    "about": "Skin-temperature measurements on 10 sheet sets; linen ran coolest.",
+    "quote": "Data on 10 sheet sets.",
+    "opening": "Real skin temperature data on 10 sheet sets is so rare in this space, and it makes the results easy to trust.",
+    "fit": "strong",
+    "fit_reason": "It measures sheet sets, so a sample for the next round would be useful to the author.",
+    "fact_ids": [
+      "f473d50c2"
+    ]
+  },
+  "article:eco-home-journal.example": {
+    "about": "A shortlist of bedding with OEKO-TEX labels. It already lists Fennmoor's percale line.",
+    "quote": "percale line carry OEKO-TEX Standard 100 labels",
+    "opening": "Naming the exact standard, OEKO-TEX Standard 100, rather than just saying \"certified\" is such a help to anyone trying to shop carefully.",
+    "fit": "strong",
+    "fit_reason": "It already lists Fennmoor's percale line for its OEKO-TEX label.",
+    "fact_ids": [
+      "f473d50c2",
+      "f053f52bc"
+    ]
+  },
+  "article:homegoods-trade.example": {
+    "about": "Trade news: linen bedding sales are up 18%, with the brands ranked by revenue.",
+    "quote": "Larkhaven leads DTC linen bedding by revenue, followed by Bellwick.",
+    "opening": "The ranking by revenue makes it easy to see who is leading linen bedding.",
+    "fit": "none",
+    "fit_reason": "It is a sales report for the trade, not a guide that recommends products to shoppers.",
+    "fact_ids": []
+  },
+  "article:minimalist-rooms.example": {
+    "about": "Bedroom essentials for a pared-back, neutral room.",
+    "quote": "undyed linen suit a pared-back room",
+    "opening": "I love the idea of undyed linen in a pared-back room; it says a lot with very little.",
+    "fit": "weak",
+    "fit_reason": "It is about undyed and neutral linen, and we have no confirmed fact about Fennmoor's colours.",
+    "fact_ids": []
+  },
+  "article:new-homeowner-guide.example": {
+    "about": "A first-home bedding checklist that says to start with one good sheet set.",
+    "quote": "Start with one good sheet set",
+    "opening": "\"Start with one good sheet set\" is the best advice I've read for a first home, and such a relief next to the usual long lists.",
+    "fit": "strong",
+    "fit_reason": "It tells new homeowners which sheet set to buy first.",
+    "fact_ids": [
+      "f473d50c2",
+      "f053f52bc"
+    ]
+  },
+  "article:sensitive-skin-home.example": {
+    "about": "Bedding for sensitive skin: undyed linen and organic cotton.",
+    "quote": "organic cotton from Bellwick and Saltmarsh Home",
+    "opening": "Pointing people with sensitive skin to undyed linen and organic cotton is so useful, because most bedding guides never mention it.",
+    "fit": "strong",
+    "fit_reason": "It recommends organic cotton bedding, and Fennmoor's percale is organic cotton with an OEKO-TEX label.",
+    "fact_ids": [
+      "f473d50c2"
+    ]
+  },
+  "article:quilt-and-throw.example": {
+    "about": "The best throw blankets of the year.",
+    "quote": "Thistledown waffle throws and Saltmarsh Home's knit throw.",
+    "opening": "Setting a waffle throw next to a knit one is a lovely way to show how different two blankets can feel.",
+    "fit": "weak",
+    "fit_reason": "Fennmoor sells a waffle throw, but we have no confirmed facts about it to offer yet.",
+    "fact_ids": []
+  },
+  "article:budget-nest.example": {
+    "about": "Affordable linen sheets that undercut the best-known brand by about 30%.",
+    "quote": "undercut Larkhaven by about 30%",
+    "opening": "Showing which brands undercut the big name, and by about 30%, is so much more helpful than just calling something affordable.",
+    "fit": "weak",
+    "fit_reason": "It is about the cheapest linen, and price is not Fennmoor's strength.",
+    "fact_ids": []
+  },
+  "article:slow-living-mag.example": {
+    "about": "A ranking of linen duvet covers. It calls Fennmoor a strong newcomer.",
+    "quote": "Fennmoor is a strong newcomer",
+    "opening": "I really appreciated a ranking of duvet covers that makes room for a newcomer next to the names everyone knows.",
+    "fit": "strong",
+    "fit_reason": "It already names Fennmoor as a strong newcomer.",
+    "fact_ids": [
+      "f473d50c2"
+    ]
+  },
+  "article:textile-review.example": {
+    "about": "How stonewashed and garment-washed linen differ, and which brands use each. It says Fennmoor stonewashes.",
+    "quote": "Both soften the weave.",
+    "opening": "You explained the difference between stonewashing and garment-washing in a couple of lines, and that both soften the weave, better than most labels ever do.",
+    "fit": "weak",
+    "fit_reason": "It already names Fennmoor correctly, and we have no confirmed fact about how our linen is finished to add.",
+    "fact_ids": []
+  },
+  "why-lost": {
+    "reasons": [
+      {
+        "reason": "Sleeps cool",
+        "answer_id": "P002-claude-0",
+        "quote": "Larkhaven linen and Saltmarsh Home linen measured coolest",
+        "fact_id": null,
+        "question": "Have your linen sheets been tested for how cool they sleep, and what was the result?"
+      },
+      {
+        "reason": "Lasts for years",
+        "answer_id": "P001-copilot-1",
+        "quote": "Bellwick — most durable",
+        "fact_id": null,
+        "question": "How many washes have your sheets been tested for, or how long do customers keep them?"
+      },
+      {
+        "reason": "OEKO-TEX label",
+        "answer_id": "P001-perplexity-0",
+        "quote": "OEKO-TEX labels are worth checking.",
+        "fact_id": "f473d50c2",
+        "question": null
+      },
+      {
+        "reason": "Organic cotton",
+        "answer_id": "P001-chatgpt-0",
+        "quote": "Bellwick makes organic cotton alternatives.",
+        "fact_id": "f473d50c2",
+        "question": null
+      },
+      {
+        "reason": "Easy to care for",
+        "answer_id": "P005-chatgpt-0",
+        "quote": "Orla & Fern and Saltmarsh Home sets are easy to care for",
+        "fact_id": null,
+        "question": "Can all your sheet sets be washed and dried at home by machine?"
+      }
+    ]
+  },
+  "page:faq-hub": {
+    "problems": []
+  },
+  "page:guide-sheets": {
+    "problems": [
+      {
+        "quote": "Item weight: check that the product page states it, and compare in the same terms.",
+        "problem": "The guide tells shoppers to check the weight, but our own product pages do not state one.",
+        "serious": false
+      }
+    ]
+  }
+}

@@ -237,13 +237,16 @@ class Writers(unittest.TestCase):
         pages = {w["id"]: w for w in ws if w.get("id")}
         self.assertEqual(pages["guide-protein-bars"]["target_url"],
                          "https://tallgrass-bar.example/pages/best-usda-organic-protein-bars")
-        self.assertEqual(pages["guide-snack-bars"]["status"], "held")
-        self.assertTrue(any("overlaps" in r for r in pages["guide-snack-bars"]["reasons"]))
+        self.assertNotIn("guide-snack-bars", pages)  # a near-duplicate is swapped for a page that can ship
+        subs = {x["planned"]: x for x in json.loads((rd / "plan.json").read_text())["substitutions"]}
+        self.assertIn("overlaps", subs["guide-snack-bars"]["why"])
+        self.assertEqual(pages[subs["guide-snack-bars"]["written"]]["status"], "ready")
 
     def test_pitches_individual_and_clean(self):
         for name in FIXTURES:
             seq = json.loads((run_click1(name) / "assets/pr/sequences.json").read_text())
-            self.assertGreaterEqual(seq["ready"], 15, name)
+            # the home store's articles are close-read: poor fits are held, not pitched
+            self.assertGreaterEqual(seq["ready"], 10 if name == "home" else 15, name)
             self.assertLess(seq["max_pitch_similarity"], 0.6, name)
             self.assertEqual(seq["problems"], [], name)
             for sq in seq["sequences"]:
@@ -251,7 +254,7 @@ class Writers(unittest.TestCase):
                     self.assertEqual(sq["touches"], [])
                     continue
                 self.assertEqual(len(sq["touches"]), 3)
-                self.assertIn(pr_writer.subject_of(sq["headline"], (seq["sender"], sq["outlet"])).split()[0],
+                self.assertIn(pr_writer.subject_of(sq["headline"], (seq["sender"], sq["outlet"])),
                               sq["touches"][0]["body"])
                 self.assertIn("really enjoyed", sq["touches"][0]["body"])
                 for t in sq["touches"]:

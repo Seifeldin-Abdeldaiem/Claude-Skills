@@ -158,6 +158,13 @@ def needs_input(rd: Path) -> list[dict]:
                  "why": "until confirmed, articles are published under the brand name (type 'confirmed')"})
     for n in (rj(rd / "assets" / "manifest.json", {}) or {}).get("needs_input", []):
         add({"scope": "brand", "key": n["field"], "label": n["field"].replace("_", " "), "why": n.get("why", "")})
+    why = ((rj(rd / "reading" / "checked.json", {}) or {}).get("readings") or {}).get("why-lost") or {}
+    for r in why.get("reasons", []):
+        if r.get("ask_client"):
+            slug = re.sub(r"[^a-z0-9]+", "-", r["reason"].lower()).strip("-")[:40]
+            add({"scope": "brand", "key": f"strength.{slug}", "label": r["ask_client"],
+                 "why": "AI assistants recommend other brands for this. Answer in one sentence we can quote, or leave "
+                        "it blank."})
     return qs
 
 
@@ -198,6 +205,7 @@ def write(rd: Path, plan_md: str = "", gate: dict | None = None) -> dict:
     status = "pending" if gate.get("status") == "pass" else "blocked"
     approval = {"status": status, "plan_sha256": sha(rd / "plan.json"),
                 "changeset_sha256": sha(rd / "changeset.json"),
+                **({"experiment_sha256": sha(rd / "experiment.json")} if (rd / "experiment.json").exists() else {}),
                 "created": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     (rd / "approval.json").write_text(json.dumps(approval, indent=2) + "\n", encoding="utf-8")
 

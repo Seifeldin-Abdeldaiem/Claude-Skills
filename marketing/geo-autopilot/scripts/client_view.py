@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approval_app  # noqa: E402
+import experiment  # noqa: E402
 
 ENGINES = {"chatgpt": "ChatGPT", "perplexity": "Perplexity", "gemini": "Gemini", "claude": "Claude",
            "copilot": "Copilot", "google-ai-overview": "Google AI Overviews", "google-ai-mode": "Google AI Mode",
@@ -164,6 +165,7 @@ def results(rd: Path) -> dict | None:
         "replies": {k: v for k, v in replies.items() if k in ("interested", "question", "not_interested")},
         "revenue": {"amount": rev["ai_revenue"], "orders": rev["ai_orders"]} if rev else None,
         "prompts_tracked": after.get("prompts_tracked"),
+        "proof": experiment.for_client(src),
     }
 
 
@@ -193,7 +195,8 @@ def payload(rd: Path) -> dict:
         "facts": [q for q in (client_question(f, d["brand"]) for f in d["facts"]) if q],
         "deferred_outreach": d.get("deferred_outreach", []), "submit_url": None,
         "results": results(rd),
-        "ai_accuracy": ai_accuracy(rd),
+        "ai_accuracy": ai_accuracy(rd), "proof_pairs": d.get("proof_pairs", []),
+        "why_lost": d.get("why_lost", []), "team_line": d.get("team_line"),
     }
 
 

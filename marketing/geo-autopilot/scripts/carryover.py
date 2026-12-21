@@ -191,6 +191,8 @@ def build(prev: Path) -> dict:
     superseded = sorted(c for c in hp["content"] if any(
         re.search(r"\boverlaps\s+" + re.escape(x) + r"\b", r) for r in hp["reasons"].get(c, [])
         for x in shipped_content)) + list(earlier.get("superseded") or [])
+    superseded += [x["planned"] for x in (rj(prev / "plan.json", {}) or {}).get("substitutions", []) if any(
+        re.search(r"\boverlaps\s+" + re.escape(y) + r"\b", x.get("why", "")) for y in shipped_content)]
     hp["content"] = [c for c in hp["content"] if c not in superseded]
     sup = rj(prev / "suppression.json", []) or []
     sup = sup.get("addresses", []) if isinstance(sup, dict) else sup

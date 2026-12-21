@@ -40,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import brand_intel  # noqa: E402
 import catalog_writer  # noqa: E402
+import close_read  # noqa: E402
 import content_writer  # noqa: E402
 import vertical_classifier  # noqa: E402
 import writer_core as wc  # noqa: E402
@@ -64,7 +65,7 @@ def toks(text: str) -> set[str]:
 
 
 ADVICE = re.compile(r"(look for|choose|check|make sure|try|avoid|pick|find|shop|buy|add|use|get|discover|explore|"
-                    r"learn|see|click|sign up|join)\b", re.I)
+                    r"learn|see|click|sign up|join|re-?apply|store|keep|wash)\b", re.I)
 NOT_PITCH = re.compile(r"\b(out of 5|reviews?|stars?|ratings?|returns?|refunds?|shipping|ships|shipped|deliver(y|ed|s)?|"
                        r"sell online|checkout|discount|coupon|promo|code|subscribe|newsletter|cart)\b", re.I)
 
@@ -81,9 +82,12 @@ def human(phrase: str) -> str:
     return phrase
 
 
+PANEL = re.compile(r"^((supplement|nutrition) facts|amount per serving|ingredients:)|\bserving size\b|\bservings per\b", re.I)
+
+
 def pitchable(t: str) -> bool:
     """A store sentence worth offering a journalist: about the product, not advice, policy, reviews or a spec dump."""
-    if ADVICE.match(t) or NOT_PITCH.search(t) or not t[:1].isalpha():
+    if ADVICE.match(t) or NOT_PITCH.search(t) or PANEL.search(t) or not t[:1].isalpha():
         return False
     words = t.split()
     caps = sum(1 for w in words[1:] if w[:1].isupper())
@@ -100,7 +104,7 @@ def fact_pool(L: wc.Ledger, profile: dict, pack: dict) -> list[dict]:
     claims = (profile.get("fields", {}).get("claims") or {})
     for c in (claims.get("value", []) if isinstance(claims, dict) else []):
         t = c["claim"].strip()
-        if len(brand_intel._words(t)) < 5 or len(brand_intel._words(t)) > 32 or t.endswith("?") or "@" in t or \
+        if len(brand_intel._words(t)) < 7 or len(brand_intel._words(t)) > 32 or t.endswith("?") or "@" in t or \
                 re.match(r"(she|he|they|it|this|that|these|those|her|his|here)\b", t, re.I):  # needs context
             continue
         if not pitchable(t):
@@ -112,13 +116,16 @@ def fact_pool(L: wc.Ledger, profile: dict, pack: dict) -> list[dict]:
     for sc in content_writer.product_scopes(L):
         t = L.get("title", sc)
         hs = content_writer.headline_specs(pack, L, sc, 3)
-        if t and len(hs) >= 2:
-            pool.append(S(f"{t['value']}: " + ", ".join(human(content_writer.fmt(pack, e)) for e in hs) + ".", t, *hs))
+        said = [(e, human(content_writer.fmt(pack, e))) for e in hs]
+        said = [(e, x) for e, x in said if not PANEL.search(x) and not x.startswith("format:")]
+        if t and len(said) >= 2:
+            pool.append(S(f"{t['value']}: " + ", ".join(x for _, x in said) + ".", t, *(e for e, _ in said)))
         ppu = sorted((e for e in L.entries if e["scope"] == sc and e["key"].startswith("price_per_unit:")),
                      key=lambda e: e["value"])
         if t and ppu:
-            pool.append(S(f"{t['value']} costs {catalog_writer.money(ppu[0]['value'], 'USD')} per unit in the "
-                          f"{ppu[0]['key'].split(':', 1)[1]}.", t, ppu[0]))
+            size = ppu[0]["key"].split(":", 1)[1]
+            unit = "a serving" if "serving" in size.lower() else "each"
+            pool.append(S(f"{t['value']}: {catalog_writer.money(ppu[0]['value'], 'USD')} {unit} ({size}).", t, ppu[0]))
     keep = []
     for s in pool:  # only facts that pass the fact-checker on their own are ever offered
         if not [x for x in wc.fact_check([{"type": "ul", "items": [s]}], pack, []) if x["severity"] == "error"]:
@@ -139,13 +146,20 @@ OPENER = ["I read your article on {subj} and really enjoyed it! It's one of the 
           "subject I've seen{cmp}.",
           "I really enjoyed your article on {subj}! It's thoughtful and easy to follow, and the kind of guide people "
           "actually use{cmp}."]
+READ_OPENER = ["I read your article on {subj} and really enjoyed it!",
+               "I just read your piece on {subj} and really enjoyed it!",
+               "I came across your article on {subj} and really enjoyed it!"]
 CMP = ", and it made the differences between them easy to see"
+# The approver confirms the team line with the emails (they say so on the approval page). Never add a story
+# around it ("it went round the office"): nobody told us that.
 WHO = ["I'm {first} from {brand}, and our whole team really enjoyed it too.",
-       "I'm {first} from {brand}, and it went round our whole team.",
-       "I'm {first} from {brand}, and a few of us on the team read it too.",
-       "I'm {first}, and I work at {brand}; it was shared around our whole team."]
-WHO_TEAM = ["I'm with the team at {brand}, and we all really enjoyed it.",
-            "I'm writing from {brand}, and our whole team enjoyed it."]
+       "I'm {first} from {brand}, and the whole team here really enjoyed it too."]
+WHO_TEAM = ["I'm writing from {brand}, and our whole team really enjoyed it."]
+WHO_SOLO, WHO_SOLO_TEAM = "I'm {first} from {brand}.", "I'm writing from {brand}."
+KNOWN = ["Thank you so much for mentioning {brand}! If you ever refresh the piece, it would be amazing if you'd "
+         "consider adding a little more",
+         "Thank you so much for mentioning {brand}! The next time you update it, it would be amazing if you'd "
+         "consider a few more details"]
 ASK = ["It would be amazing if, the next time you refresh the piece, you'd consider {brand}",
        "It would be amazing if you'd consider {brand} the next time you update it",
        "If you ever refresh it, it would be amazing if you'd take a look at {brand}"]
@@ -198,6 +212,7 @@ def subject_of(headline: str, keep: tuple = ()) -> str:
     if h.endswith("?") or NEWS.search(h):
         return f"\"{h}\""  # a question or a news headline reads best quoted as-is
     h = re.sub(r",\s*(tested|ranked|compared|reviewed|rated)\b.*$", "", h, flags=re.I)
+    h = re.sub(r",\s*(explained|a shortlist|a review)\s*$", "", h, flags=re.I)
     h = re.sub(r"\s+(buyer'?s guide|guide)$", "", h, flags=re.I)
     if re.search(r"\b(vs\.?|versus)\b", h, re.I):
         return h  # names on both sides: keep the headline's own case
@@ -309,7 +324,8 @@ def text_of(doc: list[dict]) -> str:
 
 def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: str, sender_bg: str | None,
                    founder_e: dict | None, reply_to: str | None, link: tuple[str, str] | None,
-                   start: date, facts: list[dict | None] | None = None) -> list[dict]:
+                   start: date, facts: list[dict | None] | None = None, reading: dict | None = None,
+                   mentions_us: bool = False, team_line: bool = True) -> list[dict]:
     first = (t.get("author") or "").split()[0] if t.get("author") else ""
     greet = f"Hi {first}," if first else "Hello,"
     if facts is None:
@@ -330,10 +346,16 @@ def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: st
     ps = {"type": "note", "sentences": [S(PS, kind="meta")]}
     sign = {"type": "p", "sentences": sig, "lines": True}
     cmp = CMP if CMP_RX.search(head) else ""
-    who = v(WHO, "w").format(first=me, brand=brand) if me else v(WHO_TEAM, "w").format(brand=brand)
-    ask = v(ASK, "a").format(brand=brand) + (":" if lead else ".")
+    if team_line:
+        who = v(WHO, "w").format(first=me, brand=brand) if me else v(WHO_TEAM, "w").format(brand=brand)
+    else:
+        who = (WHO_SOLO if me else WHO_SOLO_TEAM).format(first=me, brand=brand)
+    ask = v(KNOWN if mentions_us else ASK, "a").format(brand=brand) + (":" if lead else ".")
+    opener = v(OPENER, "o").format(subj=subj, cmp=cmp)
+    if (reading or {}).get("opening"):  # someone read it: say what stood out instead of a general compliment
+        opener = v(READ_OPENER, "o").format(subj=subj) + " " + reading["opening"]
     p1 = [{"type": "p", "sentences": [S(greet, kind="meta")]},
-          {"type": "p", "sentences": [S(v(OPENER, "o").format(subj=subj, cmp=cmp), kind="meta")]},
+          {"type": "p", "sentences": [S(opener, kind="meta")]},
           {"type": "p", "sentences": [S(who, kind="meta"), S(ask, kind="meta")]}]
     if lead:
         p1.append({"type": "ul", "items": lead})
@@ -359,12 +381,12 @@ def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: st
             {"touch": 3, "send_after": add_business_days(d2, 5).isoformat(), "subject": "Re: " + s1, "doc": p3}]
 
 
-def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6) -> dict:
+def context(run_dir: Path) -> dict:
+    """Everything a pitch can draw on: the brand, its sourced facts, who signs."""
     crawl = json.loads((run_dir / "crawl.json").read_text(encoding="utf-8"))
     facts = json.loads((run_dir / "facts.json").read_text(encoding="utf-8"))
     profile = json.loads((run_dir / "brand_profile.json").read_text(encoding="utf-8"))
     vertical = json.loads((run_dir / "vertical.json").read_text(encoding="utf-8"))["vertical"]
-    pr = json.loads((run_dir / "measurement" / "pr_targets.json").read_text(encoding="utf-8"))
     pack = vertical_classifier.load_pack(vertical)
     brand = profile.get("brand") or ""
     L = wc.Ledger.build(profile, facts, crawl.get("catalog"), crawl.get("url", ""))
@@ -380,7 +402,20 @@ def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6)
     fo = L.get("founders", "brand")
     sender, bg = (fo["value"][0]["name"], fo["value"][0].get("background")) if fo and fo["value"] else (brand, None)
     bg = None if bg in (None, "unknown") else bg
-    rt = L.get("contact_email", "store")
+    return {"brand": brand, "pool": pool, "founders": fo, "sender": sender, "bg": bg, "pack": pack,
+            "reply_to": L.get("contact_email", "store")}
+
+
+def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6) -> dict:
+    pr = json.loads((run_dir / "measurement" / "pr_targets.json").read_text(encoding="utf-8"))
+    ctx = context(run_dir)
+    brand, pool, fo, sender, bg, pack, rt = (ctx[k] for k in ("brand", "pool", "founders", "sender", "bg", "pack",
+                                                              "reply_to"))
+    checked = close_read.rj(run_dir / "reading" / "checked.json", {})
+    articles = close_read.rj(run_dir / "measurement" / "articles.json", {}) or {}
+    research = close_read.rj(run_dir / "research.json", {}) or {}
+    team_line = research.get("pitch_team_line", True) is not False
+    names = [n for n in (brand, *research.get("aliases", [])) if n]
     link = None
     idx = run_dir / "assets" / "content" / "pages" / "index.json"
     if idx.exists():
@@ -413,24 +448,42 @@ def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6)
         return out_t, probs
 
     targets = [t for t in pr.get("targets", []) if not t.get("already_pitched")]  # month 2+: never re-pitch
-    for i, t in enumerate(sorted(targets, key=lambda x: (not x.get("carried_over"), x.get("priority", "C"),
-                                                         -x.get("gap_value", 0)))):
+    fit, why_not = {}, {}
+    for t in targets:
+        r = close_read.article(checked, t["outlet"]) or {}
+        f = fit[t["outlet"]] = r.get("fit", "strong")
+        if f == "none":
+            why_not[t["outlet"]] = "not a fit for this article: " + r["fit_reason"]
+        elif f == "weak" and not r.get("facts"):  # a stretch, with nothing that helps this article's readers
+            why_not[t["outlet"]] = "nothing relevant to offer this article yet: " + r["fit_reason"]
+    for i, t in enumerate(sorted(targets, key=lambda x: (fit[x["outlet"]] != "strong", not x.get("carried_over"),
+                                                         x.get("priority", "C"), -x.get("gap_value", 0)))):
+        reading = close_read.article(checked, t["outlet"])
+        text = (articles.get(t["outlet"]) or {}).get("text", "")
+        ours = any(re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", text, re.I) for n in names)
         args = (t, pool, used, brand, sender, bg, fo, rt["value"] if rt else None, link,
                 start + timedelta(days=i // 5))  # at most 5 first touches a day
         earlier = [personal(s["touches"][0]["body"]) for s in seqs if s.get("touches")]
         chosen = None
-        for facts in fact_options(rank_facts(t.get("headline") or t["outlet"], pool, used)):
-            out_t, probs = render(t, build_sequence(*args, facts=facts))
+        ranked = rank_facts(t.get("headline") or t["outlet"], pool, used)
+        if reading:  # the reader's pick for this article's audience goes first
+            ranked.sort(key=lambda s: reading["facts"].index(s["text"]) if s["text"] in reading["facts"] else 9)
+        for facts in fact_options(ranked) if t["outlet"] not in why_not else ():
+            out_t, probs = render(t, build_sequence(*args, facts=facts, reading=reading, mentions_us=ours,
+                                                    team_line=team_line))
             mine = personal(out_t[0]["body"])
             if all(mine != e and jaccard(mine, e) < max_similarity for e in earlier):
                 chosen = (facts, out_t, probs)
                 break
         sid = f"pr-{i + 1:02d}-{re.sub(r'[^a-z0-9]+', '-', t['outlet'].lower()).strip('-')}"
         base = {"sequence_id": sid, "outlet": t["outlet"], "article": t.get("url"), "headline": t.get("headline"),
-                "to_name": t.get("author"), "contact_source": t.get("contact_source"), "priority": t.get("priority")}
+                "to_name": t.get("author"), "contact_source": t.get("contact_source"), "priority": t.get("priority"),
+                "mentions_us": ours, **({"reading": {k: reading[k] for k in ("about", "quote", "fit", "fit_reason")}}
+                                        if reading else {})}
         if chosen is None:  # lower priority than every earlier pitch: hold it rather than send a near-copy
             seqs.append({**base, "to": None, "status": "held",
-                         "reason": "not enough distinct facts for a personal pitch", "touches": []})
+                         "reason": why_not.get(t["outlet"], "not enough distinct facts for a personal pitch"),
+                         "touches": []})
             continue
         facts, out_t, probs = chosen
         for f in facts:
@@ -452,7 +505,7 @@ def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6)
     out = run_dir / "assets" / "pr"
     out.mkdir(parents=True, exist_ok=True)
     res = {"generated": date.today().isoformat(), "sender": sender, "reply_to": rt["value"] if rt else None,
-           "sequences": seqs, "ready": sum(1 for s in seqs if s["status"] == "ready"),
+           "team_line": team_line, "sequences": seqs, "ready": sum(1 for s in seqs if s["status"] == "ready"),
            "needs_contact": sum(1 for s in seqs if s["status"] == "needs-contact"),
            "held": sum(1 for s in seqs if s["status"] == "held"),
            "max_pitch_similarity": round(max(sims), 3) if sims else 0.0, "problems": problems,
@@ -460,7 +513,7 @@ def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6)
     (out / "sequences.json").write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
     md = [f"# PR outreach — {brand}", "",
           f"{res['ready']} sequences ready to send, {res['needs_contact']} need a contact"
-          + (f", {res['held']} held (not enough distinct facts for a personal pitch)" if res["held"] else "")
+          + (f", {res['held']} held" if res["held"] else "")
           + ". Every email below is sent "
           "exactly as written, only after approval. A reply from the recipient stops their sequence.", ""]
     for s in seqs:

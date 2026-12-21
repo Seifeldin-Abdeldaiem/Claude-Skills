@@ -53,10 +53,12 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import itertools
 import html
 import json
 import shutil
 import sys
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -70,6 +72,7 @@ import competitor_intel  # noqa: E402
 import fact_extractor  # noqa: E402
 import vertical_classifier  # noqa: E402
 import claim_checker  # noqa: E402
+import close_read  # noqa: E402
 import competitor_scout  # noqa: E402
 import red_team  # noqa: E402
 import brand_intel  # noqa: E402
@@ -84,6 +87,7 @@ import schema_engineer  # noqa: E402
 import changeset_builder  # noqa: E402
 import approval_packet  # noqa: E402
 import executor  # noqa: E402
+import experiment  # noqa: E402
 import approval_app  # noqa: E402
 import ai_revenue  # noqa: E402
 import client_view  # noqa: E402
@@ -169,6 +173,9 @@ def run(args: argparse.Namespace) -> int:
     host = url.split("://", 1)[1].split("/")[0]
     rd = Path(args.out).resolve() / (getattr(args, "run_name", None) or f"{host}-{date.today().isoformat()}")
     rd.mkdir(parents=True, exist_ok=True)
+    for old in ("catalog/rewrites", "content/pages"):  # a re-run starts clean: old drafts must not fail its checks
+        shutil.rmtree(rd / "assets" / old, ignore_errors=True)
+    shutil.rmtree(rd / "reading", ignore_errors=True)
     carry = None
     if args.previous_run:  # month N+1: what shipped, what carries over (carryover.py)
         try:
@@ -191,7 +198,7 @@ def run(args: argparse.Namespace) -> int:
     jw(rd / "research.json", research)
     jw(rd / "intake.json", {"url": url, "objective": args.objective, "started": datetime.now(timezone.utc).isoformat(
         timespec="seconds"), "training_bots": args.training_bots, "agent_checkout": agent_checkout,
-        "capacity": args.capacity})
+        "capacity": args.capacity, "outreach_start": getattr(args, "outreach_start", None)})
 
     log(f"1/8 crawling {url}")
     fetcher = geo_crawler.DirFetcher(Path(args.from_dir)) if args.from_dir else geo_crawler.HttpFetcher(args.delay)
@@ -260,6 +267,8 @@ def run(args: argparse.Namespace) -> int:
                                     today=date.today())
         if carry:
             pr = carry_pr_targets(pr, carry)
+        old_texts = carryover.rj(Path(carry["previous_run_dir"]) / "measurement" / "articles.json", {}) if carry else {}
+        jw(rd / "measurement" / "articles.json", {**(old_texts or {}), **pr.pop("articles", {})})
         jw(rd / "measurement" / "pr_targets.json", pr)
         research["pr_targets"] = pr["targets"]
         research["community_sources"] = pr["human_only"]
@@ -298,6 +307,19 @@ def run(args: argparse.Namespace) -> int:
     if carry:  # products rewritten and live in an earlier month are not rewritten again
         carry_excluded = sorted(carry["shipped"]["catalog"])
         cat["batch"] = [h for h in cat.get("batch", []) if h not in set(carry_excluded)]
+    proof = getattr(args, "proof", None) or research.get("proof") or "backlog"
+    if proof not in PROOF_MODES:
+        raise SystemExit(f"proof must be one of {', '.join(PROOF_MODES)}, not {proof!r}")
+    (rd / "experiment.json").unlink(missing_ok=True)  # Click 1 re-run: the same draw is made again below
+    if proof != "off" and cat.get("batch"):
+        no = {*cat["batch"], *cat.get("not_sellable", []), *(carry_excluded or [])}
+        rest = [r["handle"] for r in cat["products"] if r["handle"] not in no][:2 * len(cat["batch"])]
+        with tempfile.TemporaryDirectory() as td:  # only products whose rewrite can really ship enter the draw
+            trial = catalog_writer.write(crawl, facts, prof, pack["vertical"], Path(td), cat["batch"] + rest,
+                                         answers=research.get("product_answers"))
+        ok = {p["handle"] for p in trial["products"] if p["status"] == "ready"}
+        cat["batch"] = experiment.draw_catalog(rd, cat["batch"], rest, prompts["prompts"], ok, proof == "waves",
+                                               {r["handle"]: r["priority"] for r in cat["products"]}, brand)
     feed_stats = catalog_optimizer.write_outputs(cat, rd / "assets" / "catalog", crawl["url"], brand,
                                                  prompts["prompts"], args.catalog_batch)
     log(f"   feed: {feed_stats['feed_rows']} variant rows, {feed_stats['feed_excluded']} excluded ($0 / unpriced)")
@@ -419,7 +441,7 @@ def run(args: argparse.Namespace) -> int:
             return 2
         plan = so.plan_document(planner, sched, hist, start, args.objective)
         jw(rd / "plan.json", plan)
-        gate = plan_gate.gate(rd, args.prompts, args.content_assets, 0.70)
+        gate = plan_gate.gate(rd, args.prompts, args.content_assets, MIN_COVERAGE)
         repair_log.append({"attempt": attempt, "plan_score": plan["score"], "iterations": sum(1 for h in hist[1:] if not h["change"].startswith("converged")),
                            "gate": gate["status"], "blockers": len(gate["blockers"])})
         log(f"   attempt {attempt}: plan score {plan['score']} after {repair_log[-1]["iterations"]} improving move(s); "
@@ -442,10 +464,14 @@ def run(args: argparse.Namespace) -> int:
     if carry:
         jw(rd / "carryover.json", carry)  # read by changeset_builder: shipped work never becomes an op again
     outreach_start = date.fromisoformat(args.outreach_start) if getattr(args, "outreach_start", None) else None
-    written = write_assets(rd, cat, pack, transport, outreach_start)
+    written = write_assets(rd, cat, pack, transport, outreach_start, proof=proof != "off",
+                           read=lambda: read_closely(rd, args.fixture, runinfo))
     log(f"   catalogue {written['catalog']['ready']} ready / {written['catalog']['held']} held; content "
         f"{written['content']['ready']} ready / {written['content']['held']} held; PR "
         f"{written['pr']['ready']} sequences ready (max pitch similarity {written['pr']['max_pitch_similarity']:.0%})")
+    reg = carryover.rj(rd / "experiment.json", {}) or {}
+    n_pairs = sum(len(d["pairs"]) for d in reg.get("draws", [])) - len(reg.get("void", []))
+    log(f"   proof ({proof}): {n_pairs} matched pair(s) drawn" if proof != "off" else "   proof: off")
     cs = changeset_builder.build(rd)
     log(f"   changeset: {cs['counts']['ops']} operations ({cs['counts']['emails']} emails), "
         f"{len(cs['human_steps'])} steps left to people")
@@ -458,7 +484,7 @@ def run(args: argparse.Namespace) -> int:
     rt = red_team.run_checks(rd, json.loads(Path(args.expected).read_text()) if args.expected else None)
     jw(rd / "red_team.json", rt)
     (rd / "red_team.md").write_text(red_team.render_md(rt), encoding="utf-8")
-    gate = plan_gate.gate(rd, args.prompts, args.content_assets, 0.70)
+    gate = plan_gate.gate(rd, args.prompts, args.content_assets, MIN_COVERAGE)
     log(f"   red team after writing: {rt['warnings']} ⚠; gate {gate['status']}")
     jw(rd / "gate.json", {**gate, "repair_log": repair_log})
 
@@ -533,7 +559,9 @@ def carry_record(rd: Path, carry: dict, cs: dict, carried_content: set[str], vis
             "learner": {k: learned[k] for k in ("status", "version") if k in learned} if learned else None}
 
 
-UNWRITABLE = ("no sourced material", "needs at least", "at least two options")
+MIN_COVERAGE = 0.70
+PROOF_MODES = ("backlog", "waves", "off")
+UNWRITABLE = ("no sourced material", "needs at least", "at least two options", "overlaps", "voice score")
 
 
 def audit_answers(rd: Path, log=print) -> None:
@@ -552,55 +580,205 @@ def audit_answers(rd: Path, log=print) -> None:
         log(f"   answer audit skipped: {e}")
 
 
-def substitute_unwritable(rd: Path, w: dict) -> dict:
-    """A planned page the sources cannot support (no competitor facts, one option) is swapped for the
-    next unshipped content candidate, so a month never ships fewer pages for lack of data. The plan's
-    task is renamed to the substitute and the swap is recorded on the task."""
-    planp = rd / "plan.json"
-    plan = json.loads(planp.read_text(encoding="utf-8"))
-    idx = json.loads((rd / "assets" / "content" / "pages" / "index.json").read_text(encoding="utf-8"))
-    bad = [a["id"] for a in idx.get("assets", []) if a["status"] == "held"
-           and any(u in " ".join(a.get("reasons", [])) for u in UNWRITABLE)]
-    if not bad:
-        return w
+def _pages(rd: Path) -> list[dict]:
+    return json.loads((rd / "assets" / "content" / "pages" / "index.json").read_text(encoding="utf-8"))["assets"]
+
+
+def spare_pages(rd: Path) -> list[dict]:
+    """Content candidates that are neither planned, shipped earlier, nor merged into a shipped page."""
     manifest = json.loads((rd / "assets" / "manifest.json").read_text(encoding="utf-8"))
-    carry = json.loads((rd / "carryover.json").read_text(encoding="utf-8")) if (rd / "carryover.json").exists() else {}
-    shipped = set((carry.get("shipped") or {}).get("content", []))
-    shipped |= {x if isinstance(x, str) else x.get("id", "") for x in carry.get("superseded", []) or []}
-    planned = [x.removeprefix("content:") for x in plan.get("content_assets", [])]
-    tried = set(planned)
-    swaps = {}
-    for cand in manifest.get("content_candidates", []):
-        if len(swaps) == len(bad):
-            break
-        cid = cand["id"]
-        if cid in tried or cid in shipped:
-            continue
-        tried.add(cid)
-        trial = content_writer.write(rd, ids=[cid])
-        ok = trial.get("ready", 0) > 0
-        if ok:
-            swaps[bad[len(swaps)]] = cid
-    if not swaps:
-        return content_writer.write(rd)
-    new_ids = [swaps.get(x, x) for x in planned]
-    for t in plan.get("tasks", []):
+    plan = json.loads((rd / "plan.json").read_text(encoding="utf-8"))
+    carry = carryover.rj(rd / "carryover.json", {}) or {}
+    no = set((carry.get("shipped") or {}).get("content", []))
+    no |= {x if isinstance(x, str) else x.get("id", "") for x in carry.get("superseded", []) or []}
+    no |= {x.removeprefix("content:") for x in plan.get("content_assets", [])}
+    no |= {x["planned"] for x in plan.get("substitutions", [])}
+    return [c for c in manifest.get("content_candidates", []) if c["id"] not in no]
+
+
+def fits(rd: Path, others: list[str], cid: str) -> bool:
+    """Can ``cid`` be written from our sources, next to ``others``, without any of them being held?"""
+    content_writer.write(rd, ids=[*others, cid])
+    return all(a["status"] == "ready" for a in _pages(rd))
+
+
+def coverage_after(rd: Path, swaps: dict[str, str]) -> float:
+    """The plan's prompt coverage if these page swaps {old: new} were made."""
+    plan = json.loads((rd / "plan.json").read_text(encoding="utf-8"))
+    prompts = json.loads((rd / "prompts.json").read_text(encoding="utf-8"))["prompts"]
+    cands = {c["id"]: c for c in json.loads((rd / "assets" / "manifest.json").read_text(encoding="utf-8"))
+             ["content_candidates"]}
+    intents = {i for t in plan["tasks"] for i in (so.LIBRARY.get(t["id"], (None,) * 7)[6] or [])} - {"*"}
+
+    def cov(sw: dict[str, str]) -> float:
+        ids: set[str] = set()
+        for t in plan["tasks"]:
+            new = sw.get(t["id"].removeprefix("content:"))
+            ids.update(cands[new].get("prompt_ids", []) if new else t.get("prompt_ids", []))
+        return sum(p["weight"] for p in prompts if p["id"] in ids or p["intent"] in intents) / \
+            max(sum(p["weight"] for p in prompts), 1e-9)
+    return round(plan["prompt_coverage"] + cov(swaps) - cov({}), 3)
+
+
+def swap_pages(rd: Path, swaps: dict[str, str], extra: dict | None = None) -> None:
+    """Put page swaps {old: new} into the plan: task, asset, the questions it serves, and coverage."""
+    plan = json.loads((rd / "plan.json").read_text(encoding="utf-8"))
+    cands = {c["id"]: c for c in json.loads((rd / "assets" / "manifest.json").read_text(encoding="utf-8"))
+             ["content_candidates"]}
+    plan["prompt_coverage"] = coverage_after(rd, swaps)
+    for t in plan["tasks"]:
         old = t["id"].removeprefix("content:")
         if t["id"].startswith("content:") and old in swaps:
-            new = swaps[old]
-            t.update({"id": f"content:{new}", "substituted_for": old,
-                      "title": f"Content asset: {next(c['title'] for c in manifest['content_candidates'] if c['id'] == new)}"})
+            new = cands[swaps[old]]
+            t.update({"id": f"content:{new['id']}", "title": f"Content asset: {new['title']}",
+                      "prompt_ids": list(new.get("prompt_ids", [])), "swapped_for": old})
             if t.get("asset"):
-                t["asset"] = str(Path(t["asset"]).with_name(f"{new}.md"))
-    plan["content_assets"] = [f"content:{x}" for x in new_ids]
-    plan["substitutions"] = [{"planned": k, "written": v, "why": "the sources could not support the planned page"}
-                             for k, v in swaps.items()]
-    jw(planp, plan)
-    log("   swapped unwritable pages: " + ", ".join(f"{k} -> {v}" for k, v in swaps.items()))
-    return content_writer.write(rd, ids=new_ids)
+                t["asset"] = str(Path(t["asset"]).with_name(f"{new['id']}.md"))
+    plan["content_assets"] = ["content:" + swaps.get(x.removeprefix("content:"), x.removeprefix("content:"))
+                              for x in plan["content_assets"]]
+    plan.update(extra or {})
+    jw(rd / "plan.json", plan)
 
 
-def write_assets(rd: Path, cat: dict, pack: dict, transport=None, outreach_start: date | None = None) -> dict:
+def substitute_unwritable(rd: Path, w: dict) -> dict:
+    """A planned page that cannot ship (sources too thin, near-duplicate, off the brand's voice) is swapped
+    for the next candidate that can, so a month never ships fewer pages than planned when there is one."""
+    pages = _pages(rd)
+    bad = {a["id"]: " ".join(a.get("reasons", [])) for a in pages if a["status"] == "held"
+           and any(u in " ".join(a.get("reasons", [])) for u in UNWRITABLE)}
+    if not bad:
+        return w
+    good = [a["id"] for a in pages if a["status"] == "ready"]
+    swaps: dict[str, str] = {}
+    spare = sorted(spare_pages(rd), key=lambda c: -coverage_after(rd, {next(iter(bad)): c["id"]}))
+    for cand in spare:  # the substitute that answers most of the lost questions first
+        if len(swaps) == len(bad):
+            break
+        if fits(rd, good + list(swaps.values()), cand["id"]):
+            swaps[list(bad)[len(swaps)]] = cand["id"]
+    if swaps:
+        swap_pages(rd, swaps, {"substitutions": [{"planned": k, "written": v, "why": bad[k]}
+                                                 for k, v in swaps.items()]})
+        log("   swapped pages that could not ship: " + ", ".join(f"{k} -> {v}" for k, v in swaps.items()))
+    return content_writer.write(rd)
+
+
+def draw_pages(rd: Path, w: dict) -> dict:
+    """Proof: pair this month's ready pages with equally valuable pages that are also ready, and let a coin
+    decide which of the two ships. Only pages that can really be published enter the draw."""
+    prompts = json.loads((rd / "prompts.json").read_text(encoding="utf-8"))["prompts"]
+    un = experiment.weights(prompts)
+    cands = {c["id"]: c for c in json.loads((rd / "assets" / "manifest.json").read_text(encoding="utf-8"))
+             ["content_candidates"]}
+    ready = [a["id"] for a in _pages(rd) if a["status"] == "ready" and a["id"] in cands]
+    qs = {k: [q for q in c.get("prompt_ids", []) if q in un] for k, c in cands.items()}
+    types = {k: c.get("type") for k, c in cands.items()}
+    spare = [c["id"] for c in spare_pages(rd) if experiment.pair_up("content", ready, [c["id"]], qs, un, types)]
+    spare = [x for x in spare if fits(rd, ready, x)]
+    pairs = experiment.pair_up("content", ready, spare, qs, un, types)
+    keep: list[dict] = []
+    for p in pairs:  # whichever way the coins land, the plan must still cover enough buyer questions
+        sw = [(x["planned"], x["backlog"]) for x in [*keep, p]]
+        if all(coverage_after(rd, dict(c)) >= MIN_COVERAGE for n in range(len(sw) + 1)
+               for c in itertools.combinations(sw, n)):
+            keep.append(p)
+    pairs = keep
+    if not pairs:
+        return content_writer.write(rd)
+    doc = experiment.add_pairs(rd, pairs)
+    swaps = {p["planned"]: p["backlog"] for p in doc["pairs"] if p["ships"] == p["backlog"]}
+    if swaps:
+        swap_pages(rd, swaps)
+    w = content_writer.write(rd)
+    held = {a["id"] for a in _pages(rd) if a["status"] != "ready"}
+    undo = {v: k for k, v in swaps.items() if v in held}
+    for p in doc["pairs"]:
+        if p["ships"] in held:
+            experiment.void(rd, p["ships"], "the drawn page could not ship beside the others; decided before launch")
+    if undo:  # never cost the client a page: put the planned one back
+        swap_pages(rd, undo)
+        w = content_writer.write(rd)
+    return w
+
+
+def read_closely(rd: Path, fixture: str | None, runinfo: dict) -> None:
+    """Close reading (close_read.py): a demo store's stored readings, or the reader model when one is set up.
+    Without either, the tasks wait for the reading agent and the rules-based wording stands."""
+    doc = close_read.prepare(rd)
+    stored = Path(fixture) / "readings.json" if fixture else None
+    if stored and stored.exists():
+        shutil.copy2(stored, rd / "reading" / "results.json")
+    elif not fixture and close_read.available():
+        budget = Budget(runinfo["budget_cap_usd"], spent_usd=float((runinfo.get("spend") or {}).get("spent_usd", 0)))
+        note = close_read.ask(rd, budget=budget)
+        runinfo["spend"], runinfo["reading"] = budget.to_dict(), note
+        if note["stopped"]:
+            log(f"   SPEND CAP HIT while reading: {note['stopped']}")
+    if not (rd / "reading" / "results.json").exists():
+        log(f"   close reading: {len(doc['tasks'])} task(s) waiting in reading/tasks.json (then: reread {rd.name})")
+        return
+    c = close_read.check(rd)
+    log(f"   close reading: {len(c['readings'])} of {len(doc['tasks'])} used, "
+        f"{sum(map(len, c['rejected'].values()))} claim(s) dropped because the source does not say so")
+
+
+def hold_pages(rd: Path) -> dict:
+    """Hold pages in which the reader quoted a serious problem. A held page never ships and leaves the test."""
+    checked = carryover.rj(rd / "reading" / "checked.json", {}) or {}
+    idxp = rd / "assets" / "content" / "pages" / "index.json"
+    idx = json.loads(idxp.read_text(encoding="utf-8"))
+    for a in idx["assets"]:
+        r = (checked.get("readings") or {}).get(f"page:{a['id']}") or {}
+        if r.get("hold") and a["status"] == "ready":
+            bad = [f"reader: \"{p['quote'][:80]}\": {p['problem']}" for p in r["problems"] if p["serious"]]
+            a["status"], a["reasons"] = "held", a.get("reasons", []) + bad
+            rec = idxp.with_name(f"{a['id']}.json")
+            jw(rec, {**(carryover.rj(rec, {}) or {}), "status": "held", "reasons": a["reasons"]})
+            experiment.void(rd, a["id"], "held after a read-through, before launch")
+    idx["ready"] = sum(a["status"] == "ready" for a in idx["assets"])
+    idx["held"] = sum(a["status"] == "held" for a in idx["assets"])
+    jw(idxp, idx)
+    return {"ready": idx["ready"], "held": idx["held"]}
+
+
+def reread(args: argparse.Namespace) -> int:
+    """After the reading agent has written reading/results.json: rebuild emails, holds and the approval page."""
+    rd = Path(args.run_dir).resolve()
+    try:
+        docs = {k: json.loads((rd / v).read_text(encoding="utf-8")) for k, v in {
+            "approval": "approval.json", "crawl": "crawl.json", "audit": "audit.json", "prompts": "prompts.json",
+            "cat": "assets/catalog/catalog_scores.json", "manifest": "assets/manifest.json", "plan": "plan.json",
+            "gate": "gate.json", "intake": "intake.json"}.items()}
+        if docs["approval"].get("status") == "approved":
+            print("REFUSED: this month is already approved; readings can only change what is waiting for approval.",
+                  file=sys.stderr)
+            return 1
+        checked = close_read.check(rd)
+    except (OSError, ValueError) as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        return 2
+    log(f"{len(checked['readings'])} reading(s) used; {len(checked['rejected'])} had something dropped")
+    hold_pages(rd)
+    start = docs["intake"].get("outreach_start")
+    if (rd / "measurement" / "pr_targets.json").exists():
+        pr_writer.write(rd, date.fromisoformat(start) if start else None)
+    schema_engineer.build(rd)
+    changeset_builder.build(rd)
+    rt = red_team.run_checks(rd, None)
+    jw(rd / "red_team.json", rt)
+    (rd / "red_team.md").write_text(red_team.render_md(rt), encoding="utf-8")
+    scope = docs["plan"].get("scope", {})
+    gate = plan_gate.gate(rd, scope.get("tracked_prompts", 150), scope.get("content_assets_target", 4), MIN_COVERAGE)
+    log_ = docs["gate"].get("repair_log", [])
+    jw(rd / "gate.json", {**gate, "repair_log": log_})
+    write_packet(rd, docs["crawl"], docs["audit"], docs["prompts"], docs["cat"], docs["manifest"], docs["plan"], gate,
+                 log_, carryover.rj(rd / "measurement" / "intel.json", {}) or {})
+    log(f"approval page rebuilt: {rd / 'approval.html'} (gate {gate['status']})")
+    return 0 if gate["status"] == "pass" else 1
+
+
+def write_assets(rd: Path, cat: dict, pack: dict, transport=None, outreach_start: date | None = None,
+                 proof: bool = True, read=None) -> dict:
     """Phase 4 writers. Held assets are reported (with reasons), never shipped.
 
     Order: competitor head-to-head (sourced competitor facts) -> data asset -> catalogue
@@ -624,6 +802,15 @@ def write_assets(rd: Path, cat: dict, pack: dict, transport=None, outreach_start
                                  cat.get("batch"), answers=research.get("product_answers"))
     w = content_writer.write(rd)
     w = substitute_unwritable(rd, w)
+    if proof:
+        w = draw_pages(rd, w)
+    this_month = {a["id"] for a in _pages(rd)} | {"index"}
+    for f in (rd / "assets" / "content" / "pages").iterdir():
+        if f.stem not in this_month:  # a trial draft that was not chosen is not part of the month
+            f.unlink()
+    if read:
+        read()
+        w = {**w, **hold_pages(rd)}
     pr = pr_writer.write(rd, outreach_start) if (rd / "measurement" / "pr_targets.json").exists() else \
         {"ready": 0, "needs_contact": 0, "max_pitch_similarity": 0.0, "problems": []}
     sch = schema_engineer.build(rd)
@@ -685,6 +872,7 @@ def write_packet(rd: Path, crawl: dict, audit: dict, prompts: dict, cat: dict, m
         md += ["## BLOCKERS — cannot be approved yet", ""] + [f"- {b}" for b in gate["blockers"]] + [""]
     if gate["warnings"]:
         md += ["## Known limitations", ""] + [f"- {w}" for w in gate["warnings"]] + [""]
+    md += experiment.disclosure(rd)
     md += ["## What approval does not do", "",
            "- It does not guarantee placement: AI answers vary by engine, user and day. The plan maximises the "
            "share of tracked prompts where the brand is named and cited, and measures it.",
@@ -844,6 +1032,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--agent-checkout", choices=["allow", "block"], default=None,
                    help="Let user-triggered AI agents (ChatGPT-User, Claude-User, Google-Agent ...) use /cart and "
                         "/checkout in robots.txt (default: research.json agent_checkout, else allow)")
+    r.add_argument("--proof", choices=PROOF_MODES, default=None,
+                   help="Randomised proof that the work causes the lift. backlog (default): a coin decides between "
+                        "equal items, same amount of work ships. waves: also splits the product batch into this "
+                        "month and next month, for small catalogues. off: no test")
     r.add_argument("--visibility", help="Existing visibility.json (e.g. last month's re-measure)")
     r.add_argument("--previous-run", help="Last month's run dir: shipped work is not repeated, deferred outreach "
                    "and held items carry over, its visibility + learned priors feed the plan")
@@ -868,14 +1060,16 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--execute", action="store_true",
                    help="Run the changeset for real (default: approve + executor dry-run, nothing sent)")
     a.add_argument("--fixture", help="Fixture dir: execute against the mock services (tests and demos)")
+    s = sub.add_parser("reread", help="Apply close readings (reading/results.json) and rebuild the approval page")
+    s.add_argument("run_dir")
     s = sub.add_parser("status")
     s.add_argument("run_dir")
     return ap
 
 
-def main() -> int:
-    args = build_parser().parse_args()
-    return {"run": run, "approve": approve, "status": status}[args.cmd](args)
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return {"run": run, "approve": approve, "reread": reread, "status": status}[args.cmd](args)
 
 
 if __name__ == "__main__":

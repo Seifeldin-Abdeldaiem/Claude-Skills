@@ -49,6 +49,7 @@ sys.path.insert(0, str(HERE))
 
 import carryover  # noqa: E402
 import executor  # noqa: E402
+import experiment  # noqa: E402
 import geo_autopilot as ga  # noqa: E402
 import learner  # noqa: E402
 import reply_triage  # noqa: E402
@@ -82,7 +83,8 @@ def rj(path: Path, default=None):
 class World:
     """Overlay fixture whose engine answers respond to shipped work."""
 
-    def __init__(self, fixture: Path, out: Path):
+    def __init__(self, fixture: Path, out: Path, effects: dict[str, float] | None = None):
+        self.effects = TRUE_EFFECTS if effects is None else effects
         self.fx = Path(fixture).resolve()
         self.dir = Path(out) / "world"
         if self.dir.exists():
@@ -104,6 +106,7 @@ class World:
     def add(self, rd: Path, on: date) -> list[str]:
         """Register work the run has shipped so far (new items start their ramp on ``on``)."""
         prompts = (rj(rd / "prompts.json", {}) or {}).get("prompts", [])
+        prompts = prompts + experiment.probe_prompts(rd)
         text = {p["id"]: p["text"].lower() for p in prompts}
         plan, manifest = rj(rd / "plan.json", {}) or {}, rj(rd / "assets" / "manifest.json", {}) or {}
         ctypes = {c["id"]: c["type"] for c in manifest.get("content_candidates", [])}
@@ -113,8 +116,8 @@ class World:
             k = f"{kind}:{key}"
             if k in self.items:
                 continue
-            eff = TRUE_EFFECTS.get(f"content:{ctypes.get(key, idx.get(key, {}).get('type', 'page'))}") \
-                if kind == "content" else TRUE_EFFECTS.get(kind, 0.0)
+            eff = self.effects.get(f"content:{ctypes.get(key, idx.get(key, {}).get('type', 'page'))}", 0.0) \
+                if kind == "content" else self.effects.get(kind, 0.0)
             host = self.spec["host"]
             url = {"content": idx.get(key, {}).get("target_url") or f"https://{host}/pages/{key}",
                    "catalog": f"https://{host}/products/{key}", "data": f"https://{host}/pages/{key}"}.get(
@@ -220,11 +223,13 @@ def plant_replies(transport, rd: Path, sent_to: list[str], month: int) -> dict[s
 
 
 # --------------------------------------------------------------------------- one month
-def click1(fixture: Path, out: Path, name: str, start: date, cap: float, prev: Path | None) -> Path:
+def click1(fixture: Path, out: Path, name: str, start: date, cap: float, prev: Path | None,
+           proof: str = "backlog") -> Path:
     spec = json.loads((fixture / "spec.json").read_text(encoding="utf-8"))
     argv = ["run", f"https://{spec['host']}", "--fixture", str(fixture), "--out", str(out), "--run-name", name,
             "--start", start.isoformat(), "--engines", ENGINES, "--runs", "2", "--cap", str(cap),
-            "--outreach-start", (start + timedelta(days=7)).isoformat(), "--learning-dir", str(out / "learning")]
+            "--outreach-start", (start + timedelta(days=7)).isoformat(), "--learning-dir", str(out / "learning"),
+            "--proof", proof]
     if prev:
         argv += ["--previous-run", str(prev)]
     args = ga.build_parser().parse_args(argv)
@@ -249,10 +254,11 @@ def outbox_by_addr(transport) -> dict[str, int]:
     return out
 
 
-def month(world: World, out: Path, m: int, start: date, cap: float, prev: Path | None) -> dict:
+def month(world: World, out: Path, m: int, start: date, cap: float, prev: Path | None,
+          proof: str = "backlog") -> dict:
     host = world.spec["host"]
     world.write(start)
-    rd = click1(world.dir, out, f"{host}-m{m}", start, cap, prev)
+    rd = click1(world.dir, out, f"{host}-m{m}", start, cap, prev, proof)
     world.write(start)
     weekly_loop.measure(rd, kind="baseline", n=10 ** 6, on=start.isoformat(), fixture=str(world.dir))
     T = fixture_transport(world.dir)
@@ -286,11 +292,12 @@ def month(world: World, out: Path, m: int, start: date, cap: float, prev: Path |
             "outbox": outbox_by_addr(T), "spend_usd": weekly_loop.spent(led), "cap_usd": led.get("cap_usd"),
             "learner": {k: learned.get(k) for k in ("status", "version", "n_months")},
             "visibility": (rj(rd / "measurement" / "visibility.json", {}) or {}).get("vs_baseline_matched"),
+            "proof": rj(rd / "measurement" / "proof.json", {}),
             "run_json_carryover": (rj(rd / "run.json", {}) or {}).get("carryover")}
 
 
 # --------------------------------------------------------------------------- checks
-def checks(months: list[dict], out: Path, vertical: str) -> list[dict]:
+def checks(months: list[dict], out: Path, vertical: str, no_effect: bool = False) -> list[dict]:
     res = []
 
     def add(cid, ok, detail):
@@ -301,7 +308,8 @@ def checks(months: list[dict], out: Path, vertical: str) -> list[dict]:
     add("priors-versioned", pri.get("version") == len(months) and [h["version"] for h in hist] ==
         list(range(1, len(months) + 1)), f"version {pri.get('version')} after {len(months)} months")
     changed = len(hist) >= 2 and any(hist[i]["effects"] != hist[i - 1]["effects"] for i in range(1, len(hist)))
-    add("priors-change", changed, "effects differ between versions" if changed else "effects did not change")
+    if not no_effect:
+        add("priors-change", changed, "effects differ between versions" if changed else "effects did not change")
     for kind, key in (("content", None), ("data", None), ("catalog", None), ("pr_targets", "outlet")):
         seen: dict[str, int] = {}
         dup = []
@@ -329,6 +337,11 @@ def checks(months: list[dict], out: Path, vertical: str) -> list[dict]:
     for mo in months:
         add(f"spend-under-cap-m{mo['month']}", mo["spend_usd"] <= (mo["cap_usd"] or 0) + 1e-9,
             f"${mo['spend_usd']:.2f} of ${mo['cap_usd']:.2f}")
+    said = [(mo["proof"].get("verdict") or {}).get("status") for mo in months]
+    n = len(months[-1]["proof"].get("all_pairs", []))
+    add("proof-ran", all(said), f"{n} matched pairs; status by month: {', '.join(map(str, said))}")
+    if no_effect:  # the work does nothing in this world: claiming otherwise is the one unforgivable error
+        add("no-false-proof", "proven" not in said, "no lift claimed" if "proven" not in said else "claimed a lift")
     m1 = months[0]
     stopped_ok, detail = True, []
     for addr, kind in m1["planted_replies"].items():
@@ -350,7 +363,8 @@ def checks(months: list[dict], out: Path, vertical: str) -> list[dict]:
     return res
 
 
-def simulate(fixture: Path, out: Path, n_months: int = 3, cap: float = 45.0, start: date = date(2026, 12, 28)) -> dict:
+def simulate(fixture: Path, out: Path, n_months: int = 3, cap: float = 45.0, start: date = date(2026, 12, 28),
+             proof: str = "backlog", no_effect: bool = False) -> dict:
     fixture, out = Path(fixture).resolve(), Path(out).resolve()
     if not (fixture / "spec.json").exists():
         raise ValueError(f"{fixture} is not a fixture dir (no spec.json)")
@@ -362,21 +376,21 @@ def simulate(fixture: Path, out: Path, n_months: int = 3, cap: float = 45.0, sta
     for old in list(out.glob("*-m[0-9]*")) + [out / "learning"]:
         if old.is_dir():
             shutil.rmtree(old)
-    world = World(fixture, out)
+    world = World(fixture, out, {} if no_effect else None)
     t0 = time.time()
     months, prev = [], None
     for m in range(1, n_months + 1):
-        mo = month(world, out, m, start + timedelta(weeks=4 * (m - 1)), cap, prev)
+        mo = month(world, out, m, start + timedelta(weeks=4 * (m - 1)), cap, prev, proof)
         months.append(mo)
         prev = Path(mo["rd"])
     vertical = (rj(prev / "vertical.json", {}) or {}).get("vertical", "")
-    res = checks(months, out, vertical)
+    res = checks(months, out, vertical, no_effect)
     pri = rj(out / "learning" / "priors" / f"{vertical}.json", {}) or {}
     doc = {"fixture": fixture.name, "months": [{k: v for k, v in mo.items() if k != "rd"} for mo in months],
            "priors": {"version": pri.get("version"), "history": pri.get("history"),
                       "actions": {k: {x: v[x] for x in ("effect", "effect_per_hour", "multiplier", "n_obs")}
                                   for k, v in (pri.get("actions") or {}).items()}},
-           "world": {"items": len(world.items), "true_effects": TRUE_EFFECTS},
+           "world": {"items": len(world.items), "true_effects": world.effects},
            "checks": res, "passed": all(c["ok"] for c in res), "seconds": round(time.time() - t0, 1)}
     (out / "simulation.json").write_text(json.dumps(doc, indent=2, default=str), encoding="utf-8")
     return doc
@@ -406,12 +420,16 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default="geo-sim")
     ap.add_argument("--cap", type=float, default=45.0, help="spend cap per monthly run (USD, estimated for mocks)")
     ap.add_argument("--start", default="2026-12-28")
+    ap.add_argument("--proof", choices=ga.PROOF_MODES, default="backlog")
+    ap.add_argument("--no-effect", action="store_true", help="a world where our work changes nothing: the proof "
+                    "engine must not claim a lift")
     ap.add_argument("--format", choices=["text", "json"], default="text")
     a = ap.parse_args(argv)
     if a.months < 1:
         ap.error("--months must be >= 1")
     try:
-        doc = simulate(Path(a.fixture), Path(a.out), a.months, a.cap, date.fromisoformat(a.start))
+        doc = simulate(Path(a.fixture), Path(a.out), a.months, a.cap, date.fromisoformat(a.start),
+                       a.proof, a.no_effect)
     except (ValueError, OSError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

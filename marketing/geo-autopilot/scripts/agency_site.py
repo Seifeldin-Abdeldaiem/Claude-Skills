@@ -93,8 +93,12 @@ def build(a: dict) -> str:
          "every email. Nothing goes live or out the door until you approve it, and every store change can be undone."),
         ("Where do the facts on our pages come from?", "From your own labels, product pages and answers you give us. "
          "We don't guess, and we never write or buy reviews, ratings or testimonials."),
-        ("Which assistants do you cover?", "ChatGPT, Perplexity, Gemini, Claude, Microsoft Copilot and Google AI "
-         "Overviews and AI Mode, depending on the plan."),
+        ("Which assistants do you cover?", "ChatGPT, Perplexity, Gemini, Claude, Microsoft Copilot, Grok, and Google "
+         "AI Overviews and AI Mode, depending on the plan."),
+        ("How do I know the results came from your work?", "We test it. When two jobs are equally valuable, a coin "
+         "decides which ships first, and the other waits a month. If the shipped ones move and the waiting ones don't, "
+         "that's evidence our work did it. It takes months of pairs, longer for a small store, and until there's enough "
+         "we say so instead of claiming a lift."),
         ("How long is the commitment?", f"{a.get('min_term_months', 3)} months to start, then month to month."),
     ]
     faq_html = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(x)}</p></details>" for q, x in faq)

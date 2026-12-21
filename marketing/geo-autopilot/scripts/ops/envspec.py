@@ -63,6 +63,12 @@ VARS: list[Var] = [
       "docs.anthropic.com/en/docs/about-claude/models"),
     V("GEO_ANTHROPIC_FALLBACKS", "tuning", False, "engines",
       "Force the Claude server-side refusal fallback on (1) or off (0); default: on except Haiku-family models"),
+    V("GEO_READER_MODEL", "account", False, "engines",
+      "Claude model that reads articles, AI answers and draft pages closely (uses ANTHROPIC_API_KEY); without it the "
+      "reading waits for the agent", "docs.anthropic.com/en/docs/about-claude/models"),
+    V("GEO_READER_EFFORT", "tuning", False, "engines", "Reader effort: low, medium, high (default), xhigh or max"),
+    V("GEO_READER_COST_USD", "tuning", False, "engines",
+      "What one reading is charged against the run's spend cap (default 0.06)"),
     V("XAI_API_KEY", "account", True, "engines", "Grok engine (xAI Responses API + web_search tool)",
       "console.x.ai > API Keys; add credit (web search is billed per 1,000 calls)"),
     V("GEO_XAI_MODEL", "account", False, "engines", "xAI model id to query (a current grok-4.x model)",

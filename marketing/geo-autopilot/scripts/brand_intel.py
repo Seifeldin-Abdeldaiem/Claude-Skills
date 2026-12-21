@@ -485,6 +485,13 @@ def build_profile(crawl: dict, facts: dict | None = None, pack: dict | None = No
         if k in prof and prof[k] == UNKNOWN and isinstance(a, dict) and a.get("value") not in (None, "", UNKNOWN):
             prof[k] = rec(a["value"], "brand-confirmed", f"confirmed by {a.get('confirmed_by', 'the brand')}")
 
+    # answers to "do you have this strength?" (close_read.py why-lost) become quotable, brand-confirmed claims
+    said = [{"claim": str(a["value"]).strip(), "source": "brand-confirmed"} for k, a in (answers or {}).items()
+            if k.startswith("strength.") and isinstance(a, dict) and len(str(a.get("value") or "").split()) >= 5]
+    if said:
+        old = prof["claims"] if isinstance(prof.get("claims"), dict) else rec([], "brand-confirmed", "")
+        prof["claims"] = {**old, "value": list(old["value"]) + said}
+
     asks = {"founders": "Who founded the brand, and what did they do before?",
             "origin_story": "Why was the brand started? (2-3 sentences, in your words)",
             "location": "Where is the brand based (city, region)?",
