@@ -7,7 +7,7 @@
   "author": "borghei",
   "license": "MIT + Commons Clause",
   "total_skills": 386,
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "domains": {
     "business-growth": {
       "count": 20,
@@ -51,7 +51,7 @@
     },
     "marketing": {
       "count": 42,
-      "tools": 197
+      "tools": 199
     },
     "personal-productivity": {
       "count": 13,
@@ -2102,7 +2102,7 @@
         "ai-visibility",
         "share-of-voice"
       ],
-      "tools": 75,
+      "tools": 77,
       "has_references": true,
       "has_assets": true
     },

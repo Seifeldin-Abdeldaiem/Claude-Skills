@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T23:40:12+00:00",
+  "generated_at": "2026-12-21T21:43:18+00:00",
   "skill_count": 386,
   "domain_count": 21,
   "skills": [
@@ -3917,6 +3917,7 @@
         "assets/fixtures/food/web/youtube.com/watch.html",
         "assets/fixtures/home/engine_answers.json",
         "assets/fixtures/home/expected.json",
+        "assets/fixtures/home/readings.json",
         "assets/fixtures/home/research.json",
         "assets/fixtures/home/spec.json",
         "assets/fixtures/home/store/blogs/journal/best-linen-sheets.html",
@@ -4121,6 +4122,7 @@
         "scripts/changeset_builder.py",
         "scripts/claim_checker.py",
         "scripts/client_view.py",
+        "scripts/close_read.py",
         "scripts/community_brief.py",
         "scripts/competitor_intel.py",
         "scripts/competitor_scout.py",
@@ -4143,6 +4145,7 @@
         "scripts/data_asset_builder.py",
         "scripts/eval_suite.py",
         "scripts/executor.py",
+        "scripts/experiment.py",
         "scripts/fact_extractor.py",
         "scripts/geo_auditor.py",
         "scripts/geo_autopilot.py",
@@ -4185,7 +4188,9 @@
         "tests/test_agent_ready.py",
         "tests/test_answer_audit.py",
         "tests/test_api_conformance.py",
+        "tests/test_close_read.py",
         "tests/test_executors.py",
+        "tests/test_experiment.py",
         "tests/test_golden.py",
         "tests/test_golive.py",
         "tests/test_ops.py",
@@ -4193,8 +4198,8 @@
         "tests/test_phase7.py",
         "tests/test_realworld.py"
       ],
-      "size_bytes": 2484327,
-      "tools_count": 75,
+      "size_bytes": 2594720,
+      "tools_count": 77,
       "has_scripts": true,
       "has_references": true,
       "has_assets": true

@@ -1,6 +1,6 @@
 # Claude Skills
 
-> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 980 Python automation tools.
+> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 983 Python automation tools.
 
 Website: https://borghei.github.io/Claude-Skills
 Repository: https://github.com/borghei/Claude-Skills
@@ -33,7 +33,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - HR Operations: 4 skills, 12 tools
 - Legal: 17 skills, 33 tools
 - Markdown Html: 4 skills, 14 tools
-- Marketing: 42 skills, 196 tools
+- Marketing: 42 skills, 199 tools
 - Personal Productivity: 13 skills, 17 tools
 - Product: 13 skills, 30 tools
 - Project Management: 70 skills, 83 tools
@@ -482,6 +482,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - cs-geo-attribution-analyst: Reports AI revenue: last-click, assisted, self-reported and dark-AI layers, funnel, engines and ROAS
 - cs-geo-brand-intelligence: Builds brand_profile.json: positioning, learned voice, sourced claims, audiences, hero SKUs, certifications; every...
 - cs-geo-catalogue-writer: Rewrites product pages to score ≥ 80 with sourced specs, titles and meta; holds products whose label facts are missing
+- cs-geo-close-reader: Reads each article, AI answer and draft page closely and answers with exact quotes that code verifies
 - cs-geo-competitor-scout: Takes competitors only from AI answers (evidence bar across engines), then crawls and audits their sites head to...
 - cs-geo-content-writer: Writes publish-ready guides, comparisons, FAQ hubs and label studies; updates existing pages instead of duplicating them
 - cs-geo-crawler-auditor: Crawls the store politely and runs the 49-check, 8-pillar GEO audit; linked and unlinked policy pages are told apart
