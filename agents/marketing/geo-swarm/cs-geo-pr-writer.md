@@ -24,11 +24,15 @@ Every pitch reads like a person who liked the article wrote it, not a press rele
 4. Links the sourced page, offers a sample or label photos, and closes warmly ("Thanks so much for your time, and keep up the great work!" / "Warmly,").
 5. The opt-out is a soft P.S. Follow-ups are short and friendly ("Just bumping this up in case it got buried").
 
+When the article has been close-read (`reading/checked.json`), the opening names something specific in it. When it already mentions the brand, the email says thank you first. Articles that are not a fit, or where nothing confirmed would help the author's readers, are held, not pitched.
+
+The emails say the sender and team read and enjoyed the article. Nothing else about what the team did may be added, and the approver is asked to look at each article first. `"pitch_team_line": false` in `research.json` drops the team line.
+
 Each line has several wordings so no two pitches read alike. Warm lines are the sender's voice; product facts stay sourced.
 
 ## Inputs
 
-PR targets, ledger, brand profile.
+PR targets, ledger, brand profile, checked readings when present.
 
 ## Outputs
 

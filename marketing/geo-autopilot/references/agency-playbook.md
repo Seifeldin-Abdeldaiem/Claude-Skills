@@ -16,6 +16,33 @@ them as ranges, not benchmarks.
 | Agencies retain GEO clients through branded reporting | The client page opens with last month's measured results every month |
 | ChatGPT shopping now runs on pushed product feeds (Instant Checkout was retired in March 2026); Google's UCP adds Buy buttons in AI Mode for selected US merchants | Scale includes AI shopping feed readiness; applying to those programmes stays a client step |
 
+### The advantage to lead with: proof
+
+A before-and-after chart cannot show that the agency caused the change: engines update, seasons turn, rivals
+move. This system can test it. When two jobs are equally valuable, a coin decides which ships first; the one
+that waits is the comparison (`experiment.py`). In our December 2026 search we found no evidence that the
+large trackers run randomised holdouts for their customers. That is an absence of evidence from public pages,
+so say "ask any other provider how they know their work caused the change", never "nobody else does this".
+
+Be exact about what it can show:
+
+| Matched pairs a month | Chance a true 10-point lift is proven within 12 months |
+|---|---|
+| 1 | about 20% |
+| 2 | about 80% |
+| 4 | over 99% |
+
+A store with 5–10 products usually yields 0–1 pairs a month, so on its own it may never get an answer; pool it
+with other consenting clients. A store with 50 or more products can yield up to 8.
+
+These come from simulation, not from clients. Until the test passes, the client page says "still collecting".
+Never quote a lift before `proof.json` says `proven`. Pooling (`experiment.py pool RUN_DIR ...`) needs each
+client's written consent (`learning.pool_across_clients` in `research.json`) and shares only paired differences.
+
+The second advantage is reading. `close_read.py` reads every article before it is pitched and every AI answer
+that picked a rival, and code checks each quote against the source. Poor-fit editors are not emailed: expect
+fewer pitches than `recipients` in some months, and tell the client that is on purpose.
+
 ## 2. Packaging
 
 Tiers live in `agency/agency.json` (`python3 scripts/agency.py --init agency`), and each tier field maps
@@ -24,7 +51,7 @@ to what runs:
 | Tier field | Becomes | Default Starter / Growth / Scale |
 |---|---|---|
 | `prompts` | tracked shopping questions | 100 / 150 / 300 |
-| `engines` | AI assistants measured | 4 / 6 / 7 |
+| `engines` | AI assistants measured | 4 / 6 / 8 |
 | `pages` | content pages per month (`--content-assets`) | 2 / 4 / 8 |
 | `products` | product rewrites per month (`--catalog-batch`) | 10 / 25 / 50 |
 | `recipients` | editors pitched per month | 4 / 8 / 16 |
@@ -74,6 +101,8 @@ it pays for the first month's research and access setup.
 |---|---|
 | Price | $5,000 |
 | AI engine calls (6 assistants, 150 questions, weekly samples + month-end) | about $90–150 |
+| Proof questions (up to 16 products or pages, start and end of month) | up to about $19 |
+| Close reading (about 20 readings at an estimated $0.06) | about $1–2 |
 | Server share | about $10 |
 | Operator time (review, approval call, replies, editing) | 3–6 hours |
 

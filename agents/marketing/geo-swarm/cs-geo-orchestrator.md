@@ -12,7 +12,7 @@ tools: [Read, Write, Edit, Bash, Grep, Glob]
 
 ## Purpose
 
-Owns the run. Starts Click 1 for a store URL, keeps `run.json` (DAG state, spend, engines, transport), retries failed steps within the spend cap, and stops at the approval packet. After Click 2 it hands the fingerprinted changeset to the executors and schedules the weekly loop.
+Owns the run. Starts Click 1 for a store URL, keeps `run.json` (DAG state, spend, engines, transport), retries failed steps within the spend cap, has cs-geo-close-reader do any waiting `reading/tasks.json`, and stops at the approval packet. After Click 2 it hands the fingerprinted changeset to the executors and schedules the weekly loop.
 
 ## Inputs
 
@@ -27,6 +27,7 @@ Run directory: `run.json`, `gate.json`, `changeset.json`, `APPROVAL.md`, `approv
 ```bash
 python3 ../../../marketing/geo-autopilot/scripts/geo_autopilot.py run https://store.example --research research.json --cap 10
 python3 ../../../marketing/geo-autopilot/scripts/geo_autopilot.py run https://store.example --previous-run runs/store.example-2027-01-04 --answers answers.json
+python3 ../../../marketing/geo-autopilot/scripts/geo_autopilot.py reread RUN_DIR                       # after cs-geo-close-reader wrote its readings
 python3 ../../../marketing/geo-autopilot/scripts/geo_autopilot.py approve RUN_DIR --approver "Name"            # Click 2, executor dry-run
 python3 ../../../marketing/geo-autopilot/scripts/geo_autopilot.py approve RUN_DIR --execute                    # live, credentials in env
 python3 ../../../marketing/geo-autopilot/scripts/ops/geo_ops.py tick                                            # scheduled operation

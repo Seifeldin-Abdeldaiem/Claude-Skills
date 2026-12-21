@@ -12,7 +12,7 @@ tools: [Read, Write, Edit, Bash, Grep, Glob]
 
 ## Purpose
 
-Estimates the effect of each task type from shipped work and visibility changes, shrinks toward the global prior, versions the result, and feeds the strategist.
+Estimates the effect of each task type from shipped work and visibility changes, shrinks toward the global prior, versions the result, and feeds the strategist. Reports the coin-flip test (`experiment.py`) in its own words: `collecting` is not a result, and only `proven` may be called proof.
 
 ## Inputs
 
@@ -20,12 +20,13 @@ Completed runs (plan, executor report, weekly and monthly visibility).
 
 ## Outputs
 
-`learning/priors/<vertical>.json` (versioned).
+`learning/priors/<vertical>.json` (versioned); `measurement/proof.json`, `proof.md`.
 
 ## Commands
 
 ```bash
 python3 ../../../marketing/geo-autopilot/scripts/learner.py RUN_DIR
+python3 ../../../marketing/geo-autopilot/scripts/experiment.py analyse RUN_DIR
 ```
 
 ## Quality bar

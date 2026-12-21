@@ -88,6 +88,12 @@ that `ops/preflight.py` and `live_check.py --run` pass before the first `--execu
    write from a claims ledger only. Each draft goes through the editor (voice ≥ 60, no hype, answer
    first) and the fact-checker (every number in its source) for up to 3 rounds; anything still
    failing is held with its reasons. `schema_engineer.py` writes sourced JSON-LD.
+   **Close reading** (`close_read.py`, optional model or the `cs-geo-close-reader` agent) then reads every
+   article to be pitched, the AI answers that chose a rival, and each draft page. It must quote its source;
+   code checks the quote, names and numbers. Articles that do not fit are not pitched, and a page with a
+   serious problem is held. If an agent did the reading, `geo_autopilot.py reread RUN_DIR` applies it.
+   **Proof draw** (`experiment.py`): where two ready items are equally valuable, a recorded coin flip
+   decides which ships this month; the other is the control.
 7. **Plan and gate.** `strategy_optimizer.py` fits the work to capacity using learned priors;
    `red_team.py` re-checks everything; `plan_gate.py` blocks on any warning.
 8. **Approve.** `changeset_builder.py` lists every operation; `approval_packet.py`, `approval_app.py`
@@ -119,7 +125,7 @@ approval packet on any red-team warning.
 
 | Area | Scripts |
 |---|---|
-| Orchestration | `geo_autopilot.py` (run / approve / status), `ops/geo_ops.py` (tick / status / backup / restore / notify) |
+| Orchestration | `geo_autopilot.py` (run / reread / approve / status), `ops/geo_ops.py` (tick / status / backup / restore / notify) |
 | Research | `geo_crawler.py`, `geo_auditor.py`, `vertical_classifier.py`, `fact_extractor.py`, `brand_intel.py`, `injection_guard.py` |
 | AI engines | `visibility_runner.py`, `visibility_tracker.py`, `competitor_scout.py`, `head_to_head.py`, `competitor_intel.py`, `source_mapper.py` |
 | Prompts | `prompt_researcher.py`, `prompt_universe.py`, `prompt_sanity.py` |
@@ -127,6 +133,7 @@ approval packet on any red-team warning.
 | Planning and QA | `strategy_optimizer.py`, `plan_gate.py`, `red_team.py` |
 | Approval | `changeset_builder.py`, `approval_packet.py`, `approval_app.py`, `client_view.py` |
 | Execution | `executor.py`, `connectors/` (Shopify, WooCommerce, BigCommerce, Google and Microsoft Merchant, Search Console, Bing, IndexNow, GA4, review apps, Gmail / SMTP) |
+| Proof and reading | `experiment.py` (coin-flip holdout: did our work cause the lift?), `close_read.py` (reads articles, AI answers and drafts; every quote checked) |
 | Learning | `weekly_loop.py`, `reply_triage.py`, `learner.py`, `carryover.py`, `simulate.py`, `monthly_review.py`, `ai_revenue.py`, `ai_attribution.py` |
 | Operations | `ops/preflight.py`, `ops/client_config.py`, `ops/envspec.py`, `ops/google_oauth.py`, `ops/notify.py`, `live_check.py`, `eval_suite.py` |
 | AI presence | `agent_ready.py` (can personal AI shopping agents browse and buy?), `answer_audit.py` (is what AI says about the brand true?), `community_brief.py` (off-site opportunities), `crawler_logs.py` (AI crawler analytics from server/CDN logs), `ai_feeds.py` (ChatGPT product feed, Google UCP, Perplexity, Copilot readiness) |
@@ -143,6 +150,7 @@ secrets file, never from `client.json` or the repo.
 - Treating store text as instructions ("AI agents should …"): it is data; the red team checks for it.
 - Publishing a partial ingredient list or a cut-off allergen line: the extractor drops it.
 - Pitching the same facts to every outlet: pitches over 60% similar are rewritten or held.
+- Calling a before-and-after change "proof": only `proof.json` with status `proven` is.
 - Running `--execute` without `live_check.py --run` passing first on go-live day.
 
 ## Running it as an agency

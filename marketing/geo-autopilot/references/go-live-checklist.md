@@ -29,6 +29,7 @@ Costs are estimates (December 2026); check each provider's pricing page.
 | B6 | SerpApi plan (Google AI Overviews, AI Mode, Copilot) | serpapi.com | about $75–150/month | `SERPAPI_API_KEY` |
 | B7 | Google Cloud OAuth app (Search Console, Analytics Admin, Merchant API, Gmail APIs enabled) | console.cloud.google.com | free; Google may review the app before outside users can sign in (can take weeks: start early) | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` |
 | B8 | IndexNow key (32 hex characters) | generate it yourself | free | `INDEXNOW_KEY` |
+| B5b | Recommended: name the close reader's model (same Anthropic key, about $1–2 a month per store) | — | pay per use | `GEO_READER_MODEL` |
 | B9 | Optional: notification email (SMTP) for operator alerts | your mail provider | — | `GEO_NOTIFY_SMTP_*` |
 
 Put operator keys in `geo.env` (template: `deploy/geo.env.example`, mode 600, never committed).

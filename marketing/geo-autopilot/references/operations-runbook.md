@@ -102,6 +102,7 @@ Host the IndexNow key file: the changeset writes `<INDEXNOW_KEY>.txt` to the the
 - [ ] SerpApi plan (AI Overview / AI Mode / Copilot) → `SERPAPI_API_KEY`
 - [ ] Google Cloud project with OAuth "Desktop app" client; enable Search Console, Analytics Admin, Merchant and Gmail APIs; publish the consent screen (or add clients as test users) → `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`
 - [ ] IndexNow key (generate 32 hex chars; free) → `INDEXNOW_KEY`
+- [ ] Recommended: close reading of articles, AI answers and drafts → `GEO_READER_MODEL` (uses `ANTHROPIC_API_KEY`)
 - [ ] Optional: transactional SMTP for operator notifications → `GEO_NOTIFY_SMTP=1`, `GEO_NOTIFY_SMTP_*`
 - [ ] A server (section 1) and an offsite copy target for `backups/`
 
