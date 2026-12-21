@@ -142,7 +142,7 @@ class EmailConnector(ExecConnector):
                 raise OpError(f"email send needs payload.{k}")
         reply_to = p.get("reply_to") or self.sender()
         body = p["body"].rstrip()
-        if "unsubscribe" not in body.lower():
+        if "unsubscribe" not in body.lower() and not OPT_OUT_RX.search(body):
             body += "\n\n" + OPT_OUT_LINE
         unsub = f"<mailto:{reply_to}?subject=unsubscribe>" if reply_to else ""
         headers = {"To": p["to"], "Subject": p["subject"], "List-Unsubscribe": unsub}

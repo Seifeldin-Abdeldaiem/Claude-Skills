@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fixture_builder  # noqa: E402
 import plan_gate  # noqa: E402
 import red_team  # noqa: E402
+import pr_writer  # noqa: E402
 import brand_intel  # noqa: E402
 import catalog_writer  # noqa: E402
 import vertical_classifier  # noqa: E402
@@ -246,8 +247,13 @@ class Writers(unittest.TestCase):
             self.assertLess(seq["max_pitch_similarity"], 0.6, name)
             self.assertEqual(seq["problems"], [], name)
             for sq in seq["sequences"]:
+                if sq["status"] == "held":  # not enough distinct facts: correctly never sent
+                    self.assertEqual(sq["touches"], [])
+                    continue
                 self.assertEqual(len(sq["touches"]), 3)
-                self.assertIn(sq["headline"], sq["touches"][0]["body"])
+                self.assertIn(pr_writer.subject_of(sq["headline"], (seq["sender"], sq["outlet"])).split()[0],
+                              sq["touches"][0]["body"])
+                self.assertIn("really enjoyed", sq["touches"][0]["body"])
                 for t in sq["touches"]:
                     self.assertIn("no thanks", t["body"])
 

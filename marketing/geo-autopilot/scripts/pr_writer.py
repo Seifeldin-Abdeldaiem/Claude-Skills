@@ -63,6 +63,35 @@ def toks(text: str) -> set[str]:
     return out
 
 
+ADVICE = re.compile(r"(look for|choose|check|make sure|try|avoid|pick|find|shop|buy|add|use|get|discover|explore|"
+                    r"learn|see|click|sign up|join)\b", re.I)
+NOT_PITCH = re.compile(r"\b(out of 5|reviews?|stars?|ratings?|returns?|refunds?|shipping|ships|shipped|deliver(y|ed|s)?|"
+                       r"sell online|checkout|discount|coupon|promo|code|subscribe|newsletter|cart)\b", re.I)
+
+
+HUMAN = [(r"\s+where disclosed", ""), (r"^key actives and concentration:?\s*", "active: "),
+         (r"^suits skin / hair type:?\s*", "suits "), (r"^supplement facts:\s*", ""), (r"^fiber content\s+", ""),
+         (r"^form\s+", "format: "), (r"^spf value\s+", "SPF "), (r"^size range\s+", "size: ")]
+
+
+def human(phrase: str) -> str:
+    """Label-field wording as a person would write it ('fiber content 100% merino' -> '100% merino')."""
+    for a, b in HUMAN:
+        phrase = re.sub(a, b, phrase, flags=re.I)
+    return phrase
+
+
+def pitchable(t: str) -> bool:
+    """A store sentence worth offering a journalist: about the product, not advice, policy, reviews or a spec dump."""
+    if ADVICE.match(t) or NOT_PITCH.search(t) or not t[:1].isalpha():
+        return False
+    words = t.split()
+    caps = sum(1 for w in words[1:] if w[:1].isupper())
+    if len(words) > 8 and caps / max(1, len(words) - 1) > 0.35:  # a run of label headings, not a sentence
+        return False
+    return t.rstrip()[-1:] in ".!" or len(words) <= 14
+
+
 def fact_pool(L: wc.Ledger, profile: dict, pack: dict) -> list[dict]:
     """Candidate pitch facts, each a sentence dict with sources."""
     pool = []
@@ -74,6 +103,8 @@ def fact_pool(L: wc.Ledger, profile: dict, pack: dict) -> list[dict]:
         if len(brand_intel._words(t)) < 5 or len(brand_intel._words(t)) > 32 or t.endswith("?") or "@" in t or \
                 re.match(r"(she|he|they|it|this|that|these|those|her|his|here)\b", t, re.I):  # needs context
             continue
+        if not pitchable(t):
+            continue
         e = L.add("store_copy", t, c["source"], t, "brand")
         extra = certs if certs and (any(n.lower() in t.lower() for n in cert_names) or (
             "organic" in t.lower() and any("organic" in n.lower() for n in cert_names))) else None
@@ -82,7 +113,7 @@ def fact_pool(L: wc.Ledger, profile: dict, pack: dict) -> list[dict]:
         t = L.get("title", sc)
         hs = content_writer.headline_specs(pack, L, sc, 3)
         if t and len(hs) >= 2:
-            pool.append(S(f"{t['value']}: " + ", ".join(content_writer.fmt(pack, e) for e in hs) + ".", t, *hs))
+            pool.append(S(f"{t['value']}: " + ", ".join(human(content_writer.fmt(pack, e)) for e in hs) + ".", t, *hs))
         ppu = sorted((e for e in L.entries if e["scope"] == sc and e["key"].startswith("price_per_unit:")),
                      key=lambda e: e["value"])
         if t and ppu:
@@ -95,39 +126,106 @@ def fact_pool(L: wc.Ledger, profile: dict, pack: dict) -> list[dict]:
     return keep
 
 
-INTRO = ["I'm with {brand}, and a few facts from our labels may be useful if you update the piece.",
-         "Writing from {brand}: if the piece gets a refresh, these label facts may help.",
-         "I work on {brand}. Here is what our labels say, in case it is useful for an update.",
-         "From {brand}: a few label facts below, in case you revisit the topic.",
-         "Writing from {brand}. A couple of label facts that fit the topic, if you update it:",
-         "I'm at {brand}. Below are facts straight from our labels, should the piece be refreshed."]
-OFFER = ["Happy to send full label panels or samples, or to answer questions for the piece.",
-         "I can send label photos, samples or answers to any questions.",
-         "If it helps, I can share label panels or send samples for testing.",
-         "Label panels, samples or quick answers: whichever is useful.",
-         "Glad to send samples or the full label panels if you want to check anything.",
-         "Anything you want to verify, I can send the label or a sample."]
+# Warm, human wording. The sender's own sentences (enjoying the article, thanks) are kind="meta":
+# they are the sender's voice, not product claims. Product facts in the list stay ledger-sourced.
+# Several variants per line so no two pitches read alike; each line picks its own variant.
+OPENER = ["I read your article on {subj} and really enjoyed it! It's one of the most useful guides on the subject "
+          "I've come across{cmp}.",
+          "I just read your piece on {subj} and really enjoyed it! It's one of the most helpful reads on the topic "
+          "I've found{cmp}.",
+          "I came across your article on {subj} and really enjoyed it! It's clear, practical and genuinely "
+          "useful{cmp}.",
+          "Your article on {subj} was a great read, and I really enjoyed it! It's one of the most useful pieces on the "
+          "subject I've seen{cmp}.",
+          "I really enjoyed your article on {subj}! It's thoughtful and easy to follow, and the kind of guide people "
+          "actually use{cmp}."]
+CMP = ", and it made the differences between them easy to see"
+WHO = ["I'm {first} from {brand}, and our whole team really enjoyed it too.",
+       "I'm {first} from {brand}, and it went round our whole team.",
+       "I'm {first} from {brand}, and a few of us on the team read it too.",
+       "I'm {first}, and I work at {brand}; it was shared around our whole team."]
+WHO_TEAM = ["I'm with the team at {brand}, and we all really enjoyed it.",
+            "I'm writing from {brand}, and our whole team enjoyed it."]
+ASK = ["It would be amazing if, the next time you refresh the piece, you'd consider {brand}",
+       "It would be amazing if you'd consider {brand} the next time you update it",
+       "If you ever refresh it, it would be amazing if you'd take a look at {brand}"]
+LINK = ["Everything above, with sources, is here: {url}",
+        "You'll find all of this, with sources, here: {url}",
+        "All the details and sources are here: {url}"]
+OFFER = ["I'd be happy to send a sample, photos of the labels, or answer any questions, whatever is most helpful.",
+         "Happy to send a sample or label photos, or to answer any questions, whatever helps most.",
+         "If it helps, I can send a sample or photos of the labels, or answer any questions you have."]
+THANKS = ["Thanks so much for your time, and keep up the great work!",
+          "Thanks so much for reading, and keep up the great work!",
+          "Thanks so much for your time, and I look forward to your next piece!",
+          "Thank you for reading, and I really look forward to what you write next!"]
+SIGNOFF = ["Warmly,", "Best wishes,", "All the best,"]
+SUBJECT = ["Loved your piece on {subj}", "Your article on {subj}", "Enjoyed your article on {subj}"]
+BUMP = ["Just bumping this up in case it got buried, I know inboxes get busy.",
+        "Just floating this back to the top of your inbox in case it slipped past.",
+        "Just a quick follow-up in case my last note got lost in the shuffle."]
+MORE = ["One more thing that might be useful for the piece:", "One more detail that could help:"]
+OFFER2 = ["Happy to send a sample or label photos whenever suits.",
+          "Just say the word and I'll send a sample over."]
+LAST = ["I don't want to crowd your inbox, so this is my last note about your article on {subj}.",
+        "I'll leave it here so I don't crowd your inbox; this is my last note about your article on {subj}."]
+LATER = ["If you do update it down the line, I'd love to help, just reply here anytime.",
+         "If an update is ever on the cards, I'd love to help, just reply here."]
+BYE = ["Thanks again, and have a great week!", "Thanks again, and all the best with your next pieces!"]
+PS = "P.S. If you'd rather not hear from us, just reply \"no thanks\" and we won't email again."
+OPT_OUT = PS
+KEEP_CASE = {"european", "french", "italian", "japanese", "korean", "american", "british", "portuguese", "turkish",
+             "egyptian", "irish", "belgian", "swiss", "german", "spanish", "greek", "indian", "mexican", "australian",
+             "canadian", "scandinavian", "nordic", "mediterranean", "christmas", "i"}
+ING = {"tested": "testing", "tried": "trying", "reviewed": "reviewing", "compared": "comparing",
+       "ranked": "ranking", "rated": "rating"}
+NEWS = re.compile(r"\d+\s*%|\b(grows?|rises?|falls?|launch(es)?|raises?|hits?|announces?|acquires?|surges?|"
+                  r"drops?|expands?|opens?|closes?)\b", re.I)
+CMP_RX = re.compile(r"\b(tested|tried|compared|vs\.?|versus|best|ranked|rated|review)", re.I)
+
+
+def subject_of(headline: str, keep: tuple = ()) -> str:
+    """The article's subject in a sentence: 'We Tested 14 Linen Sheet Sets (2026)' -> 'testing 14 linen sheet sets'.
+    Question headlines and ones that do not fit a pattern stay quoted, so nothing reads mangled."""
+    h = re.sub(r"\s*[\(\[]\s*(19|20)\d\d\s*[\)\]]", "", (headline or "").strip())
+    h = re.sub(r"\s+(in|for|of)\s+(19|20)\d\d\b", "", h)
+    h = re.sub(r"\s*[|\u2013\u2014-]\s*[^|\u2013\u2014-]{0,40}$", "", h) if re.search(r"\s[|\u2013\u2014-]\s", h) else h
+    if ":" in h and len(h.split(":")[0].split()) >= 3:
+        h = h.split(":")[0]
+    h = h.strip().rstrip(".!")
+    if not h:
+        return f"\"{headline}\""
+    if h.endswith("?") or NEWS.search(h):
+        return f"\"{h}\""  # a question or a news headline reads best quoted as-is
+    h = re.sub(r",\s*(tested|ranked|compared|reviewed|rated)\b.*$", "", h, flags=re.I)
+    h = re.sub(r"\s+(buyer'?s guide|guide)$", "", h, flags=re.I)
+    if re.search(r"\b(vs\.?|versus)\b", h, re.I):
+        return h  # names on both sides: keep the headline's own case
+    keep_l = {k.lower() for k in keep if k}
+
+    def case(w: str) -> str:
+        bare = re.sub(r"[^A-Za-z]", "", w)
+        if (bare.isupper() and len(bare) > 1) or bare.lower() in KEEP_CASE or bare.lower() in keep_l \
+                or any(c.isdigit() for c in w):
+            return w
+        if "-" in w:
+            return "-".join(case(x) for x in w.split("-"))
+        return w.lower() if w[:1].isupper() and w[1:] == w[1:].lower() else w
+    m = re.match(r"(?:we|i)\s+(tested|tried|reviewed|compared|ranked|rated)\s+(.+)", h, re.I)
+    if m:
+        return ING[m.group(1).lower()] + " " + " ".join(case(w) for w in m.group(2).split())
+    m = re.match(r"(?:the\s+)?(?:\d+\s+)?best\s+(.+)", h, re.I)
+    if m:
+        return "the best " + " ".join(case(w) for w in m.group(1).split())
+    return " ".join(case(w) for w in h.split())
+
+
 HOLIDAYS = {(1, 1), (7, 4), (12, 24), (12, 25), (12, 26), (12, 31)}
 
 
 def variant(xs: list[str], key: str) -> str:
     import hashlib
     return xs[int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(xs)]
-
-
-def topic_line(headline: str, facts: list[dict]) -> dict | None:
-    """Say why these facts fit the article: the words they share with its headline (no claim)."""
-    ht = toks(headline)
-    shared = []
-    for f in facts:
-        for w in re.findall(r"[A-Za-z][A-Za-z\-]+", f["text"]):
-            sw = stem(w)
-            if sw in ht and len(w) >= 4 and w.lower() not in [x.lower() for x in shared] and sw not in STOP:
-                shared.append(w.lower())
-    if not shared:
-        return None
-    return S(f"Your piece covers {catalog_writer.list_phrase(shared[:3])}, so these seemed relevant:",
-             kind="connective")
 
 
 def rank_facts(headline: str, pool: list[dict], used: dict[str, int]) -> list[dict]:
@@ -183,9 +281,13 @@ def shingles(text: str, k: int = 3) -> set[tuple]:
 
 
 def personal(body: str) -> str:
-    """The pitch without greeting, signature and opt-out (constant by design)."""
+    """What makes a pitch personal: the opener naming the article and the facts offered. The greeting,
+    the warm sender lines, signature and opt-out come from shared wording by design and are left out."""
     paras = body.split("\n\n")
-    return "\n\n".join(paras[1:-2]) if len(paras) > 3 else body
+    if len(paras) <= 3:
+        return body
+    facts = [ln for ln in body.splitlines() if ln.startswith("- ")]
+    return "\n".join([paras[1]] + facts)
 
 
 def jaccard(a: str, b: str) -> float:
@@ -210,53 +312,51 @@ def build_sequence(t: dict, pool: list[dict], used: dict, brand: str, sender: st
                    start: date, facts: list[dict | None] | None = None) -> list[dict]:
     first = (t.get("author") or "").split()[0] if t.get("author") else ""
     greet = f"Hi {first}," if first else "Hello,"
-    when = ""
-    if t.get("published"):
-        try:
-            when = f" ({date.fromisoformat(t['published']).strftime('%B %Y')})"
-        except ValueError:
-            when = ""
     if facts is None:
         facts = pick_facts(t.get("headline") or t["outlet"], pool, used)
     lead = [f for f in facts[:2] if f is not None]
-    topic = (t.get("headline") or "").strip().rstrip(".")
-    sig = [S(f"{sender}" + (f", {sender_bg}" if sender_bg else "") + f" — {brand}", founder_e, kind="meta")]
+    head = (t.get("headline") or "").strip()
+    subj = subject_of(head, (brand, t.get("outlet", ""))) if head else f"{t['outlet']}"
+    key = t["outlet"] + "|" + head
+
+    def v(xs: list[str], salt: str) -> str:
+        return variant(xs, key + salt)
+    me = sender.split()[0] if sender and sender != brand else ""
+    sig = [S(v(SIGNOFF, "s"), kind="meta"), S(sender, founder_e, kind="meta")]
+    if sender != brand:
+        sig.append(S(brand, kind="meta"))
     if reply_to:
         sig.append(S(reply_to, kind="meta"))
-    off = {"type": "note", "sentences": [S(OPT_OUT, kind="meta")]}
+    ps = {"type": "note", "sentences": [S(PS, kind="meta")]}
+    sign = {"type": "p", "sentences": sig, "lines": True}
+    cmp = CMP if CMP_RX.search(head) else ""
+    who = v(WHO, "w").format(first=me, brand=brand) if me else v(WHO_TEAM, "w").format(brand=brand)
+    ask = v(ASK, "a").format(brand=brand) + (":" if lead else ".")
     p1 = [{"type": "p", "sentences": [S(greet, kind="meta")]},
-          {"type": "p", "sentences": [S(f"I read \"{topic}\"{when} on {t['outlet']}.", kind="meta"),
-                                      S(variant(INTRO, t["outlet"]).format(brand=brand), kind="connective")]}]
-    tl = topic_line(topic, lead)
-    if tl:
-        p1.append({"type": "p", "sentences": [tl]})
+          {"type": "p", "sentences": [S(v(OPENER, "o").format(subj=subj, cmp=cmp), kind="meta")]},
+          {"type": "p", "sentences": [S(who, kind="meta"), S(ask, kind="meta")]}]
     if lead:
         p1.append({"type": "ul", "items": lead})
     if link:
-        p1.append({"type": "p", "sentences": [S(f"Full label data and sources: {link[1]}", kind="meta")]})
-    p1 += [{"type": "p", "sentences": [S(variant(OFFER, t["outlet"] + "o"), kind="connective")]},
-           {"type": "p", "sentences": sig, "lines": True}, off]
+        p1.append({"type": "p", "sentences": [S(v(LINK, "l").format(url=link[1]), kind="meta")]})
+    p1 += [{"type": "p", "sentences": [S(v(OFFER, "f"), kind="meta")]},
+           {"type": "p", "sentences": [S(v(THANKS, "t"), kind="meta")]}, sign, ps]
     extra = [f for f in facts[2:3] if f is not None]
     p2 = [{"type": "p", "sentences": [S(greet, kind="meta")]},
-          {"type": "p", "sentences": [S(f"A short follow-up on my note about \"{topic}\".", kind="meta")]}]
+          {"type": "p", "sentences": [S(v(BUMP, "b"), kind="meta")]}]
     if extra:
-        p2 += [{"type": "p", "sentences": [S("One more fact that may help:", kind="connective")]},
-               {"type": "ul", "items": extra}]
-    p2 += [{"type": "p", "sentences": [S("If it is useful, I can send the label panels today.", kind="connective")]},
-           {"type": "p", "sentences": sig, "lines": True}, off]
+        p2 += [{"type": "p", "sentences": [S(v(MORE, "m"), kind="meta")]}, {"type": "ul", "items": extra}]
+    p2 += [{"type": "p", "sentences": [S(v(OFFER2, "g"), kind="meta")]}, sign, ps]
     p3 = [{"type": "p", "sentences": [S(greet, kind="meta")]},
-          {"type": "p", "sentences": [S(f"Last note from me about \"{topic}\".", kind="meta"),
-                                      S("If an update is planned later, I'm glad to help with label data then.",
-                                        kind="connective")]},
-          {"type": "p", "sentences": [S("Thanks for reading.", kind="connective")]},
-          {"type": "p", "sentences": sig, "lines": True}, off]
-    subj = [f"For your piece \"{topic[:70]}\": label data from {brand}",
-            f"Re: For your piece \"{topic[:70]}\": label data from {brand}",
-            f"Re: For your piece \"{topic[:70]}\": label data from {brand}"]
+          {"type": "p", "sentences": [S(v(LAST, "x").format(subj=subj), kind="meta"), S(v(LATER, "y"), kind="meta")]},
+          {"type": "p", "sentences": [S(v(BYE, "z"), kind="meta")]}, sign, ps]
+    s1 = v(SUBJECT, "j").format(subj=subj)
+    if len(s1) > 90:
+        s1 = s1[:87].rsplit(" ", 1)[0] + "…"
     d2 = add_business_days(start, 4)
-    return [{"touch": 1, "send_after": start.isoformat(), "subject": subj[0], "doc": p1},
-            {"touch": 2, "send_after": d2.isoformat(), "subject": subj[1], "doc": p2},
-            {"touch": 3, "send_after": add_business_days(d2, 5).isoformat(), "subject": subj[2], "doc": p3}]
+    return [{"touch": 1, "send_after": start.isoformat(), "subject": s1, "doc": p1},
+            {"touch": 2, "send_after": d2.isoformat(), "subject": "Re: " + s1, "doc": p2},
+            {"touch": 3, "send_after": add_business_days(d2, 5).isoformat(), "subject": "Re: " + s1, "doc": p3}]
 
 
 def write(run_dir: Path, start: date | None = None, max_similarity: float = 0.6) -> dict:

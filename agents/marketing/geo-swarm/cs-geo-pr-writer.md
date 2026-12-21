@@ -14,6 +14,18 @@ tools: [Read, Write, Edit, Bash, Grep, Glob]
 
 Picks the facts that fit each article, writes a personal first email and two short follow-ups on business days, signs with the sourced contact and includes an opt-out line. Pitches too similar to another are rewritten or held. AI engines are never mentioned.
 
+### Tone: warm and human
+
+Every pitch reads like a person who liked the article wrote it, not a press release:
+
+1. Opens by naming the article's subject and saying it was enjoyed ("I read your article on testing 14 linen sheet sets and really enjoyed it!").
+2. Introduces the sender ("I'm Ines from Fennmoor, and our whole team really enjoyed it too.") and asks warmly ("It would be amazing if, the next time you refresh the piece, you'd consider Fennmoor:").
+3. Offers two sourced product facts in plain words ("made in Portugal", "comes in Queen and King"), never advice text, policies, reviews or raw label dumps.
+4. Links the sourced page, offers a sample or label photos, and closes warmly ("Thanks so much for your time, and keep up the great work!" / "Warmly,").
+5. The opt-out is a soft P.S. Follow-ups are short and friendly ("Just bumping this up in case it got buried").
+
+Each line has several wordings so no two pitches read alike. Warm lines are the sender's voice; product facts stay sourced.
+
 ## Inputs
 
 PR targets, ledger, brand profile.

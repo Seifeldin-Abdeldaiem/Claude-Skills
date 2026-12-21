@@ -92,6 +92,12 @@ SKIP_HEADLINE = {"ingredients", "allergens", "serving_size", "inci_ingredients",
 
 def fmt(pack: dict, e: dict) -> str:
     """'12 g protein', 'SPF 50', 'fit: trim' — value with the label's unit, lower-cased name."""
+    v = str(e["value"]).strip()
+    if e["key"] == "made_in" and v and not re.match(r"(made|produced|manufactured|sewn|woven)\b", v, re.I):
+        return f"made in {v}"
+    if e["key"] == "size_options" and v:
+        parts = [p.strip() for p in re.split(r",|/|;", v) if p.strip()]
+        return "comes in " + (catalog_writer.list_phrase(parts) if len(parts) > 1 else v)
     f = next((f for f in pack.get("spec_fields", []) if f["key"] == e["key"]), {"label": e["key"]})
     m = re.match(r"(.+?)\s*\((g|mg|mcg|ml|%|gsm|oz)\)", f["label"])
     if m and re.fullmatch(r"[\d.]+", str(e["value"]).strip()):

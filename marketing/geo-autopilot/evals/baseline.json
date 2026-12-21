@@ -12,10 +12,10 @@
       "catalog_mean_after": 0,
       "content_ready": 3,
       "content_held": 1,
-      "content_mean_voice": 75.3,
+      "content_mean_voice": 75.0,
       "claims_sourced": 1.0,
       "pr_sequences": 17,
-      "pr_max_similarity": 0.567,
+      "pr_max_similarity": 0.5,
       "changeset_ops": 56,
       "changeset_emails": 24,
       "packet_minutes": 7
@@ -35,7 +35,7 @@
       "content_mean_voice": 72.8,
       "claims_sourced": 1.0,
       "pr_sequences": 16,
-      "pr_max_similarity": 0.492,
+      "pr_max_similarity": 0.55,
       "changeset_ops": 49,
       "changeset_emails": 24,
       "packet_minutes": 7
@@ -55,7 +55,7 @@
       "content_mean_voice": 76.0,
       "claims_sourced": 1.0,
       "pr_sequences": 16,
-      "pr_max_similarity": 0.488,
+      "pr_max_similarity": 0.415,
       "changeset_ops": 55,
       "changeset_emails": 24,
       "packet_minutes": 7
@@ -72,10 +72,10 @@
       "catalog_mean_after": 0,
       "content_ready": 2,
       "content_held": 2,
-      "content_mean_voice": 75.0,
+      "content_mean_voice": 73.0,
       "claims_sourced": 1.0,
       "pr_sequences": 17,
-      "pr_max_similarity": 0.525,
+      "pr_max_similarity": 0.597,
       "changeset_ops": 45,
       "changeset_emails": 24,
       "packet_minutes": 6
@@ -95,7 +95,7 @@
       "content_mean_voice": 78.0,
       "claims_sourced": 1.0,
       "pr_sequences": 17,
-      "pr_max_similarity": 0.461,
+      "pr_max_similarity": 0.588,
       "changeset_ops": 56,
       "changeset_emails": 24,
       "packet_minutes": 8
