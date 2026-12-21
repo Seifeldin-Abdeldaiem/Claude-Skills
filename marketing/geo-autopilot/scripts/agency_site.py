@@ -110,7 +110,7 @@ def build(a: dict) -> str:
 <style>{CSS.replace('__A__', b['accent']).replace('__AD__', b['accent_dark']).replace('__ON__', b['on_accent']).replace('__OND__', b['on_accent_dark'])}</style>
 </head><body>
 <nav><div class="wrap"><a class="brand" href="#top">{logo}{esc(a['name'])}</a>
-<div class="links"><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
+<div class="links"><a href="#services">Services</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div>
 <a class="btn" href="#snapshot">Free AI snapshot</a></div></nav>
 <header class="hero" id="top"><div class="wrap">
 <h1>Be the brand AI assistants recommend.</h1>
@@ -130,6 +130,15 @@ def build(a: dict) -> str:
 <div class="card"><div class="step">2 · Prepare</div><h3>Build from your facts</h3><p>Product pages, buying guides, structured data and feeds, written from your own labels and pages, every claim sourced.</p></div>
 <div class="card"><div class="step">3 · Approve</div><h3>One page, ten minutes</h3><p>You see every change, before and after, and every email word for word. Nothing happens until you approve.</p></div>
 <div class="card"><div class="step">4 · Ship and report</div><h3>Then we measure again</h3><p>Changes go live after they're checked; editors who cover your category hear from you; next month opens with the results.</p></div>
+</div></div></section>
+<section id="services"><div class="wrap"><h2>Everything AI touches between your store and your customer</h2><p class="sub">People are starting to let AI choose for them, and next to let it buy for them. We get your store ready for both.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+<div class="card"><h3>Get recommended</h3><p>AI names your store when people ask what to buy.</p></div>
+<div class="card"><h3>AI mystery shopper</h3><p>An AI tries to buy from you and from your rivals. You see where it gives up, and we fix it. It never pays.</p></div>
+<div class="card"><h3>AI truth watch</h3><p>We check what AI says about your prices, returns and products, and correct the source when it's wrong.</p></div>
+<div class="card"><h3>Agent-ready store</h3><p>One clear answer to every buying question, in a form AI can read without guessing.</p></div>
+<div class="card"><h3>Your own AI salesperson</h3><p>An assistant on your store that knows every product, says when it doesn't know, and never makes things up.</p></div>
+<div class="card"><h3>Ads inside AI</h3><p>Paid spots beside AI answers, tested against regions that see no ads so you know if they work.</p></div>
 </div></div></section>
 <section id="plans"><div class="wrap"><h2>Plans</h2><p class="sub">Every plan includes tracking, rewrites from your own facts, structured data, press outreach and a monthly results report.</p>
 <div class="grid">{plans}</div></div></section>

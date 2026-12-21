@@ -67,6 +67,9 @@ def client_question(f: dict, brand: str) -> dict | None:
         return {**q, "label": f"Can articles carry {who}'s name?", "kind": "select",
                 "options": [["confirmed", "Yes"], ["no", "No, publish under " + brand]],
                 "help": f"Until you say yes, they're published under {brand}."}
+    if key.startswith("promise."):      # the store's own pages disagree: the client settles it
+        ask = q["help"].split(": ", 1)[-1]
+        return {**q, "help": ask[:1].upper() + ask[1:] + " Answer in one sentence we can publish."}
     if key in CLIENT_Q:
         if CLIENT_Q[key] is None:
             return None
@@ -179,6 +182,22 @@ def ai_accuracy(rd: Path) -> dict | None:
                        "truth": (f.get("correct_sourced_value") or [{}])[0].get("value")} for f in aa.get("fix_list", [])[:4]]}
 
 
+def ai_shopper(rd: Path) -> dict | None:
+    """Where a careful AI shopper stops, each obstacle once."""
+    d = jload(rd / "measurement" / "mystery_shopper.json") or {}
+    w, s = d.get("walk"), d.get("shop")
+    if not w:
+        return None
+    stuck = {}
+    for m in w["missions"]:
+        for x in m["steps"]:
+            if not x["ok"]:
+                stuck.setdefault(x["step"], x["why"][:1].upper() + x["why"][1:])
+    ai = bool(s and s.get("finished"))
+    return {"stuck": [{"step": k, "why": v} for k, v in list(stuck.items())[:4]], "by_ai": ai,
+            "bought": s["bought_from_us"] if ai else None, "trips": s["finished"] if ai else w["of"]}
+
+
 def payload(rd: Path) -> dict:
     """The approval app's data, cut down to what the client needs, in the client's words."""
     d = approval_app.build_payload(rd, None)
@@ -195,7 +214,7 @@ def payload(rd: Path) -> dict:
         "facts": [q for q in (client_question(f, d["brand"]) for f in d["facts"]) if q],
         "deferred_outreach": d.get("deferred_outreach", []), "submit_url": None,
         "results": results(rd),
-        "ai_accuracy": ai_accuracy(rd), "proof_pairs": d.get("proof_pairs", []),
+        "ai_accuracy": ai_accuracy(rd), "ai_shopper": ai_shopper(rd), "proof_pairs": d.get("proof_pairs", []),
         "why_lost": d.get("why_lost", []), "team_line": d.get("team_line"),
     }
 

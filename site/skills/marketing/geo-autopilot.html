@@ -371,7 +371,7 @@ code { font-family: var(--font-mono); font-size: 0.875em; }
   <div class="page-header">
     <h1 class="page-title">Geo Autopilot</h1>
     <p class="page-subtitle">GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude, Grok or Google AI Overviews / AI Mode.</p>
-    <div class="badge-bar"><span class="badge badge-domain">Marketing</span> <span class="badge badge-version">v2.0.0</span> <span class="badge badge-tools"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg> 77 tools</span> <span class="badge badge-refs">references</span></div>
+    <div class="badge-bar"><span class="badge badge-domain">Marketing</span> <span class="badge badge-version">v2.0.0</span> <span class="badge badge-tools"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg> 84 tools</span> <span class="badge badge-refs">references</span></div>
     <div class="skill-meta" style="margin-bottom:24px"><span class="tag">[geo</span><span class="tag">generative-engine-optimization</span><span class="tag">ai-search</span><span class="tag">ecommerce</span><span class="tag">shopify</span><span class="tag">ai-visibility</span><span class="tag">share-of-voice</span></div>
   </div>
   <h2>How to Use</h2>
@@ -573,6 +573,7 @@ approval packet on any red-team warning.
 | Learning | `weekly_loop.py`, `reply_triage.py`, `learner.py`, `carryover.py`, `simulate.py`, `monthly_review.py`, `ai_revenue.py`, `ai_attribution.py` |
 | Operations | `ops/preflight.py`, `ops/client_config.py`, `ops/envspec.py`, `ops/google_oauth.py`, `ops/notify.py`, `live_check.py`, `eval_suite.py` |
 | AI presence | `agent_ready.py` (can personal AI shopping agents browse and buy?), `answer_audit.py` (is what AI says about the brand true?), `community_brief.py` (off-site opportunities), `crawler_logs.py` (AI crawler analytics from server/CDN logs), `ai_feeds.py` (ChatGPT product feed, Google UCP, Perplexity, Copilot readiness) |
+| AI services | `fact_sheet.py` (every promise the store makes, and where its own pages disagree), `mystery_shopper.py` (an AI tries to buy; it cannot pay), `agent_report.py` (that result as a page to share), `truth_watch.py` (wrong AI answers month to month), `ai_salesperson.py` (on-site assistant, confirmed facts only), `ai_ads.py` (ads inside AI answers: where, copy, holdout test), `ai_services.py` (runs the monthly set) |
 | Agency | `agency.py` (brand, tiers, payment links), `sales.py` (free snapshot, proposal + accept-as-signup), `onboard.py` (acceptance → client), `agency_site.py` (one-page website) |
 
 Every script: stdlib Python, `--help`, JSON and human output, documented exit codes (0 ok, 1 blocked
@@ -587,7 +588,24 @@ secrets file, never from `client.json` or the repo.
 - Publishing a partial ingredient list or a cut-off allergen line: the extractor drops it.
 - Pitching the same facts to every outlet: pitches over 60% similar are rewritten or held.
 - Calling a before-and-after change &quot;proof&quot;: only `proof.json` with status `proven` is.
+- Calling the rules walk &quot;an AI shopped your store&quot;: only `mystery_shopper.py shop` uses an AI, and the page says which ran.
 - Running `--execute` without `live_check.py --run` passing first on go-live day.
+
+## The six AI services
+
+What the agency sells, and the command behind each. Full detail: `references/ai-services.md`.
+
+| Service | Command | Needs |
+|---|---|---|
+| Get recommended | `geo_autopilot.py run URL` | AI engine keys |
+| AI mystery shopper | `mystery_shopper.py walk RUN_DIR`, then `shop RUN_DIR --rival URL --cap 5` | nothing for `walk`; one Anthropic key for `shop` |
+| AI truth watch | `truth_watch.py RUN_DIR --previous LAST_MONTH` | stored AI answers |
+| Agent-ready store | `fact_sheet.py RUN_DIR`, `agent_ready.py RUN_DIR`, `ai_feeds.py RUN_DIR` | nothing |
+| AI salesperson | `ai_salesperson.py build RUN_DIR` | nothing; a person installs it |
+| Ads inside AI | `ai_ads.py RUN_DIR --budget 6000 --target-cpa 40` | an ad account and a person to launch |
+
+Click 1 runs the first five on its own. When the store&#x27;s pages disagree about a promise, that promise is held
+everywhere (salesperson, ads, published facts) and becomes a question on the client page.
 
 ## Running it as an agency
 
@@ -807,6 +825,7 @@ approval packet on any red-team warning.
 | Learning | `weekly_loop.py`, `reply_triage.py`, `learner.py`, `carryover.py`, `simulate.py`, `monthly_review.py`, `ai_revenue.py`, `ai_attribution.py` |
 | Operations | `ops/preflight.py`, `ops/client_config.py`, `ops/envspec.py`, `ops/google_oauth.py`, `ops/notify.py`, `live_check.py`, `eval_suite.py` |
 | AI presence | `agent_ready.py` (can personal AI shopping agents browse and buy?), `answer_audit.py` (is what AI says about the brand true?), `community_brief.py` (off-site opportunities), `crawler_logs.py` (AI crawler analytics from server/CDN logs), `ai_feeds.py` (ChatGPT product feed, Google UCP, Perplexity, Copilot readiness) |
+| AI services | `fact_sheet.py` (every promise the store makes, and where its own pages disagree), `mystery_shopper.py` (an AI tries to buy; it cannot pay), `agent_report.py` (that result as a page to share), `truth_watch.py` (wrong AI answers month to month), `ai_salesperson.py` (on-site assistant, confirmed facts only), `ai_ads.py` (ads inside AI answers: where, copy, holdout test), `ai_services.py` (runs the monthly set) |
 | Agency | `agency.py` (brand, tiers, payment links), `sales.py` (free snapshot, proposal + accept-as-signup), `onboard.py` (acceptance → client), `agency_site.py` (one-page website) |
 
 Every script: stdlib Python, `--help`, JSON and human output, documented exit codes (0 ok, 1 blocked
@@ -821,7 +840,24 @@ secrets file, never from `client.json` or the repo.
 - Publishing a partial ingredient list or a cut-off allergen line: the extractor drops it.
 - Pitching the same facts to every outlet: pitches over 60% similar are rewritten or held.
 - Calling a before-and-after change &quot;proof&quot;: only `proof.json` with status `proven` is.
+- Calling the rules walk &quot;an AI shopped your store&quot;: only `mystery_shopper.py shop` uses an AI, and the page says which ran.
 - Running `--execute` without `live_check.py --run` passing first on go-live day.
+
+## The six AI services
+
+What the agency sells, and the command behind each. Full detail: `references/ai-services.md`.
+
+| Service | Command | Needs |
+|---|---|---|
+| Get recommended | `geo_autopilot.py run URL` | AI engine keys |
+| AI mystery shopper | `mystery_shopper.py walk RUN_DIR`, then `shop RUN_DIR --rival URL --cap 5` | nothing for `walk`; one Anthropic key for `shop` |
+| AI truth watch | `truth_watch.py RUN_DIR --previous LAST_MONTH` | stored AI answers |
+| Agent-ready store | `fact_sheet.py RUN_DIR`, `agent_ready.py RUN_DIR`, `ai_feeds.py RUN_DIR` | nothing |
+| AI salesperson | `ai_salesperson.py build RUN_DIR` | nothing; a person installs it |
+| Ads inside AI | `ai_ads.py RUN_DIR --budget 6000 --target-cpa 40` | an ad account and a person to launch |
+
+Click 1 runs the first five on its own. When the store&#x27;s pages disagree about a promise, that promise is held
+everywhere (salesperson, ads, published facts) and becomes a question on the client page.
 
 ## Running it as an agency
 

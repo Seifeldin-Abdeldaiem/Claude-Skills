@@ -439,6 +439,12 @@ class Builder:
                 self.human.append({"what": f"{prog.get('name', name)}: {what}"[:160],
                                    "why": "needs the client's application or approval by the platform",
                                    "files": ["assets/feeds/"]})
+        chk = rj(self.rd / "measurement" / "salesperson_check.json", {}) or {}
+        if chk and (self.rd / "assets" / "salesperson" / "widget.js").exists():
+            self.human.append({"what": "AI salesperson: try it, then install it if the client wants it",
+                               "why": f"it can answer {len(chk['questions']) - len(chk['unanswered'])} of {len(chk['questions'])} everyday "
+                                      "questions today; the rest go to the team",
+                               "files": ["assets/salesperson/try-it.html", "assets/salesperson/INSTALL.md"]})
         ar = rj(self.rd / "measurement" / "agent_ready.json", {}) or {}
         robots_fix = any(o["action"] == "theme.put_file" and "robots" in str(o["payload"].get("key")) for o in self.ops)
         for c in ar.get("fixes", []):

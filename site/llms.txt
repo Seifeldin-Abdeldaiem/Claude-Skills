@@ -1,6 +1,6 @@
 # Claude Skills
 
-> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 983 Python automation tools.
+> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 990 Python automation tools.
 
 Website: https://borghei.github.io/Claude-Skills
 Repository: https://github.com/borghei/Claude-Skills
@@ -33,7 +33,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - HR Operations: 4 skills, 12 tools
 - Legal: 17 skills, 33 tools
 - Markdown Html: 4 skills, 14 tools
-- Marketing: 42 skills, 199 tools
+- Marketing: 42 skills, 206 tools
 - Personal Productivity: 13 skills, 17 tools
 - Product: 13 skills, 30 tools
 - Project Management: 70 skills, 83 tools
@@ -491,12 +491,14 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - cs-geo-executors: Applies the approved changeset: draft theme first, verify by re-crawl, publish only if every check passes, roll back...
 - cs-geo-fact-checker: Compliance and truth gate: every number appears in its cited source, needs-source claims cite more than the store's...
 - cs-geo-learner: Updates per-vertical priors from finished months: which actions moved visibility per hour; pooled across clients...
+- cs-geo-mystery-shopper: Sends an AI to buy from the store and its rivals, checks every purchase and reason, finds where the store...
 - cs-geo-orchestrator: Runs the GEO Swarm: one store URL in, a gated approval packet out; drives the DAG, retries, budgets and Click 2
 - cs-geo-pr-researcher: Finds ≥ 15 outlets that already write about the category, with the article and a contact the outlet publishes itself
 - cs-geo-pr-writer: Writes 3-touch pitch sequences from sourced facts; no two pitches alike; opt-out and stop-on-reply in every email
 - cs-geo-prompt-researcher: Builds the 150–300 tracked buyer prompts from store questions, AI answers, competitor names and press headlines;...
 - cs-geo-red-team: Adversarial QA: plants and catches flaws, injected text, unsourced or prohibited claims, duplicate pitches,...
 - cs-geo-reply-triage: Sorts replies to outreach (interested, question, no, opt-out, out of office, bounce, wrong person) and stops sequences
+- cs-geo-salesperson: Builds the store's on-site AI salesperson from confirmed facts, lists what it cannot answer yet, and prepares ads...
 - cs-geo-schema-engineer: Writes Liquid JSON-LD snippets and static renders from sourced values only; validates them locally
 - cs-geo-source-mapper: Builds the citation graph: which pages AI engines cite for the category, and where the brand is missing
 - cs-geo-strategist: Two-click GEO agent for e-commerce — researches a store, builds and optimises a month-long AI-search plan with every...

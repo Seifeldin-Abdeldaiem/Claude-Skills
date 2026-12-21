@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approval_packet  # noqa: E402  (shared NEEDS-INPUT questions and held-asset list)
 import experiment  # noqa: E402
+import fact_sheet  # noqa: E402
 
 MAX_FILE_CHARS = 60_000
 ROLE_NAMES = {"dev": "Developer", "content": "Content", "ops": "Operations", "pr": "PR", "analyst": "Analyst"}
@@ -105,7 +106,8 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
     facts = []
     for q in approval_packet.needs_input(rd):
         field = f"product:{q['handle']}:{q['key']}" if q["scope"] == "product" else f"brand:{q['key']}"
-        spec = FACT_FORM.get(q["key"], {"label": q["label"], "kind": "text"})
+        topic = q["key"].removeprefix("promise.")
+        spec = FACT_FORM.get(q["key"], {"label": fact_sheet.LABEL.get(topic, q["label"]) if topic != q["key"] else q["label"], "kind": "text"})
         facts.append({"field": field, "help": q.get("why", ""), "group": q.get("handle") or "", **spec})
     changeset = jload(rd / "changeset.json", {}) or {}
     previews = {}
@@ -1024,6 +1026,9 @@ function clientOverview(){
   const AA = D.ai_accuracy;
   if (AA && AA.wrong && AA.wrong.length) v.append(group("What AI assistants get wrong about you", AA.wrong.map(w => row({title:w.what + ": AI says " + w.ai_says, sub:"Your own pages say " + (w.truth == null ? "otherwise" : w.truth) + " · seen on " + w.engines + " assistant" + (w.engines === 1 ? "" : "s")})),
     {footer:"We correct this through your pages, structured data and feeds, and ask the sites the assistants cite to fix it."}));
+  const MS = D.ai_shopper;
+  if (MS && MS.stuck.length) v.append(group("Where an AI shopper gets stuck in your store", MS.stuck.map(s => row({title:s.step, sub:s.why})),
+    {footer:(MS.by_ai ? "An AI tried to buy from you and bought " + MS.bought + " of " + MS.trips + " times." : "Checked by rules on " + MS.trips + " shopping trips; no AI has shopped your store yet.") + " Fixing these helps every shopper."}));
   const wg = whyGroup(); if (wg && !D.results) v.append(wg);
   v.append(group("This month", [
     row({title:pages.length + (pages.length === 1 ? " page improved" : " pages improved"), sub:"See each one before and after", onclick:()=>go("changes")}),

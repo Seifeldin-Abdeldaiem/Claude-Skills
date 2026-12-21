@@ -69,6 +69,12 @@ VARS: list[Var] = [
     V("GEO_READER_EFFORT", "tuning", False, "engines", "Reader effort: low, medium, high (default), xhigh or max"),
     V("GEO_READER_COST_USD", "tuning", False, "engines",
       "What one reading is charged against the run's spend cap (default 0.06)"),
+    V("GEO_SHOPPER_MODEL", "tuning", False, "engines", "Claude model for the AI mystery shopper; default GEO_READER_MODEL"),
+    V("GEO_SHOPPER_PRICE_IN", "tuning", False, "engines", "Shopper model price, USD per million input tokens (default 5)"),
+    V("GEO_SHOPPER_PRICE_OUT", "tuning", False, "engines", "Shopper model price, USD per million output tokens (default 25)"),
+    V("GEO_SALES_MODEL", "tuning", False, "engines", "Claude model that words the AI salesperson's replies in serve mode; "
+      "without it replies are plain and free"),
+    V("GEO_SALES_COST_USD", "tuning", False, "engines", "What one worded reply is charged against the daily cap (default 0.02)"),
     V("XAI_API_KEY", "account", True, "engines", "Grok engine (xAI Responses API + web_search tool)",
       "console.x.ai > API Keys; add credit (web search is billed per 1,000 calls)"),
     V("GEO_XAI_MODEL", "account", False, "engines", "xAI model id to query (a current grok-4.x model)",

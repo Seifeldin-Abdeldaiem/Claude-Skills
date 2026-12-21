@@ -205,6 +205,9 @@ def measure(rd: Path, *, kind: str = "weekly", n: int = 30, on: str | None = Non
             import community_brief
             answer_audit.write(rd, answer_audit.audit(rd))
             community_brief.write(rd, community_brief.brief(rd))
+            import truth_watch
+            prev = (json.loads((rd / "carryover.json").read_text(encoding="utf-8")) if (rd / "carryover.json").exists() else {}).get("previous_run_dir")
+            truth_watch.write(rd, Path(prev) if prev and Path(prev).is_dir() else None)
         except ValueError:
             pass
         import experiment

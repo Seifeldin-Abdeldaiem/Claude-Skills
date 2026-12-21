@@ -139,7 +139,7 @@ the client approves it. Approved site changes are verified after publishing and 
 Third-party costs (AI engine usage, any paid tools) are included unless stated otherwise.
 
 ## Not included
-Paid advertising or placements, reviews or testimonials (never written or bought), posting on forums or social
+Ad spend, reviews or testimonials (never written or bought), posting on forums or social
 media in the client's name (drafted only), guaranteed rankings or positions in AI answers.
 
 ## Acceptance

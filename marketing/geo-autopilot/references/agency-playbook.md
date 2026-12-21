@@ -16,7 +16,14 @@ them as ranges, not benchmarks.
 | Agencies retain GEO clients through branded reporting | The client page opens with last month's measured results every month |
 | ChatGPT shopping now runs on pushed product feeds (Instant Checkout was retired in March 2026); Google's UCP adds Buy buttons in AI Mode for selected US merchants | Scale includes AI shopping feed readiness; applying to those programmes stays a client step |
 
-### The advantage to lead with: proof
+### Lead with the AI mystery shopper
+
+Everyone selling "AI visibility" reports on what AI says. The mystery shopper shows what AI does when it tries to
+buy, which a store owner understands in one sentence, and every fix helps human shoppers today. Use the free rules
+walk as the opener (`references/ai-services.md`), then the AI trips as the monthly service. Over time the trips add
+up to a record of why AI buys from one store and walks away from another.
+
+### The advantage to back it with: proof
 
 A before-and-after chart cannot show that the agency caused the change: engines update, seasons turn, rivals
 move. This system can test it. When two jobs are equally valuable, a coin decides which ships first; the one
@@ -55,7 +62,7 @@ to what runs:
 | `pages` | content pages per month (`--content-assets`) | 2 / 4 / 8 |
 | `products` | product rewrites per month (`--catalog-batch`) | 10 / 25 / 50 |
 | `recipients` | editors pitched per month | 4 / 8 / 16 |
-| `extras` | listed in the proposal and SOW | report; + strategy call, accuracy audit, off-site brief; + crawler analytics, AI feeds |
+| `extras` | listed in the proposal and SOW | AI shopper check, report; + AI mystery shopper, truth watch, off-site brief, call; + AI salesperson, ads inside AI, crawler analytics and feeds |
 
 Change prices and counts there; the snapshot, proposal, SOW and onboarding pick them up. Keep a setup fee:
 it pays for the first month's research and access setup.
@@ -103,6 +110,7 @@ it pays for the first month's research and access setup.
 | AI engine calls (6 assistants, 150 questions, weekly samples + month-end) | about $90–150 |
 | Proof questions (up to 16 products or pages, start and end of month) | up to about $19 |
 | Close reading (about 20 readings at an estimated $0.06) | about $1–2 |
+| AI mystery shopper (5 missions, 2 runs, 2 rivals) | capped at $5; not yet measured |
 | Server share | about $10 |
 | Operator time (review, approval call, replies, editing) | 3–6 hours |
 

@@ -36,6 +36,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fact_sheet  # noqa: E402
 import geo_auditor  # noqa: E402
 
 # Fetchers that act for a person in real time (they load the page the shopper asked about).
@@ -186,6 +187,13 @@ def audit(rd: Path) -> dict:
                      "fail" if heavy else ("pass" if prods else "unknown"),
                      f"{len(heavy)} product pages are mostly script" if heavy else "product pages are mostly content",
                      "Defer non-essential scripts so the product facts arrive first."))
+
+    sheet = fact_sheet.build(rd)
+    held = [t["label"].lower() for t in sheet["topics"] if t["status"] == "conflict"]
+    out.append(check("AG-13", "The store gives one answer to each buying question", "high",
+                     "fail" if held else "pass" if sheet["topics"] else "unknown",
+                     "pages disagree on: " + ", ".join(held) if held else "no conflicts found in the promises we can read",
+                     "Choose one answer for each and use it on every page; see measurement/fact_sheet.md."))
 
     decided = [c for c in out if c["status"] != "unknown"]
     total = sum(WEIGHT[c["severity"]] for c in decided) or 1

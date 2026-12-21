@@ -94,6 +94,7 @@ import client_view  # noqa: E402
 import ai_feeds  # noqa: E402
 import crawler_logs  # noqa: E402
 import agent_ready  # noqa: E402
+import ai_services  # noqa: E402
 import pr_researcher  # noqa: E402
 import prompt_researcher  # noqa: E402
 import prompt_sanity  # noqa: E402
@@ -363,6 +364,10 @@ def run(args: argparse.Namespace) -> int:
         manifest["needs_input"].append({"field": "vertical", "why": f"classified as {vert['vertical']} with confidence "
                                         f"{vert['confidence']:.2f}; confirm so the right templates and compliance rules apply"})
         jw(rd / "assets" / "needs_input.json", manifest["needs_input"])
+
+    manifest["needs_input"] += ai_services.run(rd, research, Path(args.previous_run) if args.previous_run else None,
+                                               runinfo, live=not args.fixture and not args.from_dir, log=log)
+    jw(rd / "assets" / "needs_input.json", manifest["needs_input"])
 
     carried_content: set[str] = set()
     if carry:  # month N+1: never re-commission content that already shipped; held content carries over

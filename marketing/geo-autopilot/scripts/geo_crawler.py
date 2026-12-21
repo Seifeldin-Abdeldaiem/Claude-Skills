@@ -89,7 +89,7 @@ class HttpFetcher:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                raw = resp.read(5_000_000)
+                raw = resp.read(25_000_000)
                 if resp.headers.get("Content-Encoding") == "gzip" or url.endswith(".gz"):
                     try:
                         raw = gzip.decompress(raw)
@@ -393,7 +393,7 @@ def detect_platform(html: str) -> str:
     return "unknown"
 
 
-def collect_sitemap_urls(fetcher, start_urls: list[str], limit: int = 2000) -> tuple[list[str], list[str]]:
+def collect_sitemap_urls(fetcher, start_urls: list[str], limit: int = 10000) -> tuple[list[str], list[str]]:
     seen_maps: list[str] = []
     urls: list[str] = []
     queue = list(dict.fromkeys(start_urls))
@@ -407,8 +407,8 @@ def collect_sitemap_urls(fetcher, start_urls: list[str], limit: int = 2000) -> t
         seen_maps.append(sm)
         locs = LOC_RE.findall(r.body)
         if "<sitemapindex" in r.body.lower():
-            # product sitemaps first: they matter most for e-commerce
-            locs.sort(key=lambda u: 0 if "product" in u.lower() else 1)
+            # policy, FAQ and collection pages are few and easily crowded out by thousands of products
+            locs.sort(key=lambda u: 1 if "product" in u.lower() else 0)
             queue.extend(locs)
         else:
             urls.extend(locs)
@@ -466,6 +466,7 @@ POLICY_PROBES = {
     "*": ["/returns", "/shipping", "/privacy-policy", "/pages/returns", "/pages/shipping", "/pages/refund-policy",
           "/pages/shipping-policy"],
 }
+MAX_CATALOG_PAGES = 20      # 250 products each: stores with more than 5,000 are sampled
 AGENT_FILES = ["/agents.md", "/AGENTS.md", "/.well-known/agents.md", "/.well-known/ai-plugin.json"]
 
 
@@ -498,8 +499,16 @@ def crawl(base_url: str, fetcher, max_pages: int = 25) -> dict[str, Any]:
             pj = fetcher.get(origin + "/products.json")
         if pj.ok:
             try:
-                for prod in json.loads(pj.body).get("products", []):
-                    catalog.append(catalog_entry(prod))
+                seen: set = set()
+                for n in range(2, MAX_CATALOG_PAGES + 2):
+                    batch = [x for x in json.loads(pj.body).get("products", []) if (x.get("id") or x.get("handle")) not in seen]
+                    seen |= {x.get("id") or x.get("handle") for x in batch}
+                    catalog.extend(catalog_entry(x) for x in batch)
+                    if len(batch) < 250 or n > MAX_CATALOG_PAGES:   # a short or repeated page is the last one
+                        break
+                    pj = fetcher.get(f"{origin}/products.json?limit=250&page={n}")
+                    if not pj.ok:
+                        break
             except (json.JSONDecodeError, AttributeError, TypeError, ValueError):
                 pass
 

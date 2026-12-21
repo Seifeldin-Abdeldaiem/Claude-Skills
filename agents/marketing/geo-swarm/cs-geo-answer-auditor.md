@@ -22,6 +22,7 @@ to post.
 
 ```bash
 python3 ../../../marketing/geo-autopilot/scripts/answer_audit.py RUN_DIR            # exit 1 when a wrong claim is found (a finding, not a failure)
+python3 ../../../marketing/geo-autopilot/scripts/truth_watch.py RUN_DIR --previous LAST_MONTH    # new, still wrong, corrected
 python3 ../../../marketing/geo-autopilot/scripts/community_brief.py RUN_DIR
 python3 ../../../marketing/geo-autopilot/scripts/crawler_logs.py logs/*.log --run RUN_DIR --ip-ranges ranges.json
 ```
