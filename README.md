@@ -89,7 +89,7 @@ Three multi-skill packs go deeper on a single topic: **Playwright Pro** (browser
 
 ### Slash commands
 
-27 commands for common workflows: `/tdd`, `/rice`, `/prd`, `/retro`, `/tech-debt`, `/security-scan`, `/sprint-plan`, `/changelog` and more. Run `/README` in Claude Code for the full list, or see [docs/commands/](docs/commands/).
+28 commands for common workflows: `/tdd`, `/rice`, `/prd`, `/retro`, `/tech-debt`, `/security-scan`, `/sprint-plan`, `/changelog` and more. Run `/README` in Claude Code for the full list, or see [docs/commands/](docs/commands/).
 
 ### Ready-made kits by role
 

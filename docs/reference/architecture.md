@@ -10,7 +10,7 @@ title: Architecture
 Claude-Skills/
 ├── .claude/                  # Claude Code configuration
 │   ├── agents/               # 6 subagents (code-reviewer, qa, docs, etc.)
-│   └── commands/             # 27 slash commands
+│   └── commands/             # 28 slash commands
 ├── agents/                   # 19 role-based agents + 7 personas
 │   ├── engineering/          # Tech lead, director, code auditor, etc.
 │   ├── c-level/              # CEO, CTO, CFO advisors

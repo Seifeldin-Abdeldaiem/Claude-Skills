@@ -567,6 +567,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - /saas-health: Generate a SaaS health dashboard with key business metrics.
 - /security-scan: Run the security scan gate before pushing.
 - /seo-auditor: Run an SEO audit on web content and HTML files.
+- /shopper-audit: Audit one store the way an AI shopper sees it, then build the brand-coloured report and warm first email. Add...
 - /sprint-health: Check current sprint health and identify risks.
 - /sprint-plan: Plan a sprint by analyzing backlog, estimating capacity, and selecting work.
 - /tdd: Guide a Test-Driven Development workflow for the current task.
