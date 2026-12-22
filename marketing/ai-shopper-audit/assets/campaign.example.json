@@ -1,0 +1,14 @@
+{
+ "sender": {"name": "Ines", "agency": "Fennmoor", "website": "fennmoor.example", "address": "1 High Street, Springfield, IL 62701"},
+ "countries": ["US"],
+ "approval": "batch",
+ "attach": true,
+ "per_day": 1000,
+ "follow_up_days": [3, 5],
+ "timezone": "America/New_York",
+ "hours": [8, 17],
+ "mailboxes": [
+  {"email": "ines@fennmoor.example", "smtp": "smtp.mailhost.example", "imap": "imap.mailhost.example", "password_env": "MAILBOX_1_PASSWORD", "start": 10, "add_per_week": 10, "max": 40}
+ ],
+ "notify": {"email": "you@fennmoor.example", "webhook_env": "LEAD_WEBHOOK"}
+}

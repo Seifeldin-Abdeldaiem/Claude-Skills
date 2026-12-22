@@ -350,7 +350,7 @@ Data-driven marketing with Python automation tools.
 | [x-twitter-growth](https://github.com/borghei/Claude-Skills/blob/main/marketing/x-twitter-growth/SKILL.md) | Tweet analysis, thread building, posting schedule, follower growth | 3 |
 | [ai-content-disclosure](https://github.com/borghei/Claude-Skills/blob/main/marketing/ai-content-disclosure/SKILL.md) ★ NEW | AI-content and review disclosure checks: EU AI Act Art. 50, FTC reviews rule, platform AI labels | 2 |
 | [conversational-ads](https://github.com/borghei/Claude-Skills/blob/main/marketing/conversational-ads/SKILL.md) ★ NEW | Ads in ChatGPT, Google AI Overviews / AI Mode and Copilot: placement mix, holdout tests, copy linting | 2 |
-| [ai-shopper-audit](https://github.com/borghei/Claude-Skills/blob/main/marketing/ai-shopper-audit/SKILL.md) ★ NEW | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email | 6 |
+| [ai-shopper-audit](https://github.com/borghei/Claude-Skills/blob/main/marketing/ai-shopper-audit/SKILL.md) ★ NEW | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email. Also filters a list and runs approved outreach with follow-ups | 9 |
 
 ## Product Team (13)
 

@@ -51,7 +51,7 @@
     },
     "marketing": {
       "count": 43,
-      "tools": 212
+      "tools": 215
     },
     "personal-productivity": {
       "count": 13,
@@ -1855,12 +1855,12 @@
     },
     {
       "name": "ai-shopper-audit",
-      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Use when prospecting a store, writing outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.",
+      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Works on one store or a whole list: filters out stores that already do well, audits the rest, sends approved emails with follow-ups and flags warm replies. Use when prospecting stores, writing outreach to a brand, or preparing a sales call about AI visibility or GEO.",
       "path": "marketing/ai-shopper-audit/SKILL.md",
       "domain": "marketing",
       "category": "marketing",
       "subdomain": "",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "license": "MIT",
       "tags": [
         "ai-shopping",
@@ -1874,7 +1874,7 @@
         "cold-email",
         "sales-report"
       ],
-      "tools": 6,
+      "tools": 9,
       "has_references": true,
       "has_assets": true
     },

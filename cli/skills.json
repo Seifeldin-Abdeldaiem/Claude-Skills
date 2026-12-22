@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-22T04:16:48+00:00",
+  "generated_at": "2026-12-22T04:36:49+00:00",
   "skill_count": 387,
   "domain_count": 21,
   "skills": [
@@ -3271,7 +3271,7 @@
     {
       "name": "ai-shopper-audit",
       "domain": "marketing",
-      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Use when prospecting a store, writing outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.",
+      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Works on one store or a whole list: filters out stores that already do well, audits the rest, sends approved emails with follow-ups and flags warm replies. Use when prospecting stores, writing outreach to a brand, or preparing a sales call about AI visibility or GEO.",
       "tags": [
         "ai-shopping",
         "agentic-commerce",
@@ -3284,7 +3284,7 @@
         "cold-email",
         "sales-report"
       ],
-      "version": "1.1.0",
+      "version": "1.2.0",
       "updated": "2026-12-22",
       "author": "borghei",
       "license": "MIT",
@@ -3293,21 +3293,27 @@
       "path": "marketing/ai-shopper-audit",
       "files": [
         "SKILL.md",
+        "assets/campaign.example.json",
         "assets/fixture/brightwell.json",
         "assets/fixture/facts.json",
         "assets/question_packs.json",
         "references/email-and-report-style.md",
         "references/finding-the-aha.md",
+        "references/sending-at-volume.md",
+        "scripts/batch.py",
         "scripts/build_report.py",
+        "scripts/campaign.py",
         "scripts/find_aha.py",
         "scripts/preflight.py",
         "scripts/probe.py",
+        "scripts/scout.py",
         "scripts/store_io.py",
         "scripts/write_email.py",
-        "tests/test_ai_shopper_audit.py"
+        "tests/test_ai_shopper_audit.py",
+        "tests/test_batch_and_campaign.py"
       ],
-      "size_bytes": 104778,
-      "tools_count": 6,
+      "size_bytes": 201817,
+      "tools_count": 9,
       "has_scripts": true,
       "has_references": true,
       "has_assets": true

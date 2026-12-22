@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-22T04:16:48+00:00",
+  "updated": "2026-12-22T04:36:49+00:00",
   "total_skills": 387,
   "skills": [
     {
@@ -1553,14 +1553,17 @@
     },
     {
       "name": "ai-shopper-audit",
-      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Use when prospecting a store, writing outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.",
+      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Works on one store or a whole list: filters out stores that already do well, audits the rest, sends approved emails with follow-ups and flags warm replies. Use when prospecting stores, writing outreach to a brand, or preparing a sales call about AI visibility or GEO.",
       "domain": "marketing",
       "path": "marketing/ai-shopper-audit/SKILL.md",
       "tools": [
+        "batch.py",
         "build_report.py",
+        "campaign.py",
         "find_aha.py",
         "preflight.py",
         "probe.py",
+        "scout.py",
         "store_io.py",
         "write_email.py"
       ],

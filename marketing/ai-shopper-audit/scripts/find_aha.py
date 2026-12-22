@@ -66,21 +66,24 @@ def agent_answers(ev: dict, facts: dict) -> list[dict]:
                               "caption": "Word-for-word answer from the tool your store offers to AI shopping agents."},
                         truth=f["truth"], site_says=f["site_says"], product=got[0].get("product", ""), facts=rows, asked=len(got),
                         also_answered=ok, quotes=[{"quote": f["quote"], "url": f["url"]}])]
-    return [finding("agent_silent", 100 if len(got) >= 3 else 55, "Your store’s AI tool doesn’t know your main selling point",
-                    f"We asked for {len(rows)} facts a buyer would want. A person can find all of them on your site. "
-                    f"The AI tool could not answer {'any of them' if n == len(rows) else f'{n} of them'}.",
+    main = f.get("main", True)                 # False: a basic buyer question, not what the brand is known for
+    return [finding("agent_silent", 100 if len(got) >= 3 else 55, "Your store’s AI tool doesn’t know your main selling point" if main
+                    else "Your store’s AI tool can’t answer a basic buyer question",
+                    f"We asked for {len(rows)} facts a buyer would want. A person can find {'both' if len(rows) == 2 else 'all of them'} on your site. "
+                    f"The AI tool could not answer {('either' if n == 2 else 'any of them') if n == len(rows) else f'{n} of them'}."
+                    if len(rows) > 1 else "A person can find the answer on your site. The AI tool could not give it.",
                     "A person sees the photos, the label and the page. An AI shopper that relies on your store’s tool gets “doesn’t say”. "
                     f"If it can’t confirm “{f['site_says']}”, it has little reason to pick {facts['brand']} over a product that says so.",
                     "Put these facts, in plain words, in each product’s description. Then ask the tool the same questions again.",
                     hook={"headline": "We asked your store’s AI tool one question.", "question": got[0]["q"], "answer": got[0]["a"],
                           "caption": "Word-for-word answer from the tool your store offers to AI shopping agents."},
-                    product=got[0].get("product", ""), facts=rows, asked=len(got), also_answered=ok, quotes=[{"quote": f["quote"], "url": f["url"]}])]
+                    main=main, product=got[0].get("product", ""), facts=rows, asked=len(got), also_answered=ok, quotes=[{"quote": f["quote"], "url": f["url"]}])]
 
 
 def descriptions(ev: dict, facts: dict) -> list[dict]:
-    if facts.get("products") == []:            # the hero fact is about the store, not a product
-        return []
     hero = next(f for f in facts["facts"] if f.get("hero"))
+    if hero.get("about") == "store":           # shipping, returns: no product description should carry it
+        return []
     hidden = {p["url"].split("/products/")[-1] for p in ev["pages"] if p["noindex"] and "/products/" in p["url"]}
     shown = [p for p in ev["products"] if p["handle"] not in hidden]
     only = facts.get("products")               # limit to the products that really carry the hero fact
@@ -212,6 +215,16 @@ def markup(ev: dict) -> list[dict]:
                     "Product markup tells machines the price, stock and rating without guesswork.", "Add product markup to the product template.")]
 
 
+def findings(ev: dict, facts: dict, today: date) -> dict:
+    """Every finding, strongest first, and which one is the hook."""
+    own = [{**finding("custom", 50, "", "", "", ""), **x} for x in facts.get("findings", [])]
+    f = (agent_answers(ev, facts) + own + searches(facts) + descriptions(ev, facts) + pack_prices(ev) + tags(ev) + contradictions(ev, facts)
+         + leftovers(ev, today) + markup(ev))
+    f.sort(key=lambda x: -x["score"])
+    hook = next((x for x in f if x.get("hook") and x["score"] >= HOOK_MIN), None)
+    return {"brand": facts["brand"], "store": ev["store"], "date": today.isoformat(), "hook": hook["type"] if hook else None, "findings": f}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dir", type=Path)
@@ -221,12 +234,8 @@ def main() -> int:
     ev, facts = rj(a.dir / "evidence.json"), rj(a.dir / "facts.json")
     if not ev or not facts:
         ap.error(f"need evidence.json and facts.json in {a.dir}")
-    own = [{**finding("custom", 50, "", "", "", ""), **x} for x in facts.get("findings", [])]
-    f = (agent_answers(ev, facts) + own + searches(facts) + descriptions(ev, facts) + pack_prices(ev) + tags(ev) + contradictions(ev, facts)
-         + leftovers(ev, a.today) + markup(ev))
-    f.sort(key=lambda x: -x["score"])
-    hook = next((x for x in f if x.get("hook") and x["score"] >= HOOK_MIN), None)
-    d = {"brand": facts["brand"], "store": ev["store"], "date": a.today.isoformat(), "hook": hook["type"] if hook else None, "findings": f}
+    d = findings(ev, facts, a.today)
+    f, hook = d["findings"], next((x for x in d["findings"] if x["type"] == d["hook"]), None)
     jw(a.dir / "findings.json", d)
     if a.json:
         print(json.dumps(d, indent=1, ensure_ascii=False))

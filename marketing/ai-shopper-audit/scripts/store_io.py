@@ -6,6 +6,7 @@ READ_ONLY can ever be called, so this skill cannot open a cart, start a checkout
 """
 from __future__ import annotations
 
+import csv
 import html
 import json
 import re
@@ -43,6 +44,17 @@ def rj(p, default=None):
 def jw(p, d) -> None:
     Path(p).parent.mkdir(parents=True, exist_ok=True)
     Path(p).write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def read_list(p: Path) -> list[dict]:
+    """Stores from a text file (one address a line) or a CSV (store, and optionally email, first_name, note, country)."""
+    lines = [x for x in p.read_text(encoding="utf-8-sig").splitlines() if x.strip() and not x.lstrip().startswith("#")]
+    if lines and re.search(r"\b(?:store|website|url|domain)\b", lines[0].lower()) and "." not in lines[0]:
+        rows = [{(k or "").strip().lower().replace(" ", "_"): (v or "").strip() for k, v in r.items() if isinstance(v, str)} for r in csv.DictReader(lines)]
+        rows = [{**r, "store": next((r[k] for k in ("store", "website", "url", "domain") if r.get(k)), "")} for r in rows]
+    else:
+        rows = [{"store": x.split(",")[0].strip()} for x in lines]
+    return list({r["store"].lower(): r for r in rows if r["store"]}.values())
 
 
 def visible_text(raw: str) -> str:
@@ -113,6 +125,24 @@ class Store:
             print(f"skipped (robots.txt): {url}", file=sys.stderr)
             return 0, ""
         return self._open(urllib.request.Request(url, headers={"User-Agent": UA}))
+
+    def products(self, most: int = 1000) -> list[dict]:
+        """The public catalogue. A page too big to read whole is asked for again in smaller pieces."""
+        out, page, size = [], 1, 250
+        while len(out) < most:
+            body = self.get(f"/products.json?limit={size}&page={page}")[1]
+            try:
+                batch = json.loads(body or "{}").get("products", [])
+            except ValueError:
+                if size == 250 and page == 1 and len(body) > 1_000_000:
+                    size = 50
+                    continue
+                break
+            out += batch
+            if len(batch) < size:
+                break
+            page += 1
+        return out
 
     # --- the store's own AI agent tool -------------------------------------------------------
     def agent_tools(self) -> list[str]:

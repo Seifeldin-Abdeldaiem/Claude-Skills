@@ -106,7 +106,7 @@ All 43 marketing skills. Install one with `npx @borghei/claude-skills add <skill
 | [`paid-ads/`](paid-ads/) | Plan, execute, and optimize paid ad campaigns across Google, Meta, LinkedIn, Twitter/X, and TikTok, covering targeting, budget, bid… |
 | [`ad-creative/`](ad-creative/) | Design ad creative across Google, Meta, LinkedIn, Twitter/X, and TikTok with platform format specs, headline formulas, and A/B testing |
 | [`conversational-ads/`](conversational-ads/) | Plan, write and measure ads inside AI assistants and AI search (ChatGPT Ads, Google AI Overviews and AI Mode, Microsoft Copilot) |
-| [`ai-shopper-audit/`](ai-shopper-audit/) | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email. Offline demo, stdlib only, never touches a cart |
+| [`ai-shopper-audit/`](ai-shopper-audit/) | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email. Or give it a list: it drops stores that already do well and prepares and sends approved emails with follow-ups. Offline demo, stdlib only, never touches a cart |
 
 #### Demand gen, growth & launch (8)
 

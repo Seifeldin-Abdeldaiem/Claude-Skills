@@ -1,6 +1,6 @@
 # Claude Skills
 
-> The Universal AI Skills Library -- 387 production-ready skills across 21 domains with 996 Python automation tools.
+> The Universal AI Skills Library -- 387 production-ready skills across 21 domains with 999 Python automation tools.
 
 Website: https://borghei.github.io/Claude-Skills
 Repository: https://github.com/borghei/Claude-Skills
@@ -33,7 +33,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - HR Operations: 4 skills, 12 tools
 - Legal: 17 skills, 33 tools
 - Markdown Html: 4 skills, 14 tools
-- Marketing: 43 skills, 212 tools
+- Marketing: 43 skills, 215 tools
 - Personal Productivity: 13 skills, 17 tools
 - Product: 13 skills, 30 tools
 - Project Management: 70 skills, 83 tools

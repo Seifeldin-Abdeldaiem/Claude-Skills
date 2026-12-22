@@ -65,28 +65,24 @@ def style_of(css: str) -> dict:
         "dark": first(lambda c: lum(c) < .05, "#1a1a1a")}}
 
 
-def crawl(url: str, out: Path, max_pages: int, fixture: str | None, delay: float) -> dict:
+MAIL = re.compile(r"[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}", re.I)
+NOT_MAIL = re.compile(r"\.(?:png|jpe?g|gif|svg|webp|js|css)$|@(?:example|sentry|shopify|domain|email|yourdomain|2x|3x)\b"
+                      r"|^(?:privacy|legal|dmca|abuse|no-?reply|careers?|jobs|returns?)@", re.I)
+
+
+def crawl(url: str, out: Path, max_pages: int, fixture: str | None, delay: float, first: tuple = ()) -> dict:
     st = Store(url, fixture, delay)
     code, home = st.get("/")
     if code != 200:
         raise SystemExit(f"error: could not open {st.root} (status {code or 'no answer, or blocked by robots.txt'})")
-    products, page = [], 1
-    while page <= 4:
-        try:
-            batch = json.loads(st.get(f"/products.json?limit=250&page={page}")[1] or "{}").get("products", [])
-        except ValueError:
-            batch = []
-        products += [{"id": str(p.get("id") or ""), "handle": p["handle"], "title": p["title"], "tags": p.get("tags") or [], "type": p.get("product_type") or "",
+    products = [{"id": str(p.get("id") or ""), "handle": p["handle"], "title": p["title"], "tags": p.get("tags") or [], "type": p.get("product_type") or "",
                       "description": visible_text(p.get("body_html") or ""),
                       "variants": [{"title": v["title"], "price": float(v["price"]), "available": v.get("available", True)}
-                                   for v in p.get("variants", [])]} for p in batch]
-        if len(batch) < 250:
-            break
-        page += 1
+                                   for v in p.get("variants", [])]} for p in st.products()]
     links = [x.split("?")[0].split("#")[0] for x in re.findall(r'href="([^"]+)"', home)]
     links = [x for x in links if re.search(r"/(?:pages|policies|products)/[^/]+$", x)]
-    want = list(dict.fromkeys(PATHS[:5] + links + [f"/products/{p['handle']}" for p in products[:12]] + PATHS[5:]))
-    pages, css, seen = [], "", set()
+    want = list(dict.fromkeys(PATHS[:1] + list(first) + PATHS[1:5] + links + [f"/products/{p['handle']}" for p in products[:12]] + PATHS[5:]))
+    pages, css, seen, mails = [], "", set(), Counter()
     for u in want:
         if len(pages) >= max_pages:
             break
@@ -101,14 +97,21 @@ def crawl(url: str, out: Path, max_pages: int, fixture: str | None, delay: float
         rob = re.search(r"<meta[^>]+name=[\"']robots[\"'][^>]*>", raw, re.I)
         pages.append({"url": full, "title": re.split(r"\s[|–—-]\s", visible_text(t.group(1)))[0] if t else full,
                       "text": visible_text(raw), "noindex": bool(rob and "noindex" in rob.group(0).lower()),
-                      "schema": sorted(set(re.findall(r'"@type"\s*:\s*"([^"]+)"', "".join(
-                          re.findall(r'<script[^>]+ld\+json[^>]*>(.*?)</script>', raw, re.S)))))})
+                      "schema": sorted(set(re.findall(r'"@type"\s*:\s*"([^"]+)"', "".join(re.findall(r'<script[^>]+ld\+json[^>]*>(.*?)</script>', raw, re.S))))
+                                       | set(re.findall(r'itemtype="https?://schema\.org/(\w+)"', raw)))})
+        mails.update({m.lower() for m in MAIL.findall(visible_text(raw) + " " + " ".join(re.findall(r"mailto:([^\"'?>]+)", raw))) if not NOT_MAIL.search(m)})
         if len(pages) <= 3:
             css += " ".join(re.findall(r"<style[^>]*>(.*?)</style>", raw, re.S))
+    try:
+        about = json.loads(st.get("/meta.json")[1] or "{}")
+    except ValueError:
+        about = {}
     sheets = [s for tag in re.findall(r"<link[^>]+stylesheet[^>]*>", home) for s in re.findall(r'href="([^"]+)"', tag)]
     for s in [x for x in sheets if "shopifycloud" not in x][:6]:
         css += st.get("https:" + s if s.startswith("//") else s)[1]
     ev = {"store": st.root, "checked": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "fixture": fixture, "pages": pages,
+          "name": str(about.get("name") or "").strip(), "country": str(about.get("country") or "").upper(),
+          "emails": [m for m, _ in mails.most_common(6)],
           "products": products, "style": style_of(css), "agent_tools": st.agent_tools(), "answers": []}
     jw(out / "evidence.json", ev)
     return ev

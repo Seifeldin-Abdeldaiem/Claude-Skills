@@ -61,6 +61,8 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
     rep = d / "report.html"
     texts = {"report": html.unescape(re.sub(r"<style.*?</style>|<[^>]+>", " ", re.sub(r"</?mark>", "", rep.read_text(encoding="utf-8")), flags=re.S)) if rep.exists() else "",
              "email": (d / "email.md").read_text(encoding="utf-8") if (d / "email.md").exists() else ""}
+    for p in sorted(d.glob("followup*.md")):
+        texts[p.stem.replace("followup", "follow-up ")] = p.read_text(encoding="utf-8")
     for name, t in texts.items():
         add(t, f"{name} exists", "build it first")
         if not t:
@@ -69,7 +71,9 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
         for rx, why in BANNED:
             m = re.search(rx, t.replace("We did not test ChatGPT or other assistants directly.", ""), re.I)
             add(not m, f"{name}: nothing that {why.split(';')[0]}", f"{m.group(0)!r}: {why}" if m else "")
-        if hook:
+        if name.startswith("follow-up"):
+            add(re.search(r"won't write again|unsubscribe|opt out", t, re.I), f"{name}: easy way to say no", "add an opt-out line")
+        elif hook:
             full, short = norm(hook["hook"]["answer"]), norm(hook["hook"].get("short") or "")   # short: an exact part, for the email
             add(full in norm(t) or name == "email" and short and short in full and short in norm(t), f"{name}: quotes the hook word for word", "the quote was changed")
     m = texts["email"]
