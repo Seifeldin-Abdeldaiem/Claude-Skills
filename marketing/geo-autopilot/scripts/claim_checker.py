@@ -29,6 +29,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vertical_classifier  # noqa: E402
 
 SENT = re.compile(r"[^.!?\n]+[.!?]?")
+# "not intended to diagnose, treat, cure or prevent any disease": the disclaimer the law asks for, not a claim.
+LEGAL_NOTICE = re.compile(r"\bnot intended (?:to|for)\b[^.!?]{0,80}\b(?:diagnos|treat|cure|prevent)[^.!?]*|"
+                          r"\bnot been evaluated by the (?:FDA|food and drug)[^.!?]*", re.I)
 ASSET_EXT = {".md", ".txt", ".html", ".jsonld", ".json", ".csv"}
 SKIP_ASSETS = {"manifest.json", "needs_input.json", "catalog_scores.json", "feed_exclusions.json"}
 
@@ -64,7 +67,7 @@ def check_text(text: str, rules: list[dict], discl: list[dict], sourced: set[str
         if not sent:
             continue
         for r in rules:
-            hit = r["_rx"].search(sent)
+            hit = r["_rx"].search(LEGAL_NOTICE.sub(" ", sent))
             if not hit:
                 continue
             if r.get("severity") == "needs_source" and any(

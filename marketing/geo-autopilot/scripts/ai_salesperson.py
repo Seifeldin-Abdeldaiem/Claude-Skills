@@ -378,7 +378,9 @@ def build(rd: Path) -> Path:
 
 def check(rd: Path) -> dict:
     k = knowledge(rd)
-    rows = [{"q": q, **answer(k, q)} for q in EVERYDAY]
+    from mystery_shopper import used_up
+    eaten = used_up(rj(Path(rd) / "crawl.json", {}) or {})     # nobody asks a snack for its warranty
+    rows = [{"q": q, **answer(k, q)} for q in EVERYDAY if not (eaten and "warranty" in q)]
     bare = [p["t"] for p in k["products"] if len(p["d"].split()) < 15]
     d = {"questions": rows, "unanswered": [r["q"] for r in rows if r["kind"] == "handoff"], "products": len(k["products"]),
          "products_it_knows_little_about": len(bare), "examples": bare[:5]}

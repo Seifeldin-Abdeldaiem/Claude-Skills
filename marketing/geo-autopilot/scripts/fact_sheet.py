@@ -59,8 +59,12 @@ def rj(p: Path, default=None):
 
 
 def goods(crawl: dict) -> list[dict]:
-    """Real products with a price: no gift cards, fees, deposits or hidden option carriers."""
-    return [c for c in crawl.get("catalog") or [] if c.get("handle") and c.get("price_min") and not NOT_GOODS.search((c.get("title") or "").strip())]
+    """Real products with a price: no gift cards, fees, deposits or hidden option carriers, and no landing-page
+    copies the store itself keeps out of search (unless that is all it has)."""
+    hidden = {p["url"].rstrip("/").split("/products/")[-1] for p in crawl.get("pages", [])
+              if "/products/" in p.get("url", "") and "noindex" in (p.get("robots_meta") or "").lower()}
+    every = [c for c in crawl.get("catalog") or [] if c.get("handle") and c.get("price_min") and not NOT_GOODS.search((c.get("title") or "").strip())]
+    return [c for c in every if c["handle"] not in hidden] or every
 
 
 def sentences(text: str) -> list[str]:
@@ -83,7 +87,9 @@ def claims_in(s: str) -> list[tuple[str, str, object]]:
         m = re.search(r"(\d{1,2})\s?%\s*(?:re-?stocking|handling)", low)
         if m and not exempt:
             out.append(("refund_terms", f"{m.group(1)}% restocking fee", f"fee{m.group(1)}"))
-        elif not faulty and re.search(r"\bfull(?:y)? refund|full money[- ]back", low) and not exempt:
+        elif re.search(r"\bdeduct\w*[^.]{0,30}\bshipping\b[^.]{0,30}\brefund", low) and not exempt and not faulty:
+            out.append(("refund_terms", "refund minus shipping costs", "less-shipping"))
+        elif not faulty and re.search(r"\bfull(?:y)? refund|full money[- ]back|\brefund (?:you|it|your order) in full", low) and not exempt:
             out.append(("refund_terms", "full refund", "fee0"))
         m = re.search(r"\b(\d{1,3})[- ]days?\b", low)
         if m and not faulty and not STATUTORY.search(s) and re.search(r"\d[- ]days?,?(?: [\w-]+){0,3} (?:return|refund|money)|(?:return|refund)\w*[^.]{0,60}"
@@ -95,12 +101,14 @@ def claims_in(s: str) -> list[tuple[str, str, object]]:
     for m in re.finditer(r"\b(\d{1,3}|one|two|three|five|ten|lifetime)[- ](?:(day|month|year)s?[- ](?:[\w-]+[- ]){0,2})?"
                          r"(?:warranty|guarantee)\b", low):
         n, unit = m.group(1), m.group(2)
-        if re.search(r"money[- ]back|refund|return|quibble", m.group(0)):
+        if re.search(r"money[- ]back|refund|return|quibble|satisfaction", m.group(0)):
             continue                    # a returns promise, not a warranty
         if n == "lifetime":
             out.append(("warranty", "lifetime", 10 ** 6))
         elif unit:
             v = WORDNUM.get(n) or int(n)
+            if v * DAYS[unit] <= 60 and "warranty" not in m.group(0):
+                continue                # "30-day guarantee" is a returns promise too
             out.append(("warranty", f"{v} {unit}{'s' if v != 1 else ''}", v * DAYS[unit]))
     if not returning:
         for m in re.finditer(RNG, low):
@@ -122,7 +130,7 @@ def claims_in(s: str) -> list[tuple[str, str, object]]:
         where = "US " if re.search(r"\bus\b|united states", m.group(1) + m.group(4)) else "UK " if re.search(
             r"\buk\b|united kingdom", m.group(1) + m.group(4)) else ""
         out.append(("shipping_cost", f"free {where}shipping over {m.group(2)}{m.group(3)}", m.group(3)))
-    elif re.search(r"free (?:worldwide |international |standard )?shipping (?:worldwide|on (?:every(?:thing| order)|all))|"
+    elif "wholesale" not in low and re.search(r"free (?:worldwide |international |standard )?shipping (?:worldwide|(?:on )?every order|on (?:everything|all))|"
                    r"free worldwide shipping|do not charge shipping", low):
         out.append(("shipping_cost", "free shipping on every order", "free"))
     for m in re.finditer(r"\b(\d{1,3}(?:[,.]\d{3})+|\d{3,6}|\d{1,3}k)\s?\+?\s+(?:[a-z]+ ){0,2}customers\b", low):

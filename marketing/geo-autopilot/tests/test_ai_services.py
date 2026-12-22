@@ -105,6 +105,28 @@ class Facts(unittest.TestCase):
         blog = page("oakfield.example", "/blogs/news/shops", "content", "Some shops charge a 25% restocking fee on every return.")
         self.assertEqual([k for k, v in topics(store(extra=[same, blog])).items() if v["status"] == "conflict"], [])
 
+    def test_a_food_store_with_landing_page_copies(self):
+        """Seen on a live bar shop: a satisfaction guarantee, wholesale terms, noindexed ad copies and shipping kept back."""
+        c = store(faq="We offer a 30-Day Satisfaction Guarantee. 30-day guarantee. We'll refund you in full. Free shipping on all wholesale orders.",
+                  extra=[page("oakfield.example", "/policies/r", "policy",
+                              "Oakfield reserves the right to deduct shipping expenses from any refund. Free shipping every order.")])
+        t = topics(c)
+        self.assertNotIn("warranty", t)
+        self.assertEqual({i["value"] for i in t["refund_terms"]["says"]}, {"full refund", "refund minus shipping costs"})
+        self.assertNotIn("/pages/faq", json.dumps([i["url"] for i in t["shipping_cost"]["says"]]))
+        ad = {**page("oakfield.example", "/products/reed-lamp", "product", "Sale"), "robots_meta": "noindex, nofollow"}
+        self.assertNotIn("reed-lamp", [g["handle"] for g in fs.goods(store(extra=[ad]))])
+
+    def test_the_legal_disclaimer_is_not_a_banned_claim(self):
+        import claim_checker as cc
+        import vertical_classifier as vc
+        rules, _ = cc.rules_of(vc.load_pack("supplement"))
+
+        def bad(s):
+            return [f for f in cc.check_text(s, rules, []) if f["severity"] == "prohibited"]
+        self.assertFalse(bad("*These statements have not been evaluated by the FDA. This product is not intended to diagnose, treat, cure or prevent any disease."))
+        self.assertTrue(bad("This bar will cure arthritis and it is not intended to be a snack."))
+
     def test_the_clients_answer_settles_a_conflict(self):
         c = store(extra=[page("oakfield.example", "/pages/w", "policy", "Lamps carry a 5 year warranty.")])
         rd = run_dir(c)

@@ -39,6 +39,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fact_sheet  # noqa: E402
+import vertical_classifier  # noqa: E402
 import geo_auditor  # noqa: E402
 import geo_crawler  # noqa: E402
 import injection_guard  # noqa: E402
@@ -126,6 +127,11 @@ class Shop:
 
 
 # --------------------------------------------------------------------------- missions
+def used_up(crawl: dict) -> bool:
+    """Food, supplements and beauty are eaten or used up: nobody asks about their warranty."""
+    return vertical_classifier.classify(crawl).get("vertical") in ("food", "supplement", "beauty")
+
+
 def missions(rd: Path) -> dict:
     """Five everyday briefs built from what the store really sells. Written once, then editable."""
     p = Path(rd) / "measurement" / "missions.json"
@@ -143,6 +149,7 @@ def missions(rd: Path) -> dict:
     picks = [first[0]] + [first[(i * step) % len(first)] for i in range(1, 5)]
     asks = [("delivery", "You want to know how long it will take to arrive before you buy."),
             ("returns", "You are not sure it will be right, so what happens if you send it back matters to you."),
+            ("returns", "It is your first order, and you want your money back if you don't like it.") if used_up(crawl) else
             ("warranty", "You want to know what happens if it breaks after a few months."),
             ("shipping", "You want to know the full cost, including shipping, before you buy."),
             ("delivery", "It is a gift, so you need to know when it will arrive.")]
