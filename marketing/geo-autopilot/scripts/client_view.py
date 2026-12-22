@@ -28,6 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_services  # noqa: E402
 import approval_app  # noqa: E402
 import experiment  # noqa: E402
 
@@ -214,7 +215,8 @@ def payload(rd: Path) -> dict:
         "facts": [q for q in (client_question(f, d["brand"]) for f in d["facts"]) if q],
         "deferred_outreach": d.get("deferred_outreach", []), "submit_url": None,
         "results": results(rd),
-        "ai_accuracy": ai_accuracy(rd), "ai_shopper": ai_shopper(rd), "proof_pairs": d.get("proof_pairs", []),
+        "ai_accuracy": ai_accuracy(rd), "ai_shopper": ai_shopper(rd), "services": ai_services.overview(rd),
+        "proof_pairs": d.get("proof_pairs", []),
         "why_lost": d.get("why_lost", []), "team_line": d.get("team_line"),
     }
 

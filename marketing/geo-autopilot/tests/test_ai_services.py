@@ -400,6 +400,18 @@ class Together(unittest.TestCase):
         self.assertEqual(sp.answer(sp.knowledge(rd), "Is there a warranty?")["text"], "Every lamp has a 2 year warranty.")
         self.assertTrue(client_view.ai_shopper(rd)["trips"])
 
+    def test_the_approval_pages_list_only_services_with_a_result(self):
+        rd = run_dir(store(extra=[page("oakfield.example", "/pages/w", "policy", "Lamps carry a 5 year warranty.")]))
+        self.assertEqual([x["id"] for x in ai_services.overview(rd)], ["recommended"])
+        ai_services.run(rd, log=lambda *_: None)
+        got = {x["id"]: x for x in ai_services.overview(rd)}
+        self.assertNotIn("ads", got)
+        self.assertEqual(got["agent_ready"]["status"], "1 answer to settle")
+        self.assertIn("No AI has shopped", got["shopper"]["note"])
+        self.assertNotIn("5 year", json.dumps(got["salesperson"]))
+        ai_ads.write(rd, ai_ads.build(rd, 6000, 40))
+        self.assertIn("nothing has been spent", {x["id"]: x for x in ai_services.overview(rd)}["ads"]["note"])
+
     def test_every_command_rejects_a_folder_that_is_not_a_run(self):
         d = str(TMP / "nope")
         for m, a in ((fs, [d]), (ms, ["walk", d]), (sp, ["build", d]), (ai_ads, [d, "--budget", "9", "--target-cpa", "9"]),

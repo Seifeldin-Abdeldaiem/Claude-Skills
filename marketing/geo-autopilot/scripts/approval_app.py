@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approval_packet  # noqa: E402  (shared NEEDS-INPUT questions and held-asset list)
+import ai_services  # noqa: E402
 import experiment  # noqa: E402
 import fact_sheet  # noqa: E402
 
@@ -134,6 +135,7 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
         "objective": plan.get("objective", ""), "start": plan.get("start"), "end": plan.get("end"),
         "created": approval.get("created"), "status": approval.get("status"), "plan_sha256": approval.get("plan_sha256"),
         "gate": gate, "training_bots": manifest.get("training_bots", intake.get("training_bots", "allow")),
+        "services": ai_services.overview(rd),
         "agent_checkout": manifest.get("agent_checkout", intake.get("agent_checkout", "allow")),
         "audit": {"score": audit["score"], "grade": audit["grade"], "pillars": audit["pillar_scores"],
                   "checks": [{k: c.get(k) for k in ("id", "pillar", "severity", "title", "status", "evidence", "fix")}
@@ -391,6 +393,16 @@ a{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in
 .app-icon:after{content:"";position:absolute;inset:9px;border-radius:50%;border:2.5px solid var(--on-tint);border-left-color:transparent;transform:rotate(-30deg)}
 .side-h{font-size:11px;font-weight:600;color:var(--label3);padding:10px 10px 4px}
 #nav{display:flex;flex-direction:column;gap:1px;overflow:auto}
+.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:18px}
+.service{display:flex;flex-direction:column;gap:6px;text-align:left;font:inherit;color:inherit;padding:18px;border:0;border-radius:18px;background:var(--cell);box-shadow:var(--glass-edge);cursor:default}
+.service:hover{filter:brightness(1.03)}
+.service b{font-size:15px}
+.service span{color:var(--label2);line-height:1.45}
+.service em{font-style:normal;font-weight:600;font-size:12px;margin-top:auto;padding-top:8px}
+.chat{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.chat p{margin:0;padding:9px 13px;border-radius:16px;max-width:82%;line-height:1.45}
+.chat .ask{align-self:flex-end;background:var(--tint);color:var(--on-tint)}
+.chat .say{align-self:flex-start;background:var(--fill)}
 .nav-item{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:0;background:none;border-radius:9px;cursor:default;text-align:left;width:100%}
 .nav-item svg{width:16px;height:16px;color:var(--tint);flex:none}
 .nav-item .badge{margin-left:auto;font-size:11px;font-weight:600;color:var(--label2);background:var(--fill2);border-radius:10px;padding:0 7px;line-height:17px}
@@ -622,6 +634,7 @@ const P = {
   download:"M12 4v11M7 10l5 5 5-5M5 20h14",
   copy:"M9 9h10v11H9zM5 15V4h10",
   pen:"M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  spark:"M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z",
   revenue:"M4 20V10M10 20V4M16 20v-7M22 20H2"
 };
 function icon(name, cls){
@@ -650,12 +663,14 @@ const CLIENT_VIEWS = [
   {id:"overview", label:"This Month", short:"Month", icon:"overview", tab:true},
   {id:"changes", label:"Your Pages", short:"Pages", icon:"pen", tab:true, badge:()=>D.changes.filter(c => /^(product|page|data)/.test(c.kind)).length || null},
   {id:"emails", label:"Emails", icon:"copy", tab:true, badge:()=>D.emails.length || null},
+  ...((D.services||[]).length ? [{id:"services", label:"AI Services", short:"Services", icon:"spark", tab:!D.results}] : []),
   ...(D.revenue && D.revenue.headline ? [{id:"revenue", label:"AI Revenue", short:"Revenue", icon:"revenue"}] : []),
   {id:"approve", label:"Your Decision", short:"Decide", icon:"approve", tab:true}
 ];
 const TEAM_VIEWS = [
   {id:"overview", label:"Overview", icon:"overview", tab:true},
   {id:"revenue", label:"AI Revenue", short:"Revenue", icon:"revenue", tab:true},
+  ...((D.services||[]).length ? [{id:"services", label:"AI Services", short:"Services", icon:"spark"}] : []),
   {id:"changes", label:"Site Changes", short:"Changes", icon:"pen", badge:()=>D.changes.length || null},
   {id:"emails", label:"Emails", icon:"copy", badge:()=>D.emails.length || null},
   {id:"plan", label:"4-Week Plan", short:"Plan", icon:"plan", tab:true, badge:()=>D.plan.tasks.length},
@@ -1005,6 +1020,16 @@ RENDER.results = () => {
   if (R.board.length) v.append(group("Share of brand mentions", R.board.map(b => row({title:b.brand + (b.brand === D.brand ? " (you)" : ""), sub:pct1(b.before) + " → " + pct1(b.after)}))));
   return v;
 };
+/* ---------- the AI services ---------- */
+function serviceSheet(s){
+  openSheet(s.name, h("div",{}, h("p",{class:"subtitle",text:s.what}),
+    s.chat ? h("div",{class:"chat"}, s.chat.flatMap(m => [h("p",{class:"ask",text:m.q}), h("p",{class:"say",text:m.a})])) : null,
+    s.rows.length ? group(s.heading || null, s.rows.map(r => row({title:r.title, sub:r.sub + (r.where ? " \u00b7 " + r.where.join(", ") : "")}))) : null,
+    s.note ? h("p",{class:"group-f",text:s.note}) : null));
+}
+RENDER.services = () => h("div",{}, h("h1",{class:"large-title",text:"Everything AI touches between your store and your customer"}),
+  h("p",{class:"subtitle",text:"Tap one to see where it stands."}),
+  h("div",{class:"services"}, D.services.map(s => h("button",{class:"service",onclick:()=>serviceSheet(s)}, h("b",{text:s.name}), h("span",{text:s.what}), h("em",{text:s.status})))));
 function clientOverview(){
   const v = h("div",{}), V = D.visibility, Su = D.summary || {};
   const pages = D.changes.filter(c => /^(product|page|data)/.test(c.kind));
@@ -1026,19 +1051,17 @@ function clientOverview(){
   const AA = D.ai_accuracy;
   if (AA && AA.wrong && AA.wrong.length) v.append(group("What AI assistants get wrong about you", AA.wrong.map(w => row({title:w.what + ": AI says " + w.ai_says, sub:"Your own pages say " + (w.truth == null ? "otherwise" : w.truth) + " · seen on " + w.engines + " assistant" + (w.engines === 1 ? "" : "s")})),
     {footer:"We correct this through your pages, structured data and feeds, and ask the sites the assistants cite to fix it."}));
-  const MS = D.ai_shopper;
-  if (MS && MS.stuck.length) v.append(group("Where an AI shopper gets stuck in your store", MS.stuck.map(s => row({title:s.step, sub:s.why})),
-    {footer:(MS.by_ai ? "An AI tried to buy from you and bought " + MS.bought + " of " + MS.trips + " times." : "Checked by rules on " + MS.trips + " shopping trips; no AI has shopped your store yet.") + " Fixing these helps every shopper."}));
   const wg = whyGroup(); if (wg && !D.results) v.append(wg);
   v.append(group("This month", [
     row({title:pages.length + (pages.length === 1 ? " page improved" : " pages improved"), sub:"See each one before and after", onclick:()=>go("changes")}),
     row({title:D.emails.length + (D.emails.length === 1 ? " editor contacted" : " editors contacted"), sub:Su.first_send ? "Short notes in your name, " + fmtDate(Su.first_send) + " – " + fmtDate(Su.last_send) : "Short notes in your name", onclick:()=>go("emails")}),
+    ...((D.services||[]).length ? [row({title:D.services.length + " AI services", sub:"See where each one stands", onclick:()=>go("services")})] : []),
     ...(D.revenue && D.revenue.headline ? [row({title:money(D.revenue.headline.ai_revenue) + " from AI shoppers", sub:"Last 4 weeks" + (D.revenue.sample ? " · sample data" : ""), onclick:()=>go("revenue")})] : [])]));
   v.append(group("Good to know", [
     row({title:"Checked before anything goes live", sub:"Changes go to a copy of your site first and are undone automatically if a check fails."}),
     row({title:"Undo in one step", sub:"Everything except emails that have already gone out."}),
     row({title:"Nothing is guessed", sub:"Facts we couldn't confirm wait for your answers" + (Su.held ? " (" + Su.held + " items)." : ".")}),
-    row({title:"No ads or paid placements", sub:"Reviews, forum posts and public replies stay with you. We only draft them."})]));
+    row({title:"No ad money spent without you", sub:"You approve every ad and its budget. Reviews, forum posts and public replies stay with you. We only draft them."})]));
   return v;
 }
 RENDER.overview = () => {
@@ -1078,7 +1101,7 @@ RENDER.overview = () => {
       h("li",{}, icon("x","no"), h("span",{text:"Does not publish anything by itself, and does not approve unconfirmed facts."})),
       h("li",{}, icon("x","no"), h("span",{text:"Does not guarantee placement: AI answers vary. The plan maximises and measures it."}))))));
   const more = window.matchMedia("(max-width:760px)").matches;
-  if (more) v.append(group("More", [row({title:"Site Audit", sub:fails.length + " issues found", onclick:()=>go("audit")}), row({title:"AI Prompts", sub:D.prompts.count + " tracked prompts", onclick:()=>go("prompts")}), row({title:"Products", sub:D.catalog.products.length + " products scored", onclick:()=>go("products")}), row({title:"Files", sub:D.files.length + " prepared files", onclick:()=>go("files")})]));
+  if (more) v.append(group("More", [row({title:"Site Audit", sub:fails.length + " issues found", onclick:()=>go("audit")}), row({title:"AI Prompts", sub:D.prompts.count + " tracked prompts", onclick:()=>go("prompts")}), ...((D.services||[]).length ? [row({title:"AI Services", sub:D.services.length + " services", onclick:()=>go("services")})] : []), row({title:"Products", sub:D.catalog.products.length + " products scored", onclick:()=>go("products")}), row({title:"Files", sub:D.files.length + " prepared files", onclick:()=>go("files")})]));
   return v;
 };
 

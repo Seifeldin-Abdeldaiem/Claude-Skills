@@ -72,6 +72,76 @@ def run(rd: Path, research: dict | None = None, previous: Path | None = None, ru
             if q["topic"] != "customer_count"]
 
 
+def overview(rd: Path) -> list[dict]:
+    """The services as the approval pages show them. Reads what earlier steps wrote; a service with no result is left out."""
+    rd = Path(rd)
+
+    def j(p):
+        return fact_sheet.rj(rd / p, {}) or {}
+
+    def first(s):
+        return s[:1].upper() + s[1:]
+
+    out = []
+
+    def add(id_, name, what, status, rows, note=None, **more):
+        out.append({"id": id_, "name": name, "what": what, "status": status, "rows": rows, "note": note, **more})
+
+    vis = j("measurement/visibility.json") or j("measurement/visibility-seed.json")
+    rate = (vis.get("overall") or {}).get("mention_rate")
+    add("recommended", "Get recommended", "AI assistants name your store when people ask what to buy.",
+        "Named in about " + str(round(rate * 100)) + " of every 100 answers" if rate is not None else "Measured every month",
+        [{"title": "Ask", "sub": "We ask AI assistants the questions your buyers ask and record who they name."},
+         {"title": "Improve", "sub": "We rewrite your pages from your own facts and contact editors AI already trusts."},
+         {"title": "Measure again", "sub": "You see what moved next month."}])
+    m = j("measurement/mystery_shopper.json")
+    w, s = m.get("walk"), m.get("shop") or {}
+    if w:
+        stuck: dict[str, str] = {}
+        for trip in w["missions"]:
+            for x in trip["steps"]:
+                if not x["ok"]:
+                    stuck.setdefault(x["step"], first(x["why"]))
+        ai = s.get("finished")
+        add("shopper", "AI mystery shopper", "An AI tries to buy from you and from your rivals. We find where it gives up. It never pays.",
+            f"Bought from you on {s['bought_from_us']} of {ai} trips" if ai else f"Rules check: stuck on {w['of'] - w['clear']} of {w['of']} trips",
+            [{"title": k, "sub": v} for k, v in stuck.items()],
+            "An AI made these trips." if ai else "This was a check by rules. No AI has shopped the store yet.",
+            heading="Where a shopper gets stuck")
+    t = j("measurement/truth_watch.json")
+    if t:
+        c = t.get("claims") or {}
+        checked, wrong = c.get("CORRECT", 0) + c.get("WRONG", 0), len(t.get("open") or [])
+        add("truth", "AI truth watch", "We check what AI says about your prices, returns and products, and correct the source when it's wrong.",
+            f"{wrong} wrong answer{'' if wrong == 1 else 's'} to correct" if wrong else "Nothing wrong found" if checked else "Nothing to check yet",
+            [{"title": f"{t['checked']} AI answers read", "sub": f"{t['naming_you']} of them name you"},
+             {"title": f"{checked} statements checked against your pages", "sub": f"{c.get('CORRECT', 0)} right, {c.get('WRONG', 0)} wrong"},
+             {"title": f"{len(t.get('corrected') or [])} corrected since last month", "sub": "Counted only when the same question was asked again"}])
+    f = j("measurement/fact_sheet.json")
+    if f:
+        n, bad = len(f.get("topics") or []), f.get("conflicts", 0)
+        add("agent_ready", "Agent-ready store", "One clear answer to every buying question, in a form AI can read without guessing.",
+            f"{bad} answer{'' if bad == 1 else 's'} to settle" if bad else f"{n} promise{'' if n == 1 else 's'}, no contradictions" if n else "No promises found yet",
+            [{"title": x["label"], "sub": "Your pages disagree, so we need your answer" if x["status"] == "conflict" else first(str(x["answer"]))}
+             for x in f.get("topics") or []], heading="What your store promises")
+    k = j("measurement/salesperson_check.json")
+    if k:
+        qs, no = k["questions"], len(k["unanswered"])
+        add("salesperson", "Your own AI salesperson", "A chat assistant on your store that answers only from confirmed facts.",
+            f"Answers {len(qs) - no} of {len(qs)} everyday questions", [],
+            "Ready to try. It goes on your store only when you say so.", chat=[{"q": q["q"], "a": q["text"]} for q in qs])
+    a = j("assets/ads/ai-ads.json")
+    if a:
+        names, seen = {p: v["name"] for p, v in a["platforms"].items()}, {}
+        for x in a["ads"]:
+            seen.setdefault(x["headline"], {"title": x["headline"], "sub": x["body"], "where": []})["where"].append(names.get(x["platform"], x["platform"]))
+        n = len(seen)
+        add("ads", "Ads inside AI", "Paid spots beside AI answers, tested against regions that see no ads.",
+            "Not ready to launch" if a["blockers"] else f"{n} product{'' if n == 1 else 's'} ready to advertise", list(seen.values())[:5],
+            "Nothing is running and nothing has been spent. You set the budget and approve before launch.", heading="Draft ads")
+    return out
+
+
 def send(rd: Path, urls: list[str], budget: Budget) -> dict:
     fetch = geo_crawler.HttpFetcher(delay=1.0)
     crawls = [c for c in (geo_crawler.crawl(u, fetch, max_pages=20) for u in urls) if not c.get("error") and c.get("catalog")]
