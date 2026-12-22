@@ -25,6 +25,7 @@ node_modules/
 
 # Misc
 *.log
+!marketing/geo-autopilot/assets/sample-logs/*.log
 *.tmp
 *.bak
 *.zip
