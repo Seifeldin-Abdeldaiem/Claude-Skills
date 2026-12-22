@@ -11,6 +11,7 @@ import html
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -51,6 +52,9 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
             visible_text(p.get("body_html") or "") != was[p["handle"]]["description"]
             or [float(v["price"]) for v in p["variants"]] != [v["price"] for v in was[p["handle"]]["variants"]])]
         add(live and not moved, "descriptions and prices are unchanged", f"changed since the audit: {', '.join(moved[:4]) or 'could not read product data'}")
+    if any(f["type"] == "not_found" for f in fs):
+        old = (date.today() - date.fromisoformat(fd["date"])).days
+        add(old <= 14, "the web searches are recent", f"they are {old} days old: search again")
     cache: dict[str, str] = {}
     for q in [q for f in fs for q in f["quotes"]]:
         if q["url"] not in cache:

@@ -82,7 +82,7 @@ Read the home page and one product page in `D/evidence.json`. Then edit `D/facts
   that has none of them counts as **wrong**, not answered. `tool_said` is the short label for the report's table.
 - **`product`** (optional): the handle a question is about. By default it is the product page the quote came from.
 - **`searches`**: three or four searches a buyer might type. Run them with your web search tool and write down
-  who came up, whether this brand did, and the source link.
+  who came up, whether this brand did, and the source link. Or run `probe.py search D "..." "..." "..."` with a `BRAVE_SEARCH_KEY`.
 - **`conflicts`**: anything you spot by eye that two pages disagree on (refund days, return postage, ingredients).
 
 Look for these by eye while you read, because no script can judge them: claims without a source, "risk-free"
@@ -166,6 +166,9 @@ python3 scripts/campaign.py run --config campaign.json --audits OUT --live
   opening line, so it must be true.
 - **Stores that already do well are left out** and not checked again for 90 days.
 - **`ready`** means code confirmed every claim. **`review`** means a person must look first; approve those by name once you have.
+- **Report colours** come from the store's own main colour, in one family. When that colour isn't clear, the store is marked `review`.
+- **Who comes up in searches** is added when `BRAVE_SEARCH_KEY` is set (three searches a store, about half a cent each). It needs to know what
+  the store sells: the product type, or a `category` column in the list. If the brand is mentioned even once, the section is left out.
 - **Copy `assets/campaign.example.json`** and fill it in. Run `campaign.py check` until it says ready to send, and `plan` to see what a daily
   target needs. Mailbox passwords go in environment variables.
 - **Without `--live`** emails are only written to `OUT/outbox` for you to open.

@@ -14,6 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import campaign as cp  # noqa: E402
+import probe  # noqa: E402
 import scout  # noqa: E402
 import store_io as io  # noqa: E402
 
@@ -28,6 +29,7 @@ CFG = {"sender": {"name": "Ines", "agency": "Fennmoor", "website": "fennmoor.tes
 def silent_store(known=()):
     """The made-up store, whose tool knows nothing about its products except the facts in `known`."""
     fx = json.loads(json.dumps(FIX))
+    fx["pages"]["https://brightwell.example/"] = fx["pages"]["https://brightwell.example/"].replace("<head>", '<head><meta name="theme-color" content="#2f6b3a">')
     fx["pages"]["https://brightwell.example/meta.json"] = {"name": "Brightwell", "country": "US"}
     fx["pages"]["https://brightwell.example/products.json?limit=250&page=1"]["products"] = [
         {**p, "variants": p["variants"][:1]} for p in fx["pages"]["https://brightwell.example/products.json?limit=250&page=1"]["products"]]   # no odd pack prices
@@ -106,6 +108,31 @@ class Batch(unittest.TestCase):
         for f in io.rj(d / "findings.json")["findings"]:
             self.assertFalse(f["include"] and f["needs_review"])
         self.assertIn("Brightwell", (out / "review.html").read_text())
+
+    def test_searches_show_who_came_up(self):
+        fx = silent_store()
+        for p in fx["pages"]["https://brightwell.example/products.json?limit=250&page=1"]["products"]:
+            p["product_type"] = "Oat Pouch"
+        qs = ["best oat pouches with 18g of protein", "best oat pouches", "where to buy oat pouches online"]
+        hits = [{"title": f"Rival {n}", "url": f"https://www.rival{n}.test/x", "text": ""} for n in range(6)]
+        fx["searches"] = {q: hits for q in qs}
+        _, out, row = self.go(fx, extra=("--today", date.today().isoformat()))
+        facts = io.rj(out / "brightwell.example/facts.json")
+        self.assertEqual([x["q"] for x in facts["searches"]], qs, row)
+        html = (out / "brightwell.example/report.html").read_text()
+        self.assertIn("Buyers’ searches don’t bring up Brightwell", html)
+        self.assertIn("rival0.test", html)
+        fx["searches"][qs[1]] = hits[:5] + [{"title": "I tried Brightwell oats", "url": "https://blog.test", "text": ""}]
+        self.assertNotIn("don’t bring up", (self.go(fx)[1] / "brightwell.example/report.html").read_text())     # one mention is enough
+        fx["searches"] = {}
+        self.assertIn("too few results", self.go(fx)[2]["note"])
+
+    def test_category_is_never_guessed(self):
+        p = {"handle": "a", "title": "The Creatine Protein Bar", "type": ""}
+        self.assertEqual(probe.category({"products": [p, {"handle": "b", "title": "x", "type": "Protein Bar"}]}, "a"), "protein bar")
+        self.assertEqual(probe.category({"products": [p, {"handle": "b", "title": "x", "type": "Socks"}]}, "a"), "")
+        self.assertEqual(probe.buyer_searches("protein bar", "protein", "20g protein")[0], "top rated protein bars")
+        self.assertEqual(probe.buyer_searches("face cream", "vegan")[0], "best vegan face creams")
 
     def test_good_store_is_left_out_and_remembered(self):
         r, out, row = self.go(silent_store(("protein", "calories", "allergens", "gluten free")))

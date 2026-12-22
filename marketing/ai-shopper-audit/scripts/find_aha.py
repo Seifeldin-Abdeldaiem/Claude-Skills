@@ -197,9 +197,10 @@ def searches(facts: dict) -> list[dict]:
         return []
     names = [n for x in s for n in x["came_up"]]
     top = max(set(names), key=names.count) if names else None
+    engine = s[0].get("engine", "")
     lead = f" {top} came up in {sum(top in x['came_up'] for x in s)}." if top else ""
     return [finding("not_found", 70, f"Buyers’ searches don’t bring up {facts['brand']}",
-                    f"We tried {len(s)} web searches a buyer might make.{lead} {facts['brand']} did not come up.",
+                    f"We tried {len(s)} web searches a buyer might make{f' ({engine}, first 10 results)' if engine else ''}.{lead} {facts['brand']} did not come up.",
                     "An assistant that searches the web can only suggest products it comes across.",
                     "Get named on pages that already rank: stockists’ product pages, reviews and “best of” lists.",
                     table={"head": ["Search", "What came up"], "rows": [[x["q"], ", ".join(x["came_up"]) or "No brand"] for x in s]},

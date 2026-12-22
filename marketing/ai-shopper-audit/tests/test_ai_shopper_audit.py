@@ -189,6 +189,22 @@ class Rules(unittest.TestCase):
         self.assertFalse(io.busy("The 12-pack is unavailable at the moment; the 6-pack is $24."))
         self.assertFalse(io.busy("The store does not specify that at this time."))
 
+    def test_report_colours_are_the_brands_own_family(self):
+        brown = ".hero{background:#2b221b}.btn{background:#e4c6a0;color:#683a18}.header{background:#e4c6a0}.card{background:#e4c6a0}"
+        app = ".jdgm-x{background:#1db954}.shipping-discount{background:#dee6ff}.sale{color:#ff0000}.payment{background:#334fb4}" * 9
+        g = probe.palette(brown + app)
+        self.assertEqual((g["dark"], g["accent"], g["strong"], g["sure"]), ("#2b221b", "#e4c6a0", "#683a18", True))
+        for k in ("paper", "soft", "accent", "dark"):
+            self.assertLess(abs(probe.hsv(g[k])[0] - probe.hsv("#e4c6a0")[0]), 20 / 360, k)
+        g = probe.palette(".play{color:#1db954}" * 30, "#4c6958")            # the store names its colour: that wins
+        self.assertEqual((g["dark"], g["sure"]), ("#4c6958", True))
+        self.assertLess(probe.sat(g["accent"]), .5)
+
+    def test_unclear_or_missing_brand_colour(self):
+        self.assertFalse(probe.palette(".btn{background:#4ea3ff}.header{background:#4ea3ff}.cta{background:#4ea3ff}.a-btn{background:#f67280}.b-btn{background:#f67280}.c-btn{background:#f67280}")["sure"])
+        g = probe.palette("body{color:#000;background:#fff}")
+        self.assertEqual((g["accent"], g["sure"]), ("#d9d9d9", True))
+
     def test_silent(self):
         for a in ("The store’s available information doesn’t specify the sugar.", "The store does not mention allergens.",
                   "There is no information about testing.", "I could not find the calories."):

@@ -3,6 +3,7 @@
 
   probe.py crawl https://store.com --out DIR     pages, product data, colours, fonts, agent tool
   probe.py starter food > DIR/facts.json         question pack to fill in for this store
+  probe.py search DIR "best oats" "..." "..."    who comes up when a buyer searches (needs BRAVE_SEARCH_KEY)
   probe.py ask DIR                               put the facts in DIR/facts.json to the store's AI tool
 """
 from __future__ import annotations
@@ -10,9 +11,13 @@ from __future__ import annotations
 import argparse
 import colorsys
 import json
+import os
 import re
 import sys
 import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -24,7 +29,7 @@ PACKS = Path(__file__).resolve().parent.parent / "assets" / "question_packs.json
 PATHS = ["/", "/policies/shipping-policy", "/policies/refund-policy", "/policies/subscription-policy", "/policies/terms-of-service",
          "/pages/faq", "/pages/contact", "/pages/about", "/pages/reviews", "/pages/shipping", "/pages/returns"]
 HEX = re.compile(r"#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b")
-SHOPIFY_UI = {"#303030", "#616161", "#2332d5", "#108474", "#005bd3", "#cdfee1", "#8051ff", "#29845a", "#5a31f4", "#4f4700", "#fff8db"}
+SHOPIFY_UI = {"#303030", "#616161", "#2332d5", "#108474", "#005bd3", "#cdfee1", "#8051ff", "#29845a", "#5a31f4", "#4f4700", "#fff8db", "#dee6ff", "#334fb4", "#242833"}
 GENERIC = {"inherit", "initial", "unset", "serif", "sans-serif", "monospace", "system-ui", "arial", "helvetica", "georgia",
            "times new roman", "-apple-system", "blinkmacsystemfont", "judgemestar", "helvetica neue", "segoe ui", "courier new"}
 
@@ -40,7 +45,83 @@ def sat(h: str) -> float:
     return colorsys.rgb_to_hsv(r, g, b)[1]
 
 
-def style_of(css: str) -> dict:
+def hsv(h: str) -> tuple[float, float, float]:
+    return colorsys.rgb_to_hsv(*[int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+
+
+def mix(a: str, b: str, share: float) -> str:
+    """a with `share` of b mixed in."""
+    return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - share) + int(b[i:i + 2], 16) * share):02x}" for i in (1, 3, 5))
+
+
+def as_hex(v: str) -> str:
+    """#abc, #aabbcc, rgb(1,2,3) or a bare "1, 2, 3" as #aabbcc. Anything else, or see-through, gives ""."""
+    v = v.strip().lower()
+    if re.fullmatch(r"#[0-9a-f]{6}", v):
+        return v
+    if re.fullmatch(r"#[0-9a-f]{3}", v):
+        return "#" + "".join(c * 2 for c in v[1:])
+    m = re.fullmatch(r"(?:rgb\()?\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*\)?", v)
+    return "#" + "".join(f"{min(255, int(x)):02x}" for x in m.groups()) if m else ""
+
+
+# Colours that belong to apps, warnings and social buttons, not to the brand
+NOT_BRAND = re.compile(r"jdgm|judge|payment|shop-?pay|paypal|klarna|afterpay|klaviyo|facebook|twitter|pinterest|spotify|instagram|whatsapp|youtube|tiktok|google|error|success|warning"
+                       r"|invalid|danger|sale|discount|badge|star|rating|review|cookie|swatch|focus|bundle", re.I)
+BRANDISH = re.compile(r"brand|primary|accent|btn|button|header|announce|hero|banner|cta", re.I)
+VALUE = r"(#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b|rgb\([\d\s,]+\)|\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3})"
+
+
+def brand_colors(css: str, theme: str = "") -> Counter:
+    """Chromatic colours weighted by how much they look like the brand's own: named so, or on buttons and banners."""
+    out = Counter()
+    css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+    for sel, body in re.findall(r"([^{}]*)\{([^{}]*)\}", css):
+        if NOT_BRAND.search(sel):
+            continue
+        for name, val in re.findall(r"([\w-]+)\s*:\s*" + VALUE, body):
+            h = as_hex(val)
+            if not h or h in SHOPIFY_UI or NOT_BRAND.search(name) or sat(h) < .12 or sat(h) < .2 and lum(h) < .01:
+                continue
+            named = name.startswith("--") and BRANDISH.search(name)
+            out[h] += 6 if named else 3 if "background" in name and BRANDISH.search(sel) else 2 if "background" in name else 1
+    t = as_hex(theme)
+    if t and sat(t) >= .12 and .005 < lum(t) < .95:
+        out[t] += 1000                             # the store itself says so
+    return out
+
+
+def palette(css: str, theme: str = "") -> dict:
+    """One colour family for the whole report, and whether the choice is clear ("sure"). A store with no colour of its own gets black, white and grey."""
+    own = brand_colors(css, theme)
+    # a family needs a colour with some body: pale tints and near-blacks alone don't make a brand colour
+    body = {c: n for c, n in own.items() if sat(c) >= .2 and .01 < lum(c) < .85}
+    if not body:
+        return {"paper": "#ffffff", "soft": "#f0f0f0", "accent": "#d9d9d9", "strong": "#a5401f", "dark": "#1a1a1a", "sure": sum(own.values()) < 10}
+
+    def near(a: str, b: str) -> bool:
+        d = abs(hsv(a)[0] - hsv(b)[0])
+        return min(d, 1 - d) <= 18 / 360
+
+    def family(c: str) -> int:
+        return sum(n for o, n in body.items() if near(c, o))
+    main = max(body, key=lambda c: (family(c), body[c]))
+    main = max((c for c in body if near(main, c)), key=lambda c: body[c])      # the family's own leading colour
+    rival = max((family(c) for c in body if not near(main, c)), default=0)
+    sure = family(main) >= 10 and family(main) >= 1.5 * rival     # otherwise a person should look at the colours
+    kin = [c for c, _ in own.most_common() if near(main, c)]
+
+    def pick(test, default: str) -> str:
+        return next((c for c in kin if test(c)), default)
+    bright = pick(lambda c: .28 < lum(c) < .75 and sat(c) >= .15 and abs(sat(c) - sat(main)) <= .4, "") or (mix(main, "#ffffff", .62) if lum(main) < .28 else main)
+    dark = pick(lambda c: .008 < lum(c) < .14 and sat(c) >= .15 and (c == main or lum(main) >= .14), "") or mix(main, "#000000", .8 if lum(main) > .3 else .55)
+    if lum(main) < .14:
+        dark = main
+    return {"paper": pick(lambda c: lum(c) > .88 and .015 < sat(c) < .2, mix(bright, "#ffffff", .9)), "soft": mix(bright, "#ffffff", .74), "accent": bright,
+            "strong": pick(lambda c: .03 < lum(c) <= .3 and sat(c) >= .5 and hsv(c)[0] < .12, "#a5401f"), "dark": dark, "sure": sure}
+
+
+def style_of(css: str, theme: str = "") -> dict:
     """Colours and fonts by how often the store's own CSS uses them, with a first guess at a palette."""
     col = Counter()
     for x in HEX.findall(css):
@@ -53,16 +134,7 @@ def style_of(css: str) -> dict:
         name = f.split(",")[0].strip().strip("'\" ")
         if name and not name.startswith("var(") and name.lower() not in GENERIC:
             fonts[name] += 1
-    ranked = [c for c, _ in col.most_common(40)]
-
-    def first(test, default):
-        return next((c for c in ranked if test(c)), default)
-    return {"colors": col.most_common(20), "fonts": fonts.most_common(6), "guess": {
-        "paper": first(lambda c: lum(c) > .88 and .015 < sat(c) < .2, "#ffffff"),
-        "soft": first(lambda c: .55 < lum(c) <= .88 and .05 < sat(c) < .5, "#ececec"),
-        "accent": first(lambda c: .3 < lum(c) < .8 and sat(c) >= .35, "#d9d9d9"),
-        "strong": first(lambda c: .05 < lum(c) <= .3 and sat(c) >= .5, "#444444"),
-        "dark": first(lambda c: lum(c) < .05, "#1a1a1a")}}
+    return {"colors": col.most_common(20), "fonts": fonts.most_common(6), "guess": palette(css, theme)}
 
 
 MAIL = re.compile(r"[\w.+-]+@(?:[\w-]+\.)+[a-z]{2,}", re.I)
@@ -106,13 +178,15 @@ def crawl(url: str, out: Path, max_pages: int, fixture: str | None, delay: float
         about = json.loads(st.get("/meta.json")[1] or "{}")
     except ValueError:
         about = {}
+    tag = next((x for x in re.findall(r"<meta[^>]+>", home) if re.search(r"name=[\"']theme-color[\"']", x)), "")
+    theme = (re.findall(r"content=[\"']([^\"']*)[\"']", tag) or [""])[0]
     sheets = [s for tag in re.findall(r"<link[^>]+stylesheet[^>]*>", home) for s in re.findall(r'href="([^"]+)"', tag)]
     for s in [x for x in sheets if "shopifycloud" not in x][:6]:
         css += st.get("https:" + s if s.startswith("//") else s)[1]
     ev = {"store": st.root, "checked": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "fixture": fixture, "pages": pages,
           "name": str(about.get("name") or "").strip(), "country": str(about.get("country") or "").upper(),
           "emails": [m for m, _ in mails.most_common(6)],
-          "products": products, "style": style_of(css), "agent_tools": st.agent_tools(), "answers": []}
+          "products": products, "style": style_of(css, theme), "agent_tools": st.agent_tools(), "answers": []}
     jw(out / "evidence.json", ev)
     return ev
 
@@ -178,6 +252,65 @@ def ask(d: Path, delay: float, profile: str) -> dict:
     return ev
 
 
+SEARCH = "https://api.search.brave.com/res/v1/web/search"
+JUNK_TYPE = re.compile(r"\b(?:default|simple|variable|test|misc|other|general|products?|all|new|sale|mws|option|hidden|insurance|gift ?cards?)\b", re.I)
+# facts a buyer would put in a search box, after "best protein bars with ..."
+SEARCHABLE = {"protein", "creatine", "caffeine", "CBD", "battery life", "material"}
+BEFORE = {"gluten free": "gluten free", "vegan": "vegan", "water rating": "waterproof"}
+
+
+def category(ev: dict, handle: str, given: str = "") -> str:
+    """What a buyer calls this kind of thing, from the store's own product type. "" when it isn't clear: never guess."""
+    if given:
+        return given.strip().lower()
+    me = next((p for p in ev["products"] if p["handle"] == handle), None)
+    if not me:
+        return ""
+    types = [me["type"]] + [t for t, _ in Counter(p["type"] for p in ev["products"] if p["type"]).most_common()
+                            if re.search(rf"\b{re.escape(t.split()[-1].rstrip('s'))}", me["title"], re.I)]
+    for t in types:
+        if t and 1 <= len(t.split()) <= 4 and re.fullmatch(r"[A-Za-z][A-Za-z' -]{3,40}", t) and not JUNK_TYPE.search(t):
+            return t.strip().lower()
+    return ""
+
+
+def buyer_searches(cat: str, fact: str = "", says: str = "") -> list[str]:
+    many = cat if cat.endswith("s") else cat[:-1] + "ies" if re.search(r"[^aeiou]y$", cat) else cat + ("es" if re.search(r"(?:x|ch|sh)$", cat) else "s")
+    says = re.sub(r"^([a-z]+):? (\d+ ?m?g)$", r"\2 of \1", says.lower())       # a label's "protein 18g" as a person types it
+    first = f"best {many} with {says}" if fact in SEARCHABLE and fact not in cat else f"best {BEFORE[fact]} {many}" if fact in BEFORE else f"top rated {many}"
+    return [first, f"best {many}", f"where to buy {many} online"]
+
+
+def web_search(q: str, country: str = "US", fixture: dict | None = None) -> list[dict]:
+    """The first ten results. The key comes from BRAVE_SEARCH_KEY and is never stored. Raises OSError when it can't search."""
+    if fixture is not None:
+        return fixture.get(q, [])
+    url = SEARCH + "?" + urllib.parse.urlencode({"q": q, "count": 10, "country": country or "US"})
+    for wait in (0, 2, 5):
+        time.sleep(wait)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json", "X-Subscription-Token": os.environ["BRAVE_SEARCH_KEY"]}), timeout=20) as r:
+                return [{"title": x.get("title") or "", "url": x.get("url") or "", "text": x.get("description") or ""} for x in (json.load(r).get("web") or {}).get("results", [])]
+        except urllib.error.HTTPError as e:
+            if e.code != 429:
+                raise
+    raise OSError("the search service is busy")
+
+
+def run_searches(ev: dict, brand: str, queries: list[str], fixture: dict | None = None) -> list[dict]:
+    """Who came up for each search, and whether this brand did. Any mention of the brand's name counts as a yes."""
+    host, out = re.sub(r"^https?://(www\.)?", "", ev["store"]), []
+    for q in queries:
+        got = web_search(q, ev.get("country", ""), fixture)
+        if len(got) < 5:
+            raise OSError(f"too few results for {q!r} to say anything")
+        sites = list(dict.fromkeys((urllib.parse.urlparse(x["url"]).hostname or "").removeprefix("www.") for x in got))
+        seen = visible_text(" ".join(x["title"] + " " + x["text"] for x in got))
+        out.append({"q": q, "came_up": [h for h in sites if h and not re.search(r"(?:^|\.)(?:reddit|youtube|facebook|instagram|tiktok|pinterest|quora|wikipedia|x)\.", h)][:3],
+                    "included": any(h == host or h.endswith("." + host) for h in sites) or bool(re.search(rf"\b{re.escape(brand)}\b", seen, re.I)), "engine": "Brave Search"})
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -191,12 +324,30 @@ def main() -> int:
     a = sp.add_parser("ask", help="ask the store's AI tool about each fact")
     a.add_argument("dir", type=Path)
     a.add_argument("--agent-profile", default=PROFILE)
+    w = sp.add_parser("search", help="who comes up when a buyer searches? needs BRAVE_SEARCH_KEY")
+    w.add_argument("dir", type=Path)
+    w.add_argument("queries", nargs="+", help="three or four searches a buyer might type")
+    w.add_argument("--json", action="store_true")
     for x in (c, a):
         x.add_argument("--delay", type=float, default=0.5, help="seconds between requests (default 0.5)")
         x.add_argument("--json", action="store_true")
     args = ap.parse_args()
     if args.cmd == "starter":
         print(json.dumps(rj(PACKS)[args.vertical], indent=1, ensure_ascii=False))
+        return 0
+    if args.cmd == "search":
+        ev, facts = rj(args.dir / "evidence.json"), rj(args.dir / "facts.json")
+        if not ev or not facts:
+            raise SystemExit(f"error: need evidence.json and facts.json in {args.dir}")
+        if not os.environ.get("BRAVE_SEARCH_KEY"):
+            raise SystemExit("error: set BRAVE_SEARCH_KEY, or search by hand and fill in \"searches\" in facts.json")
+        try:
+            facts["searches"] = run_searches(ev, facts["brand"], args.queries)
+        except OSError as e:
+            raise SystemExit(f"error: could not search: {e}")
+        jw(args.dir / "facts.json", facts)
+        print(json.dumps(facts["searches"], indent=1) if args.json else "\n".join(
+            f"[{'came up' if x['included'] else 'missing'}] {x['q']}: {', '.join(x['came_up'])}" for x in facts["searches"]))
         return 0
     if args.cmd == "crawl":
         try:

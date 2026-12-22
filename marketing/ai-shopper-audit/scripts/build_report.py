@@ -144,8 +144,10 @@ def build(d: Path, agency: str, with_fixes: bool, font_file: Path | None) -> str
     face = (f"@font-face{{font-family:\"{t['font']}\";font-weight:100 900;src:url(data:font/woff2;base64,"
             f"{base64.b64encode(font_file.read_bytes()).decode()})}}" if font_file else "")
     return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f"<title>{E(fd['brand'])}: what your store tells AI shoppers</title><style>{face}{CSS % t}</style></head><body>\n{first}\n"
-            f'<div class="flow">{secs}<footer>{E(note)}</footer></div></body></html>\n')
+            f"<title>{E(fd['brand'])}: what your store tells AI shoppers</title><style>{face}{CSS % t}</style></head><body>\n"
+            + (f'{first}\n<div class="flow">{secs}<footer>{E(note)}</footer></div>' if secs else    # nothing else found: no second page for a footnote
+               first.replace('class="first"', 'class="first" style="break-after:auto"')[:-6] + f'<footer style="margin-top:.3in">{E(note)}</footer></div>')
+            + "</body></html>\n")
 
 
 def to_pdf(src: Path) -> Path | None:

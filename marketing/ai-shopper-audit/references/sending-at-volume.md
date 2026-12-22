@@ -27,6 +27,8 @@ How `scout.py`, `batch.py` and `campaign.py` fit together, and what a daily targ
 
 Start at 50 to 100 a day. If fewer than 1 in 100 replies, more volume will not fix it. Change the list or the hook first.
 
+Web searches add three requests a store: about 1,000 a day at this volume, or roughly $5 a day at $5 per 1,000.
+
 ## Rules that decide whether this works
 
 - **Provider terms.** Google Workspace's acceptable use policy bans unsolicited bulk commercial email. `campaign.py` refuses to run

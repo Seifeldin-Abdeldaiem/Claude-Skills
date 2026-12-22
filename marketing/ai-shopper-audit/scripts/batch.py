@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import shutil
 import sys
@@ -109,7 +110,16 @@ def one(row: dict, out: Path, cfg: dict, today: date, fixture: str | None, delay
     picked = picked[:1] + [f for f in picked[1:6] if norm(f["quote"]) in keep.get(ev["store"] + f["path"], "")]
     if norm(picked[0]["quote"]) not in keep.get(ev["store"] + picked[0]["path"], ""):
         return {**st, "status": "review", "why": "the page changed while it was being read; run it again"}
-    jw(d / "facts.json", facts_file(brand, ev, picked))
+    facts, note = facts_file(brand, ev, picked), ""
+    fx = (rj(fixture) or {}).get("searches") if fixture else None
+    if fx is not None or not fixture and os.environ.get("BRAVE_SEARCH_KEY"):
+        cat = probe.category(ev, picked[0].get("handle", ""), row.get("category", ""))
+        try:
+            facts["searches"] = probe.run_searches(ev, brand, probe.buyer_searches(cat, picked[0]["name"], picked[0]["says"]), fx) if cat else []
+            note = "" if cat else "no search check: the store doesn't say what kind of product it sells (add a \"category\" column to the list)"
+        except OSError as e:                                     # a missing extra must not stop a good audit
+            note = f"no search check: {e}"
+    jw(d / "facts.json", facts)
     ev = probe.ask(d, delay, PROFILE)
     for a in ev["answers"]:                                      # an answer that states the fact counts, however it is hedged
         if a["status"] == "silent" and scout.gives(a["id"].replace("_", " "), a["a"]):
@@ -124,6 +134,8 @@ def one(row: dict, out: Path, cfg: dict, today: date, fixture: str | None, delay
     country = (row.get("country") or ev.get("country") or "").upper()
     if country not in cfg.get("countries", ["US"]):
         why.append(f"the store is in {country or 'an unknown country'}, which is not in \"countries\"")
+    if not ev["style"]["guess"].get("sure") and not (d / "theme.json").exists():
+        why.append("the brand's main colour is not clear from its site: open the PDF next to their home page, and set the right colours in theme.json if they differ")
     if not why:
         for f in fd["findings"]:
             f["needs_review"] = False
@@ -145,7 +157,7 @@ def one(row: dict, out: Path, cfg: dict, today: date, fixture: str | None, delay
         (d / f"followup{n}.md").write_text(t, encoding="utf-8")
     bad = [c for c in preflight.check(d, fixture, delay, PROFILE) if not c["ok"] and not c["check"].startswith("checked by hand")]
     why += [f"{c['check']}: {c['detail']}" for c in bad]
-    return {**st, "status": "review" if why else "ready", "why": "; ".join(why), "brand": brand, "country": country, "pdf": name if (d / name).exists() else "",
+    return {**st, "status": "review" if why else "ready", "why": "; ".join(why), "brand": brand, "country": country, "note": note, "pdf": name if (d / name).exists() else "",
             "email": a.to or write_email.contact(ev), "attach": attach, "preflight": today.isoformat()}
 
 
@@ -160,10 +172,18 @@ def sheet(rows: list[dict], out: Path) -> Path:
         cards += f'<section class="{r["status"]}"><h2>{e(r.get("brand") or r["host"])} <small>{r["status"]} · {r["score"]}</small></h2>'
         if r["why"]:
             cards += f"<p><b>Look at:</b> {e(r['why'])}</p>"
+        look = {**(rj(d / "evidence.json") or {"style": {"guess": {}}})["style"]["guess"], **(rj(d / "theme.json") or {})}
+        cards += "<p>Report colours: " + "".join(f'<span class="c" style="background:{e(str(look[k]))}"></span>' for k in ("dark", "accent", "soft", "paper") if look.get(k)) \
+            + f' <a href="{e(r["store"] if "//" in r["store"] else "https://" + r["store"])}">compare with their site</a></p>'
+        if r.get("note"):
+            cards += f"<p>{e(r['note'])}</p>"
         if hook and hook.get("quotes"):
             q = hook["quotes"][0]
             cards += (f'<table><tr><th>Their page says</th><th>Their AI tool said</th></tr><tr><td>{e(q["quote"])}<br><a href="{e(q["url"])}">open the page</a></td>'
                       f'<td><i>{e(hook["hook"]["question"])}</i><br>{e(hook["hook"]["answer"])}</td></tr></table>')
+        off = [f for f in (fd or {}).get("findings", []) if not f["include"]]
+        if off:
+            cards += "<p><b>Also spotted, left out until you check:</b></p><ul>" + "".join(f"<li>{e(f['title'])}: {e('; '.join(' / '.join(map(str, x)) for x in (f.get('table') or {}).get('rows', [])[:4]) or f['wrong'])}</li>" for f in off) + "</ul>"
         if mail.exists():
             pdf = f'<a href="{e(r["host"])}/{e(r["pdf"])}">open the PDF</a>' if r.get("pdf") else ""
             cards += f"<details><summary>Email to {e(r.get('email', ''))}</summary><pre>{e(mail.read_text(encoding='utf-8'))}</pre></details>{pdf}"
@@ -173,7 +193,7 @@ def sheet(rows: list[dict], out: Path) -> Path:
     p = out / "review.html"
     p.write_text('<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Batch review</title><style>'
                  "body{font:16px/1.5 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:24px 16px;background:#f6f6f3;color:#1c1c1a}section{background:#fff;border-left:5px solid #2f7d4f;"
-                 "border-radius:8px;padding:6px 18px 14px;margin:0 0 16px}.review{border-color:#c77700}h2{font-size:19px;margin:10px 0 6px}small{font-weight:400;color:#666}table{width:100%;border-collapse:"
+                 "border-radius:8px;padding:6px 18px 14px;margin:0 0 16px}.c{display:inline-block;width:26px;height:18px;border:1px solid #bbb;margin-right:4px;vertical-align:-4px}.review{border-color:#c77700}h2{font-size:19px;margin:10px 0 6px}small{font-weight:400;color:#666}table{width:100%;border-collapse:"
                  "collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;overflow-wrap:anywhere}pre{white-space:pre-wrap;font:inherit;background:#f6f6f3;padding:12px;"
                  f'border-radius:6px}}</style><h1>{n["ready"]} ready, {n["review"]} to look at</h1><p>{n["left out"]} left out, {n["could not judge"]} could not be judged. Nothing has been sent.</p>'
                  f"{cards}<h2>Left out</h2><ul>{gone or '<li>none</li>'}</ul></html>\n", encoding="utf-8")
@@ -182,7 +202,7 @@ def sheet(rows: list[dict], out: Path) -> Path:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--list", type=Path, required=True, help="one address a line, or a CSV: store, email, first_name, note, country")
+    ap.add_argument("--list", type=Path, required=True, help="one address a line, or a CSV: store, email, first_name, note, country, category")
     ap.add_argument("--out", type=Path, required=True, help="keep it out of the repository: it holds real companies' data")
     ap.add_argument("--config", type=Path, help="campaign.json (see assets/campaign.example.json)")
     ap.add_argument("--limit", type=int, default=0, help="stop after this many new stores")
