@@ -55,7 +55,7 @@ def theme_of(d: Path, ev: dict) -> dict:
     hue = colorsys.rgb_to_hsv(*[int(t["strong"][i:i + 2], 16) / 255 for i in (1, 3, 5)])[0]
     if .2 < hue < .48:
         t["strong"] = "#a5401f"                # a green "what's wrong" reads as "all good"
-    t["strong_text"] = readable(t["strong"], t["paper"])
+    t["strong_text"] = readable(t["strong"], min(t["paper"], t["soft"], key=lum))
     t["on_strong"], t["on_dark"] = readable("#ffffff", t["strong"]), readable(t["paper"], t["dark"])
     t["on_accent"], t["on_soft"] = readable(t["dark"], t["accent"]), readable(t["dark"], t["soft"], 7)
     return t
@@ -63,19 +63,20 @@ def theme_of(d: Path, ev: dict) -> dict:
 
 CSS = """@page{size:Letter;margin:0}*{box-sizing:border-box}html{background:%(paper)s;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{margin:0 auto;max-width:8.5in;background:%(paper)s;color:%(ink)s;font:%(size)spt/1.45 "%(font)s",Inter,system-ui,sans-serif}
-.first{min-height:10.9in;break-after:page;padding:0 .7in .4in}.flow{padding:.5in .7in;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.first{min-height:10.9in;break-after:page;padding:0 .7in .4in}.flow{padding:.3in .6in .25in;border-top:.16in solid %(dark)s;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hero{background:%(dark)s;color:%(on_dark)s;margin:0 -.7in;padding:.5in .7in .45in;border-bottom:7px solid %(accent)s}
-h1{font-size:26pt;line-height:1.12;margin:0 0 .22in;letter-spacing:-.02em;font-weight:800;text-wrap:balance}h2{font-size:17pt;margin:.32in 0 8px;font-weight:800;letter-spacing:-.01em}
+h1{font-size:26pt;line-height:1.12;margin:0 0 .22in;letter-spacing:-.02em;font-weight:800;text-wrap:balance}h2{font-size:17pt;margin:.32in 0 8px;font-weight:800;letter-spacing:-.01em}.first>h2::after{content:"";display:block;width:.6in;height:4px;border-radius:2px;background:%(dark)s;margin-top:6px}
 .q{background:%(accent)s;color:%(on_accent)s;border-radius:16px 16px 4px 16px;padding:10px 17px;margin:0 0 11px auto;width:fit-content;max-width:80%%;font-weight:600;font-size:12.5pt}
 .r{background:#fff;color:#1a1a1a;border-radius:16px 16px 16px 4px;padding:14px 19px;width:fit-content;max-width:86%%;font-size:15.5pt;line-height:1.35;font-weight:600}.r.long{font-size:12.5pt}.r mark{background:%(accent)s;color:%(on_accent)s;border-radius:4px;padding:0 4px}
 .cap{font-size:9.5pt;margin:12px 0 0}p{margin:0 0 8px}table{width:100%%;border-collapse:collapse;font-size:.95em}th,td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-top:1px solid color-mix(in srgb,%(ink)s 18%%,%(paper)s);overflow-wrap:anywhere}
-th{border:0;font-size:9.5pt;font-weight:600;opacity:.8}td:first-child{font-weight:600}.no{color:%(strong_text)s;font-weight:700}
-section{break-inside:avoid;margin:0 0 .3in}section h2{background:%(dark)s;color:%(on_dark)s;border-radius:9px;padding:8px 13px 7px 9px;font-size:14pt;margin:0 0 9px;display:flex;gap:10px;align-items:center}
+td,th{background:#fff;color:%(ink)s;padding-left:10px}tr:nth-child(odd) td{background:%(soft)s;color:%(on_soft)s}th{border:0;font-size:.95em;font-weight:700;background:%(accent)s;color:%(on_accent)s}th:first-child{border-radius:7px 0 0 0}th:last-child{border-radius:0 7px 0 0}td:first-child{font-weight:600}tr td.no{color:%(strong_text)s;font-weight:700}
+section{break-inside:avoid;margin:0 0 .17in;background:#fff;border:1.5px solid %(accent)s;border-radius:11px;padding:0 14px 10px}section h2{background:%(dark)s;color:%(on_dark)s;border-radius:9px 9px 0 0;padding:7px 13px 6px 9px;font-size:13.5pt;margin:-1.5px -15.5px 9px;display:flex;gap:10px;align-items:center}
 section h2 i{font-style:normal;background:%(accent)s;color:%(on_accent)s;border-radius:6px;width:25px;height:25px;line-height:25px;text-align:center;font-size:12pt;flex:none}
 h3{width:fit-content;border-radius:20px;padding:2px 11px;font-size:9.5pt;margin:12px 0 6px;font-weight:800}.w{background:%(strong)s;color:%(on_strong)s}.y{background:%(accent)s;color:%(on_accent)s}
 .fx{background:%(soft)s;color:%(on_soft)s;border-radius:9px;padding:1px 14px 6px;margin-top:10px}.fx h3{background:%(dark)s;color:%(on_dark)s}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0}.two div{border:1px dashed %(strong_text)s;border-radius:10px;padding:9px 13px}.two b{display:block;font-size:9.5pt}
-ul{margin:0;padding-left:18px}li{margin:0 0 4px}footer{font-size:8pt;line-height:1.45;opacity:.85}
+.why{background:%(soft)s;color:%(on_soft)s;border-left:5px solid %(dark)s;border-radius:0 9px 9px 0;padding:8px 14px;margin-top:10px}.why h3{margin-top:0}.why p{margin:0}.also{padding:9px 14px;background:%(accent)s;color:%(on_accent)s}.also p{margin:0}
+ul{margin:0;padding-left:18px}li{margin:0 0 4px}footer{font-size:8pt;line-height:1.45;background:%(dark)s;color:%(on_dark)s;border-radius:11px;padding:10px 14px;break-inside:avoid}
 @media(max-width:600px){.first,.flow{padding-left:20px;padding-right:20px}.hero{margin:0 -20px;padding:32px 20px}.two{grid-template-columns:1fr}h1{font-size:22pt}}"""
 
 
@@ -122,17 +123,17 @@ def build(d: Path, agency: str, with_fixes: bool, font_file: Path | None) -> str
                             f"{E(r['said'])}</td></tr>" for r in hook["facts"]) + "</table>")
     else:
         first += f"<h2>{E(hook['title'])}</h2>{body_of(hook)}"
-    first += f"<h2>Why that matters</h2><p>{E(hook['why'])}</p>"
+    first += f'<h2>Why that matters</h2><div class="why"><p>{E(hook["why"])}</p></div>'
     if with_fixes:
         first += f'<div class="fx"><h3>The fix</h3><p>{E(hook["fix"])}</p></div>'
     first += "</div>"
     secs = ""
     rest = [f for f in fs if f is not hook]
     for n, f in enumerate(rest[:MAX_SECTIONS], 1):
-        secs += (f'<section><h2><i>{n}</i>{E(f["title"])}</h2><h3 class="w">What’s wrong</h3>{body_of(f)}<h3 class="y">Why it trips up an AI</h3><p>{E(f["why"])}</p>'
+        secs += (f'<section><h2><i>{n}</i>{E(f["title"])}</h2><h3 class="w">What’s wrong</h3>{body_of(f)}<div class="why"><h3 class="y">Why it trips up an AI</h3><p>{E(f["why"])}</p></div>'
                  + (f'<div class="fx"><h3>The fix</h3><p>{E(f["fix"])}</p></div>' if with_fixes else "") + "</section>")
     if rest[MAX_SECTIONS:]:
-        secs += "<section><p><b>Also found:</b> " + " ".join(E(f["title"].rstrip(".") + ".") for f in rest[MAX_SECTIONS:]) + "</p></section>"
+        secs += "<section class=\"also\"><p><b>Also found:</b> " + " ".join(E(f["title"].rstrip(".") + ".") for f in rest[MAX_SECTIONS:]) + "</p></section>"
     fair = hook.get("also_answered") or []
     note = (f"Prepared by {agency}. Checked on {day(fd['date'])}, using public pages"
             + (" and the public AI agent tool" if ev["answers"] else "") + f" on {ev['store'].split('//')[-1]}. We only read and asked questions: no cart, no order. "
