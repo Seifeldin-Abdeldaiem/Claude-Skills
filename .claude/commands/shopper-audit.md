@@ -13,7 +13,7 @@ If no store address was given, ask for one and stop. Everything else is optional
 
 **If they start with `scout`:** run `scripts/scout.py` on the stores or file given. Say which are worth auditing and why, best first, and which already do well. Stop there.
 
-**If they start with `batch`:** follow "A list of stores" in SKILL.md. New store addresses may need the network opened first: ask once, for all of them. Run `scripts/batch.py`, open every `review` store yourself and look at the PDF and email of a few `ready` ones, then report: how many are ready, how many need a look and why, how many were left out. Do not approve or send anything until the user says yes to it in this conversation.
+**If they start with `batch`:** follow "A list of stores" in SKILL.md. New store addresses may need the network opened first: ask once, for all of them. Run `scripts/batch.py`, look at the PDF and email of a few `ready` stores and at any marked `review`, then report: how many are ready, what was cut, how many were left out and why. Give the path of `desk/index.html`. Never run `campaign.py` with `--live` unless the user asks for it in this conversation.
 
 **If they start with `status`:** run `scripts/campaign.py status` and put warm replies first.
 

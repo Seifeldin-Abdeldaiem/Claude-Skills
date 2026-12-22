@@ -13,7 +13,9 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import batch  # noqa: E402
 import campaign as cp  # noqa: E402
+import desk  # noqa: E402
 import probe  # noqa: E402
 import scout  # noqa: E402
 import store_io as io  # noqa: E402
@@ -107,7 +109,7 @@ class Batch(unittest.TestCase):
         self.assertIn("last note", (d / "followup2.md").read_text())
         for f in io.rj(d / "findings.json")["findings"]:
             self.assertFalse(f["include"] and f["needs_review"])
-        self.assertIn("Brightwell", (out / "review.html").read_text())
+        self.assertIn("Brightwell", (out / "desk/index.html").read_text())
 
     def test_searches_show_who_came_up(self):
         fx = silent_store()
@@ -144,6 +146,46 @@ class Batch(unittest.TestCase):
         fx["pages"]["https://brightwell.example/meta.json"]["country"] = "DE"
         self.assertIn("is in DE", self.go(fx)[2]["why"])
         self.assertEqual(self.go(silent_store(), {**CFG, "sender": {}})[2]["status"], "review")
+
+    def test_automatic_cuts_what_it_cannot_confirm_and_still_goes(self):
+        fx, auto = silent_store(), {**CFG, "approval": "auto"}
+        fx["pages"]["https://brightwell.example/"] = fx["pages"]["https://brightwell.example/"].replace('<meta name="theme-color" content="#2f6b3a">', "<style>a{color:#c02020}b{color:#2030c0}</style>")
+        self.assertEqual(self.go(fx)[2]["status"], "review")      # unclear colours wait for a person
+        _, out, row = self.go(fx, auto)
+        if "Chrome is missing" in row["why"]:
+            self.skipTest("no Chrome")
+        self.assertEqual(row["status"], "ready", row["why"])
+        self.assertIn("plain black and white", row["cut"][0])
+        d = out / "brightwell.example"
+        self.assertEqual(io.rj(d / "evidence.json")["style"]["guess"]["dark"], "#1a1a1a")
+        for f in io.rj(d / "findings.json")["findings"]:
+            self.assertFalse(f["include"] and f["needs_review"])
+        fx["pages"]["https://brightwell.example/meta.json"]["country"] = "DE"
+        self.assertEqual(self.go(fx, auto)[2]["status"], "left out")     # the law is not a section that can be cut
+        self.assertEqual(self.go(silent_store(), {**auto, "sender": {}})[2]["status"], "review")
+
+    def test_next_confirmed_fact_leads_when_the_first_cannot_be_judged(self):
+        def f(name, weight, loud=False, handle="a"):
+            return {"name": name, "missed": True, "weight": weight, "loud": loud, "handle": handle}
+        got = [x[0]["name"] for x in batch.leads([f("ship", 9), f("calories", 2), f("protein", 3, True), f("protein", 3, True)])]
+        self.assertEqual(got, ["protein", "calories"])
+        self.assertEqual(batch.leads([f("ship", 9)]), [])
+
+    def test_a_changed_section_is_cut_but_a_lost_main_point_is_not_saved(self):
+        d = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        fs = [{"type": t, "title": t, "include": True} for t in ("agent_silent", "leftover")]
+        for n in ("report.html", "email.md", "followup1.md", "followup2.md", "mail.json"):
+            (d / n).write_text("{}")
+        io.jw(d / "findings.json", {"hook": "agent_silent", "findings": fs})
+        with mock.patch.object(batch, "write_all", return_value=True) as w:
+            self.assertFalse(batch.cut(d, [{"finding": "agent_silent"}, {"finding": "leftover"}]))
+            self.assertFalse(batch.cut(d, [{"finding": ""}, {"finding": "leftover"}]))
+            w.return_value = False                                # no new PDF: the old one still has the section, so nothing changes
+            self.assertFalse(batch.cut(d, [{"finding": "leftover"}]))
+            self.assertTrue(all(f["include"] for f in io.rj(d / "findings.json")["findings"]))
+            w.return_value = True
+            self.assertTrue(batch.cut(d, [{"finding": "leftover"}]))
+        self.assertEqual([f["include"] for f in io.rj(d / "findings.json")["findings"]], [True, False])
 
 
 class FakeBox:
@@ -193,7 +235,7 @@ class Sending(unittest.TestCase):
         self.addCleanup(mock.patch.stopall)
 
     def c(self, at=MON, **cfg):
-        c = cp.Campaign({**CFG, **cfg}, self.root, {BOX: self.box}, at, lambda d: list(self.bad), lambda s, b: self.told.append((s, b)) or True)
+        c = cp.Campaign({**CFG, **cfg}, self.root, {BOX: self.box}, at, lambda d, touch: list(self.bad), lambda s, b: self.told.append((s, b)) or True)
         self.addCleanup(c.db.close)
         return c
 
@@ -223,6 +265,25 @@ class Sending(unittest.TestCase):
         c = self.c(approval="auto")
         c.load()
         self.assertEqual([r["host"] for r in c.q("select host from lead where status='approved'")], ["shop0.test", "shop1.test"])
+
+    def test_switching_to_automatic_frees_the_ready_ones_that_were_waiting(self):
+        self.c().load()
+        c = self.c(approval="auto")
+        c.load()
+        self.assertEqual([r["status"] for r in c.q("select status from lead order by host")], ["approved", "approved", "waiting"])
+
+    def test_desk_follows_the_campaign(self):
+        rows = io.rj(self.root / "batch.json")
+        for r in rows:
+            r["checked"] = "2027-01-01"
+        io.jw(self.root / "batch.json", rows)
+        self.one_out()
+        self.box.mail.append(reply(self.box.out[0], "Yes! </script><script>alert(1)</script> how much?"))
+        self.c(MON + timedelta(minutes=5)).tick(True)
+        page = (self.root / "desk/index.html").read_text()
+        self.assertNotIn("<script>alert(1)", page)
+        d = desk.collect(self.root, CFG, MON + timedelta(minutes=6))
+        self.assertEqual((d["n"]["sent"], d["n"]["today"], d["n"]["warm"], d["stores"][0]["host"], d["stores"][0]["state"]), (1, 1, 1, "shop0.test", "warm"))
 
     def test_first_email_has_its_own_pdf_and_the_essentials(self):
         self.one_out()

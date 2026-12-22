@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-22T04:45:54+00:00",
+  "updated": "2026-12-22T05:01:23+00:00",
   "total_skills": 387,
   "skills": [
     {
@@ -1560,6 +1560,7 @@
         "batch.py",
         "build_report.py",
         "campaign.py",
+        "desk.py",
         "find_aha.py",
         "preflight.py",
         "probe.py",

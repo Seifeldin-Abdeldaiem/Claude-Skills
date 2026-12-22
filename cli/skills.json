@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-22T04:45:54+00:00",
+  "generated_at": "2026-12-22T05:01:23+00:00",
   "skill_count": 387,
   "domain_count": 21,
   "skills": [
@@ -3284,7 +3284,7 @@
         "cold-email",
         "sales-report"
       ],
-      "version": "1.2.0",
+      "version": "1.3.0",
       "updated": "2026-12-22",
       "author": "borghei",
       "license": "MIT",
@@ -3294,6 +3294,7 @@
       "files": [
         "SKILL.md",
         "assets/campaign.example.json",
+        "assets/desk.html",
         "assets/fixture/brightwell.json",
         "assets/fixture/facts.json",
         "assets/question_packs.json",
@@ -3303,6 +3304,7 @@
         "scripts/batch.py",
         "scripts/build_report.py",
         "scripts/campaign.py",
+        "scripts/desk.py",
         "scripts/find_aha.py",
         "scripts/preflight.py",
         "scripts/probe.py",
@@ -3312,8 +3314,8 @@
         "tests/test_ai_shopper_audit.py",
         "tests/test_batch_and_campaign.py"
       ],
-      "size_bytes": 217377,
-      "tools_count": 9,
+      "size_bytes": 268766,
+      "tools_count": 10,
       "has_scripts": true,
       "has_references": true,
       "has_assets": true

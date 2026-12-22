@@ -53,7 +53,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the Claude Code plugin, MCP
 **Ship a SOC 2 audit. Run a sprint retro. Draft a board update. Spin up a fintech compliance program.** Real workflows you can finish today, not prompt templates that need a prompt engineer to drive them.
 
 - **The only OSS skills library covering regulated industries.** SOC 2, ISO 13485, MDR, FDA, EU AI Act, NIS2, DORA, HIPAA, GDPR. 18 compliance frameworks with checklists, gap analyses, and audit-ready outputs.
-- **Scripts that actually run, not just prompt templates.** 998 Python tools you can pipe into CI, MCP servers, or your own scripts. Standard library only, no pip cliffs.
+- **Scripts that actually run, not just prompt templates.** 999 Python tools you can pipe into CI, MCP servers, or your own scripts. Standard library only, no pip cliffs.
 - **Call one persona, get a stack of skills behind it.** `startup-cto`, `growth-marketer`, `solo-founder`, `cs-cto-advisor`, `cs-fintech-advisor`, and more. 77 expert identities ready out of the box.
 - **Works with your AI assistant.** Claude Code, Cursor, Codex, Gemini CLI, Copilot, Windsurf, Cline, Aider, Goose, OpenCode, and ChatGPT / Claude.ai.
 - **Discovery → delivery → career for product teams.** Project Management is the deepest domain — 70 skills, and every one ships with a worked example, an anti-pattern library, and a deterministic scoring rubric. 15 PM skills callable as MCP tools. 5 chain pipelines, 3 live data adapters. Jira / Linear / Notion / Productboard / Confluence. Tier 3 adds strategy frameworks (BMC, Lean Canvas, SWOT, Porter's, Ansoff) and GTM (gtm-strategy, ICP).
@@ -61,7 +61,7 @@ See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the Claude Code plugin, MCP
 - **Runs the business, not just the codebase.** Business operations (capacity planning, process mapping, vendor and procurement management), applied research ops (market, product, clinical study design, research finance), and a stdlib-only markdown→HTML publishing pipeline with a CI-ready review gate.
 - **Audits your code and runs your LinkedIn.** A multi-agent source security audit (`security-audit` + the `cs-security-auditor` agent) that verifies every finding with a second agent and reports confirmed, needs-validation and rejected separately. And a 12-skill LinkedIn suite in [`tools/`](tools/): story interviews, planning, post writing, humanizing, comments and replies, profile, team advocacy and engagement analysis. Offline tools, nothing is posted for you.
 
-*Supporting evidence:* 387 skills · 998 Python tools · 105 agents · 18 compliance frameworks · 21 domains · 11 platforms.
+*Supporting evidence:* 387 skills · 999 Python tools · 105 agents · 18 compliance frameworks · 21 domains · 11 platforms.
 
 ---
 
@@ -170,7 +170,7 @@ Thanks to [@rishaankgupta](https://github.com/rishaankgupta) for responsibly dis
 ---
 
 <p align="center">
-  <strong>387 skills · 998 tools · 21 domains · 105 agents · 11 platforms.</strong><br>
+  <strong>387 skills · 999 tools · 21 domains · 105 agents · 11 platforms.</strong><br>
   <a href="https://borghei.me">borghei.me</a>
 </p>
 

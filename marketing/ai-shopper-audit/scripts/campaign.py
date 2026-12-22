@@ -43,6 +43,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import batch  # noqa: E402
+import desk  # noqa: E402
 import preflight  # noqa: E402
 from store_io import PROFILE, jw, rj  # noqa: E402
 
@@ -215,6 +217,8 @@ class Campaign:
             self.db.execute("insert or ignore into lead(host,brand,addr,dir,status,why,checked,attach,score) values(?,?,?,?,?,?,?,?,?)", (
                 r["host"], r.get("brand", r["host"]), r["email"].lower(), r["host"], state, r["why"] if r["status"] == "review" else "", "",
                 int(r.get("attach", True)), r["score"]))
+            if state == "approved":                               # it was waiting before you switched to automatic, or before it was confirmed
+                self.db.execute("update lead set status='approved', why='' where host=? and status='waiting'", (r["host"],))
         self.db.commit()
 
     def approve(self, hosts: list[str], all_ready: bool) -> int:
@@ -240,9 +244,13 @@ class Campaign:
         self.do("insert or ignore into never values(?,?,?)", who.lower(), why, self.now.isoformat())
         self.do("update lead set status='closed', why=? where (addr=? or addr like ? or host=?) and status not in ('replied','closed')", why, who.lower(), "%@" + who.lower(), who.lower())
 
-    def recheck(self, d: Path) -> list[str]:
+    def recheck(self, d: Path, touch: int = 1) -> list[str]:
+        """What no longer holds. In automatic mode a section that changed is cut and the rest still goes; only a lost main point stops it."""
         try:
-            return [f"{c['check']}: {c['detail']}" for c in preflight.check(d, None, .4, PROFILE) if not c["ok"]]
+            bad = [c for c in preflight.check(d, None, .4, PROFILE) if not c["ok"]]
+            if bad and self.cfg.get("approval") == "auto" and not any("try again later" in c["detail"] for c in bad) and batch.cut(d, bad, touch == 1):
+                bad = [c for c in preflight.check(d, None, .4, PROFILE) if not c["ok"]]
+            return [f"{c['check']}: {c['detail']}" for c in bad]
         except (Exception, SystemExit) as e:
             return [f"could not check: {e}"]
 
@@ -425,7 +433,7 @@ class Campaign:
 
         def fresh(t) -> list[str]:
             old = t[0]["checked"]
-            return [] if old and self.now - datetime.fromisoformat(old) < timedelta(hours=24) else self.checker(self.root / t[0]["dir"])
+            return [] if old and self.now - datetime.fromisoformat(old) < timedelta(hours=24) else self.checker(self.root / t[0]["dir"], t[1])
         with ThreadPoolExecutor(6) as ex:                         # different stores, so no one site gets more traffic
             checks = list(ex.map(fresh, todo))
         n = 0
@@ -490,6 +498,10 @@ class Campaign:
                 return 0
             return self.send_due(live, readable)
         finally:
+            try:
+                desk.write(self.root, self.cfg, self.now)
+            except (OSError, ValueError, KeyError) as e:         # a page that can't be drawn must not stop the sending
+                print(f"warning: could not update the desk page: {e}", file=sys.stderr)
             lock.close()
 
     # --- numbers -----------------------------------------------------------------------------

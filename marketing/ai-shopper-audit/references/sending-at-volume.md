@@ -8,13 +8,14 @@ How `scout.py`, `batch.py` and `campaign.py` fit together, and what a daily targ
 |---|---|---|
 | Quick scan | Up to three best sellers are read; the facts on those pages are put to the store's AI tool | The store does well: left out and remembered for 90 days |
 | Audit | The strongest gap is asked again in three wordings; report, PDF and three emails are built | One wording gets the right answer: no hook, left out |
-| Strict check | Quote on the page, answer word for word, no placeholders, right country, a published address | Anything else: marked `review` with the reason |
-| Your yes | Skim `review.html`, then approve | Nothing is sent without it, unless `"approval": "auto"` |
-| First email | Every claim is checked against the live store again, then it goes with that store's PDF | The store fixed it: held back |
+| Strict check | Quote on the page, answer word for word, no placeholders, right country, a published address | `auto`: the unsure part is cut and the next sure one leads; nothing sure, or another country, means left out. `batch`: marked `review` |
+| Your yes | `auto`: you switch on `--live` once. `batch`: you approve each list | Nothing is sent without it |
+| First email | Every claim is checked against the live store again, then it goes with that store's PDF. In `auto`, a side point that changed is cut and the PDF rebuilt | The main point was fixed: held back |
 | Follow-ups | Day 3 and five days later, in the same thread, each checked again | Any reply from a person, or an inbox that can't be read |
 | Reply | Yes, a question, or anything unclear: you get an alert with their words | "No thanks" and "unsubscribe" close it for good |
 
-`review` is normal for wrong ship dates and pack prices. They are strong, but a sale or a holiday notice needs a person's eye.
+Wrong ship dates and pack prices need a person's eye, because a sale or a holiday notice can explain them. In `auto` they never lead an email;
+a ship date is listed under Skipped on the desk page, and those stores are worth writing to by hand.
 
 ## The arithmetic of 1,000 a day
 

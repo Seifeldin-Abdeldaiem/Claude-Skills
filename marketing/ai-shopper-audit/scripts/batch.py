@@ -7,14 +7,15 @@ Each store gets the quick scan first. One that already does well is left out, re
 for 90 days. The rest are audited and sorted:
   ready    every claim was confirmed by a strict check: the words are on the product's own page, and the store's
            tool failed to give them in three wordings
-  review   there is a strong lead, but it needs a person's eye (see the reasons in review.html)
-Nothing is sent. Run it again any time: finished stores are skipped. Exit codes: 0 = at least one ready or
+  review   there is a strong lead, but it needs a person's eye
+With "approval": "auto" in the config nothing waits for a person: whatever code can't confirm is cut, the next
+confirmed point leads instead, and a store with nothing confirmed is left out.
+Nothing is sent from here. The results are in DIR/desk/index.html. Run it again any time: finished stores are skipped. Exit codes: 0 = at least one ready or
 review, 3 = none.
 """
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
 import re
@@ -28,6 +29,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_report  # noqa: E402
+import desk  # noqa: E402
 import find_aha  # noqa: E402
 import preflight  # noqa: E402
 import probe  # noqa: E402
@@ -54,6 +56,17 @@ def choose(facts: list[dict]) -> tuple[list[dict], str]:
     h = missed[0]
     same = [f for f in facts if f["handle"] == h["handle"] and f is not h]
     return [h] + sorted(same, key=lambda f: not f["missed"]), ""
+
+
+def leads(facts: list[dict]) -> list[list[dict]]:
+    """Each missed product fact in turn, strongest first, for when nobody is there to judge the first one."""
+    out, seen = [], set()
+    for f in sorted((f for f in facts if f["missed"] and f["name"] != "ship"), key=lambda f: -(f["weight"] + 3 * f["loud"])):
+        if (f["handle"], f["name"]) not in seen:
+            seen.add((f["handle"], f["name"]))
+            same = [x for x in facts if x["handle"] == f["handle"] and x is not f]
+            out.append([f] + sorted(same, key=lambda x: not x["missed"]))
+    return out
 
 
 def facts_file(brand: str, ev: dict, picked: list[dict]) -> dict:
@@ -91,8 +104,41 @@ def tidy(fd: dict, picked: list[dict]) -> None:
             f["include"] = False
 
 
+def write_all(d: Path, pdf: bool = True) -> bool:
+    """The report, its PDF and the three emails, from findings.json and the names in mail.json. False = no PDF could be made."""
+    fd, ev, m = rj(d / "findings.json"), rj(d / "evidence.json"), rj(d / "mail.json")
+    a = SimpleNamespace(**m)
+    done = True
+    if pdf:
+        (d / "report.html").write_text(build_report.build(d, a.agency, False, None), encoding="utf-8")
+        done = bool(build_report.to_pdf(d / "report.html"))
+        if done:
+            shutil.move(d / "report.pdf", d / a.attach)
+        (d / "email.md").write_text(write_email.compose(fd, ev, a), encoding="utf-8")
+    for n, t in enumerate(write_email.followups(fd, a), 1):
+        (d / f"followup{n}.md").write_text(t, encoding="utf-8")
+    return done
+
+
+def cut(d: Path, bad: list[dict], pdf: bool = True) -> bool:
+    """Take the sections behind these failed checks out and write everything again. False = the main point is one of them, so there is nothing to save."""
+    fd, types = rj(d / "findings.json"), {c.get("finding", "") for c in bad}
+    if not types or "" in types or fd["hook"] in types or not (d / "mail.json").exists():
+        return False
+    was = {n: (d / n).read_bytes() for n in ("findings.json", "report.html", "email.md", "followup1.md", "followup2.md")}
+    for f in fd["findings"]:
+        if f["type"] in types:
+            f.update(include=False, cut="it no longer matches their site")
+    jw(d / "findings.json", fd)
+    if write_all(d, pdf):
+        return True
+    for n, b in was.items():                                     # the old PDF still holds the cut section: put it all back
+        (d / n).write_bytes(b)
+    return False
+
+
 def one(row: dict, out: Path, cfg: dict, today: date, fixture: str | None, delay: float) -> dict:
-    d = out / host_of(row["store"])
+    d, auto = out / host_of(row["store"]), cfg.get("approval") == "auto"
     st = {"store": row["store"], "host": d.name, "checked": today.isoformat()}
     s = scout.scan(row["store"], today, fixture, delay)
     jw(d / "scout.json", s)
@@ -101,103 +147,86 @@ def one(row: dict, out: Path, cfg: dict, today: date, fixture: str | None, delay
         why = {"skip": "already does well" if s["tool"] else "no AI question tool to test", "maybe": "only small gaps",
                "look": s.get("note", ""), "could not read": s.get("note", "")}[s["verdict"]]
         return {**st, "status": "left out" if s["verdict"] in ("skip", "maybe") else "could not judge", "why": why}
+    cuts: list[str] = []
     picked, look = choose(s["facts"])
-    if not picked:
+    tries = leads(s["facts"])[:3] if auto else [picked]
+    if auto and look:
+        cuts.append("A ship date that looks wrong: a person has to read the holiday notice to be sure")
+    if not tries or not tries[0]:
+        if auto:
+            return {**st, "status": "left out", "why": f"nothing certain enough to send. Worth a look by hand: {st['lead'] or 'nothing'}", "cut": cuts}
         return {**st, "status": "review", "why": f"the only strong lead is: {st['lead']}. Run the full audit by hand"}
     ev = probe.crawl(row["store"], d, 14, fixture, delay, tuple(dict.fromkeys(f["path"] for f in s["facts"])))
     brand = row.get("brand") or re.split(r"\s[|–—-]\s", ev["name"])[0].strip() or d.name
-    keep = {p["url"]: norm(p["text"]) for p in ev["pages"]}
-    picked = picked[:1] + [f for f in picked[1:6] if norm(f["quote"]) in keep.get(ev["store"] + f["path"], "")]
-    if norm(picked[0]["quote"]) not in keep.get(ev["store"] + picked[0]["path"], ""):
-        return {**st, "status": "review", "why": "the page changed while it was being read; run it again"}
-    facts, note = facts_file(brand, ev, picked), ""
-    fx = (rj(fixture) or {}).get("searches") if fixture else None
-    if fx is not None or not fixture and os.environ.get("BRAVE_SEARCH_KEY"):
-        cat = probe.category(ev, picked[0].get("handle", ""), row.get("category", ""))
-        try:
-            facts["searches"] = probe.run_searches(ev, brand, probe.buyer_searches(cat, picked[0]["name"], picked[0]["says"]), fx) if cat else []
-            note = "" if cat else "no search check: the store doesn't say what kind of product it sells (add a \"category\" column to the list)"
-        except OSError as e:                                     # a missing extra must not stop a good audit
-            note = f"no search check: {e}"
-    jw(d / "facts.json", facts)
-    ev = probe.ask(d, delay, PROFILE)
-    for a in ev["answers"]:                                      # an answer that states the fact counts, however it is hedged
-        if a["status"] == "silent" and scout.gives(a["id"].replace("_", " "), a["a"]):
-            a["status"] = "answered"
-    jw(d / "evidence.json", ev)
-    fd = find_aha.findings(ev, rj(d / "facts.json"), today)
-    if not fd["hook"]:
-        return {**st, "status": "left out", "why": "the full check found no strong aha: the tool got there in another wording"}
-    tidy(fd, picked)
-    why = ([look] if look else []) + strict(ev, picked, fd, {u: t for u, t in keep.items() if "/products/" in u})
-    who = cfg.get("sender", {})
     country = (row.get("country") or ev.get("country") or "").upper()
-    if country not in cfg.get("countries", ["US"]):
-        why.append(f"the store is in {country or 'an unknown country'}, which is not in \"countries\"")
+    abroad = "" if country in cfg.get("countries", ["US"]) else f"the store is in {country or 'an unknown country'}, which is not in \"countries\""
+    if auto and abroad:
+        return {**st, "status": "left out", "why": abroad, "brand": brand, "country": country}
+    keep = {p["url"]: norm(p["text"]) for p in ev["pages"]}
+    shops = {u: t for u, t in keep.items() if "/products/" in u}
+    crawled, fd, why, note = json.dumps(ev), None, [], ""
+    for picked in tries:
+        picked = picked[:1] + [f for f in picked[1:6] if norm(f["quote"]) in keep.get(ev["store"] + f["path"], "")]
+        if norm(picked[0]["quote"]) not in keep.get(ev["store"] + picked[0]["path"], ""):
+            why = ["the page changed while it was being read; run it again"]
+            continue
+        jw(d / "evidence.json", json.loads(crawled))             # each try starts from the pages alone
+        facts, note = facts_file(brand, ev, picked), ""
+        fx = (rj(fixture) or {}).get("searches") if fixture else None
+        if fx is not None or not fixture and os.environ.get("BRAVE_SEARCH_KEY"):
+            cat = probe.category(ev, picked[0].get("handle", ""), row.get("category", ""))
+            try:
+                facts["searches"] = probe.run_searches(ev, brand, probe.buyer_searches(cat, picked[0]["name"], picked[0]["says"]), fx) if cat else []
+                note = "" if cat else "no search check: the store doesn't say what kind of product it sells (add a \"category\" column to the list)"
+            except OSError as e:                                 # a missing extra must not stop a good audit
+                note = f"no search check: {e}"
+        jw(d / "facts.json", facts)
+        ev = probe.ask(d, delay, PROFILE)
+        for a in ev["answers"]:                                  # an answer that states the fact counts, however it is hedged
+            if a["status"] == "silent" and scout.gives(a["id"].replace("_", " "), a["a"]):
+                a["status"] = "answered"
+        fd = find_aha.findings(ev, rj(d / "facts.json"), today)
+        if not fd["hook"]:
+            why = ["the full check found no strong aha: the tool got there in another wording"]
+            continue
+        tidy(fd, picked)
+        why = ([look] if look and not auto else []) + strict(ev, picked, fd, shops)
+        if not why:
+            break
+    if not fd or auto and why:
+        return {**st, "status": "left out" if fd else "could not judge" if auto else "review", "why": "; ".join(why), "brand": brand, "cut": cuts}
+    if not fd["hook"]:
+        return {**st, "status": "left out", "why": why[0]}
+    if abroad:
+        why.append(abroad)
     if not ev["style"]["guess"].get("sure") and not (d / "theme.json").exists():
-        why.append("the brand's main colour is not clear from its site: open the PDF next to their home page, and set the right colours in theme.json if they differ")
+        if auto:                                                 # plain is safe; a wrong brand colour is not
+            ev["style"]["guess"] = probe.palette("")
+            cuts.append("Brand colours: not clear from their site, so the report is plain black and white")
+        else:
+            why.append("the brand's main colour is not clear from its site: open the PDF next to their home page, and set the right colours in theme.json if they differ")
+    jw(d / "evidence.json", ev)
     if not why:
         for f in fd["findings"]:
             f["needs_review"] = False
     jw(d / "findings.json", fd)
-    agency = who.get("agency") or "[agency name]"
-    (d / "report.html").write_text(build_report.build(d, agency, False, None), encoding="utf-8")
-    name = re.sub(r"[^A-Za-z0-9]+", "-", brand).strip("-") + "-AI-shopper-check.pdf"
-    attach = cfg.get("attach", True)
+    who, attach = cfg.get("sender", {}), cfg.get("attach", True)
     attach = sum(map(ord, d.name)) % 2 == 0 if attach == "test" else bool(attach)
-    if build_report.to_pdf(d / "report.html"):
-        shutil.move(d / "report.pdf", d / name)
-    else:
+    name = re.sub(r"[^A-Za-z0-9]+", "-", brand).strip("-") + "-AI-shopper-check.pdf"
+    jw(d / "mail.json", {"to": row.get("email"), "name": row.get("first_name") or f"{brand} team", "sender": who.get("name") or "[your name]",
+                         "agency": who.get("agency") or "[agency name]", "website": who.get("website") or "[website]", "address": who.get("address") or "[business mailing address]",
+                         "attach": name, "no_attach": not attach, "opener": row.get("note") or f"We check how stores look to AI shopping assistants, and this week we looked at {brand}."})
+    if not write_all(d):
         why.append("no PDF was made: Chrome is missing on this machine")
-    a = SimpleNamespace(to=row.get("email"), name=row.get("first_name") or f"{brand} team", sender=who.get("name") or "[your name]", agency=agency,
-                        website=who.get("website") or "[website]", address=who.get("address") or "[business mailing address]", attach=name, no_attach=not attach,
-                        opener=row.get("note") or f"We check how stores look to AI shopping assistants, and this week we looked at {brand}.")
-    (d / "email.md").write_text(write_email.compose(fd, ev, a), encoding="utf-8")
-    for n, t in enumerate(write_email.followups(fd, a), 1):
-        (d / f"followup{n}.md").write_text(t, encoding="utf-8")
-    bad = [c for c in preflight.check(d, fixture, delay, PROFILE) if not c["ok"] and not c["check"].startswith("checked by hand")]
+
+    def failed() -> list[dict]:
+        return [c for c in preflight.check(d, fixture, delay, PROFILE) if not c["ok"] and not c["check"].startswith("checked by hand")]
+    bad = failed()
+    if auto and bad and cut(d, bad):
+        bad = failed()
     why += [f"{c['check']}: {c['detail']}" for c in bad]
-    return {**st, "status": "review" if why else "ready", "why": "; ".join(why), "brand": brand, "country": country, "note": note, "pdf": name if (d / name).exists() else "",
-            "email": a.to or write_email.contact(ev), "attach": attach, "preflight": today.isoformat()}
-
-
-def sheet(rows: list[dict], out: Path) -> Path:
-    """One page to skim before approving: what each email claims, next to the page and the tool's answer it rests on."""
-    e, cards = html.escape, ""
-    order = {"review": 0, "ready": 1}
-    for r in sorted((r for r in rows if r["status"] in DONE), key=lambda r: (order[r["status"]], -r["score"])):
-        d = out / r["host"]
-        fd, mail = rj(d / "findings.json"), d / "email.md"
-        hook = next((f for f in (fd or {}).get("findings", []) if f["type"] == fd["hook"]), None)
-        cards += f'<section class="{r["status"]}"><h2>{e(r.get("brand") or r["host"])} <small>{r["status"]} · {r["score"]}</small></h2>'
-        if r["why"]:
-            cards += f"<p><b>Look at:</b> {e(r['why'])}</p>"
-        look = {**(rj(d / "evidence.json") or {"style": {"guess": {}}})["style"]["guess"], **(rj(d / "theme.json") or {})}
-        cards += "<p>Report colours: " + "".join(f'<span class="c" style="background:{e(str(look[k]))}"></span>' for k in ("dark", "accent", "soft", "paper") if look.get(k)) \
-            + f' <a href="{e(r["store"] if "//" in r["store"] else "https://" + r["store"])}">compare with their site</a></p>'
-        if r.get("note"):
-            cards += f"<p>{e(r['note'])}</p>"
-        if hook and hook.get("quotes"):
-            q = hook["quotes"][0]
-            cards += (f'<table><tr><th>Their page says</th><th>Their AI tool said</th></tr><tr><td>{e(q["quote"])}<br><a href="{e(q["url"])}">open the page</a></td>'
-                      f'<td><i>{e(hook["hook"]["question"])}</i><br>{e(hook["hook"]["answer"])}</td></tr></table>')
-        off = [f for f in (fd or {}).get("findings", []) if not f["include"]]
-        if off:
-            cards += "<p><b>Also spotted, left out until you check:</b></p><ul>" + "".join(f"<li>{e(f['title'])}: {e('; '.join(' / '.join(map(str, x)) for x in (f.get('table') or {}).get('rows', [])[:4]) or f['wrong'])}</li>" for f in off) + "</ul>"
-        if mail.exists():
-            pdf = f'<a href="{e(r["host"])}/{e(r["pdf"])}">open the PDF</a>' if r.get("pdf") else ""
-            cards += f"<details><summary>Email to {e(r.get('email', ''))}</summary><pre>{e(mail.read_text(encoding='utf-8'))}</pre></details>{pdf}"
-        cards += "</section>"
-    gone = "".join(f"<li>{e(r['host'])}: {e(r['why'])}</li>" for r in rows if r["status"] not in DONE)
-    n = {s: sum(r["status"] == s for r in rows) for s in ("ready", "review", "left out", "could not judge")}
-    p = out / "review.html"
-    p.write_text('<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Batch review</title><style>'
-                 "body{font:16px/1.5 system-ui,sans-serif;max-width:820px;margin:0 auto;padding:24px 16px;background:#f6f6f3;color:#1c1c1a}section{background:#fff;border-left:5px solid #2f7d4f;"
-                 "border-radius:8px;padding:6px 18px 14px;margin:0 0 16px}.c{display:inline-block;width:26px;height:18px;border:1px solid #bbb;margin-right:4px;vertical-align:-4px}.review{border-color:#c77700}h2{font-size:19px;margin:10px 0 6px}small{font-weight:400;color:#666}table{width:100%;border-collapse:"
-                 "collapse;table-layout:fixed}th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;overflow-wrap:anywhere}pre{white-space:pre-wrap;font:inherit;background:#f6f6f3;padding:12px;"
-                 f'border-radius:6px}}</style><h1>{n["ready"]} ready, {n["review"]} to look at</h1><p>{n["left out"]} left out, {n["could not judge"]} could not be judged. Nothing has been sent.</p>'
-                 f"{cards}<h2>Left out</h2><ul>{gone or '<li>none</li>'}</ul></html>\n", encoding="utf-8")
-    return p
+    return {**st, "status": "review" if why else "ready", "why": "; ".join(why), "brand": brand, "country": country, "note": note, "cut": cuts, "pdf": name if (d / name).exists() else "",
+            "email": row.get("email") or write_email.contact(ev), "attach": attach, "preflight": today.isoformat()}
 
 
 def main() -> int:
@@ -242,10 +271,10 @@ def main() -> int:
             seen[r["host"]] = r
             jw(a.out / "batch.json", list(seen.values()))         # saved as it goes, so a stop loses nothing
     rows = list(seen.values())
-    page = sheet(rows, a.out)
+    page = desk.write(a.out, cfg)
     good = sum(r["status"] in DONE for r in rows)
     print(json.dumps(rows, indent=1, ensure_ascii=False) if a.json else f"\n{sum(r['status'] == 'ready' for r in rows)} ready, "
-          f"{sum(r['status'] == 'review' for r in rows)} to look at, {len(rows) - good} left out. Skim {page} before you approve anything.")
+          f"{sum(r['status'] == 'review' for r in rows)} to look at, {len(rows) - good} left out. See them all in {page}")
     return 0 if good else 3
 
 

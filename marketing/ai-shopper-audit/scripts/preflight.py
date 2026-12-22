@@ -29,8 +29,8 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
     if not fd or not ev:
         raise SystemExit(f"error: run find_aha.py on {d} first")
 
-    def add(ok: bool, what: str, detail: str = "") -> None:
-        out.append({"ok": bool(ok), "check": what, "detail": "" if ok else detail})
+    def add(ok: bool, what: str, detail: str = "", finding: str = "") -> None:
+        out.append({"ok": bool(ok), "check": what, "detail": "" if ok else detail, "finding": finding})      # finding: the section this check is about
     st = Store(ev["store"], fixture or ev.get("fixture"), delay, profile)
     fs = [f for f in fd["findings"] if f["include"]]
     hook = next((f for f in fs if f["type"] == fd["hook"]), None)
@@ -42,24 +42,27 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
         now = st.ask(hook["hook"]["question"], hook.get("product", ""))
         add(now and not any(norm(t) in norm(now) for t in hook["truth"]), "the store's tool still gets it wrong",
             f"it now says: {now!r}" if now else "the tool gave no reply; try again later")
-    if hook and hook["type"] in ("thin_description", "pack_price") or any(f["type"] in ("thin_description", "pack_price") for f in fs):
+    stock = [f["type"] for f in fs if f["type"] in ("thin_description", "pack_price")]
+    if stock:
         try:
             live = json.loads(st.get("/products.json?limit=250&page=1")[1] or "{}").get("products", [])
         except ValueError:
             live = []
         was = {p["handle"]: p for p in ev["products"]}
-        moved = [p["title"] for p in live if p["handle"] in was and (
-            visible_text(p.get("body_html") or "") != was[p["handle"]]["description"]
-            or [float(v["price"]) for v in p["variants"]] != [v["price"] for v in was[p["handle"]]["variants"]])]
-        add(live and not moved, "descriptions and prices are unchanged", f"changed since the audit: {', '.join(moved[:4]) or 'could not read product data'}")
+        for kind in dict.fromkeys(stock):
+            moved = [p["title"] for p in live if p["handle"] in was and (
+                visible_text(p.get("body_html") or "") != was[p["handle"]]["description"] if kind == "thin_description"
+                else [float(v["price"]) for v in p["variants"]] != [v["price"] for v in was[p["handle"]]["variants"]])]
+            add(live and not moved, ("descriptions" if kind == "thin_description" else "prices") + " are unchanged",
+                f"changed since the audit: {', '.join(moved[:4])}" if live else "could not read product data; try again later", kind)
     if any(f["type"] == "not_found" for f in fs):
         old = (date.today() - date.fromisoformat(fd["date"])).days
-        add(old <= 14, "the web searches are recent", f"they are {old} days old: search again")
+        add(old <= 14, "the web searches are recent", f"they are {old} days old: search again", "not_found")
     cache: dict[str, str] = {}
-    for q in [q for f in fs for q in f["quotes"]]:
+    for kind, q in [(f["type"], q) for f in fs for q in f["quotes"]]:
         if q["url"] not in cache:
             cache[q["url"]] = norm(visible_text(st.get(q["url"])[1]))
-        add(norm(q["quote"]) in cache[q["url"]], f"still on the page: “{q['quote'][:50]}”", f"not found now on {q['url']}")
+        add(norm(q["quote"]) in cache[q["url"]], f"still on the page: “{q['quote'][:50]}”", f"not found now on {q['url']}", kind)
     for f in fs:
         add(not f["needs_review"], f"checked by hand: {f['title']}", "look at it, then set needs_review to false (or include to false) in findings.json")
     rep = d / "report.html"

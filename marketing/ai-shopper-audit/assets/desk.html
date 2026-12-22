@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Outreach desk</title>
+<meta name="claude:search" content="A read-only outreach desk for an agency that emails online stores. It shows which stores get an email and why, the exact emails and reports, what was cut because it could not be confirmed, who replied, and what is left to set up. Styled like a glass macOS app with a sidebar, tiles, grouped lists and sheets.">
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --wall:radial-gradient(42% 55% at 12% 18%,#a7b4c6 0%,transparent 70%),radial-gradient(38% 50% at 88% 14%,#dccfbf 0%,transparent 70%),radial-gradient(45% 55% at 78% 88%,#b6afc4 0%,transparent 70%),radial-gradient(40% 50% at 18% 90%,#c1d2cb 0%,transparent 70%),radial-gradient(30% 35% at 52% 48%,#eef0f3 0%,transparent 70%),linear-gradient(135deg,#e9ebef,#f3f2f0 50%,#e8e7ec);
+  --window:rgba(255,255,255,.10); --sidebar:linear-gradient(165deg,rgba(255,255,255,.58),rgba(255,255,255,.24)); --toolbar:rgba(255,255,255,.32);
+  --content:transparent; --grouped:transparent; --cell:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.30) 55%,rgba(255,255,255,.40));
+  --glass-blur:blur(26px) saturate(180%) brightness(1.04);
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.35),0 10px 30px rgba(30,34,45,.10),0 1px 2px rgba(30,34,45,.08);
+  --field:rgba(255,255,255,.55); --sheet:linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.52)); --tab:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.45));
+  --rim:linear-gradient(135deg,rgba(255,255,255,1),rgba(255,255,255,.25) 35%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.8)); --link:#1d1d1f;
+  --label:rgba(0,0,0,.88); --label2:rgba(60,60,67,.72); --label3:rgba(60,60,67,.5);
+  --sep:rgba(60,60,67,.16); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
+  --tint:#1d1d1f; --tint-soft:rgba(29,29,31,.07); --on-tint:#fff;
+  --green:#28a745; --orange:#c76a00; --red:#d70015; --yellow:#b58100;
+  --green-soft:rgba(52,199,89,.16); --orange-soft:rgba(255,149,0,.18); --red-soft:rgba(255,59,48,.14); --gray-soft:rgba(142,142,147,.18);
+  --shadow:0 30px 80px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.18);
+  --r-win:12px; --r-group:10px; --r-ctl:7px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --wall:radial-gradient(42% 55% at 12% 18%,#3a4352 0%,transparent 70%),radial-gradient(38% 50% at 88% 14%,#40392f 0%,transparent 70%),radial-gradient(45% 55% at 78% 88%,#352f3f 0%,transparent 70%),radial-gradient(40% 50% at 18% 90%,#2c3a36 0%,transparent 70%),linear-gradient(135deg,#121316,#17171a 50%,#131215);
+  --window:rgba(20,20,24,.18); --sidebar:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.04)); --toolbar:rgba(28,28,32,.34);
+  --content:transparent; --grouped:transparent; --cell:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -1px 1px rgba(255,255,255,.06),inset 0 0 18px rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.4);
+  --field:rgba(255,255,255,.07); --sheet:linear-gradient(160deg,rgba(52,52,58,.78),rgba(36,36,40,.62)); --tab:linear-gradient(160deg,rgba(60,60,66,.7),rgba(36,36,40,.55));
+  --rim:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.06) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25)); --link:#f5f5f7;
+  --label:rgba(255,255,255,.9); --label2:rgba(235,235,245,.66); --label3:rgba(235,235,245,.44);
+  --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.34);
+  --tint:#f5f5f7; --tint-soft:rgba(255,255,255,.08); --on-tint:#1d1d1f;
+  --green:#30d158; --orange:#ff9f0a; --red:#ff6961; --yellow:#ffd60a;
+  --green-soft:rgba(48,209,88,.2); --orange-soft:rgba(255,159,10,.2); --red-soft:rgba(255,69,58,.22); --gray-soft:rgba(142,142,147,.26);
+  --shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.12);
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:13px/1.4 var(--font);color:var(--label);background:var(--wall);background-attachment:fixed;-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--link) 30%,transparent);text-underline-offset:3px}a:hover{text-decoration-color:currentColor}
+.list,.tile,.seg,.sheet,.btn{position:relative}
+.list::after,.tile::after,.sidebar::after,.seg::after,.sheet::after,.tabbar::after,.btn::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:var(--rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.btn.primary::after{opacity:.45}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--tint) 55%,transparent);outline-offset:1px;border-radius:6px}
+.desktop{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+.window{width:min(1240px,100%);height:min(860px,calc(100vh - 56px));display:grid;grid-template-columns:232px 1fr;border-radius:22px;overflow:hidden;background:var(--window);box-shadow:var(--shadow),var(--glass-edge)}
+.sidebar{background:var(--sidebar);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:inset -1px 0 0 rgba(255,255,255,.35);margin:8px;border-radius:16px;display:flex;flex-direction:column;padding:12px 10px;position:relative;min-height:0}
+.traffic{display:flex;gap:8px;padding:2px 6px 16px}
+.traffic i{width:12px;height:12px;border-radius:50%;background:#ff5f57;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.2)}
+.traffic i:nth-child(2){background:#febc2e}.traffic i:nth-child(3){background:#28c840}
+.side-brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px}
+.side-brand b{display:block;font-size:13px}.side-brand span{display:block;font-size:11px;color:var(--label2)}
+.app-icon{width:34px;height:34px;border-radius:9px;flex:none;background:linear-gradient(160deg,color-mix(in srgb,var(--tint) 45%,#fff),var(--tint) 60%,color-mix(in srgb,var(--tint) 80%,#000));box-shadow:0 1px 3px rgba(0,0,0,.25),inset 0 .5px 0 rgba(255,255,255,.4);position:relative}
+.app-icon:after{content:"";position:absolute;inset:9px;border-radius:50%;border:2.5px solid var(--on-tint);border-left-color:transparent;transform:rotate(-30deg)}
+.side-h{font-size:11px;font-weight:600;color:var(--label3);padding:10px 10px 4px}
+#nav{display:flex;flex-direction:column;gap:1px;overflow:auto}
+.chat{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.chat p{margin:0;padding:9px 13px;border-radius:16px;max-width:82%;line-height:1.45}
+.chat .ask{align-self:flex-end;background:var(--tint);color:var(--on-tint)}
+.chat .say{align-self:flex-start;background:var(--fill)}
+.nav-item{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border:0;background:none;border-radius:9px;cursor:default;text-align:left;width:100%}
+.nav-item svg{width:16px;height:16px;color:var(--tint);flex:none}
+.nav-item .badge{margin-left:auto;font-size:11px;font-weight:600;color:var(--label2);background:var(--fill2);border-radius:10px;padding:0 7px;line-height:17px}
+.nav-item:hover{background:var(--fill)}
+.nav-item[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 88%,#fff),var(--tint));color:var(--on-tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--tint) 35%,transparent)}
+.nav-item[aria-current=page] svg{color:var(--on-tint)}
+.nav-item[aria-current=page] .badge{background:rgba(255,255,255,.28);color:#fff}
+.side-foot{margin-top:auto;padding:10px;font-size:11px;color:var(--label2);display:flex;flex-direction:column;gap:4px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--grouped)}
+.toolbar{height:56px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;background:var(--toolbar);box-shadow:inset 0 -1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);position:relative;z-index:2}
+.tb-title{min-width:0}.tb-title h1{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.tb-title span{font-size:11px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.scroll{flex:1;overflow:auto;scroll-behavior:smooth}
+.view{max-width:920px;margin:0 auto;padding:26px 28px 60px}
+.large-title{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+.subtitle{color:var(--label2);margin:0 0 20px;font-size:13px}
+.btn{appearance:none;border:0;border-radius:999px;padding:5px 16px;min-height:30px;background:var(--cell);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge);cursor:default;font-weight:500}
+.btn:hover{filter:brightness(.97)}.btn:active{filter:brightness(.92)}
+.btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 80%,#fff),var(--tint));color:var(--on-tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18),0 6px 18px color-mix(in srgb,var(--tint) 40%,transparent)}
+.btn:disabled{opacity:.45;pointer-events:none}
+.seg{display:inline-flex;background:var(--cell);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge);border-radius:999px;padding:3px;gap:2px;margin:0 0 14px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:4px 14px;border-radius:999px;font-weight:500;min-height:26px;cursor:default;color:var(--label)}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,0,0,.12)}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed=true]{background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(0,0,0,.3)}}
+.group{margin:0 0 24px}
+.group-h{font-size:13px;font-weight:600;color:var(--label);margin:0 0 7px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.group-h small{font-weight:400;color:var(--label2);font-size:12px}
+.list,.tile{background:var(--cell);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--glass-edge)}
+.list{border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:44px;padding:9px 14px;position:relative;width:100%;border:0;background:none;text-align:left}
+.row+.row:before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}
+button.row{cursor:default}button.row:hover{background:var(--fill)}
+.row .main-t{flex:1;min-width:0}.row .main-t b{font-weight:500;display:block}
+.row .main-t span{display:block;color:var(--label2);font-size:12px;margin-top:1px}
+.row .trail{color:var(--label2);white-space:nowrap;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.chev{width:8px;height:13px;color:var(--label3);flex:none}
+.group-f{font-size:12px;color:var(--label2);margin:7px 4px 0}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;border-radius:20px;padding:2px 9px 2px 7px;white-space:nowrap;color:var(--label)}
+.pill i{width:7px;height:7px;border-radius:50%;flex:none}
+.pill{background:var(--fill)}
+.pill.critical i{background:var(--red)}.pill.high i{background:var(--orange)}.pill.medium i{background:var(--yellow)}
+.pill.low i,.pill.unknown i{background:var(--label3)}.pill.pass i{background:var(--green)}
+.chip{font-size:11px;font-weight:500;color:var(--label2);background:var(--fill);border-radius:5px;padding:1px 7px;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 24px}
+.tile{border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-height:108px}
+.tile .k{font-size:12px;color:var(--label2);font-weight:500}
+.tile .v{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.15}
+.tile .v small{font-size:15px;font-weight:600;color:var(--label2)}
+.tile .s{font-size:12px;color:var(--label2);margin-top:auto}
+.meter{height:6px;border-radius:3px;background:rgba(120,120,140,.22);overflow:hidden;flex:1;min-width:60px}
+.meter b{display:block;height:100%;border-radius:3px;background:var(--tint)}
+.meter.over b{background:var(--orange)}
+.row>.pill{min-width:74px;justify-content:center}
+.btn svg{width:16px;height:16px;vertical-align:-3px}
+.bar-row{display:grid;grid-template-columns:110px 1fr 42px;gap:12px;align-items:center}
+.bar-row .meter{height:8px;border-radius:4px}.bar-row .meter b{border-radius:4px}
+.check-list{margin:0;padding:0;list-style:none}
+.check-list li{display:flex;gap:10px;padding:9px 14px;position:relative}
+.check-list li+li:before{content:"";position:absolute;top:0;left:40px;right:0;border-top:.5px solid var(--sep)}
+.check-list svg{width:16px;height:16px;flex:none;margin-top:1px}
+.ok{color:var(--green)}.no{color:var(--label3)}
+.sheet-wrap{position:fixed;inset:0;background:rgba(0,0,0,.18);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:60px 20px 20px}
+.sheet-wrap[hidden]{display:none}
+.sheet{width:min(720px,100%);max-height:calc(100vh - 100px);display:flex;flex-direction:column;background:var(--sheet);border-radius:24px;box-shadow:var(--shadow),var(--glass-edge);-webkit-backdrop-filter:blur(40px) saturate(200%);backdrop-filter:blur(40px) saturate(200%);animation:drop .28s cubic-bezier(.2,.9,.25,1)}
+@keyframes drop{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.sheet-h{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:.5px solid var(--sep)}
+.sheet-h h3{margin:0;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-b{padding:16px 18px;overflow:auto}
+.sheet-f{display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:.5px solid var(--sep)}
+.empty{padding:20px;text-align:center;color:var(--label2)}
+.tabbar{display:none}
+@media (max-width:760px){
+  body{background:var(--wall);background-attachment:fixed}
+  .desktop{padding:0;display:block}
+  .window{width:100%;height:auto;min-height:100vh;grid-template-columns:1fr;border-radius:0;box-shadow:none;background:transparent;overflow:visible}
+  .sidebar{display:none}
+  .toolbar{position:sticky;top:0;padding:0 16px;padding-top:env(safe-area-inset-top);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+  .scroll{overflow:visible}
+  .view{padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
+  .tiles{grid-template-columns:1fr 1fr}
+  .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.seg button{flex:none}
+  .bar-row{grid-template-columns:90px 1fr 36px}
+  .tabbar{display:flex;position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:14px;right:14px;z-index:20;border-radius:999px;background:var(--tab);box-shadow:var(--glass-edge),0 10px 30px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);padding:4px}
+  .tabbar button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--label3);min-height:44px}
+  .tabbar svg{width:24px;height:24px}
+  .tabbar button[aria-current=page]{color:var(--tint)}
+  .sheet-wrap{padding:0;align-items:flex-end}
+  .sheet{width:100%;max-height:92vh;border-radius:14px 14px 0 0;animation:rise .3s cubic-bezier(.2,.9,.25,1)}
+  @keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+:root[data-theme=dark]{color-scheme:dark;
+  --wall:radial-gradient(42% 55% at 12% 18%,#3a4352 0%,transparent 70%),radial-gradient(38% 50% at 88% 14%,#40392f 0%,transparent 70%),radial-gradient(45% 55% at 78% 88%,#352f3f 0%,transparent 70%),radial-gradient(40% 50% at 18% 90%,#2c3a36 0%,transparent 70%),linear-gradient(135deg,#121316,#17171a 50%,#131215);
+  --window:rgba(20,20,24,.18); --sidebar:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.04)); --toolbar:rgba(28,28,32,.34);
+  --content:transparent; --grouped:transparent; --cell:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.28),inset 0 -1px 1px rgba(255,255,255,.06),inset 0 0 18px rgba(255,255,255,.05),0 10px 30px rgba(0,0,0,.4);
+  --field:rgba(255,255,255,.07); --sheet:linear-gradient(160deg,rgba(52,52,58,.78),rgba(36,36,40,.62)); --tab:linear-gradient(160deg,rgba(60,60,66,.7),rgba(36,36,40,.55));
+  --rim:linear-gradient(135deg,rgba(255,255,255,.45),rgba(255,255,255,.06) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.25)); --link:#f5f5f7;
+  --label:rgba(255,255,255,.9); --label2:rgba(235,235,245,.66); --label3:rgba(235,235,245,.44);
+  --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.34);
+  --tint:#f5f5f7; --tint-soft:rgba(255,255,255,.08); --on-tint:#1d1d1f;
+  --green:#30d158; --orange:#ff9f0a; --red:#ff6961; --yellow:#ffd60a;
+  --green-soft:rgba(48,209,88,.2); --orange-soft:rgba(255,159,10,.2); --red-soft:rgba(255,69,58,.22); --gray-soft:rgba(142,142,147,.26);
+  --shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 .5px rgba(255,255,255,.12);}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(0,0,0,.3)}
+:root[data-theme=light]{color-scheme:light;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --wall:radial-gradient(42% 55% at 12% 18%,#a7b4c6 0%,transparent 70%),radial-gradient(38% 50% at 88% 14%,#dccfbf 0%,transparent 70%),radial-gradient(45% 55% at 78% 88%,#b6afc4 0%,transparent 70%),radial-gradient(40% 50% at 18% 90%,#c1d2cb 0%,transparent 70%),radial-gradient(30% 35% at 52% 48%,#eef0f3 0%,transparent 70%),linear-gradient(135deg,#e9ebef,#f3f2f0 50%,#e8e7ec);
+  --window:rgba(255,255,255,.10); --sidebar:linear-gradient(165deg,rgba(255,255,255,.58),rgba(255,255,255,.24)); --toolbar:rgba(255,255,255,.32);
+  --content:transparent; --grouped:transparent; --cell:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.30) 55%,rgba(255,255,255,.40));
+  --glass-blur:blur(26px) saturate(180%) brightness(1.04);
+  --glass-edge:inset 0 1px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),inset 0 0 18px rgba(255,255,255,.35),0 10px 30px rgba(30,34,45,.10),0 1px 2px rgba(30,34,45,.08);
+  --field:rgba(255,255,255,.55); --sheet:linear-gradient(160deg,rgba(255,255,255,.78),rgba(255,255,255,.52)); --tab:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.45));
+  --rim:linear-gradient(135deg,rgba(255,255,255,1),rgba(255,255,255,.25) 35%,rgba(255,255,255,.05) 60%,rgba(255,255,255,.8)); --link:#1d1d1f;
+  --label:rgba(0,0,0,.88); --label2:rgba(60,60,67,.72); --label3:rgba(60,60,67,.5);
+  --sep:rgba(60,60,67,.16); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
+  --tint:#1d1d1f; --tint-soft:rgba(29,29,31,.07); --on-tint:#fff;
+  --green:#28a745; --orange:#c76a00; --red:#d70015; --yellow:#b58100;
+  --green-soft:rgba(52,199,89,.16); --orange-soft:rgba(255,149,0,.18); --red-soft:rgba(255,59,48,.14); --gray-soft:rgba(142,142,147,.18);
+  --shadow:0 30px 80px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.18);
+  --r-win:12px; --r-group:10px; --r-ctl:7px;}
+:root[data-theme=light] .seg button[aria-pressed=true]{background:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,0,0,.12)}
+.tile{appearance:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.tile:hover{filter:brightness(1.03)}
+.nav-item,button.row,.btn,.seg button{cursor:pointer}
+.bar-row{grid-template-columns:130px 1fr 48px;padding:11px 14px;position:relative}.bar-row b.v{text-align:right;font-variant-numeric:tabular-nums}
+.bar-row+.bar-row:before{content:"";position:absolute;top:0;left:14px;right:0;border-top:.5px solid var(--sep)}
+.check-list li b{display:block;font-weight:500}.check-list li span{display:block;color:var(--label2);font-size:12px;margin-top:1px}
+.say.quote{white-space:pre-wrap}.chat p{font-size:14px}
+.mail{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;background:var(--field);border-radius:14px;padding:14px 16px;margin:0}
+.meta{color:var(--label2);margin:0 0 10px;overflow-wrap:anywhere}.meta b{color:var(--label);font-weight:600}
+.sheet-b h4{font-size:13px;margin:20px 0 7px}.sheet-b ul{margin:0;padding-left:18px;color:var(--label2);line-height:1.55}.sheet-b .seg{margin-top:4px}
+.paper{height:min(58vh,560px);border-radius:14px;overflow:hidden;background:#fff;position:relative}.paper iframe{border:0;width:816px;transform-origin:0 0;position:absolute;left:0;top:0}
+.sw{display:inline-block;width:22px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(120,120,128,.4);vertical-align:-2px;margin-right:3px}
+.brand-t{overflow-wrap:anywhere}.row .main-t span{overflow-wrap:anywhere}.note{color:var(--label2);font-size:12px;margin:0 4px 20px}
+@media(max-width:760px){.bar-row{grid-template-columns:112px 1fr 40px}.large-title{font-size:25px}.tabbar button{position:relative}.seg button{min-height:36px}.btn{min-height:36px}.row{min-height:52px}}
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="window">
+    <aside class="sidebar" aria-label="Sections">
+      <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="side-brand"><div class="app-icon" aria-hidden="true"></div><div><b>Outreach</b><span id="who"></span></div></div>
+      <nav id="nav"></nav>
+      <div class="side-foot" id="foot"></div>
+    </aside>
+    <main class="main">
+      <header class="toolbar"><div class="tb-title"><h1 id="tb"></h1><span id="tbs"></span></div></header>
+      <div class="scroll" id="scroll"><div class="view" id="view"></div></div>
+    </main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
+</div>
+<div class="sheet-wrap" id="wrap" hidden></div>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D = JSON.parse(document.getElementById("data").textContent), $ = id => document.getElementById(id), N = D.n;
+/* everything a store or a reply says is only ever set as text */
+function h(tag, at, ...kids){
+  const el = document.createElement(tag);
+  for (const [k,v] of Object.entries(at || {})){
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v; else if (k === "on") el.addEventListener("click", v); else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(9)) if (c != null && c !== false) el.append(c);
+  return el;
+}
+const P = {
+  home:"M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", warm:"M4 5h16v10H9l-5 4zM8 9h8M8 12h5", out:"M4 12l16-8-6 16-3-7zM11 13l9-9",
+  skip:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM6 6l12 12", setup:"M8.5 12l2.5 2.5 4.5-5M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z",
+  check:"M5 12.5l4.5 4.5L19 7.5", todo:"M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", chev:"M1 1l6 6-6 6"};
+function icon(n, cls){
+  const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  for (const [k,v] of Object.entries({viewBox: n === "chev" ? "0 0 8 14" : "0 0 24 24", fill:"none", stroke:"currentColor", "stroke-width":"1.8", "stroke-linecap":"round", "stroke-linejoin":"round", "aria-hidden":"true"})) s.setAttribute(k, v);
+  if (cls) s.setAttribute("class", cls);
+  p.setAttribute("d", P[n]); s.append(p); return s;
+}
+const up = t => t ? t[0].toUpperCase() + t.slice(1) : "";
+const num = x => Number(x).toLocaleString("en-US"), many = (n, w) => `${num(n)} ${w}${n === 1 ? "" : "s"}`;
+const when = x => x ? new Date(x).toLocaleString(undefined, {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}) : "";
+const day = x => x ? new Date(x).toLocaleDateString(undefined, {month:"short", day:"numeric"}) : "";
+const hour = x => `${x % 12 || 12} ${x < 12 ? "am" : "pm"}`;
+const of = (...s) => D.stores.filter(x => s.includes(x.state));
+const ready = of("ready", "waiting"), look = of("look"), mailed = of("emailed", "warm", "replied", "finished", "closed").filter(x => x.touch), gone = of("skipped", "retry");
+const left = D.setup.filter(x => !x.ok && !/optional/.test(x.t)).length;
+const STATE = {ready:["pass","Goes out by itself"], waiting:["medium","Waiting for your yes"], look:["high","Needs a look"], emailed:["low","Emailed"], warm:["pass","Warm"], replied:["pass","Replied"], finished:["low","No reply"], closed:["low","Closed"], skipped:["low","Skipped"], retry:["low","Try again"]};
+const pill = s => h("span", {class:"pill " + STATE[s.state][0]}, h("i"), s.state === "emailed" ? `Email ${s.touch} of ${1 + D.gaps.length}` : STATE[s.state][1]);
+const VIEWS = [["home","Overview","Overview"],["warm","Warm Leads","Warm",D.replies.length],["out","Emails","Emails",ready.length + look.length + mailed.length],["skipped","Skipped","Skipped",gone.length],["setup","Set-up","Set-up",left]];
+const ICON = {home:"home", warm:"warm", out:"out", skipped:"skip", setup:"setup"};
+
+const group = (title, small, ...rows) => h("section", {class:"group"}, h("div", {class:"group-h"}, h("span", {}, title), small && h("small", {}, small)), h("div", {class:"list"}, rows));
+const empty = t => h("div", {class:"empty"}, t);
+const title = (t, s) => [h("h2", {class:"large-title"}, t), h("p", {class:"subtitle"}, s)];
+const checks = items => h("ul", {class:"check-list"}, items.map(x => h("li", {}, icon(x.ok ? "check" : "todo", x.ok ? "ok" : "no"), h("div", {}, h("b", {}, x.t), h("span", {}, x.s)))));
+const row = s => h("button", {class:"row", on:() => open(s)}, h("div", {class:"main-t"}, h("b", {}, s.brand), h("span", {}, s.q ? `“${s.q}”` : s.why)), h("div", {class:"trail"}, pill(s), icon("chev", "chev")));
+
+function home(){
+  const tile = (k, v, s, to) => h("button", {class:"tile", on:() => go(to)}, h("span", {class:"k"}, k), h("span", {class:"v"}, num(v)), h("span", {class:"s"}, s));
+  const steps = [["Stores checked", N.checked], ["Worth writing to", N.good], ["Emailed", N.wrote], ["Replied", N.replied], ["Warm", N.warm]], top = Math.max(1, N.checked);
+  const head = N.warm ? `${many(N.warm, "warm lead")} to answer` : N.sent ? `${many(N.sent, "email")} sent so far` : `${many(ready.length, "store")} ready. Nothing sent yet.`;
+  return [title(head, N.sent ? "Follow-ups and replies are handled as they come in." : left ? "Sending starts once set-up is finished and you switch it on." : "Set-up is done. Sending starts when you switch it on."),
+    h("div", {class:"tiles"}, tile("Sent today", N.today, `Goal: ${num(D.perDay)} a day`, "out"), tile("Warm leads", N.warm, "You take it from here", "warm"),
+      tile("Ready to go", ready.length, D.auto ? "Sent automatically" : "Waiting for your yes", "out"), tile("Skipped", gone.length, "No reason to write", "skipped")),
+    group("From list to lead", null, steps.map(([k, v]) => { const b = h("b"); b.style.width = `${100 * v / top}%`; return h("div", {class:"bar-row"}, h("span", {}, k), h("div", {class:"meter"}, b), h("b", {class:"v"}, num(v))); })),
+    group("What runs by itself", null, checks([
+      {ok:1, t:"Good stores are skipped", s:"If their AI tool already answers well, we don’t write to them."},
+      D.auto ? {ok:1, t:"Anything uncertain is cut", s:"Only points we can confirm stay in the report. The rest of the email still goes."} : {ok:1, t:"You approve each list", s:"Only confirmed points go in the report."},
+      {ok:1, t:"Every claim is checked again before sending", s:"If they’ve fixed it, that email is stopped."},
+      {ok:1, t:`${many(D.gaps.length, "follow-up")}, then we stop`, s:`Day ${D.gaps[0]}, then ${D.gaps[1] || 0} days later. Weekdays, ${hour(D.hours[0])} to ${hour(D.hours[1])}, ${D.zone} time.`},
+      {ok:1, t:"Any reply from a person ends the follow-ups", s:"You get an alert with their words. “No thanks” closes that store for good."}])),
+    left > 0 && h("button", {class:"btn primary", on:() => go("setup")}, `See the ${many(left, "thing")} left to set up`)];
+}
+function warm(){
+  const one = r => h("div", {class:"row"}, h("div", {class:"main-t"}, h("b", {}, r.brand), h("span", {}, `${r.sender} · ${when(r.at)}`), h("div", {class:"chat"}, h("p", {class:"say quote"}, r.body)), h("span", {}, `Answer from ${r.mailbox}, in the same thread.`)));
+  const hot = D.replies.filter(r => r.kind === "hot"), other = D.replies.filter(r => r.kind !== "hot");
+  return [title("Warm leads", "Someone wants to talk. Follow-ups to them have already stopped."),
+    group("Interested", hot.length ? String(hot.length) : null, hot.length ? hot.map(one) : empty(N.sent ? "No warm replies yet." : "Replies will show here once emails go out.")),
+    other.length > 0 && group("Other replies", String(other.length), other.map(one))];
+}
+let tab = "all";
+function out(){
+  const sets = {all:["All", [...look, ...ready, ...mailed]], ready:["Going out", ready], sent:["Emailed", mailed], look:["Needs a look", look]};
+  if (!sets[tab][1].length) tab = "all";
+  const [, list] = sets[tab];
+  return [title("Emails", "Tap a store to read the exact email, its follow-ups and the report."),
+    [ready, mailed, look].filter(x => x.length).length > 1 && h("div", {class:"seg", role:"group", "aria-label":"Filter"}, Object.entries(sets).filter(([k, v]) => k === "all" || v[1].length).map(([k, v]) => h("button", {"aria-pressed":String(k === tab), on:() => { tab = k; draw(); }}, `${v[0]} ${v[1].length}`))),
+    group(sets[tab][0], null, list.length ? list.map(row) : empty("No stores here yet.")), D.older > 0 && h("p", {class:"note"}, `${many(D.older, "older store")} not shown.`)];
+}
+function skipped(){
+  const one = s => s.cut.length ? h("button", {class:"row", on:() => open(s)}, h("div", {class:"main-t"}, h("b", {}, s.host), h("span", {}, up(s.why))), icon("chev", "chev")) : h("div", {class:"row"}, h("div", {class:"main-t"}, h("b", {}, s.host), h("span", {}, up(s.why))));
+  const a = of("skipped"), b = of("retry");
+  return [title("Skipped", "Stores we decided not to write to, and why. They’re checked again after 90 days."),
+    group("Not worth an email", String(a.length), a.length ? a.map(one) : empty("None.")), b.length > 0 && group("Couldn’t be read, will try again", String(b.length), b.map(one))];
+}
+const setup = () => [title(left ? `${many(left, "thing")} left to set up` : "Set-up is done", left ? "Nothing goes out until these are far enough along and you switch sending on." : "Sending starts when you switch it on."), group("Checklist", null, checks(D.setup)),
+  D.sample && h("p", {class:"note"}, `“${D.agency}” is a stand-in name until yours is added.`)];
+const DRAW = {home, warm, out, skipped, setup};
+
+let from = null;
+function open(s){
+  from = document.activeElement;
+  const box = h("div"), parts = s.mails ? [["Email", () => mail(s, 0)], ...s.mails.slice(1).map((m, i) => [`Follow-up ${i + 1}`, () => mail(s, i + 1)]), ...(s.report ? [["Report", () => paper(s)]] : [])] : [];
+  const seg = h("div", {class:"seg", role:"group", "aria-label":"What to read"}, parts.map(([t, f], i) => h("button", {"aria-pressed":String(!i), on:e => { for (const b of seg.children) b.setAttribute("aria-pressed", String(b === e.target)); box.replaceChildren(...f()); fit(); }}, t)));
+  if (parts.length) box.append(...parts[0][1]());
+  const safe = /^https:\/\//.test(s.url || "");
+  const sheet = h("div", {class:"sheet", role:"dialog", "aria-modal":"true", "aria-label":s.brand},
+    h("div", {class:"sheet-h"}, h("h3", {}, s.brand), pill(s), h("button", {class:"btn", on:shut}, "Done")),
+    h("div", {class:"sheet-b"}, s.why && h("p", {class:"meta"}, h("b", {}, s.state === "look" ? "Look at: " : "Why: "), s.why),
+      s.q && [h("div", {class:"chat"}, h("p", {class:"ask"}, s.q), h("p", {class:"say"}, s.a)),
+        s.says && h("p", {class:"meta"}, h("b", {}, "Their own page says: "), `“${s.says}” `, safe && h("a", {href:s.url, target:"_blank", rel:"noopener"}, "Open the page")),
+        h("p", {class:"meta"}, h("b", {}, "Report colours: "), s.colours.map(c => { const i = h("i", {class:"sw"}); i.style.background = c; return i; }))],
+      parts.length > 0 && [seg, box], s.points && [h("h4", {}, "In the report"), h("ul", {}, s.points.map(p => h("li", {}, p)))],
+      s.cut.length > 0 && [h("h4", {}, "Cut because we couldn’t confirm it"), h("ul", {}, s.cut.map(p => h("li", {}, p)))], s.note && h("p", {class:"note"}, s.note)));
+  $("wrap").replaceChildren(sheet); $("wrap").hidden = false; sheet.querySelector(".btn").focus(); fit();
+}
+const mail = (s, n) => [h("p", {class:"meta"}, h("b", {}, "To: "), s.to, h("br"), n ? [h("b", {}, "Sent: "), n === 1 ? `${D.gaps[0]} days after the first email, if there’s no reply` : `${D.gaps[1]} days after that, and it’s the last one`] : [h("b", {}, "Subject: "), s.mails[0][0], s.attach && [h("br"), h("b", {}, "Attached: "), "their report as a PDF"]]), h("pre", {class:"mail", style:"font-family:inherit"}, s.mails[n][1])];
+const paper = s => [h("div", {class:"paper"}, h("iframe", {src:s.report, title:`Report for ${s.brand}`, sandbox:"", loading:"lazy"}))];
+function fit(){ const p = document.querySelector(".paper"); if (!p) return; const k = p.clientWidth / 816, f = p.firstChild; f.style.transform = `scale(${k})`; f.style.height = `${p.clientHeight / k}px`; }
+function shut(){ $("wrap").hidden = true; $("wrap").replaceChildren(); if (from) from.focus(); }
+$("wrap").addEventListener("click", e => { if (e.target === $("wrap")) shut(); });
+addEventListener("resize", fit);
+addEventListener("keydown", e => {
+  if ($("wrap").hidden) return;
+  if (e.key === "Escape") shut();
+  if (e.key === "Tab"){ const f = [...$("wrap").querySelectorAll("button,a")], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a){ z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z){ a.focus(); e.preventDefault(); } }
+});
+
+const here = () => DRAW[location.hash.slice(1)] ? location.hash.slice(1) : "home";
+function go(v){ if (here() === v) draw(); else location.hash = v; $("scroll").scrollTop = 0; scrollTo(0, 0); }
+function draw(){
+  const v = here(), item = ([id, long, short, n], small) => h("button", {class: small ? null : "nav-item", "aria-current": id === v ? "page" : null, on:() => go(id)}, icon(ICON[id]), h("span", {}, small ? short : long), !small && n > 0 && h("span", {class:"badge"}, num(n)));
+  $("nav").replaceChildren(...VIEWS.map(x => item(x))); $("tabbar").replaceChildren(...VIEWS.map(x => item(x, 1)));
+  $("tb").textContent = VIEWS.find(x => x[0] === v)[1]; $("view").replaceChildren(...DRAW[v]().flat(3).filter(x => x));
+}
+addEventListener("hashchange", draw);
+$("who").textContent = D.agency; $("tbs").textContent = `Updated ${when(D.at)}`;
+$("foot").append(h("span", {}, `Updated ${when(D.at)}`), h("span", {}, N.sent ? `${num(N.sent)} sent in total` : "Nothing sent yet"));
+draw();
+}
+</script>
+</body>
+</html>
