@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "updated": "2026-12-21T23:50:35+00:00",
-  "total_skills": 386,
+  "updated": "2026-12-22T03:50:53+00:00",
+  "total_skills": 387,
   "skills": [
     {
       "name": "a11y-audit",
@@ -1550,6 +1550,32 @@
         "serp_simulator.py"
       ],
       "tags": []
+    },
+    {
+      "name": "ai-shopper-audit",
+      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Use when prospecting a store, writing outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.",
+      "domain": "marketing",
+      "path": "marketing/ai-shopper-audit/SKILL.md",
+      "tools": [
+        "build_report.py",
+        "find_aha.py",
+        "preflight.py",
+        "probe.py",
+        "store_io.py",
+        "write_email.py"
+      ],
+      "tags": [
+        "ai-shopping",
+        "agentic-commerce",
+        "prospecting",
+        "store-audit",
+        "geo",
+        "shopify",
+        "ucp",
+        "outreach",
+        "cold-email",
+        "sales-report"
+      ]
     },
     {
       "name": "analytics-tracking",

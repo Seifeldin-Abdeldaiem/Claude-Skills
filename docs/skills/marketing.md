@@ -39,6 +39,7 @@ title: Marketing Skills
 |---|---|:---:|
 | [paid-ads](https://github.com/borghei/Claude-Skills/blob/main/marketing/paid-ads/SKILL.md) | Google Ads, Meta, LinkedIn, Twitter/X, TikTok campaign management | 3 |
 | [conversational-ads](https://github.com/borghei/Claude-Skills/blob/main/marketing/conversational-ads/SKILL.md) | Ads in ChatGPT, Google AI Overviews / AI Mode and Copilot -- placement mix, holdout tests, copy linting | 2 |
+| [ai-shopper-audit](https://github.com/borghei/Claude-Skills/blob/main/marketing/ai-shopper-audit/SKILL.md) | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email | 6 |
 | [ad-creative](https://github.com/borghei/Claude-Skills/blob/main/marketing/ad-creative/SKILL.md) | Platform-specific ad creative with A/B testing frameworks | 3 |
 | [marketing-demand-acquisition](https://github.com/borghei/Claude-Skills/blob/main/marketing/marketing-demand-acquisition/SKILL.md) | Multi-channel demand gen, paid media optimization, partnership programs | 1 |
 | [marketing-strategy-pmm](https://github.com/borghei/Claude-Skills/blob/main/marketing/marketing-strategy-pmm/SKILL.md) | Product marketing -- positioning, GTM strategy, competitive battlecards | 3 |

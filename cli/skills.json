@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-21T23:50:35+00:00",
-  "skill_count": 386,
+  "generated_at": "2026-12-22T03:50:53+00:00",
+  "skill_count": 387,
   "domain_count": 21,
   "skills": [
     {
@@ -3269,6 +3269,50 @@
       "has_assets": false
     },
     {
+      "name": "ai-shopper-audit",
+      "domain": "marketing",
+      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Use when prospecting a store, writing outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.",
+      "tags": [
+        "ai-shopping",
+        "agentic-commerce",
+        "prospecting",
+        "store-audit",
+        "geo",
+        "shopify",
+        "ucp",
+        "outreach",
+        "cold-email",
+        "sales-report"
+      ],
+      "version": "1.0.0",
+      "updated": "2026-12-22",
+      "author": "borghei",
+      "license": "MIT",
+      "category": "marketing",
+      "subdomain": "",
+      "path": "marketing/ai-shopper-audit",
+      "files": [
+        "SKILL.md",
+        "assets/fixture/brightwell.json",
+        "assets/fixture/facts.json",
+        "assets/question_packs.json",
+        "references/email-and-report-style.md",
+        "references/finding-the-aha.md",
+        "scripts/build_report.py",
+        "scripts/find_aha.py",
+        "scripts/preflight.py",
+        "scripts/probe.py",
+        "scripts/store_io.py",
+        "scripts/write_email.py",
+        "tests/test_ai_shopper_audit.py"
+      ],
+      "size_bytes": 96173,
+      "tools_count": 6,
+      "has_scripts": true,
+      "has_references": true,
+      "has_assets": true
+    },
+    {
       "name": "analytics-tracking",
       "domain": "marketing",
       "description": "End-to-end analytics implementation for web and SaaS: GA4, Google Tag Manager, event taxonomy, conversion tracking, and UTM strategy. Use when building a tracking plan, debugging missing events, setting up GTM, or auditing existing analytics.",
@@ -4208,7 +4252,7 @@
         "tests/test_phase7.py",
         "tests/test_realworld.py"
       ],
-      "size_bytes": 2745966,
+      "size_bytes": 2756845,
       "tools_count": 84,
       "has_scripts": true,
       "has_references": true,

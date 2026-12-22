@@ -1,6 +1,6 @@
 # Skills Reference
 
-Complete reference for **386 skills across 21 domains**. Each skill is a self-contained package with documentation (`SKILL.md`), Python CLI tools (`scripts/`), knowledge bases (`references/`), and user templates (`assets/`).
+Complete reference for **387 skills across 21 domains**. Each skill is a self-contained package with documentation (`SKILL.md`), Python CLI tools (`scripts/`), knowledge bases (`references/`), and user templates (`assets/`).
 
 > **Note:** The per-domain tables below are the canonical listing and are generated against `cli/skills.json`. The dated *Additions* sections that follow are a historical changelog — the skills they mention also appear in their domain table.
 
@@ -303,7 +303,7 @@ Strategic decision-making for executive leadership.
 | [general-counsel-advisor](https://github.com/borghei/Claude-Skills/blob/main/c-level-advisor/general-counsel-advisor/SKILL.md) | Legal risk register, contract portfolio analysis, regulatory calendar | 3 |
 | [vpe-advisor](https://github.com/borghei/Claude-Skills/blob/main/c-level-advisor/vpe-advisor/SKILL.md) | Engineering org health, DORA/DevEx dashboards, capacity planning | 3 |
 
-## Marketing (42)
+## Marketing (43)
 
 Data-driven marketing with Python automation tools.
 
@@ -350,6 +350,7 @@ Data-driven marketing with Python automation tools.
 | [x-twitter-growth](https://github.com/borghei/Claude-Skills/blob/main/marketing/x-twitter-growth/SKILL.md) | Tweet analysis, thread building, posting schedule, follower growth | 3 |
 | [ai-content-disclosure](https://github.com/borghei/Claude-Skills/blob/main/marketing/ai-content-disclosure/SKILL.md) ★ NEW | AI-content and review disclosure checks: EU AI Act Art. 50, FTC reviews rule, platform AI labels | 2 |
 | [conversational-ads](https://github.com/borghei/Claude-Skills/blob/main/marketing/conversational-ads/SKILL.md) ★ NEW | Ads in ChatGPT, Google AI Overviews / AI Mode and Copilot: placement mix, holdout tests, copy linting | 2 |
+| [ai-shopper-audit](https://github.com/borghei/Claude-Skills/blob/main/marketing/ai-shopper-audit/SKILL.md) ★ NEW | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email | 6 |
 
 ## Product Team (13)
 

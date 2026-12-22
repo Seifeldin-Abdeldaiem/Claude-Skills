@@ -1,6 +1,6 @@
 # Claude Skills
 
-> The Universal AI Skills Library -- 386 production-ready skills across 21 domains with 990 Python automation tools.
+> The Universal AI Skills Library -- 387 production-ready skills across 21 domains with 996 Python automation tools.
 
 Website: https://borghei.github.io/Claude-Skills
 Repository: https://github.com/borghei/Claude-Skills
@@ -33,7 +33,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - HR Operations: 4 skills, 12 tools
 - Legal: 17 skills, 33 tools
 - Markdown Html: 4 skills, 14 tools
-- Marketing: 42 skills, 206 tools
+- Marketing: 43 skills, 212 tools
 - Personal Productivity: 13 skills, 17 tools
 - Product: 13 skills, 30 tools
 - Project Management: 70 skills, 83 tools
@@ -239,6 +239,7 @@ python your-project/senior-backend/scripts/api_scaffolder.py --help
 - [Aeo](https://borghei.github.io/Claude-Skills/skills/marketing/aeo.html): Answer Engine Optimization (AEO): optimize content to be cited by LLMs (ChatGPT, Claude, Perplexity, Gemini) in...
 - [Ai Content Disclosure](https://borghei.github.io/Claude-Skills/skills/marketing/ai-content-disclosure.html): Check AI-generated marketing content and reviews for required disclosures under the EU AI Act, FTC rules and...
 - [Ai Seo](https://borghei.github.io/Claude-Skills/skills/marketing/ai-seo.html): Optimize content to rank in AI search engines (AI Overviews, Perplexity, ChatGPT) via generative engine optimization...
+- [Ai Shopper Audit](https://borghei.github.io/Claude-Skills/skills/marketing/ai-shopper-audit.html): Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it...
 - [Analytics Tracking](https://borghei.github.io/Claude-Skills/skills/marketing/analytics-tracking.html): End-to-end analytics implementation for web and SaaS: GA4, Google Tag Manager, event taxonomy, conversion tracking,...
 - [App Store Optimization](https://borghei.github.io/Claude-Skills/skills/marketing/app-store-optimization.html): App Store Optimization toolkit for researching keywords, optimizing metadata, and tracking mobile app performance on...
 - [Brand Guidelines](https://borghei.github.io/Claude-Skills/skills/marketing/brand-guidelines.html): Build and enforce brand identity systems: visual identity, voice and tone, typography, color, and cross-channel...
