@@ -1,0 +1,11 @@
+{
+  "_comment": "Starting research for the FICTIONAL beauty fixture. Deliberately thin: competitors, PR targets and facts must be discovered by the swarm (from engine answers, cited pages and the store's own policy pages), not supplied.",
+  "brand": "Dunelight",
+  "aliases": ["Dunelight Skin", "Dunelight Sunscreen"],
+  "locales": ["en-US"],
+  "objective_statement": "Be named for 'best mineral sunscreen' and win fragrance-free and sensitive-skin SPF prompts.",
+  "audiences": ["people with sensitive skin", "surfers", "people with acne-prone skin", "parents"],
+  "use_cases": ["daily wear under makeup", "a beach day", "travel", "outdoor sport"],
+  "facts": {},
+  "analytics": {"platform": "GA4", "ai_channel": false}
+}

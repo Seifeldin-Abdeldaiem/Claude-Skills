@@ -1,0 +1,34 @@
+{
+  "_note": "FICTIONAL documentation-range CIDRs (RFC 5737) for the sample logs only. Real ranges come from each vendor's published file.",
+  "GPTBot": [
+    "192.0.2.0/25"
+  ],
+  "OAI-SearchBot": [
+    "192.0.2.128/25"
+  ],
+  "ChatGPT-User": [
+    "198.51.100.0/26"
+  ],
+  "PerplexityBot": [
+    "198.51.100.64/28"
+  ],
+  "Perplexity-User": [
+    "198.51.100.80/28"
+  ],
+  "ClaudeBot": [
+    "198.51.100.128/27"
+  ],
+  "Claude-SearchBot": [
+    "198.51.100.144/28"
+  ],
+  "Googlebot": {
+    "prefixes": [
+      {
+        "ipv4Prefix": "203.0.113.0/26"
+      }
+    ]
+  },
+  "Bingbot": [
+    "203.0.113.64/26"
+  ]
+}

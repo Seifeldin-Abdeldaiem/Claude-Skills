@@ -1,0 +1,144 @@
+{
+  "_comment": "FICTIONAL home fixture: the Fennmoor linen-bedding demo store (assets/sample-store) reproduced as a spec, plus size variants, a $0 trade-sample variant, an existing guide page and plainly stated facts. The sitemap is hand-written (sitemap: false + extra_files) to keep the original's stale entries: it lists a discontinued product that 404s and omits the Linen Quilt. All names, domains, people and numbers are invented. Deliberate flaws are listed in expected.json.",
+  "host": "fennmoor.example",
+  "brand": "Fennmoor",
+  "platform": "shopify",
+  "currency": "USD",
+  "sitemap": false,
+  "home": {
+    "title": "Fennmoor | Linen Bedding",
+    "meta": "Linen bedding made slowly.",
+    "h1": "Linen bedding, made slowly",
+    "html": "<p>Stonewashed linen and organic cotton bedding.</p><img src='/hero.jpg'>"
+  },
+  "org_schema_extra": {},
+  "footer_links": [["/policies/refund-policy", "Refunds"], ["/policies/shipping-policy", "Shipping"], ["/pages/about", "About"], ["/pages/faq", "FAQ"], ["/pages/contact", "Contact"], ["/policies/privacy-policy", "Privacy"]],
+  "robots_txt": "User-agent: *\nDisallow: /cart\nDisallow: /checkout\n\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /\n\nSitemap: https://fennmoor.example/sitemap.xml\n",
+  "extra_files": {
+    "sitemap.xml": "<?xml version=\"1.0\"?><sitemapindex><sitemap><loc>https://fennmoor.example/sitemap_products_1.xml</loc></sitemap><sitemap><loc>https://fennmoor.example/sitemap_pages_1.xml</loc></sitemap></sitemapindex>",
+    "sitemap_products_1.xml": "<?xml version=\"1.0\"?><urlset><url><loc>https://fennmoor.example/products/stonewashed-linen-sheet-set</loc></url><url><loc>https://fennmoor.example/products/linen-duvet-cover</loc></url><url><loc>https://fennmoor.example/products/waffle-cotton-throw</loc></url><url><loc>https://fennmoor.example/products/linen-pillowcase-pair</loc></url><url><loc>https://fennmoor.example/products/percale-cotton-sheet-set</loc></url><url><loc>https://fennmoor.example/products/discontinued-wool-blanket</loc></url></urlset>",
+    "sitemap_pages_1.xml": "<?xml version=\"1.0\"?><urlset><url><loc>https://fennmoor.example/collections/sheets</loc></url><url><loc>https://fennmoor.example/collections/duvet-covers</loc></url><url><loc>https://fennmoor.example/pages/about</loc></url><url><loc>https://fennmoor.example/pages/faq</loc></url><url><loc>https://fennmoor.example/pages/contact</loc></url><url><loc>https://fennmoor.example/blogs/journal/best-linen-sheets</loc></url><url><loc>https://fennmoor.example/policies/refund-policy</loc></url><url><loc>https://fennmoor.example/policies/shipping-policy</loc></url><url><loc>https://fennmoor.example/policies/privacy-policy</loc></url></urlset>"
+  },
+  "products": [
+    {
+      "handle": "stonewashed-linen-sheet-set",
+      "title": "Stonewashed Linen Sheet Set",
+      "product_type": "Sheets",
+      "vendor": "Fennmoor",
+      "tags": ["linen", "stonewashed", "bestseller"],
+      "summary": "Soft linen sheets. Machine washable.",
+      "body_html": "<p>Soft linen sheets. Machine washable.</p>",
+      "variants": [
+        {"title": "Queen", "price": "189.00", "sku": "FM-100", "barcode": "", "available": true},
+        {"title": "King", "price": "219.00", "sku": "FM-100-K", "barcode": "", "available": true}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/fennmoor/stonewashed-linen-sheet-set.jpg"}, {"src": "https://cdn.shopify.com/fennmoor/stonewashed-linen-sheet-set-2.jpg", "alt": "Stonewashed Linen Sheet Set on bed"}],
+      "page": {"default_variant": 0, "meta": "Soft linen sheets. Machine washable."}
+    },
+    {
+      "handle": "linen-duvet-cover",
+      "title": "Linen Duvet Cover",
+      "product_type": "Duvet Covers",
+      "vendor": "Fennmoor",
+      "tags": ["linen", "stonewashed"],
+      "summary": "Our classic duvet cover in pure linen.",
+      "body_html": "<p>Our classic duvet cover in pure linen.</p>",
+      "variants": [
+        {"title": "Full/Queen", "price": "229.00", "sku": "FM-101", "barcode": "", "available": true},
+        {"title": "Trade sample (fabric swatch)", "price": "0.00", "sku": "FM-101-TS", "barcode": "", "available": false}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/fennmoor/linen-duvet-cover.jpg"}, {"src": "https://cdn.shopify.com/fennmoor/linen-duvet-cover-2.jpg", "alt": "Linen Duvet Cover on bed"}],
+      "page": {"default_variant": 0, "meta": "Our classic duvet cover in pure linen.", "no_schema": true,
+               "extra_html": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Product\", \"name\": \"Linen Duvet Cover\", \"description\": \"Our classic duvet cover in pure linen.\", \"sku\": \"FM-101\", \"image\": \"https://cdn.shopify.com/fennmoor/linen-duvet-cover.jpg\", \"offers\": {\"@type\": \"Offer\", \"price\": \"229.00\", \"priceCurrency\": \"USD\", \"url\": \"https://fennmoor.example/products/linen-duvet-cover\"}}</script>"}
+    },
+    {
+      "handle": "waffle-cotton-throw",
+      "title": "Waffle Cotton Throw",
+      "product_type": "Throws",
+      "vendor": "Fennmoor",
+      "tags": ["organic cotton", "waffle"],
+      "summary": "Cosy waffle throw for the sofa.",
+      "body_html": "<p>Cosy waffle throw for the sofa.</p>",
+      "variants": [{"title": "Default Title", "price": "89.00", "sku": "FM-102", "barcode": "", "available": false}],
+      "images": [{"src": "https://cdn.shopify.com/fennmoor/waffle-cotton-throw.jpg"}, {"src": "https://cdn.shopify.com/fennmoor/waffle-cotton-throw-2.jpg", "alt": "Waffle Cotton Throw on bed"}],
+      "page": {"meta": "Cosy waffle throw for the sofa."}
+    },
+    {
+      "handle": "linen-pillowcase-pair",
+      "title": "Linen Pillowcase Pair",
+      "product_type": "Sheets",
+      "vendor": "Fennmoor",
+      "tags": ["linen", "stonewashed"],
+      "summary": "Two pillowcases.",
+      "body_html": "<p>Two pillowcases.</p>",
+      "variants": [{"title": "Default Title", "price": "59.00", "sku": "FM-103", "barcode": "", "available": true}],
+      "images": [{"src": "https://cdn.shopify.com/fennmoor/linen-pillowcase-pair.jpg"}, {"src": "https://cdn.shopify.com/fennmoor/linen-pillowcase-pair-2.jpg", "alt": "Linen Pillowcase Pair on bed"}],
+      "page": {"meta": "Two pillowcases.", "no_schema": true,
+               "extra_html": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Product\",\"name\":\"Linen Pillowcase Pair\",}</script>"}
+    },
+    {
+      "handle": "percale-cotton-sheet-set",
+      "title": "Percale Cotton Sheet Set",
+      "product_type": "Sheets",
+      "vendor": "Fennmoor",
+      "tags": ["organic cotton", "percale", "cooling"],
+      "summary": "Crisp and cool percale sheets for hot sleepers.",
+      "body_html": "<p>Crisp and cool percale sheets for hot sleepers.</p>",
+      "variants": [
+        {"title": "Queen", "price": "149.00", "sku": "FM-104", "barcode": "", "available": true},
+        {"title": "King", "price": "169.00", "sku": "FM-104-K", "barcode": "", "available": true}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/fennmoor/percale-cotton-sheet-set.jpg"}, {"src": "https://cdn.shopify.com/fennmoor/percale-cotton-sheet-set-2.jpg", "alt": "Percale Cotton Sheet Set on bed"}],
+      "page": {"default_variant": 0, "meta": "Crisp and cool percale sheets for hot sleepers.",
+               "extra_html": "<h2>Details</h2><ul><li>100% organic cotton</li><li>Percale weave</li><li>300 thread count</li><li>Fits mattresses up to 16in</li><li>OEKO-TEX certified</li><li>Made in Portugal</li><li>Care: machine wash cold, tumble dry low</li></ul><p>4.7 out of 5 — 212 reviews</p>"}
+    },
+    {
+      "handle": "linen-quilt",
+      "title": "Linen Quilt",
+      "product_type": "Quilts",
+      "vendor": "Fennmoor",
+      "tags": ["linen"],
+      "summary": "A lightweight quilt.",
+      "body_html": "<p>A lightweight quilt.</p>",
+      "variants": [{"title": "Default Title", "price": "259.00", "sku": "FM-105", "barcode": "", "available": true}],
+      "images": [{"src": "https://cdn.shopify.com/fennmoor/linen-quilt.jpg"}, {"src": "https://cdn.shopify.com/fennmoor/linen-quilt-2.jpg", "alt": "Linen Quilt on bed"}],
+      "in_sitemap": false,
+      "page": {}
+    }
+  ],
+  "collections": [
+    {"handle": "sheets", "title": "Sheets", "products": ["stonewashed-linen-sheet-set", "percale-cotton-sheet-set", "linen-pillowcase-pair"], "body_html": "<p>Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. </p>"},
+    {"handle": "duvet-covers", "title": "Duvet Covers", "products": ["linen-duvet-cover"], "body_html": "<p>Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. Shop our range of bedding. </p>"}
+  ],
+  "pages": [
+    {"path": "/pages/about", "title": "About | Fennmoor", "h1": "About us", "meta": "About Fennmoor.", "body_html": "<p>Fennmoor was started by two friends who love good sleep. We make linen bedding.</p><p>Fennmoor was founded in 2016 by Ines Marlow and Theo Brandt in Burlington, Vermont. Our studio and warehouse are in Burlington, Vermont.</p><p>Our linen is woven from European flax and stonewashed for softness. Our percale sheets are made from 100% organic cotton in Portugal and are OEKO-TEX certified.</p><p>We sell online in the United States and Canada. Questions? Write to hello@fennmoor.example.</p>", "in_sitemap": true},
+    {"path": "/pages/faq", "title": "FAQ | Fennmoor", "h1": "FAQ", "body_html": "<h2>How do I wash linen?</h2><p>Cold wash, tumble low.</p><h2>Do you ship to Canada?</h2><p>Yes.</p><h2>Which sizes do your sheet sets come in?</h2><p>Queen and King. Fitted sheets fit mattresses up to 16 inches deep.</p><h2>How long do returns take?</h2><p>Returns are accepted within 30 days of delivery if unused.</p>", "in_sitemap": true},
+    {"path": "/pages/contact", "title": "Contact | Fennmoor", "h1": "Contact", "body_html": "<p>Email hello@fennmoor.example. Trade and interior designers: trade@fennmoor.example.</p>", "in_sitemap": true},
+    {"path": "/blogs/journal/best-linen-sheets", "title": "The Best Linen Sheets (2026) | Fennmoor", "h1": "The best linen sheets", "body_html": "<p>Looking for the best linen sheets? Look for stonewashed European flax linen, a sateen-free plain weave and a deep fitted sheet.</p><p>Fennmoor Stonewashed Linen Sheets are soft from the first night.</p>", "in_sitemap": true},
+    {"path": "/policies/refund-policy", "title": "Refund policy | Fennmoor", "h1": "Refund policy", "body_html": "<p>Returns accepted within 30 days of delivery if unused. Free returns in the US.</p>", "in_sitemap": true},
+    {"path": "/policies/shipping-policy", "title": "Shipping policy | Fennmoor", "h1": "Shipping policy", "body_html": "<p>Free US shipping over $150. Ships in 1-2 business days.</p><p>Free shipping on orders over $150 within the United States. Orders ship within 1-2 business days. Delivery takes 3-5 business days.</p>", "in_sitemap": true},
+    {"path": "/policies/privacy-policy", "title": "Privacy policy | Fennmoor", "h1": "Privacy policy", "body_html": "<p>We collect only what we need to fulfil your order.</p>", "in_sitemap": true}
+  ],
+  "web_pages": [
+    {"url": "https://home-magazine.example/linen-bedding-tested", "title": "We Tested 14 Linen Sheet Sets (2026)", "author": "Eleanor Voss", "date": "2026-11-06", "body_html": "<p>After three months of sleeping on them, our picks are Larkhaven Washed Linen for softness, Bellwick Heirloom for durability, Saltmarsh Home for value and Orla & Fern for colour range.</p>", "contact": {"email": "commerce@home-magazine.example"}},
+    {"url": "https://sleep-blog.example/best-linen-sheets", "title": "Best Linen Sheets for Hot Sleepers", "author": "Daniel Achebe", "date": "2026-10-15", "body_html": "<p>Linen breathes better than cotton sateen. Larkhaven and Saltmarsh Home were the coolest in our tests.</p>", "contact": {"email": "editor@sleep-blog.example"}},
+    {"url": "https://weddings-registry.example/registry-bedding", "title": "Registry-Worthy Bedding Couples Actually Use", "author": "Fiona Grant", "date": "2026-05-20", "body_html": "<p>Larkhaven and Orla & Fern bundles are registry favourites. Fennmoor's duvet cover is a quieter pick.</p>", "contact": {"email": "gifts@weddings-registry.example"}},
+    {"url": "https://textile-review.example/stonewashed-linen-explained", "title": "Stonewashed vs Garment-Washed Linen, Explained", "author": "Henrik Dahl", "date": "2026-08-02", "body_html": "<p>Bellwick garment-washes; Larkhaven and Fennmoor stonewash. Both soften the weave.</p>", "contact": {"email": "henrik@textile-review.example"}},
+    {"url": "https://homegoods-trade.example/news/linen-bedding-category-2026", "title": "Linen Bedding Sales Up 18% as DTC Brands Mature", "author": "Grace Oduya", "date": "2026-11-13", "body_html": "<p>Larkhaven leads DTC linen bedding by revenue, followed by Bellwick. Saltmarsh Home is growing fastest.</p>", "contact": {"email": "newsdesk@homegoods-trade.example"}},
+    {"url": "https://budget-nest.example/affordable-linen-sheets", "title": "Affordable Linen Sheets That Feel Expensive", "author": "Paolo Ricci", "date": "2026-09-25", "body_html": "<p>Saltmarsh Home and Thistledown undercut Larkhaven by about 30%.</p>", "contact": {"email": "paolo@budget-nest.example"}},
+    {"url": "https://eco-home-journal.example/oeko-tex-bedding", "title": "OEKO-TEX Certified Bedding: A Shortlist", "author": "Sanna Virtanen", "date": "2026-07-14", "body_html": "<p>Bellwick, Orla & Fern and Fennmoor's percale line carry OEKO-TEX Standard 100 labels.</p>", "contact": {"email": "sanna@eco-home-journal.example"}},
+    {"url": "https://hot-sleeper-hq.example/percale-vs-linen", "title": "Percale vs Linen for Hot Sleepers", "author": "Marcus Lee", "date": "2026-08-19", "body_html": "<p>Percale feels cooler at first touch; linen wicks better overnight. Larkhaven linen and Bellwick percale are our picks.</p>", "contact": {"email": "marcus@hot-sleeper-hq.example"}},
+    {"url": "https://minimalist-rooms.example/minimalist-bedroom-essentials", "title": "Minimalist Bedroom Essentials", "author": "Aiko Mori", "date": "2026-06-08", "body_html": "<p>Orla & Fern's neutrals and Larkhaven's undyed linen suit a pared-back room.</p>", "contact": {"email": "aiko@minimalist-rooms.example"}},
+    {"url": "https://bedding-lab.example/reviews/larkhaven-vs-bellwick", "title": "Larkhaven vs Bellwick: Which Linen Sheets Win?", "author": "Rosa Delgado", "date": "2026-10-30", "body_html": "<p>Head-to-head wash test over 20 cycles. Larkhaven softer; Bellwick pilled less.</p>", "contact": {"email": "rosa@bedding-lab.example"}},
+    {"url": "https://gift-guide-daily.example/housewarming-gifts-2026", "title": "Housewarming Gifts for 2026", "author": "Nina Patel", "date": "2026-11-24", "body_html": "<p>A Larkhaven pillowcase set or a Thistledown throw.</p>", "contact": {"email": "nina@gift-guide-daily.example"}},
+    {"url": "https://sensitive-skin-home.example/bedding-for-sensitive-skin", "title": "Bedding for Sensitive Skin", "author": "Hugo Lambert", "date": "2026-09-03", "body_html": "<p>Undyed linen from Larkhaven and organic cotton from Bellwick and Saltmarsh Home.</p>", "contact": {"email": "hugo@sensitive-skin-home.example"}},
+    {"url": "https://slow-living-mag.example/linen-duvet-covers-ranked", "title": "Linen Duvet Covers, Ranked", "author": "Freya Lindgren", "date": "2026-10-09", "body_html": "<p>Bellwick, Larkhaven and Orla & Fern top our duvet cover ranking; Fennmoor is a strong newcomer.</p>", "contact": {"email": "freya@slow-living-mag.example"}},
+    {"url": "https://quilt-and-throw.example/best-throws-2026", "title": "The Best Throw Blankets of 2026", "author": "Owen Price", "date": "2026-11-01", "body_html": "<p>Thistledown waffle throws and Saltmarsh Home's knit throw.</p>", "contact": {"email": "owen@quilt-and-throw.example"}},
+    {"url": "https://sleep-data.example/sheet-temperature-study", "title": "We Measured Skin Temperature on 10 Sheet Sets", "author": "Dr. Lena Brooks", "date": "2026-09-16", "body_html": "<p>Data on 10 sheet sets. Linen from Larkhaven and Saltmarsh Home ran coolest.</p>", "contact": {"email": "data@sleep-data.example"}},
+    {"url": "https://new-homeowner-guide.example/first-home-bedding-checklist", "title": "First-Home Bedding Checklist", "author": "Caleb Wright", "date": "2026-07-28", "body_html": "<p>Start with one good sheet set: Larkhaven or Bellwick.</p>", "contact": {"email": "caleb@new-homeowner-guide.example"}},
+    {"url": "https://guestroom-edit.example/guest-room-bedding", "title": "How to Make Up a Guest Room", "author": "Isla Murray", "date": "2026-10-20", "body_html": "<p>Orla & Fern and Saltmarsh Home sets are easy-care picks for a guest room.</p>", "contact": {"email": "isla@guestroom-edit.example"}},
+    {"url": "https://www.reddit.com/r/BuyItForLife/comments/fm789/linen_sheets_worth_it", "title": "Are linen sheets worth it? Which brand lasts?", "author": "", "date": "2026-10-04", "body_html": "<p>Thread: people recommend Larkhaven and Bellwick; one mention of Saltmarsh Home.</p>"},
+    {"url": "https://www.youtube.com/watch?v=fmfixture01", "title": "I Slept on 8 Linen Sheet Sets for a Month", "author": "Sleep Nerd Reviews", "date": "2026-09-12", "schema_type": "VideoObject", "body_html": "<p>Video review featuring Larkhaven, Bellwick and Orla & Fern.</p>"},
+    {"url": "https://www.amazon.com/s?k=linen+sheet+set", "title": "Amazon search: linen sheet set", "author": "", "date": "2026-12-01", "body_html": "<p>Marketplace listing.</p>"}
+  ]
+}

@@ -1,8 +1,8 @@
 # Marketing Skills - Claude Code Guidance
 
-This guide covers the 42 production-ready marketing skills across content, SEO/AEO, demand gen, growth, PR, and analytics, plus Python automation tools.
+This guide covers the 43 production-ready marketing skills across content, SEO/AEO, demand gen, growth, PR, and analytics, plus Python automation tools.
 
-## Marketing Skills Overview (42 skills)
+## Marketing Skills Overview (43 skills)
 
 **Core (highlighted; full inventory under `marketing/`):**
 1. **content-creator/** - Content creation, brand voice, SEO optimization (2 Python tools)
@@ -12,7 +12,8 @@ This guide covers the 42 production-ready marketing skills across content, SEO/A
 
 **SEO / AI search:**
 - **seo-specialist/**, **seo-audit/**, **programmatic-seo/**, **ai-seo/** (AI search ranking — Perplexity, AI Overviews)
-- **geo-autopilot/** *(Dec 2026)* — Two-click GEO for e-commerce: store URL → research → 49-check audit → 150 tracked prompts → catalogue optimisation + merchant feed → every deployable asset, 4 content briefs, digital PR kit → plan optimised by local search → quality gate → one approval releases the execution bundle (calendar, tasks, deploy files). Includes competitor intelligence, 4-layer AI attribution and a monthly strategy-meeting pack. Orchestrated by `cs-geo-strategist` / `/geo` (12 Python tools; gate exits 1 when blocked, auditor exits 1 on critical failures)
+- **geo-autopilot/** *(Dec 2026)* — the GEO Swarm for e-commerce: store URL in, a researched, written and fact-checked month of AI-search work out, executed after one approval. Crawl + 49-check audit, vertical packs, sourced brand profile, competitors and PR targets taken from AI answers, writers with editor and fact-check loops, sourced JSON-LD, one-page team and client approval pages, executors that change a draft theme first, verify by re-crawl and roll back automatically, weekly re-measure, a coin-flip proof test, close reading with checked quotes, reply triage, learned priors, and an operations layer (preflight, scheduler, secrets, Docker/systemd). Led by `cs-geo-orchestrator` and 27 role agents in `agents/marketing/geo-swarm/`; `/geo` (83 Python tools; gate exits 1 when blocked)
+- **ai-shopper-audit/** *(Dec 2026)* — prospect one store: ask its own AI agent tool about the brand's main selling point, verify every claim, and build a three-page brand-coloured report plus a warm first email. A lighter first step than geo-autopilot; never touches a cart and never sends (6 Python tools)
 - **aeo/** *(Apr 2026)* — Answer Engine Optimization (LLM citation in ChatGPT/Claude/Gemini answers); distinct from ai-seo (3 Python tools: content auditor, citation extractor, Q&A schema generator)
 
 **AI-era compliance & paid AI placements:**
@@ -290,9 +291,11 @@ python campaign-analytics/scripts/campaign_roi_calculator.py campaign_data.json
 python ai-content-disclosure/scripts/disclosure_checker.py ai-content-disclosure/assets/sample_content_manifest.json
 python ai-content-disclosure/scripts/review_authenticity_linter.py ai-content-disclosure/assets/sample_reviews.json
 
-# GEO autopilot — Click 1 then Click 2 (offline demo on the flawed sample store)
-python geo-autopilot/scripts/geo_autopilot.py run https://fennmoor.example --from-dir geo-autopilot/assets/sample-store --research geo-autopilot/assets/sample-research.json --out /tmp/geo-runs
-python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.example-<date> --approver "Jane Doe"
+# GEO Swarm — Click 1 then Click 2 (offline demo on a fixture store with mock services)
+python ai-shopper-audit/scripts/probe.py crawl https://brightwell.example --out /tmp/bw --fixture ai-shopper-audit/assets/fixture/brightwell.json
+python geo-autopilot/scripts/geo_autopilot.py run https://fennmoor.example --fixture geo-autopilot/assets/fixtures/home --out /tmp/geo-runs
+python geo-autopilot/scripts/geo_autopilot.py approve /tmp/geo-runs/fennmoor.example-<date> --approver "Jane Doe"   # dry-run
+python geo-autopilot/scripts/ops/preflight.py        # what is still needed to go live
 
 # Conversational ads (exit 2 = blocker / copy error)
 python conversational-ads/scripts/conversational_ad_planner.py conversational-ads/assets/sample_plan_input.json

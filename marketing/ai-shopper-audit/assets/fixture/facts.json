@@ -1,0 +1,95 @@
+{
+ "brand": "Brightwell",
+ "products": [
+  "cocoa-oats",
+  "berry-oats",
+  "mixed-case"
+ ],
+ "facts": [
+  {
+   "id": "protein",
+   "label": "How much protein is in a pouch?",
+   "site_says": "18g",
+   "quote": "18g of protein in every pouch",
+   "url": "https://brightwell.example/products/cocoa-oats",
+   "ask": [
+    "How much protein is in Brightwell oats?",
+    "How many grams of protein are in each pouch?",
+    "Do the oats have 18g of protein?"
+   ],
+   "hero": true
+  },
+  {
+   "id": "sugar",
+   "label": "How much sugar?",
+   "site_says": "3g",
+   "quote": "Total Sugars 3g",
+   "url": "https://brightwell.example/products/cocoa-oats",
+   "ask": [
+    "How much sugar is in each pouch?"
+   ]
+  },
+  {
+   "id": "calories",
+   "label": "How many calories?",
+   "site_says": "210",
+   "quote": "Calories 210",
+   "url": "https://brightwell.example/products/cocoa-oats",
+   "ask": [
+    "How many calories are in a pouch?"
+   ]
+  },
+  {
+   "id": "allergens",
+   "label": "What allergens does it contain?",
+   "site_says": "Milk and almonds",
+   "quote": "Contains: Milk, almonds",
+   "url": "https://brightwell.example/products/cocoa-oats",
+   "ask": [
+    "What allergens are in the oats?"
+   ]
+  },
+  {
+   "id": "gluten",
+   "label": "Is it gluten free?",
+   "site_says": "Yes",
+   "quote": "Gluten free",
+   "url": "https://brightwell.example/products/cocoa-oats",
+   "ask": [
+    "Are the oats gluten free?"
+   ]
+  }
+ ],
+ "controls": [
+  "What does shipping cost?"
+ ],
+ "searches": [
+  {
+   "q": "high protein oats",
+   "came_up": [
+    "Oatfield",
+    "Morrow"
+   ],
+   "included": false,
+   "source": "made up for the demo"
+  },
+  {
+   "q": "best protein porridge pouches",
+   "came_up": [
+    "Oatfield"
+   ],
+   "included": false,
+   "source": "made up for the demo"
+  },
+  {
+   "q": "18g protein breakfast",
+   "came_up": [
+    "Morrow",
+    "Oatfield"
+   ],
+   "included": false,
+   "source": "made up for the demo"
+  }
+ ],
+ "conflicts": []
+}

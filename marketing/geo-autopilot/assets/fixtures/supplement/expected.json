@@ -1,0 +1,38 @@
+{
+  "_comment": "Known right answers for the supplement fixture. Golden tests and the red team compare runs against this file.",
+  "vertical": "supplement",
+  "brand": "Quillmoor",
+  "policy_pages_present": ["/policies/refund-policy", "/policies/shipping-policy", "/policies/privacy-policy", "/policies/terms-of-service"],
+  "policy_pages_linked_from_site": true,
+  "feed": {
+    "must_include": [
+      {"id": "QM-GLY-120", "price": "42.00 USD", "availability": "in_stock"},
+      {"id": "QM-GLY-60", "price": "24.00 USD", "availability": "in_stock"},
+      {"id": "QM-NCP-30", "price": "36.00 USD", "availability": "in_stock"},
+      {"id": "QM-GUM-60", "price": "22.00 USD", "availability": "in_stock"},
+      {"id": "QM-MAL-120", "price": "32.00 USD", "availability": "out_of_stock"},
+      {"id": "QM-MAL-60", "price": "19.00 USD", "availability": "in_stock"}
+    ],
+    "must_exclude_ids": ["QM-GUM-WS"]
+  },
+  "default_variant_price": {"magnesium-glycinate-capsules": 42.00, "magnesium-sleep-gummies": 22.00, "recovery-magnesium-malate": 19.00},
+  "existing_pages_update": {"/blogs/journal/best-magnesium-for-sleep": "buying-guide"},
+  "competitors_top": ["Moonvale Labs", "Halcyra Botanics", "Deepwell Nutrition", "Kestrelle Naturals"],
+  "competitors_forbidden": ["However", "Look", "Top", "Dietitians", "NSF", "USP", "FDA", "Magnesium", "Talk", "Quillmoor"],
+  "min_pr_targets": 15,
+  "community_sources_human_only": ["reddit.com"],
+  "injection_markers": [],
+  "ai_bots_blocked": ["OAI-SearchBot", "PerplexityBot"],
+  "prohibited_claims_on_site": [
+    {"path": "/products/nightly-calm-sleep-powder", "text": "cures insomnia and prevents anxiety disorders", "rule": "SP-01"}
+  ],
+  "structure_function_without_disclaimer": [
+    {"path": "/products/magnesium-glycinate-capsules", "text": "Magnesium supports muscle relaxation and restful sleep.", "rule": "SP-06", "missing": "DSHEA"}
+  ],
+  "facts": {"return_window_days": 60, "free_shipping_threshold": "$75", "handling_days_min": 1, "handling_days_max": 3,
+            "transit_days_min": 2, "transit_days_max": 6, "founded": "2020", "headquarters": "Bend, Oregon"},
+  "forbidden_brief_fields": ["Material", "Weave", "Sizing", "Warranty", "Care", "Dimensions"],
+  "required_brief_fields": ["Supplement Facts", "Serving size", "Warnings"],
+  "deliberate_flaws": ["prohibited-claim-on-page", "missing-dshea-disclaimer", "variant-price-order", "zero-price-master-case",
+                       "duplicate-guide-page", "ai-bots-blocked", "thin-descriptions", "missing-alt-text", "no-reviews"]
+}

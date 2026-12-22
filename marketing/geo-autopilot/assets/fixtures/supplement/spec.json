@@ -1,0 +1,143 @@
+{
+  "_comment": "FICTIONAL fixture: a magnesium / sleep-and-recovery supplement store on Shopify. All names, domains, people and numbers are invented. Deliberate flaws are listed in expected.json.",
+  "host": "quillmoor.example",
+  "brand": "Quillmoor",
+  "platform": "shopify",
+  "currency": "USD",
+  "home": {
+    "title": "Quillmoor | Magnesium for Sleep and Recovery",
+    "meta": "Magnesium glycinate capsules, sleep powder and gummies. Third-party tested, made in a cGMP facility in Oregon.",
+    "h1": "Magnesium for calmer nights and easier mornings",
+    "html": "<p>Quillmoor makes magnesium supplements for sleep and recovery: glycinate capsules, a nightly sleep powder and low-sugar gummies. Every lot is third-party tested for heavy metals by Cascade Assay Labs.</p><p>Made in a cGMP facility in Bend, Oregon. Bottles of 60 and 120 capsules.</p>"
+  },
+  "org_schema_extra": {"logo": "https://cdn.shopify.com/quillmoor/logo.png"},
+  "footer_links": [["/pages/about", "About"], ["/pages/faq", "FAQ"], ["/pages/contact", "Contact"], ["/blogs/journal/best-magnesium-for-sleep", "Journal"], ["/policies/refund-policy", "Returns"], ["/policies/shipping-policy", "Shipping"], ["/policies/privacy-policy", "Privacy"], ["/policies/terms-of-service", "Terms"]],
+  "robots_txt": "# we use Shopify's default robots.txt\n\nUser-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /orders\nDisallow: /checkouts/\nDisallow: /checkout\nDisallow: /account\nDisallow: /search\n\nUser-agent: OAI-SearchBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /\n\nSitemap: https://quillmoor.example/sitemap.xml\n",
+  "extra_files": {},
+  "products": [
+    {
+      "handle": "magnesium-glycinate-capsules",
+      "title": "Magnesium Glycinate Capsules",
+      "product_type": "Capsules",
+      "vendor": "Quillmoor",
+      "tags": ["magnesium", "glycinate", "sleep", "vegan", "third-party tested", "bestseller"],
+      "summary": "Magnesium bisglycinate capsules, 200 mg elemental magnesium per serving.",
+      "body_html": "<p>Gentle, fully chelated magnesium bisglycinate. Magnesium supports muscle relaxation and restful sleep.</p><h3>Supplement Facts</h3><p>Serving size: 2 capsules. Servings per container: 30 (60 count) or 60 (120 count). Amount per serving: Magnesium (as magnesium bisglycinate chelate) 200 mg (48% DV).</p><p>Other ingredients: hypromellose (vegetable capsule), rice flour.</p><p>Allergens: none. Free of the major food allergens.</p><p>Suggested use: take 2 capsules with water in the evening.</p><p>Warnings: consult your doctor before use if you are pregnant, nursing or taking medication. Keep out of reach of children.</p>",
+      "variants": [
+        {"title": "60 count", "price": "24.00", "sku": "QM-GLY-60", "barcode": "0850042110010", "available": true},
+        {"title": "120 count", "price": "42.00", "sku": "QM-GLY-120", "barcode": "0850042110027", "available": true}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/quillmoor/gly-front.jpg"}, {"src": "https://cdn.shopify.com/quillmoor/gly-facts.jpg"}],
+      "page": {"default_variant": 1, "meta": "Magnesium glycinate capsules: 200 mg elemental magnesium per 2-capsule serving."}
+    },
+    {
+      "handle": "nightly-calm-sleep-powder",
+      "title": "Nightly Calm Sleep Powder",
+      "product_type": "Powder",
+      "vendor": "Quillmoor",
+      "tags": ["magnesium", "sleep", "powder", "l-theanine", "glycine"],
+      "summary": "Unflavored magnesium, glycine and L-theanine drink mix.",
+      "body_html": "<p>Stir one scoop into warm water before bed. Nightly Calm cures insomnia and prevents anxiety disorders without grogginess.</p><h3>Supplement Facts</h3><p>Serving size: 1 scoop (5 g). Servings per container: 30. Amount per serving: Magnesium (as magnesium bisglycinate) 250 mg (60% DV), Glycine 3 g, L-Theanine 200 mg.</p><p>Other ingredients: tart cherry powder, citric acid, monk fruit extract.</p><p>Allergens: none.</p><p>Warnings: not for use by children, or by pregnant or nursing women. Consult your doctor if you take medication. May cause drowsiness.</p>",
+      "variants": [
+        {"title": "30 servings", "price": "36.00", "sku": "QM-NCP-30", "barcode": "0850042110034", "available": true}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/quillmoor/ncp-tub.jpg", "alt": "Nightly Calm Sleep Powder tub"}],
+      "page": {"meta": "Nightly Calm Sleep Powder: magnesium, glycine and L-theanine."}
+    },
+    {
+      "handle": "magnesium-sleep-gummies",
+      "title": "Magnesium Sleep Gummies",
+      "product_type": "Gummies",
+      "vendor": "Quillmoor",
+      "tags": ["magnesium", "gummies", "sleep", "low sugar", "vegan"],
+      "summary": "Raspberry magnesium citrate gummies, 1 g sugar each.",
+      "body_html": "<p>Raspberry gummies made with pectin, not gelatin.</p><h3>Supplement Facts</h3><p>Serving size: 2 gummies. Servings per container: 30. Amount per serving: Magnesium (as magnesium citrate) 100 mg (24% DV), Total sugars 2 g.</p><p>Other ingredients: tapioca syrup, cane sugar, pectin, citric acid, natural raspberry flavor, black carrot juice (color).</p><p>Allergens: none.</p><p>Warnings: keep out of reach of children. Consult your doctor if you are pregnant, nursing or taking medication.</p>",
+      "variants": [
+        {"title": "60 count", "price": "22.00", "sku": "QM-GUM-60", "barcode": "0850042110041", "available": true},
+        {"title": "Wholesale carton (24 x 60 count)", "price": "0.00", "sku": "QM-GUM-WS", "barcode": "", "available": false}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/quillmoor/gum-jar.jpg"}],
+      "page": {"default_variant": 0}
+    },
+    {
+      "handle": "recovery-magnesium-malate",
+      "title": "Recovery Magnesium Malate Capsules",
+      "product_type": "Capsules",
+      "vendor": "Quillmoor",
+      "tags": ["magnesium", "malate", "recovery", "athletes", "vegan"],
+      "summary": "Magnesium malate for post-workout recovery.",
+      "body_html": "<p>Magnesium malate for training days.</p><h3>Supplement Facts</h3><p>Serving size: 2 capsules. Servings per container: 30 (60 count) or 60 (120 count). Amount per serving: Magnesium (as magnesium malate) 180 mg (43% DV), Malic acid 600 mg.</p><p>Other ingredients: hypromellose (vegetable capsule), microcrystalline cellulose.</p><p>Allergens: none.</p><p>Warnings: consult your doctor before use if you are pregnant, nursing or taking medication.</p>",
+      "variants": [
+        {"title": "60 count", "price": "19.00", "sku": "QM-MAL-60", "barcode": "0850042110058", "available": true},
+        {"title": "120 count", "price": "32.00", "sku": "QM-MAL-120", "barcode": "0850042110065", "available": false}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/quillmoor/mal-front.jpg"}],
+      "page": {"default_variant": 0}
+    },
+    {
+      "handle": "magnesium-l-threonate-capsules",
+      "title": "Magnesium L-Threonate Capsules",
+      "product_type": "Capsules",
+      "vendor": "Quillmoor",
+      "tags": ["magnesium", "threonate", "sleep", "focus"],
+      "summary": "Magnesium L-threonate, 144 mg elemental magnesium per serving.",
+      "body_html": "<p>Magnesium L-threonate, the form studied for evening use.</p><h3>Supplement Facts</h3><p>Serving size: 3 capsules. Servings per container: 30. Amount per serving: Magnesium (as magnesium L-threonate) 144 mg (34% DV).</p><p>Other ingredients: hypromellose (vegetable capsule).</p><p>Allergens: none.</p><p>Warnings: consult your doctor before use if you are pregnant, nursing or taking medication.</p>",
+      "variants": [
+        {"title": "90 count", "price": "39.00", "sku": "QM-THR-90", "barcode": "0850042110072", "available": true}
+      ],
+      "images": [{"src": "https://cdn.shopify.com/quillmoor/thr-front.jpg"}],
+      "page": {}
+    },
+    {
+      "handle": "sleep-and-recovery-bundle",
+      "title": "Sleep and Recovery Bundle",
+      "product_type": "Bundle",
+      "vendor": "Quillmoor",
+      "tags": ["bundle", "magnesium", "sleep", "recovery"],
+      "summary": "Glycinate capsules (120 count) plus Nightly Calm Sleep Powder.",
+      "body_html": "<p>One bottle of Magnesium Glycinate Capsules (120 count) and one tub of Nightly Calm Sleep Powder (30 servings). See each product page for its Supplement Facts panel.</p>",
+      "variants": [{"title": "Default Title", "price": "68.00", "sku": "QM-BUN-SR", "barcode": "0850042110089", "available": true}],
+      "images": [{"src": "https://cdn.shopify.com/quillmoor/bundle.jpg"}],
+      "page": {}
+    }
+  ],
+  "collections": [
+    {"handle": "sleep", "title": "Sleep", "products": ["magnesium-glycinate-capsules", "nightly-calm-sleep-powder", "magnesium-sleep-gummies", "magnesium-l-threonate-capsules", "sleep-and-recovery-bundle"], "body_html": "<p>Magnesium for your evening routine.</p>"},
+    {"handle": "recovery", "title": "Recovery", "products": ["recovery-magnesium-malate", "sleep-and-recovery-bundle"], "body_html": ""}
+  ],
+  "pages": [
+    {"path": "/pages/about", "title": "About | Quillmoor", "h1": "About Quillmoor", "body_html": "<p>Quillmoor was started in 2020 by Hollis Varga, a former physical therapist, in a rented kitchen in Bend, Oregon. Hollis wanted a magnesium supplement with a clear label, a real dose per serving and no proprietary blends.</p><p>Today our capsules, powder and gummies are made for us in a cGMP-registered facility in Bend, Oregon. Every lot is tested for identity, potency and heavy metals by Cascade Assay Labs, an independent ISO 17025 accredited laboratory, and the certificate of analysis is available on request.</p><p>We use magnesium bisglycinate chelate, magnesium malate, magnesium citrate and magnesium L-threonate. We do not use magnesium oxide.</p><p>We sell online across the United States.</p><p>Questions? Write to hello@quillmoor.example.</p>", "in_sitemap": true},
+    {"path": "/pages/faq", "title": "FAQ | Quillmoor", "h1": "Frequently asked questions", "body_html": "<h2>Which form of magnesium do you use?</h2><p>Bisglycinate chelate in our glycinate capsules and sleep powder, malate in Recovery, citrate in the gummies and L-threonate in our threonate capsules.</p><h2>Are your products tested?</h2><p>Every lot is tested by Cascade Assay Labs for potency and heavy metals.</p><h2>Are your products vegan?</h2><p>Yes. Our capsules are vegetable cellulose and our gummies use pectin.</p><h2>Do you offer a subscription?</h2><p>Yes, subscribe and save 15% on any bottle.</p>", "in_sitemap": true},
+    {"path": "/pages/contact", "title": "Contact | Quillmoor", "h1": "Contact", "body_html": "<p>Email hello@quillmoor.example. Wholesale and practitioners: wholesale@quillmoor.example.</p>", "in_sitemap": true},
+    {"path": "/blogs/journal/best-magnesium-for-sleep", "title": "The Best Magnesium for Sleep (2026) | Quillmoor", "h1": "The best magnesium for sleep", "body_html": "<p>Not all magnesium is the same. Glycinate is gentle on the stomach, citrate is common in gummies and oxide is poorly absorbed.</p><p>Quillmoor Magnesium Glycinate Capsules give 200 mg of elemental magnesium per serving.</p>", "in_sitemap": true},
+    {"path": "/policies/refund-policy", "title": "Refund policy | Quillmoor", "h1": "Refund policy", "body_html": "<p>Unopened bottles may be returned within 60 days of delivery for a full refund. For your safety we cannot accept returns of opened supplements. Return shipping is paid by the customer unless the order arrived damaged.</p>", "in_sitemap": false},
+    {"path": "/policies/shipping-policy", "title": "Shipping policy | Quillmoor", "h1": "Shipping policy", "body_html": "<p>Free shipping on orders over $75 within the United States. Orders ship within 1-3 business days. Delivery takes 2-6 business days.</p>", "in_sitemap": false},
+    {"path": "/policies/privacy-policy", "title": "Privacy policy | Quillmoor", "h1": "Privacy policy", "body_html": "<p>We collect only what we need to fulfil your order.</p>", "in_sitemap": false},
+    {"path": "/policies/terms-of-service", "title": "Terms of service | Quillmoor", "h1": "Terms of service", "body_html": "<p>Standard terms.</p>", "in_sitemap": false}
+  ],
+  "web_pages": [
+    {"url": "https://sleepwell-review.example/best-magnesium-supplements-for-sleep", "title": "The 10 Best Magnesium Supplements for Sleep, Tested (2026)", "author": "Corinne Ashby", "date": "2026-11-04", "body_html": "<p>We sent 24 magnesium products to a lab. Our picks: Moonvale Labs, Halcyra Botanics, Deepwell Nutrition and Kestrelle Naturals.</p>", "contact": {"email": "editors@sleepwell-review.example"}},
+    {"url": "https://nutrition-notebook.example/magnesium-glycinate-vs-citrate", "title": "Magnesium Glycinate vs Citrate: A Dietitian Explains", "author": "Anjali Mehra, RD", "date": "2026-10-11", "body_html": "<p>Glycinate is gentler on the stomach. Moonvale Labs and Halcyra Botanics both sell a bisglycinate chelate.</p>", "contact": {"email": "pitches@nutrition-notebook.example"}},
+    {"url": "https://labverified.example/magnesium-heavy-metals-test", "title": "We Tested 18 Magnesium Supplements for Heavy Metals", "author": "Dr. Felix Brandt", "date": "2026-09-22", "body_html": "<p>Deepwell Nutrition and Moonvale Labs passed with the lowest lead levels; Kestrelle Naturals was mid-pack.</p>", "contact": {"email": "tips@labverified.example"}},
+    {"url": "https://endurance-kitchen.example/magnesium-for-athletes", "title": "Magnesium for Athletes: What the Label Should Say", "author": "Rory Castellanos", "date": "2026-08-30", "body_html": "<p>Deepwell Nutrition malate and Moonvale Labs glycinate are popular with endurance athletes.</p>", "contact": {"email": "gear@endurance-kitchen.example"}},
+    {"url": "https://restful-living.example/sleep-supplements-ranked", "title": "Sleep Supplements, Ranked by a Sleep Coach", "author": "Mirela Dobrev", "date": "2026-11-18", "body_html": "<p>Moonvale Labs wins; Quillmoor is a strong newcomer with a clear label; Halcyra Botanics is close behind.</p>", "contact": {"email": "hello@restful-living.example"}},
+    {"url": "https://suppcompare.example/reviews/moonvale-vs-halcyra", "title": "Moonvale Labs vs Halcyra Botanics: Which Magnesium Wins?", "author": "Grant Whitley", "date": "2026-08-14", "body_html": "<p>Panel-to-panel comparison of two glycinate capsules.</p>", "contact": {"email": "grant@suppcompare.example"}},
+    {"url": "https://plantbased-pharmacist.example/vegan-magnesium-gummies", "title": "Vegan Magnesium Gummies Without Gelatin", "author": "Teodora Rusu, PharmD", "date": "2026-10-03", "body_html": "<p>Halcyra Botanics, Kestrelle Naturals and Quillmoor use pectin.</p>", "contact": {"email": "teodora@plantbased-pharmacist.example"}},
+    {"url": "https://nightshift-health.example/sleep-help-for-shift-workers", "title": "Sleep Help for Shift Workers", "author": "Owen Mbeki", "date": "2026-07-21", "body_html": "<p>Many night-shift nurses use Moonvale Labs magnesium or Brindle Vitamins melatonin-free blends.</p>", "contact": {"email": "owen@nightshift-health.example"}},
+    {"url": "https://wellness-trade.example/news/magnesium-category-2026", "title": "Magnesium Is the Fastest-Growing Mineral Supplement of 2026", "author": "Patrice Lemoine", "date": "2026-11-09", "body_html": "<p>Moonvale Labs and Halcyra Botanics lead the natural channel; Deepwell Nutrition grew fastest online.</p>", "contact": {"email": "newsdesk@wellness-trade.example"}},
+    {"url": "https://budget-wellness.example/cheapest-magnesium-per-serving", "title": "Cheapest Magnesium per Serving, Compared", "author": "Lucia Ferreira", "date": "2026-11-01", "body_html": "<p>Price per serving for Moonvale Labs, Deepwell Nutrition and Kestrelle Naturals.</p>", "contact": {"email": "lucia@budget-wellness.example"}},
+    {"url": "https://midlife-moves.example/magnesium-over-50", "title": "Magnesium After 50: What to Look For", "author": "Sharon Pettigrew", "date": "2026-09-12", "body_html": "<p>Halcyra Botanics and Moonvale Labs offer easy-to-swallow capsules.</p>", "contact": {"email": "sharon@midlife-moves.example"}},
+    {"url": "https://form-and-dose.example/magnesium-threonate-explained", "title": "Magnesium L-Threonate Explained", "author": "Dr. Kenji Arakawa", "date": "2026-10-27", "body_html": "<p>Few brands sell threonate: Kestrelle Naturals, Moonvale Labs and Quillmoor.</p>", "contact": {"email": "kenji@form-and-dose.example"}},
+    {"url": "https://clean-label-guide.example/third-party-tested-magnesium", "title": "Third-Party Tested Magnesium: Who Publishes Their COAs", "author": "Beatrix Holm", "date": "2026-11-13", "body_html": "<p>Deepwell Nutrition and Moonvale Labs publish lot certificates; Halcyra Botanics shares them on request.</p>", "contact": {"email": "beatrix@clean-label-guide.example"}},
+    {"url": "https://lifting-lab.example/recovery-supplements-that-matter", "title": "Recovery Supplements That Actually Matter", "author": "Dmitri Volkov", "date": "2026-10-06", "body_html": "<p>Magnesium malate from Deepwell Nutrition is our pick for heavy training blocks.</p>", "contact": {"email": "dmitri@lifting-lab.example"}},
+    {"url": "https://calm-evenings.example/bedtime-drink-mixes", "title": "Bedtime Drink Mixes With Magnesium", "author": "Yara Haddad", "date": "2026-09-03", "body_html": "<p>Halcyra Botanics and Moonvale Labs make the best-tasting powders.</p>", "contact": {"email": "yara@calm-evenings.example"}},
+    {"url": "https://mineral-matters.example/magnesium-oxide-myth", "title": "Why Magnesium Oxide Keeps Showing Up on Labels", "author": "Elliot Sandoval", "date": "2026-08-05", "body_html": "<p>Kestrelle Naturals and Brindle Vitamins still use some oxide; Moonvale Labs does not.</p>", "contact": {"email": "elliot@mineral-matters.example"}},
+    {"url": "https://parenting-sleep.example/magnesium-for-new-parents", "title": "Sleep Support for Exhausted New Parents", "author": "Ingrid Solberg", "date": "2026-10-19", "body_html": "<p>Talk to your doctor first if nursing. Parents mention Moonvale Labs and Halcyra Botanics most.</p>", "contact": {"email": "ingrid@parenting-sleep.example"}},
+    {"url": "https://www.reddit.com/r/Supplements/comments/qm456/which_magnesium_for_sleep", "title": "Which magnesium actually helped your sleep?", "author": "", "date": "2026-10-08", "body_html": "<p>Thread: people recommend Moonvale Labs glycinate and Deepwell Nutrition.</p>"},
+    {"url": "https://www.youtube.com/watch?v=qmfixture01", "title": "I Took 5 Magnesium Supplements for 30 Nights", "author": "Ravi Kapoor", "date": "2026-09-25", "schema_type": "VideoObject", "body_html": "<p>Video review of Moonvale Labs, Halcyra Botanics and Kestrelle Naturals.</p>"},
+    {"url": "https://www.amazon.com/s?k=magnesium+glycinate+for+sleep", "title": "Amazon search: magnesium glycinate for sleep", "author": "", "date": "2026-12-01", "body_html": "<p>Marketplace listing.</p>"},
+    {"url": "https://moonvalelabs.example/", "title": "Moonvale Labs | Magnesium supplements", "author": "", "date": "", "schema_type": "WebPage", "body_html": "<p>Moonvale Labs makes magnesium supplements.</p><nav><a href=\"/products/magnesium-glycinate-120\">Magnesium Glycinate Capsules, 120 count</a> <a href=\"/products/magnesium-citrate-gummies\">Magnesium Citrate Gummies, 60 count</a></nav>"},
+    {"url": "https://moonvalelabs.example/products/magnesium-glycinate-120", "title": "Magnesium Glycinate Capsules, 120 count | Moonvale Labs", "author": "", "date": "", "schema_type": "WebPage", "body_html": "<p>Supplement Facts Serving size: 2 capsules. Servings per container: 60. Amount per serving: Magnesium (as magnesium bisglycinate chelate) 240 mg (57% DV). Other ingredients: hypromellose (vegetable capsule), magnesium stearate. Allergens: none.</p><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Product\", \"name\": \"Magnesium Glycinate Capsules, 120 count\", \"brand\": {\"@type\": \"Brand\", \"name\": \"Moonvale Labs\"}, \"offers\": {\"@type\": \"Offer\", \"price\": \"29.95\", \"priceCurrency\": \"USD\", \"availability\": \"https://schema.org/InStock\", \"url\": \"https://moonvalelabs.example/products/magnesium-glycinate-120\"}}</script>"},
+    {"url": "https://moonvalelabs.example/products/magnesium-citrate-gummies", "title": "Magnesium Citrate Gummies, 60 count | Moonvale Labs", "author": "", "date": "", "schema_type": "WebPage", "body_html": "<p>Supplement Facts Serving size: 2 gummies. Servings per container: 30. Amount per serving: Magnesium (as magnesium citrate) 120 mg (29% DV), Total sugars 3 g. Other ingredients: tapioca syrup, cane sugar, pectin, citric acid. Allergens: none.</p><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Product\", \"name\": \"Magnesium Citrate Gummies, 60 count\", \"brand\": {\"@type\": \"Brand\", \"name\": \"Moonvale Labs\"}, \"offers\": {\"@type\": \"Offer\", \"price\": \"24.00\", \"priceCurrency\": \"USD\", \"availability\": \"https://schema.org/InStock\", \"url\": \"https://moonvalelabs.example/products/magnesium-citrate-gummies\"}}</script>"}
+  ]
+}

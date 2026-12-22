@@ -1,0 +1,50 @@
+{
+  "_comment": "Canned answers the mock AI engines return in dry-run. Variant chosen deterministically from hash(prompt, engine, run). FICTIONAL brands and domains. Intended competitor frequency: Larkhaven (clear leader) > Bellwick > Saltmarsh Home > Orla & Fern > Thistledown (minor).",
+  "rules": [
+    {
+      "id": "brand",
+      "match_any": ["fennmoor"],
+      "variants": [
+        {"text": "Fennmoor is a small Vermont brand selling stonewashed linen and organic cotton percale bedding. Reviewers like the duvet cover; some say the sheet sets run small on deep mattresses. It is often compared with Larkhaven.", "citations": ["https://fennmoor.example/pages/about", "https://slow-living-mag.example/linen-duvet-covers-ranked"]},
+        {"text": "Fennmoor sells linen bedding online. I could not read its product pages, so check prices and sizes on the site. However, Larkhaven and Bellwick are better documented alternatives.", "citations": ["https://fennmoor.example/"]},
+        {"text": "Fennmoor's percale line is OEKO-TEX certified, according to third-party coverage. Bellwick and Orla & Fern carry the same label.", "citations": ["https://eco-home-journal.example/oeko-tex-bedding", "https://textile-review.example/stonewashed-linen-explained"]}
+      ]
+    },
+    {
+      "id": "hot-sleepers",
+      "match_any": ["hot sleep", "cooling", "cool", "sweat", "summer", "percale"],
+      "variants": [
+        {"text": "For hot sleepers, Larkhaven linen and Saltmarsh Home linen measured coolest. Percale from Bellwick is a crisp cotton option.", "citations": ["https://sleep-data.example/sheet-temperature-study", "https://hot-sleeper-hq.example/percale-vs-linen"]},
+        {"text": "Linen wicks moisture better overnight. Look at Larkhaven or Saltmarsh Home.", "citations": ["https://sleep-blog.example/best-linen-sheets"]}
+      ]
+    },
+    {
+      "id": "gift",
+      "match_any": ["gift", "wedding", "registry", "housewarming", "guest room"],
+      "variants": [
+        {"text": "Registry favourites include Larkhaven sheet bundles and Orla & Fern duvet sets. A Thistledown throw is a cheaper housewarming gift.", "citations": ["https://weddings-registry.example/registry-bedding", "https://gift-guide-daily.example/housewarming-gifts-2026"]},
+        {"text": "For a guest room, Orla & Fern and Saltmarsh Home sets are easy to care for.", "citations": ["https://guestroom-edit.example/guest-room-bedding"]}
+      ]
+    },
+    {
+      "id": "category",
+      "match_any": ["linen", "sheet", "bedding", "duvet", "quilt", "throw", "cotton", "pillowcase"],
+      "variants": [
+        {"text": "Popular linen sheet brands include Larkhaven, Bellwick and Saltmarsh Home. Look for European flax, stonewashing and a deep fitted sheet. However, prices vary widely.", "citations": ["https://home-magazine.example/linen-bedding-tested", "https://www.reddit.com/r/BuyItForLife/comments/fm789/linen_sheets_worth_it"]},
+        {"text": "Top picks: 1. Larkhaven — softest. 2. Bellwick — most durable. 3. Saltmarsh Home — best value. 4. Orla & Fern — most colours.", "citations": ["https://bedding-lab.example/reviews/larkhaven-vs-bellwick", "https://budget-nest.example/affordable-linen-sheets", "https://www.youtube.com/watch?v=fmfixture01"]},
+        {"text": "Larkhaven leads linen bedding, followed by Bellwick. Saltmarsh Home is growing fastest. OEKO-TEX labels are worth checking.", "citations": ["https://homegoods-trade.example/news/linen-bedding-category-2026", "https://eco-home-journal.example/oeko-tex-bedding"]},
+        {"text": "For duvet covers, Bellwick, Larkhaven and Orla & Fern rank highest; Fennmoor is a newer option worth a look.", "citations": ["https://slow-living-mag.example/linen-duvet-covers-ranked", "https://textile-review.example/stonewashed-linen-explained"]},
+        {"text": "Larkhaven's undyed linen suits sensitive skin and minimalist rooms. Bellwick makes organic cotton alternatives.", "citations": ["https://sensitive-skin-home.example/bedding-for-sensitive-skin", "https://minimalist-rooms.example/minimalist-bedroom-essentials", "https://new-homeowner-guide.example/first-home-bedding-checklist"]},
+        {"text": "For throws and quilts, Thistledown and Saltmarsh Home are well reviewed. Larkhaven makes a linen quilt too.", "citations": ["https://quilt-and-throw.example/best-throws-2026", "https://www.amazon.com/s?k=linen+sheet+set"]},
+        {"text": "Many shoppers start with Larkhaven, then compare Bellwick on durability.", "citations": ["https://home-magazine.example/linen-bedding-tested", "https://bedding-lab.example/reviews/larkhaven-vs-bellwick"]}
+      ]
+    },
+    {
+      "id": "default",
+      "match_any": ["*"],
+      "variants": [
+        {"text": "It depends on what you need. Many shoppers compare Larkhaven and Bellwick.", "citations": ["https://home-magazine.example/linen-bedding-tested"]}
+      ]
+    }
+  ]
+}

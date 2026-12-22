@@ -1,0 +1,11 @@
+{
+  "_comment": "Starting research for the FICTIONAL supplement fixture. Deliberately thin: competitors, PR targets and facts must be discovered by the swarm (from engine answers, cited pages and the store's own policy pages), not supplied.",
+  "brand": "Quillmoor",
+  "aliases": ["Quillmoor Magnesium", "Quillmoor Supplements"],
+  "locales": ["en-US"],
+  "objective_statement": "Be named for 'best magnesium for sleep' and win third-party-tested and glycinate prompts.",
+  "audiences": ["people with trouble winding down", "endurance athletes", "adults over 50", "night-shift workers"],
+  "use_cases": ["an evening routine", "recovery after training", "travel and jet lag", "swapping out magnesium oxide"],
+  "facts": {},
+  "analytics": {"platform": "GA4", "ai_channel": false}
+}

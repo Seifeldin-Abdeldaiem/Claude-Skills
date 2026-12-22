@@ -34,3 +34,15 @@ node_modules/
 
 # Generated output from markdown-html workflow examples
 build/
+
+# GEO Swarm operations: secrets and client data are never committed
+geo.env
+marketing/geo-autopilot/runs/
+marketing/geo-autopilot/backups/
+marketing/geo-autopilot/outbox/
+marketing/geo-autopilot/secrets/
+marketing/geo-autopilot/clients/*
+!marketing/geo-autopilot/clients/_template/
+marketing/geo-autopilot/geo-sim/
+marketing/geo-autopilot/agency/
+marketing/geo-autopilot/prospects/

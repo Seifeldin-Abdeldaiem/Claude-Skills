@@ -38,6 +38,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import injection_guard  # noqa: E402
+
 USER_AGENT = "GEO-Autopilot-Audit/1.0 (+site audit; respects robots.txt)"
 
 PLATFORM_FINGERPRINTS = {
@@ -86,7 +89,7 @@ class HttpFetcher:
         req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-                raw = resp.read(5_000_000)
+                raw = resp.read(25_000_000)
                 if resp.headers.get("Content-Encoding") == "gzip" or url.endswith(".gz"):
                     try:
                         raw = gzip.decompress(raw)
@@ -124,6 +127,14 @@ class DirFetcher:
 
 # --------------------------------------------------------------------------- HTML parsing
 
+# Site chrome and widgets: their text is not the page's own copy (nav, cart drawer, banners, reviews).
+CHROME_TAGS = {"nav", "header", "footer", "aside", "form", "dialog", "template"}
+CHROME_RX = re.compile(r"(?:^|[-_\s])(?:nav|navbar|menu|header|footer|drawer|cart|minicart|mini-cart|announcement|marquee|"
+                       r"ticker|newsletter|cookie|popup|modal|breadcrumbs?|search|predictive|social|"
+                       r"reviews?|testimonials?|jdgm|yotpo|okendo|stamped|loox|ratings?)(?:[-_\s]|$)", re.I)
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
 class PageParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -140,6 +151,8 @@ class PageParser(HTMLParser):
         self.tables = 0
         self.list_items = 0
         self.text_parts: list[str] = []
+        self.main_parts: list[str] = []      # text outside site chrome and widgets
+        self._open: list[tuple[str, bool]] = []
         self.script_bytes = 0
         self._stack: list[str] = []
         self._cur_heading: str | None = None
@@ -148,9 +161,47 @@ class PageParser(HTMLParser):
         self._in_jsonld = False
         self._jsonld_buf: list[str] = []
         self._skip = 0
+        # what an AI shopping agent needs to act on the page
+        self.cart_forms = 0          # <form action=".../cart/add"> or similar
+        self.buy_buttons: list[str] = []
+        self.selects = 0
+        self.labelled_selects = 0
+        self.label_for: set[str] = set()
+        self.select_ids: list[str] = []
+        self.captcha = ""
+        self._btn: list[str] | None = None
 
     def handle_starttag(self, tag: str, attrs_list: list) -> None:
         attrs = {k.lower(): (v or "") for k, v in attrs_list}
+        if tag not in VOID_TAGS:
+            names = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", " ".join((attrs.get("class", ""), attrs.get("id", ""),
+                                                                 attrs.get("role", "").replace("navigation", "nav"))))
+            chrome = tag in CHROME_TAGS or bool(CHROME_RX.search(" " + names + " "))
+            self._open.append((tag, chrome))
+        if tag == "form" and re.search(r"/cart(/add)?\b|add[-_]?to[-_]?cart|checkout", attrs.get("action", ""), re.I):
+            self.cart_forms += 1
+        if tag in ("button", "input") and (tag == "button" or attrs.get("type") in ("submit", "button")):
+            label = attrs.get("aria-label") or attrs.get("value") or ""
+            if tag == "button":
+                self._btn = [label]
+            elif label:
+                self.buy_buttons.append(label)
+        if tag == "select":
+            self.selects += 1
+            if attrs.get("aria-label") or attrs.get("aria-labelledby"):
+                self.labelled_selects += 1
+            elif attrs.get("id"):
+                self.select_ids.append(attrs["id"])
+        if tag == "label" and attrs.get("for"):
+            self.label_for.add(attrs["for"])
+        if not self.captcha:
+            blob = " ".join(attrs.values()).lower()
+            for mark, name in (("g-recaptcha", "reCAPTCHA"), ("recaptcha/api", "reCAPTCHA"), ("h-captcha", "hCaptcha"),
+                               ("hcaptcha.com", "hCaptcha"), ("cf-turnstile", "Turnstile"),
+                               ("challenge-platform", "Cloudflare challenge"), ("px-captcha", "PerimeterX")):
+                if mark in blob:
+                    self.captcha = name
+                    break
         if tag == "html":
             self.lang = attrs.get("lang", "")
         elif tag == "title":
@@ -184,6 +235,15 @@ class PageParser(HTMLParser):
             self._skip += 1
 
     def handle_endtag(self, tag: str) -> None:
+        if tag == "button" and self._btn is not None:
+            label = " ".join(" ".join(self._btn).split())
+            if label:
+                self.buy_buttons.append(label[:60])
+            self._btn = None
+        for i in range(len(self._open) - 1, max(-1, len(self._open) - 12), -1):   # tolerate unclosed tags
+            if self._open[i][0] == tag:
+                del self._open[i:]
+                break
         if tag == "title":
             self._in_title = False
         elif tag == "script":
@@ -209,8 +269,12 @@ class PageParser(HTMLParser):
             self.title += data
         if self._cur_heading:
             self._heading_buf.append(data)
+        if self._btn is not None:
+            self._btn.append(data)
         if data.strip():
             self.text_parts.append(data.strip())
+            if not self._in_title and not any(c for _, c in self._open):
+                self.main_parts.append(data.strip())
 
 
 def parse_jsonld(raw_blocks: list[str]) -> tuple[list[dict], int]:
@@ -280,7 +344,8 @@ def analyse_page(url: str, html: str, page_type: str, final_url: str = "") -> di
         "h1_count": sum(1 for h in headings if h["level"] == "h1"),
         "question_headings": question_headings,
         "word_count": words,
-        "text_excerpt": text[:1500],
+        "text_excerpt": text[:12000],
+        "main_text": " ".join(p.main_parts)[:12000],
         "tables": p.tables,
         "list_items": p.list_items,
         "images": p.images,
@@ -292,6 +357,13 @@ def analyse_page(url: str, html: str, page_type: str, final_url: str = "") -> di
         "has_review_text": bool(REVIEW_RE.search(text)),
         "freshness_marker": bool(DATE_RE.search(text)),
         "script_ratio": round(p.script_bytes / total_bytes, 3),
+        "agent": {"cart_forms": p.cart_forms,
+                  "buy_buttons": [b for b in p.buy_buttons if re.search(r"add to (cart|bag|basket)|buy|checkout|order",
+                                                                       b, re.I)][:5],
+                  "selects": p.selects,
+                  "labelled_selects": p.labelled_selects + sum(1 for i in p.select_ids if i in p.label_for),
+                  "captcha": p.captcha,
+                  "price_in_html": bool(PRICE_RE.search(" ".join(p.main_parts) or text))},
         "links": p.links,
     }
 
@@ -321,7 +393,7 @@ def detect_platform(html: str) -> str:
     return "unknown"
 
 
-def collect_sitemap_urls(fetcher, start_urls: list[str], limit: int = 2000) -> tuple[list[str], list[str]]:
+def collect_sitemap_urls(fetcher, start_urls: list[str], limit: int = 10000) -> tuple[list[str], list[str]]:
     seen_maps: list[str] = []
     urls: list[str] = []
     queue = list(dict.fromkeys(start_urls))
@@ -335,12 +407,67 @@ def collect_sitemap_urls(fetcher, start_urls: list[str], limit: int = 2000) -> t
         seen_maps.append(sm)
         locs = LOC_RE.findall(r.body)
         if "<sitemapindex" in r.body.lower():
-            # product sitemaps first: they matter most for e-commerce
-            locs.sort(key=lambda u: 0 if "product" in u.lower() else 1)
+            # policy, FAQ and collection pages are few and easily crowded out by thousands of products
+            locs.sort(key=lambda u: 1 if "product" in u.lower() else 0)
             queue.extend(locs)
         else:
             urls.extend(locs)
     return list(dict.fromkeys(urls))[:limit], seen_maps
+
+
+# --------------------------------------------------------------------------- catalogue
+
+def _num(v: Any) -> float:
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def catalog_entry(prod: dict) -> dict:
+    """One Shopify product with EVERY variant kept: feeds are per variant, and the cheapest variant
+    is not the product's price (a 3-pack listed first is not the 12-pack the page sells)."""
+    variants = []
+    for v in prod.get("variants") or []:
+        variants.append({"id": v.get("id"), "title": v.get("title") or "Default Title", "price": _num(v.get("price")),
+                         "compare_at_price": _num(v.get("compare_at_price")) or None, "sku": v.get("sku") or "",
+                         "barcode": v.get("barcode") or "", "available": bool(v.get("available", True)),
+                         "grams": v.get("grams")})
+    priced = [v["price"] for v in variants if v["price"] > 0]
+    body = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", prod.get("body_html") or "")).strip()
+    first = variants[0] if variants else {}
+    return {
+        "handle": prod.get("handle"),
+        "title": prod.get("title"),
+        "product_type": prod.get("product_type"),
+        "vendor": prod.get("vendor"),
+        "tags": prod.get("tags") if isinstance(prod.get("tags"), list)
+                else [t.strip() for t in str(prod.get("tags", "")).split(",") if t.strip()],
+        "variants": variants,
+        "price_min": min(priced) if priced else None,
+        "price_max": max(priced) if priced else None,
+        "sku": first.get("sku"),
+        "barcode": first.get("barcode"),
+        "available": any(v["available"] and v["price"] > 0 for v in variants),
+        "body_words": len(body.split()),
+        "body_text": body[:8000],
+        "image": ((prod.get("images") or [{}])[0] or {}).get("src"),
+        "images": [{"src": i.get("src"), "alt": i.get("alt") or ""} for i in prod.get("images") or [] if isinstance(i, dict)],
+    }
+
+
+# Standard policy / agent-file locations. Probed directly: a policy that exists but is not linked
+# from the theme is still a policy (the fix is "link it", not "write it").
+POLICY_PROBES = {
+    "shopify": ["/policies/refund-policy", "/policies/shipping-policy", "/policies/privacy-policy",
+                "/policies/terms-of-service", "/policies/contact-information"],
+    "woocommerce": ["/refund_returns", "/refund-policy", "/shipping-policy", "/privacy-policy", "/terms-and-conditions"],
+    "bigcommerce": ["/shipping-returns/", "/privacy-policy/", "/terms-conditions/"],
+    "*": ["/returns", "/shipping", "/privacy-policy", "/pages/returns", "/pages/shipping", "/pages/refund-policy",
+          "/pages/shipping-policy"],
+}
+MAX_CATALOG_PAGES = 20      # 250 products each: stores with more than 5,000 are sampled
+AGENT_FILES = ["/agents.md", "/AGENTS.md", "/.well-known/agents.md", "/.well-known/ai-plugin.json"]
 
 
 # --------------------------------------------------------------------------- crawl
@@ -372,24 +499,16 @@ def crawl(base_url: str, fetcher, max_pages: int = 25) -> dict[str, Any]:
             pj = fetcher.get(origin + "/products.json")
         if pj.ok:
             try:
-                for prod in json.loads(pj.body).get("products", []):
-                    variants = prod.get("variants") or [{}]
-                    prices = [float(v.get("price") or 0) for v in variants if v.get("price")]
-                    catalog.append({
-                        "handle": prod.get("handle"),
-                        "title": prod.get("title"),
-                        "product_type": prod.get("product_type"),
-                        "vendor": prod.get("vendor"),
-                        "tags": prod.get("tags") if isinstance(prod.get("tags"), list)
-                                else [t.strip() for t in str(prod.get("tags", "")).split(",") if t.strip()],
-                        "price_min": min(prices) if prices else None,
-                        "price_max": max(prices) if prices else None,
-                        "sku": variants[0].get("sku"),
-                        "barcode": variants[0].get("barcode"),
-                        "available": any(v.get("available", True) for v in variants),
-                        "body_words": len(re.sub(r"<[^>]+>", " ", prod.get("body_html") or "").split()),
-                        "image": ((prod.get("images") or [{}])[0] or {}).get("src"),
-                    })
+                seen: set = set()
+                for n in range(2, MAX_CATALOG_PAGES + 2):
+                    batch = [x for x in json.loads(pj.body).get("products", []) if (x.get("id") or x.get("handle")) not in seen]
+                    seen |= {x.get("id") or x.get("handle") for x in batch}
+                    catalog.extend(catalog_entry(x) for x in batch)
+                    if len(batch) < 250 or n > MAX_CATALOG_PAGES:   # a short or repeated page is the last one
+                        break
+                    pj = fetcher.get(f"{origin}/products.json?limit=250&page={n}")
+                    if not pj.ok:
+                        break
             except (json.JSONDecodeError, AttributeError, TypeError, ValueError):
                 pass
 
@@ -420,6 +539,9 @@ def crawl(base_url: str, fetcher, max_pages: int = 25) -> dict[str, Any]:
                 picked.append(u)
     picked = picked[:max_pages]
 
+    linked = {urllib.parse.urljoin(origin + "/", h).split("#")[0].split("?")[0].rstrip("/")
+              for h in home_page["links"]}
+    in_sitemap = {u.rstrip("/") for u in sitemap_urls}
     pages = [home_page]
     failures = []
     for u in picked:
@@ -427,12 +549,40 @@ def crawl(base_url: str, fetcher, max_pages: int = 25) -> dict[str, Any]:
         if not r.ok:
             failures.append({"url": u, "status": r.status, "error": r.error})
             continue
-        pages.append(analyse_page(u, r.body, candidates[u], r.url))
+        pg = analyse_page(u, r.body, candidates[u], r.url)
+        pg["discovered_via"] = "sitemap" if u.rstrip("/") in in_sitemap else "link"
+        pages.append(pg)
+
+    # probe standard policy URLs the theme may not link (defect: "missing" policies that exist)
+    have = {p["url"].rstrip("/") for p in pages}
+    probes = POLICY_PROBES.get(platform, []) + POLICY_PROBES["*"]
+    policy_probe = []
+    for path in dict.fromkeys(probes):
+        u = origin + path
+        if u.rstrip("/") in have:
+            policy_probe.append({"path": path, "status": 200, "already_crawled": True})
+            continue
+        r = fetcher.get(u)
+        policy_probe.append({"path": path, "status": r.status})
+        if r.ok and len(r.body) > 200:
+            pg = analyse_page(u, r.body, "policy", r.url)
+            pg["discovered_via"] = "probe"
+            pages.append(pg)
+            have.add(u.rstrip("/"))
+    for pg in pages:
+        pg["linked_from_home"] = pg["url"].rstrip("/") in linked or pg["type"] == "home"
+        pg["in_sitemap"] = pg["url"].rstrip("/") in in_sitemap
+
+    agent_files = {}
+    for path in AGENT_FILES:
+        r = fetcher.get(origin + path)
+        if r.ok and r.body.strip() and "<html" not in r.body[:200].lower():
+            agent_files[path] = r.body[:20000]
 
     for pg in pages:  # links are bulky and only needed during discovery
         pg.pop("links", None)
 
-    return {
+    result = {
         "url": origin,
         "host": host,
         "crawled_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -449,7 +599,11 @@ def crawl(base_url: str, fetcher, max_pages: int = 25) -> dict[str, Any]:
         "sitemap_urls_sample": sitemap_urls[:500],
         "pages": pages,
         "failures": failures,
+        "policy_probe": policy_probe,
+        "agent_files": agent_files,
     }
+    result["untrusted_instructions"] = injection_guard.scan_crawl(result)
+    return result
 
 
 def main() -> int:
@@ -470,6 +624,9 @@ def main() -> int:
     types: dict[str, int] = {}
     for p in result["pages"]:
         types[p["type"]] = types.get(p["type"], 0) + 1
+    if result.get("untrusted_instructions"):
+        print(f"NOTE: {len(result['untrusted_instructions'])} passage(s) of site text address AI agents; "
+              "recorded as data, not followed.")
     print(f"Crawled {len(result['pages'])} pages on {result['host']} (platform: {result['platform']}); "
           f"types={types}; catalog={len(result['catalog'])} products -> {args.out}")
     return 0

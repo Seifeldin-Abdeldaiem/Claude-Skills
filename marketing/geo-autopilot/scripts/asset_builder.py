@@ -45,6 +45,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from geo_auditor import SEARCH_BOTS, TRAINING_BOTS, parse_robots  # noqa: E402
+import injection_guard  # noqa: E402
+import vertical_classifier  # noqa: E402
 
 NEEDS = "NEEDS-INPUT"
 
@@ -65,8 +67,17 @@ def jdump(obj: Any) -> str:
 
 # --------------------------------------------------------------------------- technical
 
-def build_robots(existing: str, origin: str, training: str) -> tuple[str, list[str]]:
-    ai = {b.lower() for b in SEARCH_BOTS + TRAINING_BOTS}
+# User-triggered agents: they fetch a page only because a person asked (and may be completing a purchase
+# for them). agent_checkout="allow" gives them their own group without the /cart and /checkout disallow.
+USER_TRIGGERED_AGENTS = ["ChatGPT-User", "Claude-User", "Perplexity-User", "MistralAI-User", "Google-Agent",
+                         "Amzn-User"]
+AGENT_CHECKOUT = ("allow", "block")
+
+
+def build_robots(existing: str, origin: str, training: str, agent_checkout: str = "allow") -> tuple[str, list[str]]:
+    if agent_checkout not in AGENT_CHECKOUT:
+        raise ValueError(f"agent_checkout must be one of {AGENT_CHECKOUT}")
+    ai = {b.lower() for b in SEARCH_BOTS + TRAINING_BOTS + USER_TRIGGERED_AGENTS}
     kept, changes = [], []
     for g in parse_robots(existing):
         agents = [a for a in g["agents"] if a.lower() not in ai]
@@ -78,15 +89,24 @@ def build_robots(existing: str, origin: str, training: str) -> tuple[str, list[s
             kept.append("\n".join([f"User-agent: {a}" for a in agents] +
                                   [f"{k.capitalize()}: {v}" for k, v in g["rules"]]))
     sitemaps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", existing) or [origin + "/sitemap.xml"]
+    users = [b for b in USER_TRIGGERED_AGENTS]
+    index_bots = [b for b in SEARCH_BOTS if b not in ("Googlebot", "Bingbot") and b not in users]
     ai_block = ["# --- AI search & retrieval: allowed so the store can appear and be cited in AI answers ---"]
-    ai_block += [f"User-agent: {b}" for b in SEARCH_BOTS if b not in ("Googlebot", "Bingbot")]
+    ai_block += [f"User-agent: {b}" for b in index_bots + (users if agent_checkout == "block" else [])]
     ai_block += ["Allow: /", "Disallow: /cart", "Disallow: /checkout", "Disallow: /account", ""]
+    if agent_checkout == "allow":
+        ai_block += ["# --- AI agents acting for a shopper: may use cart and checkout (agent_checkout = ALLOW, "
+                     "see approval packet) ---"]
+        ai_block += [f"User-agent: {b}" for b in users]
+        ai_block += ["Allow: /", "Disallow: /account", ""]
     ai_block += [f"# --- AI training crawlers: policy = {training.upper()} (business decision, see approval packet) ---"]
     ai_block += [f"User-agent: {b}" for b in TRAINING_BOTS]
     ai_block += ["Allow: /" if training == "allow" else "Disallow: /"]
     if training == "allow":
         ai_block += ["Disallow: /cart", "Disallow: /checkout", "Disallow: /account"]
-    changes.append(f"Added explicit allow for {len(SEARCH_BOTS) - 2} AI search/retrieval agents")
+    changes.append(f"Added explicit allow for {len(index_bots) + len(users)} AI search/retrieval agents")
+    changes.append(f"User-triggered AI agents ({', '.join(users)}): cart and checkout "
+                   + ("allowed in their own group" if agent_checkout == "allow" else "disallowed (agent_checkout=block)"))
     changes.append(f"Training crawlers set to {training}")
     body = "\n\n".join(kept + ["\n".join(ai_block)]) + "\n\n" + "\n".join(f"Sitemap: {s}" for s in sitemaps) + "\n"
     return body, changes
@@ -96,8 +116,8 @@ def build_llms(crawl: dict, brand: str, research: dict) -> str:
     pages = crawl.get("pages", [])
     origin = crawl.get("url", "")
     home = next((p for p in pages if p["type"] == "home"), {})
-    summary = research.get("objective_statement") or home.get("meta_description") or f"{brand} online store."
-    lines = [f"# {brand}", "", f"> {home.get('meta_description') or summary}", ""]
+    summary = home.get("meta_description") or f"{brand} online store."
+    lines = [f"# {brand}", "", f"> {injection_guard.redact(summary)}", ""]
     facts = research.get("facts", {})
     def show(v: Any) -> str:
         return ", ".join(map(str, v)) if isinstance(v, list) else str(v)
@@ -110,10 +130,12 @@ def build_llms(crawl: dict, brand: str, research: dict) -> str:
                        ("Policies", "policy"), ("About", "about"), ("FAQ", "faq")):
         items = [p for p in pages if p["type"] == typ]
         if typ == "product" and crawl.get("catalog"):
-            items = [{"url": f"{origin}/products/{c['handle']}", "title": c["title"]} for c in crawl["catalog"][:30]]
+            items = [{"url": f"{origin}/products/{c['handle']}", "title": c["title"]} for c in crawl["catalog"][:30]
+                     if c.get("price_min") or not c.get("variants")]
         if items:
             lines += [f"## {title}", ""]
-            lines += [f"- [{(p.get('title') or p['url']).split(' | ')[0]}]({p['url']})" for p in items[:30]]
+            lines += [f"- [{injection_guard.redact((p.get('title') or p['url']).split(' | ')[0])}]({p['url']})"
+                      for p in items[:30]]
             lines.append("")
     return "\n".join(lines)
 
@@ -136,7 +158,8 @@ def technical_tickets(audit: dict) -> str:
 def org_schema(crawl: dict, brand: str, research: dict, needs: list) -> dict:
     origin = crawl.get("url", "")
     home = next((p for p in crawl.get("pages", []) if p["type"] == "home"), {})
-    logo = research.get("logo_url") or home.get("og", {}).get("og:image")
+    home_org = next((n for n in home.get("jsonld", []) if n.get("@type") in ("Organization", "OnlineStore")), {})
+    logo = research.get("logo_url") or home_org.get("logo") or home.get("og", {}).get("og:image")
     same = research.get("profiles") or []
     if not logo:
         needs.append({"field": "logo_url", "why": "Organization.logo is required for brand entity cards"})
@@ -186,58 +209,164 @@ def policy_schema(crawl: dict, research: dict, needs: list) -> dict:
     return {"@context": "https://schema.org", "@graph": [ret, ship]}
 
 
-def product_schema(crawl: dict, c: dict, brand: str) -> dict:
+def product_schema(crawl: dict, c: dict, brand: str, pack: dict, specs: dict, currency: str = "USD") -> dict | None:
+    """Product + one Offer per priced variant; vertical extras (food: NutritionInformation, suitableForDiet)
+    only from sourced facts. Unsellable products ($0 / wholesale placeholders) get no schema."""
     origin = crawl.get("url", "")
     url = f"{origin}/products/{c['handle']}"
+    priced = [v for v in c.get("variants") or [] if float(v.get("price") or 0) > 0]
+    if c.get("variants") and not priced:
+        return None
     node = {"@context": "https://schema.org", "@type": "Product", "@id": f"{url}#product", "name": c["title"],
-            "url": url, "image": c.get("image") or NEEDS, "sku": c.get("sku") or NEEDS,
+            "url": url, "image": c.get("image") or NEEDS, "sku": (priced[0] if priced else c).get("sku") or NEEDS,
             "brand": {"@type": "Brand", "name": c.get("vendor") or brand},
-            "description": f"{NEEDS}: answer-first description from product brief",
-            "offers": {"@type": "Offer", "url": url, "price": f"{c['price_min']:.2f}" if c.get("price_min") else NEEDS,
-                       "priceCurrency": "USD", "availability": "https://schema.org/InStock" if c.get("available", True)
-                       else "https://schema.org/OutOfStock", "itemCondition": "https://schema.org/NewCondition",
-                       "seller": {"@id": f"{origin}/#org"}, "hasMerchantReturnPolicy": {"@id": f"{origin}/#returns"},
-                       "shippingDetails": {"@id": f"{origin}/#shipping"}}}
-    if c.get("barcode"):
-        node["gtin"] = c["barcode"]
+            "description": f"{NEEDS}: answer-first description from product brief"}
+    offers = []
+    for v in priced or [{"price": c.get("price_min"), "sku": c.get("sku"), "available": c.get("available", True)}]:
+        o = {"@type": "Offer", "url": url + (f"?variant={v['id']}" if v.get("id") else ""),
+             "price": f"{float(v['price']):.2f}" if v.get("price") else NEEDS, "priceCurrency": currency,
+             "availability": "https://schema.org/InStock" if v.get("available", True) else "https://schema.org/OutOfStock",
+             "itemCondition": "https://schema.org/NewCondition", "seller": {"@id": f"{origin}/#org"},
+             "hasMerchantReturnPolicy": {"@id": f"{origin}/#returns"}, "shippingDetails": {"@id": f"{origin}/#shipping"}}
+        if v.get("sku"):
+            o["sku"] = v["sku"]
+        if v.get("title") and v["title"] != "Default Title":
+            o["name"] = v["title"]
+        if v.get("barcode"):
+            o["gtin"] = v["barcode"]
+        offers.append(o)
+    node["offers"] = offers if len(offers) > 1 else offers[0]
+    extras = pack.get("schema_extras", {})
+    if extras.get("nutrition_type"):
+        nut = {"@type": extras["nutrition_type"]}
+        unit = {"calories": " calories", "sodium_mg": " mg"}
+        for f in pack.get("spec_fields", []):
+            if f.get("schema") and f["key"] in specs:
+                val = str(specs[f["key"]]["value"])
+                nut[f["schema"]] = val + unit.get(f["key"], " g" if f["key"].endswith("_g") else "")
+        if "serving_size" in specs:
+            nut["servingSize"] = str(specs["serving_size"]["value"])
+        if len(nut) > 1:
+            node["nutrition"] = nut
+    diets = (specs.get("diets") or {}).get("value") or []
+    dm = extras.get("diet_map", {})
+    if diets and dm:
+        node["suitableForDiet"] = sorted({dm[d] for d in diets if d in dm})
+    node["_sources"] = sorted({v["source"] for v in specs.values() if isinstance(v, dict) and v.get("source")})
     node["_notes"] = ["Add aggregateRating ONLY from your review app's live data, and only if reviews are visible.",
-                      "Remove this _notes key before publishing. priceCurrency defaults to USD: confirm."]
+                      "Remove _notes and _sources before publishing (the theme snippet does this)."]
     return node
 
 
 # --------------------------------------------------------------------------- content briefs
 
-def content_candidates(prompts: list[dict], research: dict, brand: str) -> list[dict]:
-    inputs = research
-    cats = inputs.get("categories") or sorted({p["text"] for p in prompts if p["intent"] == "discovery"})[:3]
-    comps = inputs.get("competitors", [])
+STOP = {"the", "a", "an", "and", "or", "for", "of", "to", "in", "on", "with", "your", "our", "how", "choose", "pages",
+        "page", "blogs", "blog", "news", "journal", "html", "2024", "2025", "2026", "2027", "guide", "guides", "us"}
+
+
+def tokens(text: str) -> set[str]:
+    out = set()
+    for w in re.findall(r"[a-z0-9]+", str(text).lower()):
+        if w in STOP or len(w) < 2:
+            continue
+        out.add(w[:-1] if w.endswith("s") and len(w) > 3 else w)
+    return out
+
+
+def existing_pages(crawl: dict) -> list[dict]:
+    """Every editorial URL we know of: crawled pages plus sitemap URLs (title when crawled)."""
+    seen, out = set(), []
+    for p in crawl.get("pages", []):
+        if p.get("type") in ("content", "other", "faq", "collection", "about"):
+            seen.add(p["url"].rstrip("/"))
+            out.append({"url": p["url"], "title": p.get("title", ""), "type": p["type"], "words": p.get("word_count", 0)})
+    for u in crawl.get("sitemap_urls_sample", []):
+        if u.rstrip("/") not in seen and "/products/" not in u:
+            out.append({"url": u, "title": "", "type": "sitemap", "words": None})
+    return out
+
+
+FORM_WORDS = {"capsule", "capsules", "powder", "powders", "gummy", "gummies", "softgel", "softgels", "tablet",
+              "tablets", "liquid", "liquids", "drop", "drops", "bundle", "bundles", "kit", "kits", "set", "sets",
+              "pack", "packs", "stick", "sticks"}
+
+
+def match_existing(core: set[str], pages: list[dict], kind: str, claimed: set[str] | None = None) -> dict | None:
+    """Return the existing page this asset would duplicate, if any (core tokens contained in its URL/title).
+    Form words (capsules, powders ...) are not topic words; a page is claimed by one candidate only."""
+    claimed = claimed if claimed is not None else set()
+    core = (core - FORM_WORDS) or core
+    best, best_s = None, 0.0
+    for p in pages:
+        if p["url"] in claimed:
+            continue
+        if kind == "faq-hub" and p["type"] == "faq":
+            claimed.add(p["url"])
+            return p
+        pt = tokens(p["url"].rstrip("/").rsplit("/", 1)[-1]) | tokens(p["title"])
+        if not core or not pt:
+            continue
+        s = len(core & pt) / len(core)
+        if s > best_s:
+            best, best_s = p, s
+    if best_s >= 0.75:
+        claimed.add(best["url"])
+        return best
+    return None
+
+
+def content_candidates(prompts: list[dict], research: dict, brand: str, pack: dict | None = None,
+                       crawl: dict | None = None, inputs: dict | None = None) -> list[dict]:
+    pack = pack or vertical_classifier.load_pack("general")
+    inputs = inputs or {}
+    cats = research.get("categories") or inputs.get("categories") or \
+        sorted({p["text"] for p in prompts if p["intent"] == "discovery"})[:3]
+    comps = research.get("competitors") or inputs.get("competitors") or []
+    auds = research.get("audiences") or inputs.get("audiences") or []
+    types = {t["type"]: t for t in pack.get("content_types", [])}
+    title = lambda typ, default, **kw: (types.get(typ, {}).get("title") or default).format(  # noqa: E731
+        brand=brand, n=30, **{"category": "", "competitor": "", "audience": "", **kw})
+    pages = existing_pages(crawl or {})
     cands = []
+    claimed: set[str] = set()
 
     def matched(pred) -> list[dict]:
         return sorted([p for p in prompts if pred(p)], key=lambda p: -p["weight"])
 
+    def add(cid: str, typ: str, ttl: str, ps: list[dict], core: set[str]) -> None:
+        ex = match_existing(core, pages, typ, claimed)
+        cands.append({"id": cid, "type": typ, "title": ttl, "prompts": ps, "mode": "update" if ex else "create",
+                      "existing_url": ex["url"] if ex else None,
+                      "existing_title": ex["title"] if ex else None})
+
     for cat in cats[:4]:
         ps = matched(lambda p, c=cat: c in p["text"] and p["intent"] in
                      ("discovery", "best_for", "problem", "price", "attribute"))
-        cands.append({"id": f"guide-{slug(cat)}", "type": "buying-guide",
-                      "title": f"The best {cat}: how to choose (and who each option is for)", "prompts": ps[:20]})
+        add(f"guide-{slug(cat)}", "buying-guide", title("buying-guide", "The best {category}: how to choose", category=cat),
+            ps[:20], tokens(cat) | {"best"})
     for comp in comps[:5]:
         ps = matched(lambda p, c=comp: c.lower() in p["text"])
-        cands.append({"id": f"compare-{slug(comp)}", "type": "comparison",
-                      "title": f"{brand} vs {comp}: honest comparison", "prompts": ps[:12]})
+        add(f"compare-{slug(comp)}", "comparison", title("comparison", "{brand} vs {competitor}", competitor=comp),
+            ps[:12], tokens(brand) | tokens(comp))
     if len(comps) >= 2:
         ps = matched(lambda p: p["intent"] == "alternatives")
-        cands.append({"id": "alternatives-roundup", "type": "comparison",
-                      "title": f"{comps[0]} alternatives compared (including {brand})", "prompts": ps[:15]})
+        add("alternatives-roundup", "comparison", f"{comps[0]} alternatives compared (including {brand})", ps[:15],
+            tokens(comps[0]) | {"alternative"})
     faq_ps = matched(lambda p: p["intent"] in ("trust", "problem", "product_verdict"))
-    cands.append({"id": "faq-hub", "type": "faq-hub", "title": f"{brand} questions, answered", "prompts": faq_ps[:25]})
-    for aud in (inputs.get("audiences") or [])[:3]:
+    add("faq-hub", "faq-hub", title("faq-hub", "{brand} questions, answered"), faq_ps[:25], {"faq"})
+    for aud in auds[:3]:
         ps = matched(lambda p, a=aud: a in p["text"])
-        cands.append({"id": f"bestfor-{slug(aud)}", "type": "best-for-guide",
-                      "title": f"Best {cats[0] if cats else 'picks'} for {aud}", "prompts": ps[:12]})
+        add(f"bestfor-{slug(aud)}", "best-for-guide",
+            title("best-for-guide", "Best {category} for {audience}", category=cats[0] if cats else "picks", audience=aud),
+            ps[:12], tokens(cats[0] if cats else "") | tokens(aud))
+    if "label-study" in types and cats:
+        ps = matched(lambda p: p["intent"] in ("problem", "discovery") and cats[0] in p["text"])
+        add(f"study-{slug(cats[0])}", "label-study", title("label-study", "{category} study", category=cats[0]),
+            ps[:12], tokens(cats[0]) | {"study", "label"})
     for c in cands:
         c["weight"] = round(sum(p["weight"] for p in c["prompts"]), 2)
         c["prompt_ids"] = [p["id"] for p in c["prompts"]]
+        c["title"] = re.sub(r"\s{2,}", " ", c["title"]).strip()
     return [c for c in cands if c["prompts"]]
 
 
@@ -258,24 +387,34 @@ OUTLINES = {
 }
 
 
-def brief_md(c: dict, brand: str, research: dict) -> str:
-    facts = research.get("facts", {})
-    lines = [f"# Content brief — {c['title']}", "",
-             f"- **Asset id:** {c['id']} · **type:** {c['type']} · **prompt weight covered:** {c['weight']}",
-             f"- **Target length:** {'1,800-2,800' if c['type'] in ('buying-guide', 'comparison') else '1,200-2,000'} words",
-             "- **Schema:** Article (author, datePublished, dateModified)"
-             + (" + ItemList of products" if c["type"] in ("buying-guide", "best-for-guide") else "")
-             + (" + FAQPage for visible Q&A" if c["type"] == "faq-hub" else ""),
-             "- **Author:** named person with relevant expertise (bio linked) — NEEDS-INPUT if none", "",
-             "## Prompts this asset must win", ""]
+def brief_md(c: dict, brand: str, research: dict, pack: dict | None = None, facts: dict | None = None) -> str:
+    pack = pack or vertical_classifier.load_pack("general")
+    outline = pack.get("content_outlines", {}).get(c["type"]) or OUTLINES.get(c["type"]) or OUTLINES["buying-guide"]
+    lines = [f"# Content brief — {c['title']}", ""]
+    if c.get("mode") == "update":
+        lines += [f"> **UPDATE, do not create.** This topic already lives at {c['existing_url']} "
+                  f"(\"{c.get('existing_title') or 'untitled'}\"). Rewrite that page in place; keep its URL; "
+                  "add a redirect only if the URL must change.", ""]
+    lines += [f"- **Asset id:** {c['id']} · **type:** {c['type']} · **mode:** {c.get('mode', 'create')} · "
+              f"**prompt weight covered:** {c['weight']}",
+              f"- **Vertical pack:** {pack['vertical']}",
+              f"- **Target length:** {'1,800-2,800' if c['type'] in ('buying-guide', 'comparison') else '1,200-2,000'} words",
+              "- **Schema:** Article (author, datePublished, dateModified)"
+              + (" + ItemList of products" if c["type"] in ("buying-guide", "best-for-guide") else "")
+              + (" + FAQPage for visible Q&A" if c["type"] == "faq-hub" else ""),
+              "- **Author:** named person with relevant expertise (bio linked) — NEEDS-INPUT if none", "",
+              "## Prompts this asset must win", ""]
     lines += [f"- {p['id']} — {p['text']} ({p['intent']}, w={p['weight']})" for p in c["prompts"]]
-    lines += ["", "## Outline", ""] + [f"{i}. {s}" for i, s in enumerate(OUTLINES[c["type"]], 1)]
-    lines += ["", "## Facts available (use verbatim; do not embellish)", ""]
-    lines += [f"- {k}: {v}" for k, v in facts.items() if v not in (None, "", [])] or ["- none supplied"]
+    lines += ["", "## Outline", ""] + [f"{i}. {s}" for i, s in enumerate(outline, 1)]
+    lines += ["", "## Sourced facts (use verbatim; every claim in the draft must trace to one of these)", ""]
+    sourced = [(k, v) for k, v in (facts or {}).items() if isinstance(v, dict) and v.get("value") not in (None, "", [])]
+    lines += [f"- {k}: {v['value']} — source: {v['source']}" for k, v in sourced] or ["- none extracted"]
+    lines += ["", "## Compliance (vertical rules the fact-checker enforces)", ""]
+    lines += [f"- {r['id']} ({r['severity']}): {r['why']}" for r in pack.get("compliance", {}).get("rules", [])]
     lines += ["", "## Citation-worthiness rules", "",
               "- First 2 sentences under every H2 answer the heading's question directly.",
               "- Every claim about a competitor is sourced and dated; no disparagement.",
-              "- Include at least one original data point (test, survey, return-rate, customer count).",
+              "- Include at least one original data point (test, survey, label study).",
               "- Use tables for specs and comparisons; lists for steps and criteria.",
               f"- Mention {brand} only where it is genuinely relevant — engines discount brochure copy.",
               "", "## Distribution", "", "- Internal links from the relevant collections and products.",
@@ -287,23 +426,35 @@ def brief_md(c: dict, brand: str, research: dict) -> str:
 # --------------------------------------------------------------------------- PR kit
 
 def pr_kit(out: Path, research: dict, brand: str, files: list) -> int:
-    targets = list(research.get("pr_targets", []))
+    """Targets come from pr_researcher.py (cited sources + published contacts); legacy
+    research.pr_targets / third_party_mentions entries are still accepted."""
+    targets = []
+    for t in research.get("pr_targets", []):
+        targets.append({**t, "outlet": t.get("outlet"), "url": t.get("url"),
+                        "angle": t.get("angle") or t.get("headline") or "",
+                        "contact_name": t.get("contact_name") or (t.get("author") if t.get("contact_role") == "author" else ""),
+                        "contact_email": t.get("contact_email") or "", "contact_source": t.get("contact_source") or "",
+                        "contact_role": t.get("contact_role") or "editor",
+                        "status": t.get("status") or ("ready" if t.get("contact_email") else "needs-contact")})
     for m in research.get("third_party_mentions", []):
         if not m.get("brand_listed") and not any(m["source"].split("/")[0] in t.get("url", "") for t in targets):
             targets.append({"outlet": m["source"].split("/")[0], "url": m["source"],
                             "angle": f"{m.get('type', 'page')} cited by {', '.join(m.get('cited_by', []))}",
-                            "contact_role": "editor"})
+                            "contact_role": "editor", "status": "needs-contact"})
     for t in targets:
+        if t.get("priority"):
+            continue
         cites = next((len(m.get("cited_by", [])) for m in research.get("third_party_mentions", [])
                       if m["source"].split("/")[0] in t.get("url", "")), 0)
         t["priority"] = "A" if cites >= 2 else "B" if cites == 1 else "C"
     targets.sort(key=lambda t: t["priority"])
     with open(out / "pr" / "targets.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["priority", "outlet", "url", "angle", "contact_role", "contact_name",
-                                           "contact_email", "status", "sent_1", "sent_2", "sent_3", "outcome", "link_live"])
+                                           "contact_email", "contact_source", "status", "sent_1", "sent_2", "sent_3",
+                                           "outcome", "link_live"])
         w.writeheader()
         for t in targets:
-            w.writerow({k: t.get(k, "") for k in w.fieldnames} | {"status": "to-research-contact"})
+            w.writerow({k: t.get(k, "") or "" for k in w.fieldnames})
     files.append(str(out / "pr" / "targets.csv"))
     facts = research.get("facts", {})
     pitches = [f"# Digital PR pitches — {brand}", "",
@@ -335,7 +486,15 @@ def pr_kit(out: Path, research: dict, brand: str, files: list) -> int:
 
 # --------------------------------------------------------------------------- main build
 
-def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path, training: str) -> dict:
+def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path, training: str,
+          pack: dict | None = None, facts: dict | None = None, agent_checkout: str | None = None) -> dict:
+    pack = pack or vertical_classifier.load_pack(prompts_doc.get("vertical") or "general")
+    facts = facts or {"store": {}, "products": {}}
+    # sourced store facts fill research gaps; research (agent / brand-confirmed) wins where set
+    research = {**research, "facts": {**{k: v["value"] for k, v in facts["store"].items() if isinstance(v, dict)},
+                                      **{k: v for k, v in (research.get("facts") or {}).items() if v not in (None, "")}}}
+    if not research.get("contact_email") and facts["store"].get("contact_email"):
+        research["contact_email"] = facts["store"]["contact_email"]["value"]
     out.mkdir(parents=True, exist_ok=True)
     for sub in ("technical", "schema/products", "content/briefs", "pr", "measurement"):
         (out / sub).mkdir(parents=True, exist_ok=True)
@@ -344,7 +503,9 @@ def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path
     needs: list[dict] = []
     files: list[str] = []
 
-    robots, changes = build_robots(crawl.get("robots_txt", {}).get("body", ""), crawl.get("url", ""), training)
+    agent_checkout = agent_checkout or research.get("agent_checkout") or "allow"
+    robots, changes = build_robots(crawl.get("robots_txt", {}).get("body", ""), crawl.get("url", ""), training,
+                                   agent_checkout)
     files.append(write(out / "technical" / "robots.txt", robots))
     files.append(write(out / "technical" / "robots-diff.md",
                        "# robots.txt changes\n\n" + "\n".join(f"- {c}" for c in changes) + "\n"))
@@ -354,12 +515,14 @@ def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path
     files.append(write(out / "schema" / "organization.jsonld", jdump(org_schema(crawl, brand, research, needs))))
     files.append(write(out / "schema" / "policies.jsonld", jdump(policy_schema(crawl, research, needs))))
     for c in crawl.get("catalog", []):
-        files.append(write(out / "schema" / "products" / f"{slug(c['handle'])}.jsonld",
-                           jdump(product_schema(crawl, c, brand))))
+        node = product_schema(crawl, c, brand, pack, facts["products"].get(c["handle"], {}))
+        if node:
+            files.append(write(out / "schema" / "products" / f"{slug(c['handle'])}.jsonld", jdump(node)))
 
-    cands = content_candidates(prompts, research, brand)
+    cands = content_candidates(prompts, research, brand, pack, crawl, prompts_doc.get("inputs"))
     for c in cands:
-        c["brief"] = write(out / "content" / "briefs" / f"{c['id']}.md", brief_md(c, brand, research))
+        c["brief"] = write(out / "content" / "briefs" / f"{c['id']}.md",
+                           brief_md(c, brand, research, pack, facts["store"]))
         files.append(c["brief"])
 
     n_targets = pr_kit(out, research, brand, files)
@@ -384,8 +547,8 @@ def build(crawl: dict, audit: dict, prompts_doc: dict, research: dict, out: Path
         "`utm_source=<engine>&utm_medium=ai-referral`.",
     ]) + "\n"))
 
-    manifest = {"brand": brand, "generated": date.today().isoformat(), "training_bots": training,
-                "files": files, "content_candidates": [{k: v for k, v in c.items() if k != "prompts"} for c in cands],
+    manifest = {"brand": brand, "vertical": pack["vertical"], "generated": date.today().isoformat(), "training_bots": training,
+                "agent_checkout": agent_checkout, "files": files, "content_candidates": [{k: v for k, v in c.items() if k != "prompts"} for c in cands],
                 "pr_targets": n_targets, "needs_input": needs}
     write(out / "manifest.json", jdump(manifest))
     write(out / "needs_input.json", jdump(needs))
@@ -400,6 +563,8 @@ def main() -> int:
     ap.add_argument("--research", help="research.json")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--training-bots", choices=["allow", "block"], default="allow")
+    ap.add_argument("--agent-checkout", choices=list(AGENT_CHECKOUT), default=None,
+                    help="User-triggered AI agents may use /cart and /checkout (default: research.agent_checkout or allow)")
     args = ap.parse_args()
     try:
         crawl = json.loads(Path(args.crawl).read_text(encoding="utf-8"))
@@ -409,7 +574,10 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
-    m = build(crawl, audit, prompts, research, Path(args.out_dir), args.training_bots)
+    import fact_extractor
+    pack = vertical_classifier.load_pack(prompts.get("vertical") or vertical_classifier.classify(crawl)["vertical"])
+    m = build(crawl, audit, prompts, research, Path(args.out_dir), args.training_bots, pack,
+              fact_extractor.extract(crawl, pack["vertical"]), agent_checkout=args.agent_checkout)
     print(f"{len(m['files'])} files, {len(m['content_candidates'])} content candidates, {m['pr_targets']} PR targets, "
           f"{len(m['needs_input'])} facts need input -> {args.out_dir}")
     return 0

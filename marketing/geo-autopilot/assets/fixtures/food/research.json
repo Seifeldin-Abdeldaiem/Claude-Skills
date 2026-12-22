@@ -1,0 +1,11 @@
+{
+  "_comment": "Starting research for the FICTIONAL food fixture. Deliberately thin: competitors, PR targets and facts must be discovered by the swarm (from engine answers, cited pages and the store's own policy pages), not supplied.",
+  "brand": "Tallgrass",
+  "aliases": ["Tallgrass Bar", "Tallgrass Bars"],
+  "locales": ["en-US"],
+  "objective_statement": "Be named for 'best organic protein bars' and win clean-ingredient prompts.",
+  "audiences": ["runners", "parents packing school lunches", "people avoiding seed oils", "vegans"],
+  "use_cases": ["a post-workout snack", "long hikes", "the office", "a school lunchbox"],
+  "facts": {},
+  "analytics": {"platform": "GA4", "ai_channel": false}
+}

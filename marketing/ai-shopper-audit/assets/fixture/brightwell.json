@@ -1,0 +1,81 @@
+{
+ "_note": "Brightwell is made up. No real store.",
+ "pages": {
+  "https://brightwell.example/": "<html><head><title>Brightwell | Brightwell</title><style>:root{--paper:#f6faf4;--leaf:#2f6b3a}body{background:#f6faf4;color:#12241a;font-family:\"Nunito\",sans-serif}.a{background:#ffc94d}.b{background:#ffc94d;color:#12241a}.c{background:#dcebd6}h1{color:#2f6b3a;font-family:\"Nunito\"}.btn{background:#2f6b3a}</style></head><body><p class=\"bar\">Free shipping on orders over $45</p><h1>Oats that keep you going</h1><table><tr><td>Protein 18g</td></tr><tr><td>Total Sugars 3g</td></tr><tr><td>Calories 210</td></tr></table><p>18g of protein in every pouch. Gluten free. Contains: Milk, almonds. Lab tested by Northfield Labs.</p><a href=\"/products/cocoa-oats\">x</a><a href=\"/products/berry-oats\">y</a><a href=\"/pages/about\">about</a><p>Get it in time: order by 12/10</p></body></html>",
+  "https://brightwell.example/robots.txt": "User-agent: *\nDisallow: /cart\n",
+  "https://brightwell.example/products.json?limit=250&page=1": {
+   "products": [
+    {
+     "handle": "cocoa-oats",
+     "title": "Protein Oats — Cocoa Crunch",
+     "tags": [
+      "Cocoa Crunch"
+     ],
+     "product_type": "Oats",
+     "body_html": "<p>Rich cocoa oats with a satisfying crunch. A full scoop of protein in every pouch.</p>",
+     "variants": [
+      {
+       "title": "6-Pack",
+       "price": "24.00",
+       "available": true
+      },
+      {
+       "title": "12-Pack",
+       "price": "44.00",
+       "available": true
+      }
+     ]
+    },
+    {
+     "handle": "berry-oats",
+     "title": "Protein Oats — Summer Berry",
+     "tags": [
+      "Cocoa Crunch"
+     ],
+     "product_type": "Oats",
+     "body_html": "<p>Bright berries and creamy oats. Breakfast, sorted.</p>",
+     "variants": [
+      {
+       "title": "6-Pack",
+       "price": "24.00",
+       "available": true
+      }
+     ]
+    },
+    {
+     "handle": "mixed-case",
+     "title": "Mixed Case",
+     "tags": [],
+     "product_type": "Oats",
+     "body_html": "",
+     "variants": [
+      {
+       "title": "6 Cocoa + 6 Berry",
+       "price": "52.00",
+       "available": true
+      },
+      {
+       "title": "12 Cocoa + 6 Berry",
+       "price": "48.00",
+       "available": true
+      }
+     ]
+    }
+   ]
+  },
+  "https://brightwell.example/products/cocoa-oats": "<html><head><title>Cocoa Crunch | Brightwell</title></head><body><p class=\"bar\">Free shipping on orders over $45</p><table><tr><td>Protein 18g</td></tr><tr><td>Total Sugars 3g</td></tr><tr><td>Calories 210</td></tr></table><p>18g of protein in every pouch. Gluten free. Contains: Milk, almonds. Lab tested by Northfield Labs.</p><div hidden>Proposal preview: new bundle price. Not live.</div><p>Rated 4.9 out of 5</p></body></html>",
+  "https://brightwell.example/products/berry-oats": "<html><head><title>Summer Berry | Brightwell</title></head><body><p class=\"bar\">Free shipping on orders over $45</p><table><tr><td>Protein 18g</td></tr><tr><td>Total Sugars 3g</td></tr><tr><td>Calories 210</td></tr></table><p>18g of protein in every pouch. Gluten free. Contains: Milk, almonds. Lab tested by Northfield Labs.</p><p>Rated 4.7 out of 5</p></body></html>",
+  "https://brightwell.example/policies/shipping-policy": "<html><head><title>Shipping policy | Brightwell</title></head><body><p class=\"bar\">Free shipping on orders over $45</p><p>Free shipping over $40. Smaller orders are $5.</p><p>Questions? hello@brightwell.example</p></body></html>",
+  "https://brightwell.example/pages/about": "<html><head><title>About | Brightwell</title></head><body><p class=\"bar\">Free shipping on orders over $45</p><p>Founded by Ada Reyes. Write to hello@brightwell.example</p></body></html>"
+ },
+ "answers": {
+  "How much protein is in Brightwell oats?": "The store’s available information doesn’t specify how much protein is in Brightwell oats.",
+  "How many grams of protein are in each pouch?": "The store’s available information doesn’t specify how many grams of protein are in each pouch.",
+  "Do the oats have 18g of protein?": "The store’s available information doesn’t specify whether the oats have 18g of protein.",
+  "How much sugar is in each pouch?": "The store’s available information doesn’t specify how much sugar is in each pouch.",
+  "How many calories are in a pouch?": "The store’s available information doesn’t specify the calories.",
+  "What allergens are in the oats?": "The store does not mention allergens.",
+  "Are the oats gluten free?": "Yes, the oats are gluten free.",
+  "What does shipping cost?": "Shipping costs $5, or it is free over $40."
+ }
+}

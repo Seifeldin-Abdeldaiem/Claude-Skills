@@ -1,0 +1,13 @@
+# GEO Swarm crontab (crontab -e as the `geo` user). Use this OR the systemd timer, not both.
+# geo.env holds account-level keys; `set -a` exports every line. Logs: $GEO_HOME/runs/<client>/ops.log
+GEO_HOME=/srv/geo
+GEO_SECRETS_DIR=/etc/geo/clients
+
+# Hourly tick at :07 (flock prevents overlapping ticks; geo_ops also locks per client)
+7 * * * *  flock -n /tmp/geo-ops.lock sh -c 'set -a; . /etc/geo/geo.env; set +a; /usr/bin/python3 /opt/geo-autopilot/scripts/ops/geo_ops.py tick >> /srv/geo/tick.log 2>&1'
+
+# Nightly backup at 03:17, keep 14 archives
+17 3 * * *  /usr/bin/python3 /opt/geo-autopilot/scripts/ops/geo_ops.py backup --keep 14 >> /srv/geo/backup.log 2>&1
+
+# Monday 08:23: preflight per client with --online (results land in the log; exit 1 = something missing)
+23 8 * * 1  sh -c 'set -a; . /etc/geo/geo.env; set +a; for c in /srv/geo/clients/*/client.json; do case "$c" in */_template/*) continue;; esac; /usr/bin/python3 /opt/geo-autopilot/scripts/ops/preflight.py --client "$c" --online; done >> /srv/geo/preflight.log 2>&1'

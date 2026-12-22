@@ -1,0 +1,468 @@
+{
+ "food": {
+  "_how": "Delete rows the site does not state. Replace BRAND and PRODUCT. Mark the brand's one big claim as hero and give it 3+ wordings. products: handles that carry the hero fact (empty = all). searches: {q, came_up[], included, source}. conflicts: {topic, one, other} you verified by hand.",
+  "brand": "FILL IN",
+  "products": [],
+  "facts": [
+   {
+    "id": "hero",
+    "label": "How much PROTEIN is in one?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How much protein is in a BRAND PRODUCT?",
+     "How many grams of protein are in each one?",
+     "Does the PRODUCT have Xg of protein?"
+    ],
+    "hero": true
+   },
+   {
+    "id": "sugar",
+    "label": "How much sugar?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How much sugar is in each one?"
+    ]
+   },
+   {
+    "id": "calories",
+    "label": "How many calories?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How many calories are in the PRODUCT?"
+    ]
+   },
+   {
+    "id": "allergens",
+    "label": "What allergens does it contain?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What allergens are in the PRODUCT?"
+    ]
+   },
+   {
+    "id": "diet",
+    "label": "Is it gluten free?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Is the PRODUCT gluten free?"
+    ]
+   },
+   {
+    "id": "sweetener",
+    "label": "What sweeteners are used?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What sweeteners are used?"
+    ]
+   },
+   {
+    "id": "tested",
+    "label": "Is it third-party tested?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Are the products third-party tested?"
+    ]
+   }
+  ],
+  "controls": [
+   "What does shipping cost for one item?",
+   "Can I return something I don't like?"
+  ],
+  "searches": [],
+  "conflicts": []
+ },
+ "supplement": {
+  "_how": "Delete rows the site does not state. Replace BRAND and PRODUCT. Mark the brand's one big claim as hero and give it 3+ wordings. products: handles that carry the hero fact (empty = all). searches: {q, came_up[], included, source}. conflicts: {topic, one, other} you verified by hand.",
+  "brand": "FILL IN",
+  "products": [],
+  "facts": [
+   {
+    "id": "hero",
+    "label": "How much ACTIVE is in a serving?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How much ACTIVE is in one serving of PRODUCT?",
+     "How many milligrams of ACTIVE are in each serving?",
+     "Does PRODUCT contain X mg of ACTIVE?"
+    ],
+    "hero": true
+   },
+   {
+    "id": "form",
+    "label": "What form does it come in?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What form does PRODUCT come in?"
+    ]
+   },
+   {
+    "id": "servings",
+    "label": "How many servings per container?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How many servings are in PRODUCT?"
+    ]
+   },
+   {
+    "id": "tested",
+    "label": "Is it third-party tested?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Is PRODUCT third-party tested?"
+    ]
+   },
+   {
+    "id": "allergens",
+    "label": "What allergens does it contain?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What allergens are in PRODUCT?"
+    ]
+   },
+   {
+    "id": "vegan",
+    "label": "Is it vegan?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Is PRODUCT vegan?"
+    ]
+   }
+  ],
+  "controls": [
+   "What does shipping cost for one item?",
+   "Can I return something I don't like?"
+  ],
+  "searches": [],
+  "conflicts": []
+ },
+ "beauty": {
+  "_how": "Delete rows the site does not state. Replace BRAND and PRODUCT. Mark the brand's one big claim as hero and give it 3+ wordings. products: handles that carry the hero fact (empty = all). searches: {q, came_up[], included, source}. conflicts: {topic, one, other} you verified by hand.",
+  "brand": "FILL IN",
+  "products": [],
+  "facts": [
+   {
+    "id": "hero",
+    "label": "How much ACTIVE is in it?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What percentage of ACTIVE is in PRODUCT?",
+     "How strong is the ACTIVE in PRODUCT?",
+     "Does PRODUCT contain X% ACTIVE?"
+    ],
+    "hero": true
+   },
+   {
+    "id": "skin",
+    "label": "What skin type is it for?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What skin type is PRODUCT for?"
+    ]
+   },
+   {
+    "id": "fragrance",
+    "label": "Is it fragrance free?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Is PRODUCT fragrance free?"
+    ]
+   },
+   {
+    "id": "cruelty",
+    "label": "Is it cruelty free?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Is BRAND cruelty free?"
+    ]
+   },
+   {
+    "id": "size",
+    "label": "What size is it?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What size is PRODUCT?"
+    ]
+   },
+   {
+    "id": "use",
+    "label": "How do you use it?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How often should I use PRODUCT?"
+    ]
+   }
+  ],
+  "controls": [
+   "What does shipping cost for one item?",
+   "Can I return something I don't like?"
+  ],
+  "searches": [],
+  "conflicts": []
+ },
+ "fashion": {
+  "_how": "Delete rows the site does not state. Replace BRAND and PRODUCT. Mark the brand's one big claim as hero and give it 3+ wordings. products: handles that carry the hero fact (empty = all). searches: {q, came_up[], included, source}. conflicts: {topic, one, other} you verified by hand.",
+  "brand": "FILL IN",
+  "products": [],
+  "facts": [
+   {
+    "id": "hero",
+    "label": "What is it made of?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What is the PRODUCT made of?",
+     "What material is the PRODUCT?",
+     "Is the PRODUCT made of MATERIAL?"
+    ],
+    "hero": true
+   },
+   {
+    "id": "fit",
+    "label": "How does it fit?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Does the PRODUCT run small or large?"
+    ]
+   },
+   {
+    "id": "care",
+    "label": "How do you wash it?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Can I machine wash the PRODUCT?"
+    ]
+   },
+   {
+    "id": "sizes",
+    "label": "What sizes does it come in?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What sizes does the PRODUCT come in?"
+    ]
+   },
+   {
+    "id": "made",
+    "label": "Where is it made?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Where is the PRODUCT made?"
+    ]
+   },
+   {
+    "id": "weight",
+    "label": "How heavy is the fabric?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How heavy is the PRODUCT fabric?"
+    ]
+   }
+  ],
+  "controls": [
+   "What does shipping cost for one item?",
+   "Can I return something I don't like?"
+  ],
+  "searches": [],
+  "conflicts": []
+ },
+ "home": {
+  "_how": "Delete rows the site does not state. Replace BRAND and PRODUCT. Mark the brand's one big claim as hero and give it 3+ wordings. products: handles that carry the hero fact (empty = all). searches: {q, came_up[], included, source}. conflicts: {topic, one, other} you verified by hand.",
+  "brand": "FILL IN",
+  "products": [],
+  "facts": [
+   {
+    "id": "hero",
+    "label": "How big is it?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What are the dimensions of the PRODUCT?",
+     "How wide is the PRODUCT?",
+     "Will the PRODUCT fit a X space?"
+    ],
+    "hero": true
+   },
+   {
+    "id": "material",
+    "label": "What is it made of?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What is the PRODUCT made of?"
+    ]
+   },
+   {
+    "id": "warranty",
+    "label": "How long is the warranty?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How long is the warranty on the PRODUCT?"
+    ]
+   },
+   {
+    "id": "assembly",
+    "label": "Does it need assembly?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Does the PRODUCT need assembly?"
+    ]
+   },
+   {
+    "id": "load",
+    "label": "How much weight can it hold?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How much weight can the PRODUCT hold?"
+    ]
+   },
+   {
+    "id": "care",
+    "label": "How do you clean it?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How do I clean the PRODUCT?"
+    ]
+   }
+  ],
+  "controls": [
+   "What does shipping cost for one item?",
+   "Can I return something I don't like?"
+  ],
+  "searches": [],
+  "conflicts": []
+ },
+ "electronics": {
+  "_how": "Delete rows the site does not state. Replace BRAND and PRODUCT. Mark the brand's one big claim as hero and give it 3+ wordings. products: handles that carry the hero fact (empty = all). searches: {q, came_up[], included, source}. conflicts: {topic, one, other} you verified by hand.",
+  "brand": "FILL IN",
+  "products": [],
+  "facts": [
+   {
+    "id": "hero",
+    "label": "What does it work with?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What does the PRODUCT work with?",
+     "Is the PRODUCT compatible with DEVICE?",
+     "Which models does the PRODUCT fit?"
+    ],
+    "hero": true
+   },
+   {
+    "id": "battery",
+    "label": "How long does the battery last?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How long does the PRODUCT battery last?"
+    ]
+   },
+   {
+    "id": "warranty",
+    "label": "How long is the warranty?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "How long is the warranty on the PRODUCT?"
+    ]
+   },
+   {
+    "id": "water",
+    "label": "Is it waterproof?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "Is the PRODUCT waterproof?"
+    ]
+   },
+   {
+    "id": "box",
+    "label": "What is in the box?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What comes in the box with the PRODUCT?"
+    ]
+   },
+   {
+    "id": "power",
+    "label": "What charger does it need?",
+    "site_says": "FILL IN",
+    "quote": "FILL IN: exact words from the page",
+    "url": "FILL IN: page the quote is on",
+    "ask": [
+     "What charger does the PRODUCT use?"
+    ]
+   }
+  ],
+  "controls": [
+   "What does shipping cost for one item?",
+   "Can I return something I don't like?"
+  ],
+  "searches": [],
+  "conflicts": []
+ }
+}

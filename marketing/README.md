@@ -1,6 +1,6 @@
 # Marketing Team Skills Collection
 
-**42 marketing skills** for scaling tech companies: content, SEO/AEO and AI search, paid and conversational ads, email, social, CRO, analytics, brand and product marketing, plus AI-content disclosure compliance. The [Skills Catalog](#skills-catalog) lists all 41; the flagship skills are covered in depth below.
+**43 marketing skills** for scaling tech companies: content, SEO/AEO and AI search, paid and conversational ads, email, social, CRO, analytics, brand and product marketing, plus AI-content disclosure compliance. The [Skills Catalog](#skills-catalog) lists all 41; the flagship skills are covered in depth below.
 
 ---
 
@@ -73,7 +73,7 @@ This marketing skills collection provides comprehensive marketing capabilities f
 
 ## 📦 Skills Catalog
 
-All 42 marketing skills. Install one with `npx @borghei/claude-skills add <skill>`.
+All 43 marketing skills. Install one with `npx @borghei/claude-skills add <skill>`.
 
 #### Content & copy (7)
 
@@ -106,6 +106,7 @@ All 42 marketing skills. Install one with `npx @borghei/claude-skills add <skill
 | [`paid-ads/`](paid-ads/) | Plan, execute, and optimize paid ad campaigns across Google, Meta, LinkedIn, Twitter/X, and TikTok, covering targeting, budget, bid… |
 | [`ad-creative/`](ad-creative/) | Design ad creative across Google, Meta, LinkedIn, Twitter/X, and TikTok with platform format specs, headline formulas, and A/B testing |
 | [`conversational-ads/`](conversational-ads/) | Plan, write and measure ads inside AI assistants and AI search (ChatGPT Ads, Google AI Overviews and AI Mode, Microsoft Copilot) |
+| [`ai-shopper-audit/`](ai-shopper-audit/) | Audit one store the way an AI shopper sees it, find the fact that lands in 30 seconds, and build a brand-coloured report and a warm first email. Offline demo, stdlib only, never touches a cart |
 
 #### Demand gen, growth & launch (8)
 
@@ -1037,7 +1038,7 @@ What makes these marketing skills world-class:
 
 ## 🎊 Summary
 
-You now have **42 marketing skills** providing complete marketing capabilities:
+You now have **43 marketing skills** providing complete marketing capabilities:
 
 ✅ **Content Creator** - Brand voice, SEO, social media, content frameworks
 ✅ **Demand & Acquisition** - Multi-channel campaigns, paid media, SEO, partnerships

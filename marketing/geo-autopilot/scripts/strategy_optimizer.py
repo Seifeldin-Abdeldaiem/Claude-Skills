@@ -11,7 +11,10 @@ iteration is logged, so the approver can see how the plan got there.
 
 Plan value =  Σ task value × time factor  (earlier fixes earn more of the month)
             + 25 × prompt-weight coverage   (share of tracked prompt demand the plan serves)
-Task value =  impact × gap severity × objective alignment × competitor boost
+Task value =  impact × gap severity × objective alignment × competitor boost × learned prior
+              (learner.py priors for the vertical, when present: a multiplier per action type,
+               else per pillar (square-rooted, so pillar-level evidence moves values less);
+               carried-over held content gets ×1.25 so it is finished before new work starts)
 
 Monthly service scope is enforced as hard constraints (configurable):
   * 150 tracked prompts: baseline (wk1) and re-measure (wk4)
@@ -29,6 +32,7 @@ Usage:
     python3 strategy_optimizer.py --audit audit.json --prompts prompts.json --manifest assets/manifest.json \
         --catalog catalog/catalog_scores.json --objective revenue --out plan.json
     python3 strategy_optimizer.py ... --capacity dev=12,content=24,ops=8,pr=8,analyst=10 --content-assets 4
+    python3 strategy_optimizer.py ... --priors geo-runs/learning/priors/food.json
 
 Exit codes: 0 plan produced, 2 bad input.
 """
@@ -111,6 +115,13 @@ LIBRARY: dict[str, tuple] = {
                         ["product_verdict", "trust"], "Live flow", "Flow live; reviews/week tracked", None),
     "content-refresh-cadence": ("Add 'last updated' + dateModified to guides/FAQs", "trust", "dev", 2, 3, [], [],
                                 "Template change", "TR-03 passes", None),
+    "link-policy-pages": ("Link existing policy pages from footer + sitemap", "trust", "dev", 1, 4, [], ["trust"],
+                          "Footer links", "TR-05 passes on re-crawl", None),
+    "remove-agent-instructions": ("Remove instructions aimed at AI agents from robots.txt / agents.md", "trust", "dev",
+                                  1, 5, [], ["*"], "Cleaned files", "TR-06 passes on re-crawl", None),
+    "fix-site-claims": ("Remove prohibited claims and add sources / required disclaimers on store pages", "trust",
+                        "content", 2, 5, [], ["product_verdict", "trust"], "Edited copy (drafted, owner-approved)",
+                        "claim_checker.py finds no prohibited claim or missing disclaimer on re-crawl", None),
     "community-presence": ("Disclosed brand answers in top category threads", "offsite", "pr", 4, 5, [],
                            ["best_for", "discovery", "alternatives"], "5 helpful, disclosed answers",
                            "Answers live; logged in tracker", None),
@@ -163,12 +174,30 @@ ALIASES = {"rewrite-product-descriptions": "catalog-optimization", "buying-guide
 CONTENT_GAP_KEY = {"buying-guide": "content:buying-guide", "best-for-guide": "content:buying-guide",
                    "comparison": "content:comparison", "faq-hub": "content:faq-hub"}
 ALWAYS_LIBRARY = {"robots-ai-policy", "technical-seo-fixes", "catalog-optimization"}  # scope: technical + catalogue
+CARRY_BOOST = 1.25  # held content carried over from last month
+
+
+def prior_key(a: dict) -> str:
+    return "content:" + a["content_type"] if a.get("kind") == "content" else a["id"]
+
+
+def prior_multiplier(priors: dict | None, a: dict) -> float:
+    """Learned value multiplier for an action (1.0 without priors or evidence). Scope tasks never change."""
+    if not priors or a.get("kind") == "scope":
+        return 1.0
+    act = (priors.get("actions") or {}).get(prior_key(a))
+    if act and "multiplier" in act:
+        return float(act["multiplier"])
+    pil = (priors.get("pillars") or {}).get(a.get("pillar"))
+    return round(float(pil["multiplier"]) ** 0.5, 3) if pil and "multiplier" in pil else 1.0
 
 
 class Planner:
     def __init__(self, audit: dict, prompts: list[dict], manifest: dict, catalog: dict | None, objective: str,
                  capacity: dict[str, float], n_content: int, boosts: dict[str, float], catalog_batch: int,
-                 hours_per_product: float):
+                 hours_per_product: float, priors: dict | None = None, carry: set[str] | None = None):
+        self.priors = priors or None
+        self.carry = set(carry or ())  # action ids carried over from last month (held content)
         self.prompts = prompts
         self.total_weight = sum(p["weight"] for p in prompts) or 1.0
         self.capacity = capacity
@@ -211,6 +240,9 @@ class Planner:
     def task_value(self, a: dict) -> float:
         if a["kind"] == "scope":
             return a["impact"] * 1.0
+        return self._base_value(a) * prior_multiplier(self.priors, a) * (CARRY_BOOST if a["id"] in self.carry else 1.0)
+
+    def _base_value(self, a: dict) -> float:
         if a["kind"] == "content":
             covered = sum(p["weight"] for p in self.prompts if p["id"] in a["prompt_ids"]) / self.total_weight
             gap = self.gap.get(CONTENT_GAP_KEY.get(a["content_type"], ""), 0)
@@ -438,6 +470,8 @@ def plan_document(p: Planner, sched: dict[str, int], history: list[dict], start:
             "deliverable": a["deliverable"], "acceptance": a["acceptance"], "asset": a.get("asset"),
             "evidence": p.evidence.get(aid, []), "value": round(p.task_value(a), 2),
             "prompt_ids": a.get("prompt_ids", []),
+            **({"prior_multiplier": prior_multiplier(p.priors, a)} if p.priors and a["kind"] != "scope" else {}),
+            **({"carried_over": True} if aid in p.carry else {}),
             **({"products": p.catalog_batch} if aid == "catalog-optimization" else {}),
         })
     excluded = [{"id": a, "title": p.actions[a]["title"], "value": round(p.task_value(p.actions[a]), 2),
@@ -454,6 +488,8 @@ def plan_document(p: Planner, sched: dict[str, int], history: list[dict], start:
                   "catalog_batch": len(p.catalog_batch)},
         "iterations": history, "tasks": tasks, "deferred": excluded,
         "total_hours": round(sum(t["hours"] for t in tasks), 1),
+        **({"priors": {"vertical": p.priors.get("vertical"), "version": p.priors.get("version"),
+                       "n_months": p.priors.get("n_months")}} if p.priors else {}),
     }
 
 
@@ -475,6 +511,7 @@ def main() -> int:
     ap.add_argument("--hours-per-product", type=float, default=0.75)
     ap.add_argument("--start", help="Plan start date YYYY-MM-DD (default next Monday)")
     ap.add_argument("--max-iter", type=int, default=200)
+    ap.add_argument("--priors", help="learner.py priors JSON for the vertical (re-weights task values)")
     ap.add_argument("--out", default="plan.json")
     args = ap.parse_args()
     try:
@@ -483,6 +520,7 @@ def main() -> int:
         manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
         catalog = json.loads(Path(args.catalog).read_text(encoding="utf-8")) if args.catalog else None
         intel = json.loads(Path(args.intel).read_text(encoding="utf-8")) if args.intel else {}
+        priors = json.loads(Path(args.priors).read_text(encoding="utf-8")) if args.priors else None
     except (OSError, json.JSONDecodeError, KeyError) as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
@@ -491,7 +529,7 @@ def main() -> int:
         k, v = kv.split("=")
         cap[k.strip()] = float(v)
     p = Planner(audit, prompts, manifest, catalog, args.objective, cap, args.content_assets,
-                intel.get("action_boosts", {}), args.catalog_batch, args.hours_per_product)
+                intel.get("action_boosts", {}), args.catalog_batch, args.hours_per_product, priors)
     try:
         sched, hist = p.optimise(args.max_iter)
     except ValueError as e:

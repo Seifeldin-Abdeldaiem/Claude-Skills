@@ -10,7 +10,7 @@ title: Architecture
 Claude-Skills/
 ├── .claude/                  # Claude Code configuration
 │   ├── agents/               # 6 subagents (code-reviewer, qa, docs, etc.)
-│   └── commands/             # 27 slash commands
+│   └── commands/             # 28 slash commands
 ├── agents/                   # 19 role-based agents + 7 personas
 │   ├── engineering/          # Tech lead, director, code auditor, etc.
 │   ├── c-level/              # CEO, CTO, CFO advisors
@@ -77,7 +77,7 @@ Personas combine skills from multiple domains. They define a professional identi
 
 | File | Purpose |
 |---|---|
-| `skills.json` | Machine-readable catalog of all 386 skills with metadata |
+| `skills.json` | Machine-readable catalog of all 387 skills with metadata |
 | `CHANGELOG.md` | Version history and release notes |
 | `CONTRIBUTING.md` | Contribution guidelines |
 | `LICENSE` | MIT + Commons Clause license |

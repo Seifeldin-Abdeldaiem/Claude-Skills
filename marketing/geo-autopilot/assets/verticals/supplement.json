@@ -1,0 +1,415 @@
+{
+  "vertical": "supplement",
+  "label": "Dietary supplements (vitamins, minerals, protein powders, botanicals)",
+  "pack_version": "1.0.0",
+  "keywords": {
+    "strong": [
+      "supplement facts",
+      "dietary supplement",
+      "capsules",
+      "softgels",
+      "gummies",
+      "vitamin",
+      "magnesium",
+      "creatine",
+      "collagen",
+      "probiotic",
+      "ashwagandha",
+      "omega-3",
+      "fish oil",
+      "electrolytes",
+      "whey protein",
+      "protein powder",
+      "pre-workout",
+      "multivitamin",
+      "mg per serving",
+      "servings per container",
+      "third-party tested",
+      "nsf certified",
+      "not evaluated by the food and drug administration",
+      "cgmp"
+    ],
+    "weak": [
+      "capsule",
+      "powder",
+      "scoop",
+      "dose",
+      "daily",
+      "mg",
+      "iu",
+      "mcg",
+      "wellness",
+      "sleep",
+      "energy",
+      "recovery",
+      "focus",
+      "gut"
+    ]
+  },
+  "units": {
+    "bundle_words": [
+      "count",
+      "ct",
+      "servings",
+      "capsules",
+      "bottle",
+      "tub",
+      "bundle",
+      "pack"
+    ],
+    "price_per_unit": true
+  },
+  "spec_fields": [
+    {
+      "key": "supplement_facts",
+      "label": "Supplement Facts (active ingredients and amounts per serving)",
+      "required": true,
+      "source_hint": "Supplement Facts panel"
+    },
+    {
+      "key": "serving_size",
+      "label": "Serving size",
+      "required": true,
+      "source_hint": "panel"
+    },
+    {
+      "key": "servings_per_container",
+      "label": "Servings per container",
+      "required": true,
+      "source_hint": "panel"
+    },
+    {
+      "key": "form",
+      "label": "Form (capsule, powder, gummy, liquid)",
+      "required": true,
+      "source_hint": "product page"
+    },
+    {
+      "key": "other_ingredients",
+      "label": "Other ingredients",
+      "required": true,
+      "source_hint": "panel"
+    },
+    {
+      "key": "allergens",
+      "label": "Allergens",
+      "required": true,
+      "source_hint": "label"
+    },
+    {
+      "key": "directions",
+      "label": "Suggested use (as on label)",
+      "required": true,
+      "source_hint": "label"
+    },
+    {
+      "key": "warnings",
+      "label": "Warnings (as on label)",
+      "required": true,
+      "source_hint": "label"
+    },
+    {
+      "key": "third_party_testing",
+      "label": "Third-party testing / certification (NSF, USP, Informed Sport)",
+      "required": false,
+      "source_hint": "certifier directory"
+    },
+    {
+      "key": "manufacturing",
+      "label": "Manufacturing (cGMP facility, country)",
+      "required": false,
+      "source_hint": "brand-confirmed"
+    },
+    {
+      "key": "price_per_serving",
+      "label": "Price per serving",
+      "required": false,
+      "source_hint": "computed"
+    }
+  ],
+  "title_pattern": "{product} \u2014 {key_attribute}, {units_per_pack} | {brand}",
+  "description_structure": [
+    "One sentence: what it is, its form and dose per serving.",
+    "What is in it: active ingredients and amounts, copied from the Supplement Facts panel.",
+    "Structure/function statement ONLY if the brand has substantiation on file, followed by the DSHEA disclaimer.",
+    "Who it is for and who should talk to a doctor first (pregnant, nursing, medications) \u2014 as on the label.",
+    "Quality: third-party testing and manufacturing, each with its source.",
+    "Servings per container and price per serving."
+  ],
+  "faq_topics": [
+    "dose and timing (as on label)",
+    "third-party testing",
+    "allergens",
+    "interactions: talk to a doctor",
+    "servings and price per serving",
+    "subscription and returns"
+  ],
+  "attribute_stoplist": [
+    "sale",
+    "new",
+    "bestseller",
+    "subscription",
+    "bundle"
+  ],
+  "prompt_templates": {
+    "discovery": [
+      "best {category}",
+      "top {category} brands",
+      "{category} recommendations",
+      "most trusted {category} brands",
+      "best third-party tested {category}",
+      "where to buy {category} online"
+    ],
+    "problem": [
+      "how to choose {category}",
+      "what to look for in {category}",
+      "what form of {category} is best",
+      "how to read a {category_singular} supplement facts label",
+      "{category} buying guide",
+      "how much {category} per serving is typical"
+    ],
+    "best_for": [
+      "best {category} for {audience}",
+      "best {category} for {use_case}",
+      "what {category} should I buy for {use_case}"
+    ],
+    "attribute": [
+      "best {attribute} {category}",
+      "are {attribute} {category} worth it"
+    ],
+    "price": [
+      "best {category} under {price}",
+      "best value {category}",
+      "cheapest {category} per serving"
+    ],
+    "comparison": [
+      "{brand} vs {competitor}",
+      "{brand} or {competitor} for {use_case}",
+      "which is better {brand} or {competitor}"
+    ],
+    "alternatives": [
+      "{competitor} alternatives",
+      "brands like {competitor}",
+      "cheaper alternative to {competitor}"
+    ],
+    "product_verdict": [
+      "is the {brand} {product} worth it",
+      "{brand} {product} review",
+      "{brand} {product} ingredients"
+    ],
+    "trust": [
+      "is {brand} legit",
+      "{brand} reviews",
+      "is {brand} third-party tested",
+      "where is {brand} made",
+      "{brand} discount code",
+      "{brand} return policy",
+      "{brand} subscription"
+    ]
+  },
+  "prompt_blacklist": [
+    {
+      "pattern": "\\bwarrant(y|ies)\\b",
+      "why": "supplements have no warranty"
+    },
+    {
+      "pattern": "\\bcare for\\b|\\bcare instructions\\b|\\bhow to wash\\b",
+      "why": "textile concept"
+    },
+    {
+      "pattern": "\\bsiz(e|ing) (chart|guide)\\b|\\bsizing\\b|\\bfit guide\\b",
+      "why": "apparel sizing"
+    },
+    {
+      "pattern": "\\bweave\\b|\\bthread count\\b|\\bfabric\\b",
+      "why": "textile attributes"
+    },
+    {
+      "pattern": "\\bmost durable\\b|\\bdurability\\b|\\bhow long do .* last\\b|\\bthat last\\b",
+      "why": "durable-goods concept"
+    },
+    {
+      "pattern": "\\b(cure|cures|treat|treats|heal|heals)\\b",
+      "why": "tracking disease-treatment prompts invites content that would be an illegal disease claim"
+    }
+  ],
+  "content_types": [
+    {
+      "type": "buying-guide",
+      "title": "How to choose {category}: form, dose, testing and price per serving",
+      "why": "wins discovery and problem prompts without health claims"
+    },
+    {
+      "type": "comparison",
+      "title": "{brand} vs {competitor}: Supplement Facts, testing and price per serving",
+      "why": "panels compare fairly"
+    },
+    {
+      "type": "label-study",
+      "title": "We compared {n} {category} labels: dose per serving and testing",
+      "why": "original data asset"
+    },
+    {
+      "type": "faq-hub",
+      "title": "{brand} questions, answered: testing, ingredients, shipping",
+      "why": "trust prompts"
+    },
+    {
+      "type": "best-for-guide",
+      "title": "{category} for {audience}: what to look for",
+      "why": "audience prompts (no medical advice)"
+    }
+  ],
+  "content_outlines": {
+    "buying-guide": [
+      "Verdict box (answer-first)",
+      "How to choose: form, dose per serving vs label, third-party testing, other ingredients",
+      "Comparison table (sourced, dated)",
+      "Who should talk to a doctor first",
+      "FAQ",
+      "DSHEA disclaimer where any structure/function statement appears",
+      "Method, sources, last-updated date"
+    ],
+    "comparison": [
+      "Panel-to-panel table (sourced, dated)",
+      "Where the competitor is the better pick",
+      "Where we are, with evidence",
+      "Who each is for",
+      "FAQ",
+      "Sources"
+    ],
+    "faq-hub": [
+      "Groups: ingredients, testing, dose, shipping, subscriptions, returns",
+      "Direct answers; no medical advice",
+      "Last updated date"
+    ],
+    "best-for-guide": [
+      "Criteria for this audience (no disease claims)",
+      "Options incl. competitors where fair",
+      "Table",
+      "Talk-to-a-doctor note",
+      "FAQ"
+    ],
+    "label-study": [
+      "Question",
+      "Method and sources",
+      "Findings table",
+      "What it means for shoppers",
+      "Data download"
+    ]
+  },
+  "compliance": {
+    "jurisdictions": [
+      "US-FDA (DSHEA)",
+      "US-FTC",
+      "EU",
+      "UK"
+    ],
+    "required_disclaimers": [
+      {
+        "id": "DSHEA",
+        "trigger_pattern": "\\b(supports?|promotes?|helps? maintain|maintains?|aids?|contributes? to)\\b",
+        "text": "These statements have not been evaluated by the Food and Drug Administration. This product is not intended to diagnose, treat, cure, or prevent any disease."
+      }
+    ],
+    "rules": [
+      {
+        "id": "SP-01",
+        "severity": "prohibited",
+        "pattern": "\\b(cures?|treats?|prevents?|heals?|reverses?|diagnos\\w*)\\b[^.]{0,40}\\b(disease|diabetes|cancer|heart disease|arthritis|depression|anxiety|insomnia|obesity|covid|infection|alzheimer)",
+        "why": "Disease claim: makes the product an unapproved drug (21 CFR 101.93(g)).",
+        "fix": "Remove."
+      },
+      {
+        "id": "SP-02",
+        "severity": "prohibited",
+        "pattern": "\\bfda[- ]approved\\b|\\bapproved by the fda\\b",
+        "why": "FDA does not approve dietary supplements.",
+        "fix": "Remove."
+      },
+      {
+        "id": "SP-03",
+        "severity": "prohibited",
+        "pattern": "\\b(detox(ify|ifies|ing)?|cleanse[sd]?|fat[- ]burning|burns? fat|melts? fat|weight[- ]loss miracle)\\b",
+        "why": "Unsubstantiated/prohibited claim.",
+        "fix": "Remove."
+      },
+      {
+        "id": "SP-04",
+        "severity": "needs_source",
+        "pattern": "\\b(clinically|scientifically) (proven|tested|shown|studied)\\b|\\bstudies show\\b|\\bclinical(ly)? dose\\b",
+        "why": "FTC Health Products Compliance Guidance: competent and reliable scientific evidence.",
+        "fix": "Cite the study."
+      },
+      {
+        "id": "SP-05",
+        "severity": "needs_source",
+        "pattern": "\\b(third[- ]party tested|nsf certified|usp verified|informed sport|informed choice)\\b",
+        "why": "Verification claim.",
+        "fix": "Cite the certifier listing."
+      },
+      {
+        "id": "SP-06",
+        "severity": "needs_source",
+        "pattern": "\\b(supports?|promotes?|helps? maintain|maintains?)\\b",
+        "why": "Structure/function claim: needs substantiation and the DSHEA disclaimer; EU/UK allow only authorised health claims.",
+        "fix": "Cite substantiation; add DSHEA disclaimer; check EU register."
+      },
+      {
+        "id": "SP-07",
+        "severity": "needs_source",
+        "pattern": "\\b(#1|number one|best[- ]selling|award[- ]winning|doctor[- ]recommended)\\b",
+        "why": "Superiority / endorsement claim (FTC).",
+        "fix": "Cite or remove."
+      },
+      {
+        "id": "GN-01",
+        "severity": "prohibited",
+        "pattern": "\\b(guaranteed? (to|you'll)|risk[- ]free|miracle)\\b",
+        "why": "Deceptive absolute claim.",
+        "fix": "Remove."
+      }
+    ]
+  },
+  "pr_outlet_types": [
+    "sports nutrition publications",
+    "dietitian and nutrition blogs",
+    "supplement testing and review sites",
+    "fitness YouTube channels",
+    "health and wellness trade press",
+    "Reddit communities (human-posted only)"
+  ],
+  "schema_extras": {
+    "product_properties": [
+      "countryOfOrigin"
+    ],
+    "nutrition_type": null,
+    "diet_map": {
+      "vegan": "https://schema.org/VeganDiet",
+      "vegetarian": "https://schema.org/VegetarianDiet",
+      "gluten-free": "https://schema.org/GlutenFreeDiet",
+      "kosher": "https://schema.org/KosherDiet",
+      "halal": "https://schema.org/HalalDiet"
+    },
+    "forbidden_properties": [
+      "healthCondition",
+      "indication",
+      "drug",
+      "medicineSystem"
+    ]
+  },
+  "catalog_checks": {
+    "specs_signals": [
+      "supplement facts",
+      "serving",
+      "ingredients",
+      "warning"
+    ],
+    "drop_checks": [],
+    "extra_checks": [
+      "allergens_visible",
+      "dshea_disclaimer"
+    ]
+  },
+  "policy_notes": "Many supplement brands refuse returns on opened products; record the real policy."
+}

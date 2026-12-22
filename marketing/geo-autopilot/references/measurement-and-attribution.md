@@ -50,7 +50,25 @@ Report all four separately; never sum them into one "AI revenue" number. Visibil
 
 GA4 setup: copy the default channel group, add **AI assistants** above Referral with *source matches regex* = `ai_attribution.py --ga4-regex`.
 
-## 5. Monthly loop
+## 5. Proof that the work caused it (`experiment.py`)
+
+Everything above is correlation. The proof engine is a small randomised test inside the normal month:
+
+1. **Match.** Pair items of the same kind and similar value that are both ready to ship.
+2. **Draw.** A coin, seeded and recorded before anything ships, picks which goes now. The other waits. No work
+   is lost, only reordered. `--proof backlog` (default) pairs planned items with waiting ones, `waves` splits the
+   month's own batch, `off` disables it.
+3. **Seal.** The draw is fingerprinted into the approval. If it changes later, the result is void.
+4. **Measure.** Each item gets three unbranded shopper questions, asked at the start and end of the month.
+   They are kept out of the headline visibility numbers.
+5. **Decide.** Exact sign-flip test on the paired differences, read formally every third month with a shrinking
+   threshold (2.5%, 1.25%, ...), so looking often cannot manufacture a win. Items that could not ship still
+   count where they were drawn.
+
+`proof.json` says `collecting`, `proven`, or that no effect was shown. The separate non-random `comparison` is
+context and is never called proof. What the test covers is on-site work on the paired items, not press outreach.
+
+## 6. Monthly loop
 
 ```
 wk1 baseline ─► competitor intel ─► plan executes ─► wk4 re-measure ─► attribution ─► strategy meeting

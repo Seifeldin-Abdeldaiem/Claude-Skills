@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-20T17:31:11+00:00",
+  "generated_at": "2026-12-22T03:56:28+00:00",
   "repository": "claude-skills",
-  "skill_count": 386,
+  "skill_count": 387,
   "domain_count": 21,
   "domains": [
     "business-growth",
@@ -1496,6 +1496,28 @@
       "has_references": false
     },
     {
+      "name": "ai-shopper-audit",
+      "domain": "marketing",
+      "description": "Audit one online store the way an AI shopper sees it, find the single fact that lands in 30 seconds, and turn it into a brand-coloured report and a short warm email. Use when prospecting a store, writing outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.",
+      "tags": [
+        "ai-shopping",
+        "agentic-commerce",
+        "prospecting",
+        "store-audit",
+        "geo",
+        "shopify",
+        "ucp",
+        "outreach",
+        "cold-email",
+        "sales-report"
+      ],
+      "version": "1.0.0",
+      "updated": "2026-12-22",
+      "path": "marketing/ai-shopper-audit",
+      "has_scripts": true,
+      "has_references": true
+    },
+    {
       "name": "analytics-tracking",
       "domain": "marketing",
       "description": "End-to-end analytics implementation for web and SaaS: GA4, Google Tag Manager, event taxonomy, conversion tracking, and UTM strategy. Use when building a tracking plan, debugging missing events, setting up GTM, or auditing existing analytics.",
@@ -1684,7 +1706,7 @@
     {
       "name": "geo-autopilot",
       "domain": "marketing",
-      "description": "Two-click GEO for e-commerce: store URL in, researched month-long AI-search plan with every asset prepared, one approval out. Use when someone wants a store recommended by ChatGPT, Perplexity, Gemini, Copilot or AI Overviews.",
+      "description": "GEO Swarm for e-commerce: one store URL in, a researched, written, fact-checked month of AI-search work out, executed after one approval. Use when someone wants a store named and cited by ChatGPT, Perplexity, Gemini, Copilot, Claude, Grok or Google AI Overviews / AI Mode.",
       "tags": [
         "[geo",
         "generative-engine-optimization",
@@ -1694,7 +1716,7 @@
         "ai-visibility",
         "share-of-voice"
       ],
-      "version": "1.0.0",
+      "version": "2.0.0",
       "updated": "2026-12-20",
       "path": "marketing/geo-autopilot",
       "has_scripts": true,
