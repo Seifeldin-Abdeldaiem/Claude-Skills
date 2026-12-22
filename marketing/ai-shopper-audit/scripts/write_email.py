@@ -28,7 +28,7 @@ def compose(fd: dict, ev: dict, a) -> str:
     hook = next((f for f in fd["findings"] if f["type"] == fd["hook"] and f["include"]), None)
     if not hook:
         raise SystemExit("error: no hook, so there is nothing worth writing to a stranger about")
-    h, more = hook["hook"], sum(f["include"] for f in fd["findings"]) - 1
+    h, more = {**hook["hook"], "answer": hook["hook"].get("short") or hook["hook"]["answer"]}, sum(f["include"] for f in fd["findings"]) - 1
     if hook["type"] == "agent_silent":
         others = [r["label"].rstrip("?") for r in hook["facts"][1:] if r["silent"]][:4]
         subject = f"\"{h['question']}\""
@@ -37,6 +37,12 @@ def compose(fd: dict, ev: dict, a) -> str:
                + (f"I asked {len(others)} more buyer questions, like \"{others[0]}?\" Same kind of answer.\n\n" if others else "")
                + "A person would never notice, because it's all on your site. But an AI shopper relying on that tool can't see "
                  f"the thing that makes {fd['brand']} special.")
+    elif hook["type"] == "agent_wrong":
+        subject, mid = f"\"{h['question']}\"", (
+            f"Your store has a tool that answers questions from AI shopping agents. I asked it: **\"{h['question']}\"**\n\n"
+            f"It said: **\"{h['answer']}\"**\n\nYour site says something different: {hook['site_says']}.\n\n"
+            f"I asked {hook['asked']} ways and it never got there. A person sees it on your site. An AI shopper relying on that tool "
+            "would pass the wrong answer on to its buyer.")
     elif hook["type"] == "not_found":
         subject, mid = f"I searched for \"{h['question']}\"", (
             f"I searched the web for **\"{h['question']}\"**. What came up: **{h['answer']}**\n\n{hook['wrong']} "
@@ -59,7 +65,7 @@ Hi {a.name},
 
 {mid}
 
-I've attached a short report on it{extra}. The good news is that it's very fixable.
+I've attached a short report on it{extra}. The good news is that these look fixable.
 
 I'm {a.sender} from {a.agency}. We help brands like yours get picked by AI assistants. Want me to show you this live, and how we'd fix it? It takes 10 minutes.
 

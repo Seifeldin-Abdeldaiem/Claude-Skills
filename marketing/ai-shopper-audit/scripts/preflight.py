@@ -35,8 +35,12 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
     hook = next((f for f in fs if f["type"] == fd["hook"]), None)
     add(hook, "there is a hook", "no hook: do not send")
     if hook and hook["type"] == "agent_silent":
-        now = st.ask(hook["hook"]["question"])
+        now = st.ask(hook["hook"]["question"], hook.get("product", ""))
         add(now and silent(now), "the store's tool still gives no answer", f"it now says: {now!r}" if now else "the tool gave no reply; try again later")
+    if hook and hook["type"] == "agent_wrong":
+        now = st.ask(hook["hook"]["question"], hook.get("product", ""))
+        add(now and not any(norm(t) in norm(now) for t in hook["truth"]), "the store's tool still gets it wrong",
+            f"it now says: {now!r}" if now else "the tool gave no reply; try again later")
     if hook and hook["type"] in ("thin_description", "pack_price") or any(f["type"] in ("thin_description", "pack_price") for f in fs):
         try:
             live = json.loads(st.get("/products.json?limit=250&page=1")[1] or "{}").get("products", [])
@@ -55,7 +59,7 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
     for f in fs:
         add(not f["needs_review"], f"checked by hand: {f['title']}", "look at it, then set needs_review to false (or include to false) in findings.json")
     rep = d / "report.html"
-    texts = {"report": html.unescape(re.sub(r"<style.*?</style>|<[^>]+>", " ", rep.read_text(encoding="utf-8"), flags=re.S)) if rep.exists() else "",
+    texts = {"report": html.unescape(re.sub(r"<style.*?</style>|<[^>]+>", " ", re.sub(r"</?mark>", "", rep.read_text(encoding="utf-8")), flags=re.S)) if rep.exists() else "",
              "email": (d / "email.md").read_text(encoding="utf-8") if (d / "email.md").exists() else ""}
     for name, t in texts.items():
         add(t, f"{name} exists", "build it first")
@@ -66,7 +70,8 @@ def check(d: Path, fixture: str | None, delay: float, profile: str) -> list[dict
             m = re.search(rx, t.replace("We did not test ChatGPT or other assistants directly.", ""), re.I)
             add(not m, f"{name}: nothing that {why.split(';')[0]}", f"{m.group(0)!r}: {why}" if m else "")
         if hook:
-            add(norm(hook["hook"]["answer"]) in norm(t), f"{name}: quotes the hook word for word", "the quote was changed")
+            full, short = norm(hook["hook"]["answer"]), norm(hook["hook"].get("short") or "")   # short: an exact part, for the email
+            add(full in norm(t) or name == "email" and short and short in full and short in norm(t), f"{name}: quotes the hook word for word", "the quote was changed")
     m = texts["email"]
     if m:
         add(re.search(r"won't write again|unsubscribe|opt out", m, re.I), "email: easy way to say no", "add an opt-out line")

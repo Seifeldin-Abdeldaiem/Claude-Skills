@@ -6,7 +6,7 @@ description: >
   outreach to a brand, or preparing a sales call about AI visibility, AI shopping agents or GEO.
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   author: borghei
   category: marketing
   domain: outreach
@@ -73,7 +73,11 @@ Read the home page and one product page in `D/evidence.json`. Then edit `D/facts
   protein", "18-hour battery", "fits a 30-inch window". Mark it `"hero": true` and give it three or more wordings.
 - **Five to seven more facts a buyer would ask about.** Delete any row the site does not answer.
 - **`quote` and `url`** for each: exact words from a page. The next step refuses a quote it can't find.
-- **`products`**: handles that should carry the hero fact, if not all of them.
+- **`products`**: handles that should carry the hero fact, if not all of them. Use `[]` when the hero fact is about the
+  store and not a product (shipping, returns).
+- **`truth`** (optional): words a correct answer must contain, like `["jan 4", "january 4"]`. With it, a confident answer
+  that has none of them counts as **wrong**, not answered. `tool_said` is the short label for the report's table.
+- **`product`** (optional): the handle a question is about. By default it is the product page the quote came from.
 - **`searches`**: three or four searches a buyer might type. Run them with your web search tool and write down
   who came up, whether this brand did, and the source link.
 - **`conflicts`**: anything you spot by eye that two pages disagree on (refund days, return postage, ingredients).
@@ -87,7 +91,9 @@ next to a policy with limits, a reviews page with no reviews in its code. [RECOM
 python3 scripts/probe.py ask D
 ```
 
-Saves each answer word for word. "Can't answer right now" counts as no reply, never as a finding.
+Each product question is sent with that product's ID. Without it the tool answers from store-wide information and says
+"doesn't specify" about things the product description states, which looks like a finding and isn't one. Check any
+"doesn't say" against the product's own description before you use it. Saves each answer word for word. "Can't answer right now" counts as no reply, never as a finding.
 
 ### 4. Find the aha
 
@@ -97,10 +103,13 @@ python3 scripts/find_aha.py D        # exit 3 = no strong hook: pick another sto
 
 Findings are ranked. The first strong one becomes page 1. **Open `D/findings.json` and check each one against
 the live page.** Reword it for this brand, set `needs_review` to `false` once you have looked, or `include` to
-`false` to drop it. To add your own finding, copy the shape of an existing one, with a `quote` and `url`.
+`false` to drop it. To add your own finding, copy the shape of an existing one, with a `quote` and `url`, or list it under
+`findings` in `D/facts.json`. In a long hook answer, set `hook.mark` to the few words that matter (highlighted in the
+report) and `hook.short` to an exact part of it (quoted in the email).
 
 | Hook, strongest first | The line that lands |
 |---|---|
+| The tool gets a fact wrong | "Your site says January 4. Your store's AI tool says tomorrow." |
 | The tool can't state the hero fact | "Your website knows. Your store's AI tool doesn't." |
 | Buyers' searches never bring up the brand | "We searched for what you sell. You didn't come up." |
 | The product data leaves out the hero fact | "Here is all your store's product data says." |
@@ -117,7 +126,7 @@ trips up an AI**. Fixes are left out on purpose, because the fix is the reason t
 adds them for a client, or for your own notes.
 
 **Look at every page.** Colours are guessed from the site's CSS. If they are off, set any of `paper`, `soft`,
-`accent`, `strong`, `dark`, `font` in `D/theme.json`. Use `--font-file` only for a font whose licence allows it.
+`accent`, `strong`, `dark`, `font`, `size` in `D/theme.json`. Use `--font-file` only for a font whose licence allows it.
 Never use the store's logo.
 
 ### 6. Write the email

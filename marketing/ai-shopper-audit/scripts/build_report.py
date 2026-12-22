@@ -46,8 +46,8 @@ def readable(fg: str, bg: str, need: float = 4.5) -> str:
 
 
 def theme_of(d: Path, ev: dict) -> dict:
-    t = {**ev["style"]["guess"], "font": (ev["style"]["fonts"] or [["Inter"]])[0][0], **(rj(d / "theme.json") or {})}
-    if lum(t["dark"]) > .08:
+    t = {**ev["style"]["guess"], "font": (ev["style"]["fonts"] or [["Inter"]])[0][0], "size": 10.5, **(rj(d / "theme.json") or {})}
+    if ratio(t["dark"], "#ffffff") < 4.5:
         t["dark"] = "#1a1a1a"
     if lum(t["paper"]) < .75:
         t["paper"] = "#ffffff"
@@ -56,19 +56,19 @@ def theme_of(d: Path, ev: dict) -> dict:
     if .2 < hue < .48:
         t["strong"] = "#a5401f"                # a green "what's wrong" reads as "all good"
     t["strong_text"] = readable(t["strong"], t["paper"])
-    t["on_strong"], t["on_dark"] = readable("#ffffff", t["strong"]), readable(t["paper"], t["dark"], 7)
+    t["on_strong"], t["on_dark"] = readable("#ffffff", t["strong"]), readable(t["paper"], t["dark"])
     t["on_accent"], t["on_soft"] = readable(t["dark"], t["accent"]), readable(t["dark"], t["soft"], 7)
     return t
 
 
 CSS = """@page{size:Letter;margin:0}*{box-sizing:border-box}html{background:%(paper)s;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0 auto;max-width:8.5in;background:%(paper)s;color:%(ink)s;font:10.5pt/1.45 "%(font)s",Inter,system-ui,sans-serif}
+body{margin:0 auto;max-width:8.5in;background:%(paper)s;color:%(ink)s;font:%(size)spt/1.45 "%(font)s",Inter,system-ui,sans-serif}
 .first{min-height:10.9in;break-after:page;padding:0 .7in .4in}.flow{padding:.5in .7in;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .hero{background:%(dark)s;color:%(on_dark)s;margin:0 -.7in;padding:.5in .7in .45in;border-bottom:7px solid %(accent)s}
 h1{font-size:26pt;line-height:1.12;margin:0 0 .22in;letter-spacing:-.02em;font-weight:800;text-wrap:balance}h2{font-size:17pt;margin:.32in 0 8px;font-weight:800;letter-spacing:-.01em}
 .q{background:%(accent)s;color:%(on_accent)s;border-radius:16px 16px 4px 16px;padding:10px 17px;margin:0 0 11px auto;width:fit-content;max-width:80%%;font-weight:600;font-size:12.5pt}
-.r{background:#fff;color:#1a1a1a;border-radius:16px 16px 16px 4px;padding:14px 19px;width:fit-content;max-width:86%%;font-size:15.5pt;line-height:1.35;font-weight:600}
-.cap{font-size:9.5pt;margin:12px 0 0}p{margin:0 0 8px}table{width:100%%;border-collapse:collapse;font-size:10pt}th,td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-top:1px solid color-mix(in srgb,%(ink)s 18%%,%(paper)s);overflow-wrap:anywhere}
+.r{background:#fff;color:#1a1a1a;border-radius:16px 16px 16px 4px;padding:14px 19px;width:fit-content;max-width:86%%;font-size:15.5pt;line-height:1.35;font-weight:600}.r.long{font-size:12.5pt}.r mark{background:%(accent)s;color:%(on_accent)s;border-radius:4px;padding:0 4px}
+.cap{font-size:9.5pt;margin:12px 0 0}p{margin:0 0 8px}table{width:100%%;border-collapse:collapse;font-size:.95em}th,td{text-align:left;vertical-align:top;padding:7px 10px 7px 0;border-top:1px solid color-mix(in srgb,%(ink)s 18%%,%(paper)s);overflow-wrap:anywhere}
 th{border:0;font-size:9.5pt;font-weight:600;opacity:.8}td:first-child{font-weight:600}.no{color:%(strong_text)s;font-weight:700}
 section{break-inside:avoid;margin:0 0 .3in}section h2{background:%(dark)s;color:%(on_dark)s;border-radius:9px;padding:8px 13px 7px 9px;font-size:14pt;margin:0 0 9px;display:flex;gap:10px;align-items:center}
 section h2 i{font-style:normal;background:%(accent)s;color:%(on_accent)s;border-radius:6px;width:25px;height:25px;line-height:25px;text-align:center;font-size:12pt;flex:none}
@@ -109,14 +109,17 @@ def build(d: Path, agency: str, with_fixes: bool, font_file: Path | None) -> str
     if not hook:
         raise SystemExit("error: no hook in findings.json, so there is no page 1. This store is not a good one to pitch.")
     h = hook["hook"]
-    quoted = f"“{h['answer']}”" if hook["type"] == "agent_silent" else h["answer"]
+    quoted = f"“{h['answer']}”" if hook["type"].startswith("agent_") else h["answer"]
+    said, key = E(quoted), E(h.get("mark") or "")      # mark: the few words of the answer that matter
+    if key and key in said:
+        said = said.replace(key, f"<mark>{key}</mark>", 1)
     first = (f'<div class="first"><div class="hero"><h1>{E(h["headline"])}</h1><div class="q">{E(h["question"])}</div>'
-             f'<div class="r">{E(quoted)}</div><p class="cap">{E(h["caption"])} Checked {day(fd["date"])}.</p></div>')
+             f'<div class="r{' long' if len(quoted) > 180 else ''}">{said}</div><p class="cap">{E(h["caption"])} Checked {day(fd["date"])}.</p></div>')
     if hook.get("facts"):
-        first += (f"<h2>Your website knows. Your store’s AI tool doesn’t.</h2><p>{E(hook['wrong'])}</p>"
+        first += (f"<h2>{E(hook.get('table_title') or 'Your website knows. Your store’s AI tool doesn’t.')}</h2><p>{E(hook['wrong'])}</p>"
                   "<table><tr><th>Question</th><th>What your site tells a person</th><th>What the AI tool said</th></tr>"
-                  + "".join(f"<tr><td>{E(r['label'])}</td><td>{E(r['site'])}</td><td class=\"{'no' if r['silent'] else ''}\">"
-                            f"{'Doesn’t say' if r['silent'] else 'Answered'}</td></tr>" for r in hook["facts"]) + "</table>")
+                  + "".join(f"<tr><td>{E(r['label'])}</td><td>{E(r['site'])}</td><td class=\"{'no' if r['bad'] else ''}\">"
+                            f"{E(r['said'])}</td></tr>" for r in hook["facts"]) + "</table>")
     else:
         first += f"<h2>{E(hook['title'])}</h2>{body_of(hook)}"
     first += f"<h2>Why that matters</h2><p>{E(hook['why'])}</p>"

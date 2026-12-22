@@ -106,7 +106,50 @@ class Flow(unittest.TestCase):
     def test_one_right_answer_means_no_silent_hook(self):
         ev = io.rj(self.d / "evidence.json")
         ev["answers"][2].update(a="Yes, 18g.", status="answered")
-        self.assertEqual(fa.agent_silent(ev, io.rj(self.d / "facts.json")), [])
+        self.assertEqual(fa.agent_answers(ev, io.rj(self.d / "facts.json")), [])
+
+    def test_wrong_answer_beats_a_missing_one(self):
+        f, fx = io.rj(self.d / "facts.json"), json.loads(FIX.read_text())
+        for q in f["facts"][0]["ask"]:
+            fx["answers"][q] = "Each pouch has 10g of protein."
+        f["facts"][0]["truth"] = ["18g", "18 g"]
+        f["findings"] = [{"title": "Found by hand", "wrong": "x", "why": "y", "score": 60}]
+        p = self.d / "wrong.json"
+        p.write_text(json.dumps(fx))
+        ev = io.rj(self.d / "evidence.json")
+        ev["fixture"] = str(p)
+        io.jw(self.d / "evidence.json", ev)
+        io.jw(self.d / "facts.json", f)
+        self.assertEqual(run("probe.py", "ask", self.d, "--delay", 0).returncode, 0)
+        _, out = self.aha()
+        self.assertEqual(out["hook"], "agent_wrong")
+        self.assertIn("Found by hand", [x["title"] for x in out["findings"]])
+        self.write()
+        self.assertIn("Wrong answer", (self.d / "report.html").read_text())
+        self.review()
+        self.assertEqual(self.failed(str(p)), [])
+        for short, ok in (("10g of protein", True), ("10g of protein, sorry", False)):
+            fd = io.rj(self.d / "findings.json")
+            fd["findings"][0]["hook"].update(short=short, mark="10g")
+            io.jw(self.d / "findings.json", fd)
+            self.write()
+            self.assertIn("<mark>10g</mark>", (self.d / "report.html").read_text())
+            self.assertEqual(self.failed(str(p)), [] if ok else ["email: quotes the hook word for word"])
+        fx["answers"][f["facts"][0]["ask"][0]] = "Each pouch has 18g of protein."
+        p.write_text(json.dumps(fx))
+        self.assertIn("the store's tool still gets it wrong", self.failed(str(p)))
+
+    def test_product_questions_name_the_product(self):
+        ev = {"products": [{"id": "77", "handle": "oats"}]}
+        page = {"url": "https://x.example/products/oats"}
+        self.assertEqual(probe.product_for(ev, page), "77")
+        self.assertEqual(probe.product_for(ev, {"url": "https://x.example/"}), "")
+        self.assertEqual(probe.product_for(ev, {"url": "https://x.example/", "product": "oats"}), "77")
+        sent = []
+        s = io.Store("https://x.example")
+        s.call = lambda tool, args: sent.append(args) or {"answer": {"plain": "18g"}}
+        s.ask("How much?", "77")
+        self.assertEqual(sent[0]["ask"]["ids"], ["gid://shopify/Product/77"])
 
     def test_no_hook_for_a_store_in_good_shape(self):
         ev, f = io.rj(self.d / "evidence.json"), io.rj(self.d / "facts.json")

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-22T03:56:28+00:00",
+  "generated_at": "2026-12-22T04:16:48+00:00",
   "repository": "claude-skills",
   "skill_count": 387,
   "domain_count": 21,
@@ -1511,7 +1511,7 @@
         "cold-email",
         "sales-report"
       ],
-      "version": "1.0.0",
+      "version": "1.1.0",
       "updated": "2026-12-22",
       "path": "marketing/ai-shopper-audit",
       "has_scripts": true,

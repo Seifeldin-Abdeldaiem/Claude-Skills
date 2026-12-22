@@ -148,14 +148,19 @@ class Store:
         except (KeyError, IndexError, TypeError, ValueError):
             return {}
 
-    def ask(self, question: str) -> str:
-        """The tool's word-for-word answer, or '' when it gave none (an error is not a finding)."""
+    def ask(self, question: str, product: str = "") -> str:
+        """The tool's word-for-word answer, or '' when it gave none (an error is not a finding).
+
+        product: a Shopify product id. Without it the tool answers from store information only and says "not
+        specified" about facts that are in the product data, so a product question asked without it proves nothing.
+        """
         if self.fx is not None:
             a = self.fx.get("answers", {}).get(question, "")
             return "" if busy(a) else a
         for wait in (0, 3, 6):
             time.sleep(wait)
-            a = self.call("ask_business", {"ask": {"query": question}}).get("answer") or {}
+            q = {"query": question, **({"ids": [f"gid://shopify/Product/{product}"]} if product else {})}
+            a = self.call("ask_business", {"ask": q}).get("answer") or {}
             a = (a.get("plain") or "") if isinstance(a, dict) else str(a)
             if a and not busy(a):
                 return a

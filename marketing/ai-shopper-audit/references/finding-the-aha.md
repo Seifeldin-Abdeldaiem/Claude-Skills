@@ -31,6 +31,11 @@ Avoid questions with a matter-of-opinion answer ("Is it good for beginners?"). T
 
 - Ask the hero question in three or more wordings, including one that names a product and states the number
   ("Does the Cocoa Crunch have 18g of protein?"). If any wording gets the right answer, it is not the hook.
+- Ask product questions **with the product's ID** (`probe.py ask` does this). Asked without it, the tool answered "doesn't
+  specify" about ingredients, sizes and scents that were in the product description, and got them right with it.
+- A **wrong** answer beats a missing one. Look at anything the site changes for a while: holiday shipping dates, a paused
+  product, a new returns rule. The banner changes and the policy text often doesn't. These hooks expire, so send quickly.
+- Look for sets and singles that disagree: a set page that leaves out an ingredient each single bar lists.
 - Ask one or two control questions you expect it to get right, such as shipping. If it fails everything, the tool may
   simply be down.
 - A reply like "can't be answered right now" is an outage. Try later.

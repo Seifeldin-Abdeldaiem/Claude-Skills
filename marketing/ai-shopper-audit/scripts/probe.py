@@ -76,7 +76,7 @@ def crawl(url: str, out: Path, max_pages: int, fixture: str | None, delay: float
             batch = json.loads(st.get(f"/products.json?limit=250&page={page}")[1] or "{}").get("products", [])
         except ValueError:
             batch = []
-        products += [{"handle": p["handle"], "title": p["title"], "tags": p.get("tags") or [], "type": p.get("product_type") or "",
+        products += [{"id": str(p.get("id") or ""), "handle": p["handle"], "title": p["title"], "tags": p.get("tags") or [], "type": p.get("product_type") or "",
                       "description": visible_text(p.get("body_html") or ""),
                       "variants": [{"title": v["title"], "price": float(v["price"]), "available": v.get("available", True)}
                                    for v in p.get("variants", [])]} for p in batch]
@@ -117,7 +117,7 @@ def crawl(url: str, out: Path, max_pages: int, fixture: str | None, delay: float
 def check_facts(ev: dict, facts: dict) -> list[str]:
     """Every fact needs a quote that is really on the page it names. That is the whole point of the audit."""
     text = {p["url"].rstrip("/"): norm(p["text"]) for p in ev["pages"]}
-    bad = []
+    bad, handles = [], {p["handle"] for p in ev["products"]}
     if sum(bool(f.get("hero")) for f in facts.get("facts", [])) != 1:
         bad.append("mark exactly one fact \"hero\": true (the one thing the brand is known for)")
     for f in facts.get("facts", []):
@@ -128,9 +128,28 @@ def check_facts(ev: dict, facts: dict) -> list[str]:
             bad.append(f"{f['id']}: url is not a crawled page: {f.get('url')}")
         elif not f.get("quote") or norm(f["quote"]) not in page:
             bad.append(f"{f['id']}: quote not found on {f['url']}: {f.get('quote')!r}")
+        if f.get("product") and f["product"] not in handles:
+            bad.append(f"{f['id']}: product is not in the catalogue: {f['product']}")
         if f.get("hero") and len(f.get("ask", [])) < 3:
             bad.append(f"{f['id']}: the hero fact needs at least 3 wordings, so one odd answer can't carry the audit")
     return bad
+
+
+def product_for(ev: dict, f: dict) -> str:
+    """The product to ask about: the one named, else the product page the quote came from, else the store itself."""
+    h = f.get("product") or (f["url"].split("/products/")[1].strip("/") if "/products/" in f["url"] else "")
+    return next((p.get("id") or "" for p in ev["products"] if p["handle"] == h), "")
+
+
+def status(answer: str, f: dict) -> str:
+    """silent, answered, or wrong: an answer with none of the words in "truth" when the fact lists some."""
+    if not answer:
+        return "no answer"
+    if any(norm(t) in norm(answer) for t in f.get("truth", [])):
+        return "answered"
+    if silent(answer, f.get("site_says", "")):
+        return "silent"
+    return "wrong" if f.get("truth") else "answered"
 
 
 def ask(d: Path, delay: float, profile: str) -> dict:
@@ -143,12 +162,11 @@ def ask(d: Path, delay: float, profile: str) -> dict:
     if "ask_business" not in ev["agent_tools"]:
         print("this store offers no AI question tool; find_aha.py will look for another hook")
         return ev
-    todo = [(f["id"], q, f["site_says"]) for f in facts["facts"] for q in f["ask"]] + [("control", q, "") for q in facts.get("controls", [])]
+    todo = [(f, q, product_for(ev, f)) for f in facts["facts"] for q in f["ask"]] + [({"id": "control"}, q, "") for q in facts.get("controls", [])]
     st = Store(ev["store"], ev.get("fixture"), delay, profile)
     with ThreadPoolExecutor(2) as ex:
-        got = list(ex.map(lambda t: st.ask(t[1]), todo))
-    ev["answers"] = [{"id": i, "q": q, "a": a, "status": "no answer" if not a else "silent" if silent(a, s) else "answered"}
-                     for (i, q, s), a in zip(todo, got)]
+        got = list(ex.map(lambda t: st.ask(t[1], t[2]), todo))
+    ev["answers"] = [{"id": f["id"], "q": q, "product": p, "a": a, "status": status(a, f)} for (f, q, p), a in zip(todo, got)]
     hero = next(f["id"] for f in facts["facts"] if f.get("hero"))
     if any(a["id"] == hero and a["status"] == "no answer" for a in ev["answers"]):
         print("warning: the tool did not reply to every wording of the hero question; run ask again before relying on it", file=sys.stderr)
