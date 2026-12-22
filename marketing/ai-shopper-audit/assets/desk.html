@@ -223,7 +223,8 @@ button.row{cursor:default}button.row:hover{background:var(--fill)}
 <script type="application/json" id="data">__DATA__</script>
 <script>
 {
-const D = JSON.parse(document.getElementById("data").textContent), $ = id => document.getElementById(id), N = D.n;
+const $ = id => document.getElementById(id), LIVE = document.documentElement.dataset.live;
+let D, N, ready, look, mailed, gone, left, VIEWS;
 /* everything a store or a reply says is only ever set as text */
 function h(tag, at, ...kids){
   const el = document.createElement(tag);
@@ -250,11 +251,13 @@ const when = x => x ? new Date(x).toLocaleString(undefined, {month:"short", day:
 const day = x => x ? new Date(x).toLocaleDateString(undefined, {month:"short", day:"numeric"}) : "";
 const hour = x => `${x % 12 || 12} ${x < 12 ? "am" : "pm"}`;
 const of = (...s) => D.stores.filter(x => s.includes(x.state));
-const ready = of("ready", "waiting"), look = of("look"), mailed = of("emailed", "warm", "replied", "finished", "closed").filter(x => x.touch), gone = of("skipped", "retry");
-const left = D.setup.filter(x => !x.ok && !/optional/.test(x.t)).length;
+function take(d){
+  D = d; N = D.n; ready = of("ready", "waiting"); look = of("look"); gone = of("skipped", "retry");
+  mailed = of("emailed", "warm", "replied", "finished", "closed").filter(x => x.touch); left = D.setup.filter(x => !x.ok && !/optional/.test(x.t)).length;
+  VIEWS = [["home","Overview","Overview"],["warm","Warm Leads","Warm",D.replies.length],["out","Emails","Emails",ready.length + look.length + mailed.length],["skipped","Skipped","Skipped",gone.length],["setup","Set-up","Set-up",left]];
+}
 const STATE = {ready:["pass","Goes out by itself"], waiting:["medium","Waiting for your yes"], look:["high","Needs a look"], emailed:["low","Emailed"], warm:["pass","Warm"], replied:["pass","Replied"], finished:["low","No reply"], closed:["low","Closed"], skipped:["low","Skipped"], retry:["low","Try again"]};
 const pill = s => h("span", {class:"pill " + STATE[s.state][0]}, h("i"), s.state === "emailed" ? `Email ${s.touch} of ${1 + D.gaps.length}` : STATE[s.state][1]);
-const VIEWS = [["home","Overview","Overview"],["warm","Warm Leads","Warm",D.replies.length],["out","Emails","Emails",ready.length + look.length + mailed.length],["skipped","Skipped","Skipped",gone.length],["setup","Set-up","Set-up",left]];
 const ICON = {home:"home", warm:"warm", out:"out", skipped:"skip", setup:"setup"};
 
 const group = (title, small, ...rows) => h("section", {class:"group"}, h("div", {class:"group-h"}, h("span", {}, title), small && h("small", {}, small)), h("div", {class:"list"}, rows));
@@ -342,8 +345,26 @@ function draw(){
   $("tb").textContent = VIEWS.find(x => x[0] === v)[1]; $("view").replaceChildren(...DRAW[v]().flat(3).filter(x => x));
 }
 addEventListener("hashchange", draw);
-$("who").textContent = D.agency; $("tbs").textContent = `Updated ${when(D.at)}`;
-$("foot").append(h("span", {}, `Updated ${when(D.at)}`), h("span", {}, N.sent ? `${num(N.sent)} sent in total` : "Nothing sent yet"));
+function stamp(bad){
+  const w = bad ? `Can’t reach the server. Last update ${when(D.at)}` : LIVE ? `Live · ${when(D.at)}` : `Updated ${when(D.at)}`;
+  $("who").textContent = D.agency; $("tbs").textContent = w; $("foot").replaceChildren(h("span", {}, w), h("span", {}, N.sent ? `${num(N.sent)} sent in total` : "Nothing sent yet"));
+}
+let last = "", busy = false;
+async function refresh(){
+  if (document.hidden || busy) return;
+  busy = true;
+  try {
+    const r = await fetch("data.json", {cache:"no-store"});
+    if (r.status === 401) return location.reload();
+    if (!r.ok) throw 0;
+    const d = await r.json(), now = JSON.stringify({...d, at:""}), same = now === last;
+    last = now; take(d);
+    if (!same){ const y = $("scroll").scrollTop, f = document.activeElement, i = f && $("view").contains(f) ? [...$("view").querySelectorAll("button,a")].indexOf(f) : -1; draw(); $("scroll").scrollTop = y; if (i >= 0) $("view").querySelectorAll("button,a")[i]?.focus(); }
+    stamp();
+  } catch { stamp(true); } finally { busy = false; }
+}
+take(JSON.parse($("data").textContent)); last = JSON.stringify({...D, at:""}); stamp();
+if (LIVE){ setInterval(refresh, 30000); document.addEventListener("visibilitychange", refresh); }
 draw();
 }
 </script>

@@ -45,3 +45,7 @@ Web searches add three requests a store: about 1,000 a day at this volume, or ro
 
 `campaign.py run --live` must stay on, so use a small server or an always-on computer. It needs Python, outgoing mail ports, and a disk
 that is kept (`campaign.db` remembers who was written to). `batch.py` also needs Chrome for the PDFs. Back up the audits folder.
+
+`deploy/Dockerfile` puts all of it in one container: it audits the stores in `STORES`, serves the desk page on `PORT` behind `DESK_PASSWORD`, and sends
+only when `SEND_LIVE=yes`. Settings go in `CAMPAIGN_JSON`, mailbox passwords in their own variables. It needs a kept disk at `/data`, a host that adds https,
+and one that leaves the mail ports (587 or 465, and 993) open. Run one copy only.

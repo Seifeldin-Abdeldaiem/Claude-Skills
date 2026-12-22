@@ -6,6 +6,8 @@
   campaign.py approve --config campaign.json --audits DIR --all-ready       (or name stores: one.com two.com)
   campaign.py tick    --config campaign.json --audits DIR [--live]          one pass; without --live nothing is sent
   campaign.py run     --config campaign.json --audits DIR --live            a pass every 5 minutes until stopped
+                                                                add --desk 8080 for a web page that follows along (desk.py),
+                                                                and --list stores.csv to audit the list whenever it changes
   campaign.py status  --config campaign.json --audits DIR
   campaign.py stop    --audits DIR someone@store.com            never write to them again (or a domain, or --mailbox)
 
@@ -31,6 +33,7 @@ import re
 import smtplib
 import sqlite3
 import ssl
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -599,6 +602,8 @@ def main() -> int:
     ap.add_argument("--all-ready", action="store_true", help="approve every store marked ready")
     ap.add_argument("--live", action="store_true", help="really send. Without it, emails are written to DIR/outbox")
     ap.add_argument("--every", type=int, default=5, help="minutes between passes for run (default 5)")
+    ap.add_argument("--desk", type=int, metavar="PORT", help="with run: also serve the desk page, behind DESK_PASSWORD")
+    ap.add_argument("--list", type=Path, help="with run: a list of stores to audit now, and again whenever the file changes")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     cfg = (rj(a.config) if a.config else {}) or {}
@@ -638,10 +643,21 @@ def main() -> int:
             bad = setup_problems(cfg, online=False)
             if bad:
                 print("not sending:\n" + "\n".join(f"FIX  {x}" for x in bad), file=sys.stderr)
-                return 1
+                if a.desk is None:
+                    return 1
+                a.live = False                                    # keep the page up; nothing goes out
+        if a.desk is not None and a.cmd == "run":
+            desk.serve(a.audits, cfg, a.desk)
+        audit, seen = None, 0.0
         while True:
             c.now = utc()
-            c.tick(a.live)
+            if a.cmd == "run" and a.list and a.list.exists() and a.list.stat().st_mtime != seen and (audit is None or audit.poll() is not None):
+                seen = a.list.stat().st_mtime
+                audit = subprocess.Popen([sys.executable, str(Path(__file__).with_name("batch.py")), "--list", str(a.list), "--out", str(a.audits), "--config", str(a.config)])
+            if a.live or a.desk is None:
+                c.tick(a.live)
+            else:
+                c.load()                                          # only showing: don't question the stores every few minutes
             if a.cmd == "tick":
                 break
             time.sleep(max(1, a.every) * 60)

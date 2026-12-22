@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """One page to watch the whole thing run: who gets written to and why, what was cut, who replied, what is left to set up.
 
-  desk.py --audits DIR --config campaign.json       writes DIR/desk/index.html and DIR/desk/reports/
+  desk.py --audits DIR --config campaign.json                 writes DIR/desk/index.html and DIR/desk/reports/
+  desk.py --audits DIR --config campaign.json --serve 8080    one web link that updates by itself, behind DESK_PASSWORD
+
+The link must be served over https (a host such as Render adds it). The password needs 12 or more characters.
 
 batch.py and campaign.py write it again by themselves after every pass. It only shows; it never sends or changes
 anything. It holds real companies' data, so share it only with people you work with.
@@ -9,13 +12,19 @@ anything. It holds real companies' data, so share it only with people you work w
 from __future__ import annotations
 
 import argparse
+import hashlib
+import hmac
 import json
 import math
 import os
 import re
 import sqlite3
 import sys
+import threading
+import time
+import urllib.parse
 from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -130,10 +139,107 @@ def write(root: Path, cfg: dict, now: datetime | None = None) -> Path:
             s["report"] = f"reports/{dst.name}"
     page = out / "index.html"
     text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")      # so nothing a store wrote can end the script tag
-    tmp = page.with_suffix(".tmp")
+    tmp = page.with_suffix(f".{os.getpid()}-{threading.get_ident()}.tmp")      # batch and campaign may both be writing
     tmp.write_text(TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", text), encoding="utf-8")
     tmp.replace(page)
     return page
+
+
+SIGNED_IN = 30 * 86400
+LOGIN = """<body><div class="desktop"><form method="post" action="/login" class="tile" style="cursor:default;width:min(320px,100%);gap:14px;padding:26px;margin:18vh auto 0">
+<div class="side-brand" style="padding:0"><div class="app-icon" aria-hidden="true"></div><div><b>Outreach</b><span>Private page</span></div></div>
+<label for="p">Password</label><input id="p" name="p" type="password" autocomplete="current-password" required autofocus style="font-size:16px;border:0;border-radius:10px;padding:10px 12px;background:var(--fill);width:100%">
+__WRONG__<button class="btn primary" style="min-height:40px">Open</button></form></div></body></html>"""
+
+
+class Desk:
+    """The page as it is right now, drawn again at most every 20 seconds however many people have it open."""
+
+    def __init__(self, root: Path, cfg: dict, password: str):
+        if len(password) < 12:
+            raise SystemExit("error: set DESK_PASSWORD to 12 or more characters. The page holds real companies' data")
+        self.root, self.cfg, self.key = root, cfg, hashlib.scrypt(password.encode(), salt=b"outreach-desk", n=2**14, r=8, p=1)
+        self.password, self.lock, self.slow, self.at = password.encode(), threading.Lock(), threading.Lock(), 0.0
+
+    def fresh(self) -> None:
+        with self.lock:
+            if time.monotonic() - self.at > 20 or not self.at:
+                write(self.root, self.cfg)
+                self.at = time.monotonic()
+
+    def page(self) -> str:
+        self.fresh()
+        return (self.root / "desk/index.html").read_text(encoding="utf-8")
+
+    def ticket(self, until: int) -> str:
+        return f"{until}.{hmac.new(self.key, str(until).encode(), 'sha256').hexdigest()}"
+
+    def known(self, cookies: str) -> bool:
+        m = re.search(r"(?:^|;\s*)desk=(\d{1,12})\.([0-9a-f]{64})(?:;|$)", cookies or "")
+        return bool(m) and int(m.group(1)) > time.time() and hmac.compare_digest(self.ticket(int(m.group(1))), f"{m.group(1)}.{m.group(2)}")
+
+    def right(self, guess: str) -> bool:
+        with self.slow:                                          # one guess a second for everyone together, so guessing is hopeless
+            time.sleep(1)
+            return hmac.compare_digest(guess.encode(), self.password)
+
+
+def handler(desk: Desk) -> type:
+    class H(BaseHTTPRequestHandler):
+        server_version, sys_version, timeout = "desk", "", 20
+
+        def reply(self, code: int, body: str | bytes = b"", kind: str = "text/html; charset=utf-8", **more) -> None:
+            body = body.encode() if isinstance(body, str) else body
+            self.send_response(code)
+            for k, v in {"Content-Type": kind, "Content-Length": str(len(body)), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN",
+                         "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex, nofollow", "Strict-Transport-Security": "max-age=31536000",
+                         "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'",
+                         **{k.replace("_", "-"): v for k, v in more.items()}}.items():
+                self.send_header(k, v)
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+
+        def login(self, wrong: bool = False) -> None:
+            head = TEMPLATE.read_text(encoding="utf-8").split("</head>")[0]
+            self.reply(401 if wrong else 200, head + "</head>" + LOGIN.replace("__WRONG__", '<p role="alert" style="margin:0;color:var(--red)">That’s not it. Try again.</p>' if wrong else ""))
+
+        def do_GET(self) -> None:
+            path = urllib.parse.urlsplit(self.path).path
+            if path == "/health":
+                return self.reply(200, "ok", "text/plain")
+            if not desk.known(self.headers.get("Cookie", "")):
+                return self.login() if path == "/" else self.reply(401, "sign in first", "text/plain")
+            if path == "/":
+                return self.reply(200, desk.page().replace('<html lang="en">', '<html lang="en" data-live="1">', 1))
+            if path == "/data.json":
+                return self.reply(200, desk.page().split('id="data">', 1)[1].split("</script>", 1)[0], "application/json")
+            m = re.fullmatch(r"/reports/([a-z0-9][a-z0-9.-]*\.html)", path)
+            f = desk.root / "desk/reports" / m.group(1) if m else None
+            return self.reply(200, f.read_bytes()) if f and f.is_file() else self.reply(404, "not here", "text/plain")
+        do_HEAD = do_GET
+
+        def do_POST(self) -> None:
+            n = self.headers.get("Content-Length", "")
+            if self.path != "/login" or not n.isdigit() or int(n) > 2000:
+                return self.reply(404, "not here", "text/plain")
+            guess = urllib.parse.parse_qs(self.rfile.read(int(n)).decode("utf-8", "replace")).get("p", [""])[0]
+            if not desk.right(guess):
+                return self.login(wrong=True)
+            return self.reply(303, Location="/", Set_Cookie=f"desk={desk.ticket(int(time.time()) + SIGNED_IN)}; Max-Age={SIGNED_IN}; Path=/; HttpOnly; Secure; SameSite=Strict")
+
+        def log_message(self, *a) -> None:                       # addresses of the people who look stay out of the logs
+            pass
+    return H
+
+
+def serve(root: Path, cfg: dict, port: int) -> ThreadingHTTPServer:
+    """Starts answering in the background and returns the server."""
+    s = ThreadingHTTPServer(("0.0.0.0", port), handler(Desk(root, cfg, os.environ.get("DESK_PASSWORD", ""))))
+    s.daemon_threads = True
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    print(f"desk page: port {s.server_port}", flush=True)
+    return s
 
 
 def main() -> int:
@@ -141,8 +247,12 @@ def main() -> int:
     ap.add_argument("--audits", type=Path, required=True, help="the folder batch.py filled")
     ap.add_argument("--config", type=Path)
     ap.add_argument("--json", action="store_true", help="print the page's data instead")
+    ap.add_argument("--serve", type=int, metavar="PORT", help="keep the page online and up to date until stopped")
     a = ap.parse_args()
     cfg = (rj(a.config) if a.config else {}) or {}
+    if a.serve is not None:
+        serve(a.audits, cfg, a.serve)
+        threading.Event().wait()
     if not (a.audits / "batch.json").exists():
         ap.error(f"no batch.json in {a.audits}: run batch.py first")
     print(json.dumps(collect(a.audits, cfg, datetime.now(timezone.utc)), indent=1, ensure_ascii=False) if a.json else write(a.audits, cfg))

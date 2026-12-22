@@ -172,6 +172,8 @@ python3 scripts/campaign.py run --config campaign.json --audits OUT --live
   or the store is marked `review` (`batch`).
 - **The desk page** shows each email and report, what was cut, who replied and what is left to set up. `batch.py` and `campaign.py` keep it
   up to date. It only shows; it holds real companies' data, so share it only with people you work with.
+  For a link that updates by itself, add `--desk 8080` to `campaign.py run` and set `DESK_PASSWORD`; the page then refreshes every 30 seconds.
+  Serve it over https. See [Where it runs](references/sending-at-volume.md#where-it-runs).
 - **Who comes up in searches** is added when `BRAVE_SEARCH_KEY` is set (three searches a store, about half a cent each). It needs to know what
   the store sells: the product type, or a `category` column in the list. If the brand is mentioned even once, the section is left out.
 - **Copy `assets/campaign.example.json`** and fill it in. Run `campaign.py check` until it says ready to send, and `plan` to see what a daily

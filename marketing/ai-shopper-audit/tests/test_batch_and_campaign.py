@@ -1,4 +1,5 @@
 """Run: python3 tests/test_batch_and_campaign.py   (offline; made-up stores and stand-in mailboxes)"""
+import http.client
 import json
 import sqlite3
 import subprocess
@@ -284,6 +285,39 @@ class Sending(unittest.TestCase):
         self.assertNotIn("<script>alert(1)", page)
         d = desk.collect(self.root, CFG, MON + timedelta(minutes=6))
         self.assertEqual((d["n"]["sent"], d["n"]["today"], d["n"]["warm"], d["stores"][0]["host"], d["stores"][0]["state"]), (1, 1, 1, "shop0.test", "warm"))
+
+    def test_desk_link_is_private_and_follows_along(self):
+        rows = [{**r, "checked": "2027-01-01"} for r in io.rj(self.root / "batch.json")]
+        io.jw(self.root / "batch.json", rows)
+        with mock.patch.dict("os.environ", {"DESK_PASSWORD": "short"}), self.assertRaises(SystemExit):
+            desk.serve(self.root, CFG, 0)
+        with mock.patch.dict("os.environ", {"DESK_PASSWORD": "a long enough one"}):
+            s = desk.serve(self.root, CFG, 0)
+        self.addCleanup(s.server_close)
+        self.addCleanup(s.shutdown)
+
+        def ask(path, body=None, cookie=""):
+            c = http.client.HTTPConnection("127.0.0.1", s.server_port, timeout=10)
+            c.request("POST" if body else "GET", path, body, {"Cookie": cookie})
+            r = c.getresponse()
+            return r.status, r.read().decode(), r.getheader("Set-Cookie") or ""
+        (self.root / "desk/reports").mkdir(parents=True)
+        (self.root / "desk/reports/shop0.test.html").write_text("report")
+        for path in ("/data.json", "/reports/shop0.test.html", "/x"):
+            self.assertEqual(ask(path)[0], 401)
+        self.assertNotIn("Shop 0", ask("/")[1])
+        self.assertEqual((ask("/health")[1], ask("/login", "p=wrong")[0]), ("ok", 401))
+        code, _, cookie = ask("/login", "p=a+long+enough+one")
+        self.assertEqual(code, 303)
+        self.assertTrue(all(x in cookie for x in ("HttpOnly", "Secure", "SameSite=Strict")))
+        me = cookie.split(";")[0]
+        self.assertIn("Shop 0", ask("/", cookie=me)[1])
+        self.assertEqual(ask("/reports/shop0.test.html", cookie=me)[1], "report")
+        self.assertEqual([ask(p, cookie=me)[0] for p in ("/reports/../../batch.json", "/reports/..%2f..%2fbatch.json", "/campaign.db")], [404] * 3)
+        self.assertEqual(ask("/data.json", cookie="desk=" + str(int(me[5:].split(".")[0]) + 9) + "." + me.split(".")[1])[0], 401)      # a stretched date breaks the seal
+        io.jw(self.root / "batch.json", rows[:1])
+        with mock.patch.object(desk.time, "monotonic", return_value=desk.time.monotonic() + 60):
+            self.assertEqual(json.loads(ask("/data.json", cookie=me)[1])["n"]["checked"], 1)
 
     def test_first_email_has_its_own_pdf_and_the_essentials(self):
         self.one_out()

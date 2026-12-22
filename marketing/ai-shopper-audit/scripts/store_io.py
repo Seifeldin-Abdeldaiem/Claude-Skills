@@ -9,8 +9,10 @@ from __future__ import annotations
 import csv
 import html
 import json
+import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -43,7 +45,9 @@ def rj(p, default=None):
 
 def jw(p, d) -> None:
     Path(p).parent.mkdir(parents=True, exist_ok=True)
-    Path(p).write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp = Path(f"{p}.{os.getpid()}-{threading.get_ident()}.tmp")       # swapped in whole, so a reader never sees half a file
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(p)
 
 
 def read_list(p: Path) -> list[dict]:
