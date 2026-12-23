@@ -286,6 +286,13 @@ class Sending(unittest.TestCase):
         d = desk.collect(self.root, CFG, MON + timedelta(minutes=6))
         self.assertEqual((d["n"]["sent"], d["n"]["today"], d["n"]["warm"], d["stores"][0]["host"], d["stores"][0]["state"]), (1, 1, 1, "shop0.test", "warm"))
 
+    def test_desk_lists_services_only_when_there_are_some(self):
+        io.jw(self.root / "batch.json", [{**r, "checked": "2027-01-01"} for r in io.rj(self.root / "batch.json")])
+        now = desk.datetime.now(desk.timezone.utc)
+        self.assertEqual(desk.collect(self.root, {**CFG, "services": []}, now)["services"], [])
+        got = desk.collect(self.root, {**CFG, "services": [{"name": "Truth watch", "what": "Checks AI answers"}, {"what": "no name"}]}, now)["services"]
+        self.assertEqual(got, [{"name": "Truth watch", "what": "Checks AI answers", "get": ""}])
+
     def test_desk_link_is_private_and_follows_along(self):
         rows = [{**r, "checked": "2027-01-01"} for r in io.rj(self.root / "batch.json")]
         io.jw(self.root / "batch.json", rows)

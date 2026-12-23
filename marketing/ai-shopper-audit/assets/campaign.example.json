@@ -10,5 +10,13 @@
  "mailboxes": [
   {"email": "ines@fennmoor.example", "smtp": "smtp.mailhost.example", "imap": "imap.mailhost.example", "password_env": "MAILBOX_1_PASSWORD", "start": 10, "add_per_week": 10, "max": 40}
  ],
+ "services": [
+  {"name": "Get recommended", "what": "We work to get AI assistants to name the store when people ask what to buy.", "get": "A monthly score: how often AI names the store, and who it names instead."},
+  {"name": "AI mystery shopper", "what": "An AI tries to buy from the store and from its rivals. It can’t open the checkout, so it never pays.", "get": "Where it gave up, why, and which store it chose."},
+  {"name": "AI truth watch", "what": "We check what AI says about prices, returns and products, and prepare the correction when it’s wrong.", "get": "A list each month: new mistakes, still wrong, and corrected."},
+  {"name": "Agent-ready store", "what": "We find where a store’s pages contradict each other and settle on one clear answer AI can read.", "get": "A store facts page, ready to publish."},
+  {"name": "Your own AI salesperson", "what": "A chat assistant on the store that answers only from facts the client has confirmed.", "get": "The assistant, plus a list of everyday questions it can’t answer yet."},
+  {"name": "Ads inside AI", "what": "Paid spots beside AI answers. Some regions see no ads, so we can tell whether they work.", "get": "A ready-to-launch plan, the ads and a fair test."}
+ ],
  "notify": {"email": "you@fennmoor.example", "webhook_env": "LEAD_WEBHOOK"}
 }

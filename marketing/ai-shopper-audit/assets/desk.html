@@ -238,7 +238,7 @@ function h(tag, at, ...kids){
 const P = {
   home:"M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z", warm:"M4 5h16v10H9l-5 4zM8 9h8M8 12h5", out:"M4 12l16-8-6 16-3-7zM11 13l9-9",
   skip:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM6 6l12 12", setup:"M8.5 12l2.5 2.5 4.5-5M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z",
-  check:"M5 12.5l4.5 4.5L19 7.5", todo:"M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", chev:"M1 1l6 6-6 6"};
+  services:"M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z", check:"M5 12.5l4.5 4.5L19 7.5", todo:"M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", chev:"M1 1l6 6-6 6"};
 function icon(n, cls){
   const ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
   for (const [k,v] of Object.entries({viewBox: n === "chev" ? "0 0 8 14" : "0 0 24 24", fill:"none", stroke:"currentColor", "stroke-width":"1.8", "stroke-linecap":"round", "stroke-linejoin":"round", "aria-hidden":"true"})) s.setAttribute(k, v);
@@ -254,11 +254,11 @@ const of = (...s) => D.stores.filter(x => s.includes(x.state));
 function take(d){
   D = d; N = D.n; ready = of("ready", "waiting"); look = of("look"); gone = of("skipped", "retry");
   mailed = of("emailed", "warm", "replied", "finished", "closed").filter(x => x.touch); left = D.setup.filter(x => !x.ok && !/optional/.test(x.t)).length;
-  VIEWS = [["home","Overview","Overview"],["warm","Warm Leads","Warm",D.replies.length],["out","Emails","Emails",ready.length + look.length + mailed.length],["skipped","Skipped","Skipped",gone.length],["setup","Set-up","Set-up",left]];
+  VIEWS = [["home","Overview","Overview"],["warm","Warm Leads","Warm",D.replies.length],["out","Emails","Emails",ready.length + look.length + mailed.length],["skipped","Skipped","Skipped",gone.length],...((D.services || []).length ? [["services","Our Services","Services"]] : []),["setup","Set-up","Set-up",left]];
 }
 const STATE = {ready:["pass","Goes out by itself"], waiting:["medium","Waiting for your yes"], look:["high","Needs a look"], emailed:["low","Emailed"], warm:["pass","Warm"], replied:["pass","Replied"], finished:["low","No reply"], closed:["low","Closed"], skipped:["low","Skipped"], retry:["low","Try again"]};
 const pill = s => h("span", {class:"pill " + STATE[s.state][0]}, h("i"), s.state === "emailed" ? `Email ${s.touch} of ${1 + D.gaps.length}` : STATE[s.state][1]);
-const ICON = {home:"home", warm:"warm", out:"out", skipped:"skip", setup:"setup"};
+const ICON = {home:"home", warm:"warm", out:"out", skipped:"skip", setup:"setup", services:"services"};
 
 const group = (title, small, ...rows) => h("section", {class:"group"}, h("div", {class:"group-h"}, h("span", {}, title), small && h("small", {}, small)), h("div", {class:"list"}, rows));
 const empty = t => h("div", {class:"empty"}, t);
@@ -306,7 +306,9 @@ function skipped(){
 }
 const setup = () => [title(left ? `${many(left, "thing")} left to set up` : "Set-up is done", left ? "Nothing goes out until these are far enough along and you switch sending on." : "Sending starts when you switch it on."), group("Checklist", null, checks(D.setup)),
   D.sample && h("p", {class:"note"}, `“${D.agency}” is a stand-in name until yours is added.`)];
-const DRAW = {home, warm, out, skipped, setup};
+const services = () => [title("What we offer", "The first email never lists these. It shows one problem we found; these come up once someone replies."),
+  group("Services", String((D.services || []).length), (D.services || []).map(x => h("div", {class:"row"}, h("div", {class:"main-t"}, h("b", {}, x.name), h("span", {}, x.what), x.get && h("span", {}, h("strong", {}, "They get: "), x.get)))))];
+const DRAW = {home, warm, out, skipped, services, setup};
 
 let from = null;
 function open(s){
@@ -337,7 +339,7 @@ addEventListener("keydown", e => {
   if (e.key === "Tab"){ const f = [...$("wrap").querySelectorAll("button,a")], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a){ z.focus(); e.preventDefault(); } else if (!e.shiftKey && document.activeElement === z){ a.focus(); e.preventDefault(); } }
 });
 
-const here = () => DRAW[location.hash.slice(1)] ? location.hash.slice(1) : "home";
+const here = () => VIEWS.some(x => x[0] === location.hash.slice(1)) ? location.hash.slice(1) : "home";
 function go(v){ if (here() === v) draw(); else location.hash = v; $("scroll").scrollTop = 0; scrollTo(0, 0); }
 function draw(){
   const v = here(), item = ([id, long, short, n], small) => h("button", {class: small ? null : "nav-item", "aria-current": id === v ? "page" : null, on:() => go(id)}, icon(ICON[id]), h("span", {}, small ? short : long), !small && n > 0 && h("span", {class:"badge"}, num(n)));

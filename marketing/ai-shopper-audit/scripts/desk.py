@@ -123,7 +123,7 @@ def collect(root: Path, cfg: dict, now: datetime) -> dict:
         r["body"] = r["body"][:1500]
     h = cfg.get("hours", [8, 17])
     return {"agency": cfg.get("sender", {}).get("agency") or "Outreach", "sample": ".example" in json.dumps(cfg.get("sender", {})), "auto": auto, "at": now.isoformat(timespec="minutes"),
-            "n": n, "stores": full, "replies": replies, "setup": setup(cfg, len(rows), sent), "perDay": int(cfg.get("per_day", 50)), "gaps": cfg.get("follow_up_days", [3, 5])[:2],
+            "n": n, "services": [{k: str(x.get(k) or "") for k in ("name", "what", "get")} for x in cfg.get("services", []) if x.get("name")], "stores": full, "replies": replies, "setup": setup(cfg, len(rows), sent), "perDay": int(cfg.get("per_day", 50)), "gaps": cfg.get("follow_up_days", [3, 5])[:2],
             "hours": h, "zone": cfg.get("timezone", "UTC").split("/")[-1].replace("_", " "), "older": len(rows) - len(full)}
 
 
