@@ -936,7 +936,8 @@ function fileSheet(path){
   openSheet(f.path, body, [copy, dl]);
 }
 /* ---------- host capabilities (Claude artifact viewer) or plain browser ---------- */
-const HOST = !!(window.claude && window.claude.use);
+const NESTED = !!window.frameElement; // shown inside another page of ours (the team home): the viewer's own services don't answer there
+const HOST = !NESTED && !!(window.claude && window.claude.use);
 let DL = null;
 if (HOST){ window.claude.use("downloads").then(x => { DL = x; if (current === "approve" || current === "files") route(); }).catch(()=>{}); }
 const canDownload = () => HOST ? !!DL : true;
@@ -1437,7 +1438,7 @@ function doneView(){
 
 buildChrome();
 window.addEventListener("hashchange", route);
-const hot = window.claude && window.claude.hot;
+const hot = !NESTED && window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => S);
 if (hot && hot.ready) hot.ready(d => { if (d && typeof d === "object" && d.notes) { Object.assign(S, d); save(); } route(); }); else route();
 })();
