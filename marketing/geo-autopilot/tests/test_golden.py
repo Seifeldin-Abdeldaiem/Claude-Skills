@@ -603,5 +603,47 @@ class ClientView(unittest.TestCase):
         self.assertEqual(json.loads((rd / "approval.json").read_text())["status"], "approved")
 
 
+
+class SiteChangesInPlainWords(unittest.TestCase):
+    """The Site Changes page reads as sentences, never as the system's shorthand, and nothing is overstated."""
+    NAMES = {"linen-quilt": "Linen Quilt"}
+
+    def change(self, kind, summary, **k):
+        import approval_app
+        return approval_app.plain_change({"kind": kind, "url": "https://x.example/pages/faq", "summary": summary, **k}, self.NAMES)
+
+    def held(self, what, why, facts=()):
+        import approval_app
+        return approval_app.plain_held(what, why, self.NAMES, list(facts))
+
+    def test_changes(self):
+        c = self.change("page update", "FAQ: 125 words, 6/7 claims sourced, voice 73 — byline 'Ann Lee' waits for confirmation; "
+                        "published under Oak", title="FAQ")
+        self.assertEqual(c["name"], "FAQ")
+        self.assertIn("6 of 7 facts on it have a source", c["plain"])
+        self.assertIn("under Oak’s name until Ann Lee agrees", c["plain"])
+        self.assertIn("All 7 facts", self.change("page create", "FAQ: 125 words, 7/7 claims sourced, voice 73")["plain"])
+        feed = self.change("merchant feed", "8 offers upserted (correct variant prices; $0 and excluded rows left out: 0)")["plain"]
+        self.assertEqual(feed, "Sends Google 8 product listings with the right prices.")
+        p = self.change("product", "score 40 → 85, 210 words, voice 70", handle="linen-quilt")
+        self.assertEqual((p["name"], "from 40 to 85" in p["plain"]), ("Linen Quilt", True))
+        self.assertEqual(self.change("something new", "raw words"), {})  # shown as it was written
+
+    def test_every_summary_the_builder_writes_is_understood(self):
+        src = (SCRIPTS / "changeset_builder.py").read_text(encoding="utf-8")
+        src = re.sub(r'"\s*\n\s*f?"', "", src)  # join wrapped strings
+        for shape in ("offers upserted (", " sourced entities); ", "unsourced properties left out", "claims sourced, voice", "left out: "):
+            self.assertIn(shape, src, "wording changed: update plain_change() too")
+
+    def test_held(self):
+        why = "voice score 46 < 60; label facts missing (NEEDS-INPUT): Dimensions (W × D; bedding: depth)"
+        h = self.held("product linen-quilt", why, [{"field": "product:linen-quilt:dimensions", "label": "Dimensions", "group": "linen-quilt"},
+                                                   {"field": "product:linen-quilt:care", "label": "Care", "group": "linen-quilt"}])
+        self.assertEqual(h, {"group": "facts", "name": "Linen Quilt", "plain": "Needs the size and care instructions."})
+        self.assertIn("sound enough like the brand", self.held("page guide-throws", "voice score 53 < 60")["plain"])
+        self.assertEqual(self.held("pitch to a.example", "held: not a fit for this article: It is trade news.")["plain"], "It is trade news.")
+        self.assertEqual(self.held("page faq", "a reason nobody wrote words for")["plain"], "a reason nobody wrote words for")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

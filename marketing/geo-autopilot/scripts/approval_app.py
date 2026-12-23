@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -85,6 +86,91 @@ def collect_files(assets: Path) -> list[dict]:
     return out
 
 
+# ---- plain words for the Site Changes page. The changeset and the writers record results in shorthand
+# ("7/7 claims sourced, voice 73"); people read these sentences, and the shorthand stays under "System notes".
+
+FACT_WORD = {"dimensions": "size", "materials": "materials", "weight": "weight", "care": "care instructions",
+             "whats_included": "what’s included"}
+
+
+def listed(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1] if words else ""
+
+
+def count(n: int, one: str, many: str | None = None) -> str:
+    return f"{n} {one if n == 1 else many or one + 's'}"
+
+
+def plain_change(c: dict, names: dict[str, str]) -> dict:
+    """{name, plain} for one change. Anything not recognised keeps its own summary: better odd than wrong."""
+    kind, s = c.get("kind") or "", c.get("summary") or ""
+    path = re.sub(r"^https?://[^/]+", "", c.get("url") or "") or "/"
+    if kind == "robots.txt":
+        return {"name": "Let AI assistants read the store",
+                "plain": "Updates the small file that tells AI search tools which pages they may visit."}
+    if kind == "structured data" and (m := re.search(r"\((\d+) sourced entities\); (\d+) unsourced", s)):
+        out = int(m[2])
+        return {"name": "Label the store’s facts for AI",
+                "plain": "Adds labels shoppers don’t see, so AI can read details like prices and returns without guessing."
+                         + (f" {count(out, 'detail')} left out because we have no proof for {'it' if out == 1 else 'them'} yet." if out else "")}
+    if kind == "merchant feed" and (m := re.match(r"(\d+) offers? upserted .*left out: (\d+)\)", s)):
+        n, out = int(m[1]), int(m[2])
+        return {"name": "Update the products Google sees",
+                "plain": f"Sends Google {count(n, 'product listing')} with the right prices."
+                         + (f" {count(out, 'listing')} left out, for example because the price was missing." if out else "")}
+    if kind == "analytics":
+        who = re.search(r"\((.+)\)", s)
+        return {"name": "Count visits from AI", "plain": "Adds a group in Google Analytics for shoppers who come from "
+                + (listed(who[1].split(", ")) if who else "AI assistants") + "."}
+    if kind.startswith("page") and (m := re.search(r": (\d+) words, (\d+)/(\d+) claims sourced", s)):
+        got, of = int(m[2]), int(m[3])
+        by = re.search(r"byline '(.+?)' waits for confirmation; published under (.+)$", s)
+        bits = ["Rewrites an existing page." if kind == "page update" else "Adds a new page."]
+        if of:
+            bits.append(f"All {of} facts on it have a source." if got == of and of > 1 else f"{got} of {count(of, 'fact')} on it {'has' if got == 1 else 'have'} a source.")
+        if by:
+            bits.append(f"It goes out under {by[2]}’s name until {by[1]} agrees to be named as the writer.")
+        return {"name": c.get("title") or path, "plain": " ".join(bits)}
+    if kind == "product" and (m := re.match(r"score (\d+) → (\d+)", s)):
+        return {"name": names.get(c.get("handle") or "") or c.get("title_after") or path,
+                "plain": f"Rewrites this product page. Its AI readiness goes from {m[1]} to {m[2]} out of 100."}
+    if kind == "data page":
+        return {"name": c.get("title") or path, "plain": "Adds a page of figures that AI assistants and editors can quote."}
+    return {}
+
+
+def plain_held(what: str, why: str, names: dict[str, str], facts: list[dict]) -> dict:
+    """{group: facts|pages|emails, name, plain}: what waits and what would release it."""
+    if what.startswith("product "):
+        h = what.removeprefix("product ")
+        need = [FACT_WORD.get(f["field"].split(":")[-1], f["label"].split(" (")[0].lower()) for f in facts if f.get("group") == h]
+        name = names.get(h) or h.replace("-", " ").capitalize()
+        if need:
+            return {"group": "facts", "name": name, "plain": f"Needs the {listed(need)}."}
+        return {"group": "pages", "name": name, "plain": held_reason(why)}
+    if what.startswith("page "):
+        pid = what.removeprefix("page ")
+        name = f"Guide to {pid[6:].replace('-', ' ')}" if pid.startswith("guide-") else pid.replace("-", " ").capitalize()
+        return {"group": "pages", "name": name, "plain": held_reason(why)}
+    if what.startswith("pitch to "):
+        r = re.sub(r"^held: ?", "", why)
+        r = re.sub(r"^(nothing relevant to offer this article yet|not a fit for this article): ", "", r)
+        return {"group": "emails", "name": what.removeprefix("pitch to "), "plain": r if r and r != "held" else "It isn’t ready to send."}
+    return {"group": "pages", "name": what, "plain": why}
+
+
+def held_reason(why: str) -> str:
+    for pat, say in ((r"only one product in this category", "A buying guide needs at least two products to compare, and the store has one of this kind."),
+                     (r"fact-check error", "Some of it couldn’t be confirmed, so we’re not using it."),
+                     (r"no sourced material", "We don’t have enough confirmed facts to write it yet."),
+                     (r"still failing", "It still leaves out details AI looks for."),
+                     (r"voice score", "It doesn’t sound enough like the brand yet."),
+                     (r"editor issue", "The writing needs another edit.")):
+        if re.search(pat, why):
+            return say
+    return why
+
+
 def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = None) -> dict:
     need = ["approval.json", "plan.json", "audit.json", "prompts.json", "gate.json"]
     missing = [n for n in need if not (rd / n).exists()]
@@ -111,6 +197,7 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
         spec = FACT_FORM.get(q["key"], {"label": fact_sheet.LABEL.get(topic, q["label"]) if topic != q["key"] else q["label"], "kind": "text"})
         facts.append({"field": field, "help": q.get("why", ""), "group": q.get("handle") or "", **spec})
     changeset = jload(rd / "changeset.json", {}) or {}
+    names = {p.get("handle"): p.get("title") for p in cat.get("products", [])}
     previews = {}
     for c in changeset.get("changes", []):
         pv = c.get("preview")
@@ -151,13 +238,13 @@ def build_payload(rd: Path, submit_url: str | None, revenue_path: str | None = N
                     "products": [{k: p.get(k) for k in ("handle", "title", "url", "score", "issues")} for p in cat.get("products", [])]},
         "files": collect_files(assets), "facts": facts, "roles": ROLE_NAMES, "submit_url": submit_url,
         "revenue": jload(Path(revenue_path), None) if revenue_path else jload(rd / "ai_revenue.json", None),
-        "changeset_sha256": approval.get("changeset_sha256"), "summary": {k: v.replace(str(rd), f"runs/{rd.name}") if isinstance(v, str) else v  # no server paths in a shared page
+        "changeset_sha256": approval.get("changeset_sha256"), "summary": {k: re.sub(r"/\S*/" + re.escape(rd.name), f"runs/{rd.name}", v.replace(str(rd), f"runs/{rd.name}")) if isinstance(v, str) else v  # no server paths in a shared page
                     for k, v in (approval.get("summary") or {}).items()},
         "changes": [{k: c.get(k) for k in ("kind", "url", "summary", "title", "title_before", "title_after", "meta_before",
-                                          "meta_after", "words_before", "words_after", "preview")}
+                                          "meta_after", "words_before", "words_after", "preview")} | plain_change(c, names)
                     for c in changeset.get("changes", [])],
         "previews": previews, "emails": list(emails.values()),
-        "held": [{"what": a, "why": r} for a, r in approval_packet.held_assets(rd)],
+        "held": [{"what": a, "why": r} | plain_held(a, r, names, facts) for a, r in approval_packet.held_assets(rd)],
         "proof_pairs": experiment.live_pairs(rd),
         "why_lost": (((jload(rd / "reading" / "checked.json", {}) or {}).get("readings") or {}).get("why-lost") or {})
         .get("reasons", []),
@@ -172,7 +259,6 @@ def safe_json(obj) -> str:
 
 def themed_css() -> str:
     """Follow the OS theme, and also an explicit data-theme="light|dark" set on <html> by a host viewer."""
-    import re
     light = re.search(r":root\{(.*?)\n\}", CSS, re.S).group(1)
     dark = re.search(r"@media \(prefers-color-scheme:dark\)\{:root\{(.*?)\n\}\}", CSS, re.S).group(1)
     seg_dark = ".seg button[aria-pressed=true]{background:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(0,0,0,.3)}"
@@ -323,7 +409,7 @@ PAGE = """<!DOCTYPE html>
     <main class="main">
       <header class="toolbar">
         <div class="tb-title"><h1 id="tb-title"></h1><span id="tb-sub"></span></div>
-        <div class="tb-actions"><span class="fp" id="tb-fp" title="Plan fingerprint"></span><button class="btn primary" id="tb-approve">Review &amp; Approve</button></div>
+        <div class="tb-actions"><button class="btn primary" id="tb-approve">Review &amp; Approve</button></div>
       </header>
       <div class="scroll" id="scroll"><div class="view" id="view"></div></div>
     </main>
@@ -409,7 +495,7 @@ a{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in
 .nav-item:hover{background:var(--fill)}
 .nav-item[aria-current=page]{background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 88%,#fff),var(--tint));color:var(--on-tint);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 12px color-mix(in srgb,var(--tint) 35%,transparent)}
 .nav-item[aria-current=page] svg{color:var(--on-tint)}
-.nav-item[aria-current=page] .badge{background:rgba(255,255,255,.28);color:#fff}
+.nav-item[aria-current=page] .badge{background:color-mix(in srgb,var(--on-tint) 22%,transparent);color:var(--on-tint)}
 .side-foot{margin-top:auto;padding:10px;font-size:11px;color:var(--label2);display:flex;flex-direction:column;gap:4px}
 /* main */
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--grouped)}
@@ -417,7 +503,6 @@ a{color:var(--link);text-decoration:underline;text-decoration-color:color-mix(in
 .tb-title{min-width:0}.tb-title h1{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
 .tb-title span{font-size:11px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .tb-actions{display:flex;gap:10px;align-items:center}
-.fp{font:11px var(--mono);color:var(--label3)}
 .scroll{flex:1;overflow:auto;scroll-behavior:smooth}
 .view{max-width:920px;margin:0 auto;padding:26px 28px 60px}
 .large-title{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
@@ -706,9 +791,8 @@ function route(){
 function buildChrome(){
   if (SALES) return salesChrome();
   document.getElementById("sb-host").textContent = (CLIENT ? "For " : "Prepared for ") + D.brand;
-  if (CLIENT){ document.getElementById("tb-fp").hidden = true; document.getElementById("tb-approve").textContent = "Your Decision"; }
+  if (CLIENT){ document.getElementById("tb-approve").textContent = "Your Decision"; }
   document.getElementById("tb-sub").textContent = D.brand + " · " + fmtDate(D.start) + " – " + fmtLong(D.end);
-  document.getElementById("tb-fp").textContent = (D.plan_sha256||"").slice(0,12);
   const tb = document.getElementById("tb-approve"); tb.addEventListener("click", ()=>go("approve"));
   const nav = document.getElementById("nav");
   nav.append(h("div",{class:"side-h",text:CLIENT ? fmtDate(D.start) + " – " + fmtDate(D.end) : "GEO Plan"}));
@@ -728,7 +812,6 @@ const SALES_RENDER = {};
 function salesChrome(){
   const A = D.agency || {};
   document.getElementById("sb-host").textContent = "For " + D.brand;
-  document.getElementById("tb-fp").hidden = true;
   document.getElementById("tb-sub").textContent = D.brand + " · " + (SALES === "snapshot" ? "AI visibility snapshot" : "Proposal") + " · " + fmtLong(D.created ? D.created.slice(0,10) : "");
   const tb = document.getElementById("tb-approve");
   if (SALES === "proposal"){ tb.textContent = "Accept Proposal"; tb.addEventListener("click", ()=>go("accept")); }
@@ -1250,20 +1333,31 @@ const GROUP_NAMES = {technical:"Technical", schema:"Structured data", content:"C
 function previewSheet(c){
   const doc = D.previews[c.preview];
   const body = h("div",{},
-    h("p",{class:"subtitle",text:c.summary}),
+    h("p",{class:"subtitle",text:CLIENT ? c.summary : (c.plain || c.summary) + " (" + pathOf(c) + ")"}),
     c.title_after ? group("Page title", [row({title:c.title_after, sub:"Now: " + (c.title_before || "—")})]) : null,
     c.meta_after ? group("Search description", [row({title:c.meta_after, sub:"Now: " + (c.meta_before || "(none)")})]) : null,
     doc ? h("iframe",{class:"preview",sandbox:"",title:"Before and after: " + c.url,srcdoc:doc,style:"width:100%;height:60vh;border:0;border-radius:10px;background:#fff"}) : null);
-  openSheet(c.url, body, [h("button",{class:"btn primary",onclick:closeSheet}, "Done")]);
+  openSheet(CLIENT ? c.url : c.name || c.url, body, [h("button",{class:"btn primary",onclick:closeSheet}, "Done")]);
+}
+const pathOf = c => c.url.replace(/^https?:\/\/[^/]+/,"") || c.url;
+function heldSheet(x){
+  openSheet(x.name || x.what, h("div",{}, h("p",{text:x.plain || x.why}), group("System notes", x.why.split(/; (?![^(]*\))/).map(w => row({title:cap(w)})))),
+    [x.group === "facts" ? h("button",{class:"btn",onclick:()=>{ closeSheet(); go("approve"); }}, "Fill in the facts") : null, h("button",{class:"btn primary",onclick:closeSheet}, "Done")].filter(Boolean));
 }
 RENDER.changes = () => {
   const v = h("div",{}), site = D.changes.filter(c => /^(product|page|data)/.test(c.kind)), other = D.changes.filter(c => !/^(product|page|data)/.test(c.kind));
-  const pname = c => CLIENT ? (c.title || c.title_after || c.url) : (c.url.replace(/^https?:\/\/[^/]+/,"") || c.url);
-  v.append(h("h1",{class:"large-title",text:CLIENT ? "Your Pages" : "Site Changes"}), h("p",{class:"subtitle",text:CLIENT ? "Clearer facts that AI assistants can quote. Tap a page to compare it with today." : "Everything approval changes on your store, with a before-and-after preview. Changes go to a copy of your theme first, are re-checked, and only then go live."}));
-  if (site.length) v.append(group("Pages", site.map(c => row({title:pname(c), subPre:cap(c.kind), sub:CLIENT ? c.url.replace(/^https?:\/\/[^/]+/,"") : c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
-  if (other.length && !CLIENT) v.append(group("Behind the scenes", other.map(c => row({title:cap(c.kind), sub:c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
-  if (CLIENT && other.length) v.append(group("Behind the scenes", [row({title:"Search engines and AI crawlers", sub:"Structured data, crawler settings, your product feed and analytics are updated too."})]));
-  if ((D.held||[]).length && !CLIENT) v.append(group("Held back", D.held.map(x => row({title:x.what, sub:x.why, trail:pill("high","Held")})), {footer:"Not published and not sent, whatever you decide, until the facts are confirmed."}));
+  const held = D.held || [], heldRows = (k, o) => { const L = held.filter(x => (x.group || "pages") === k); if (L.length) v.append(group(o.title, L.map(x => row({title:x.name || x.what, sub:x.plain || x.why, onclick:()=>heldSheet(x)})), {footer:o.footer})); };
+  v.append(h("h1",{class:"large-title",text:CLIENT ? "Your Pages" : "Site Changes"}), h("p",{class:"subtitle",text:CLIENT ? "Clearer facts that AI assistants can quote. Tap a page to compare it with today." : "What changes on the store after approval, and what’s still waiting. Nothing here is live yet."}));
+  if (CLIENT){
+    if (site.length) v.append(group("Pages", site.map(c => row({title:c.title || c.title_after || c.url, subPre:cap(c.kind), sub:pathOf(c), onclick:c.preview ? ()=>previewSheet(c) : null}))));
+    if (other.length) v.append(group("Behind the scenes", [row({title:"Search engines and AI crawlers", sub:"Structured data, crawler settings, your product feed and analytics are updated too."})]));
+  } else {
+    if (site.length) v.append(group("Pages shoppers will see", site.map(c => row({title:c.name || pathOf(c), sub:c.plain || c.summary, onclick:c.preview ? ()=>previewSheet(c) : null})), {footer:"Tap a page to see it before and after."}));
+    if (other.length) v.append(group("Changes shoppers won’t see", other.map(c => row({title:c.name || cap(c.kind), sub:c.plain || c.summary, onclick:c.preview ? ()=>previewSheet(c) : null}))));
+    heldRows("facts", {title:"Waiting for facts from the store", footer:"We don’t guess. These product pages stay as they are until the store tells us."});
+    heldRows("pages", {title:"Pages not ready yet", footer:"These won’t go live this month."});
+    heldRows("emails", {title:"Emails we’re not sending", footer:"We only write to an editor when we have something useful for their article."});
+  }
   const pq = pairsGroup(); if (pq) v.append(pq);
   if (!D.changes.length) v.append(h("p",{class:"empty",text:"No site changes this month."}));
   return v;
@@ -1311,7 +1405,7 @@ RENDER.approve = () => {
   if (CLIENT) clientFacts(v); else {
   const fgroups = {}; D.facts.forEach(f => (fgroups[f.group||""] = fgroups[f.group||""] || []).push(f));
   Object.keys(fgroups).sort((a,b) => (a !== "") - (b !== "")).forEach(gname => {
-    v.append(group(gname ? "Confirm facts · " + gname : "Confirm a few facts", fgroups[gname].map(f => {
+    v.append(group(gname ? "Confirm facts · " + ((D.catalog.products.find(p => p.handle === gname) || {}).title || gname) : "Confirm a few facts", fgroups[gname].map(f => {
       const id = "f-" + f.field.replace(/\W/g,"-");
       let input;
       if (f.kind === "select") input = h("select",{class:"field",id}, h("option",{value:"",text:"Choose…"}), f.options.map(([val,txt]) => h("option",{value:val,text:txt})));
