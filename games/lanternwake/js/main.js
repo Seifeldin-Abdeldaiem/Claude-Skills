@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
 import { buildLevel } from './cave.js';
-import { person, Crowd } from './chars.js';
+import { Crowd, emote, EMOTES } from './chars.js';
 import { Batcher } from './mb.js';
+import { freshLook, heroGeo, wardrobe } from './look.js';
 import { Motes, Sparks } from './fx.js';
 import { ic, I } from './icons.js';
 import { initBuild, freshLand, homes } from './land.js';
@@ -27,12 +28,12 @@ const UP = {
   boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
   heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
 };
-const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), ...freshFolk() });
+const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), ...freshFolk() });
 
 let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
 if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
 const S = Object.assign(fresh(), data || {});
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* storage blocked */ } };
 window.claude?.hot?.snapshot(() => S);
 const maxHp = () => 100 + S.up.heart * 25;
@@ -58,7 +59,7 @@ addEventListener('resize', resize); resize();
 
 /* ---------- player ---------- */
 const player = { x: W.SPAWN.x, z: W.SPAWN.z, y: 1, ry: Math.PI, face: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0, go: 0 };
-const hero = new Crowd(person({ seed: 9, robe: 0x2b5f93, sash: 0xffcf70, trim: 0xfff0d0, hair: 0x33201a, hat: 'straw', staff: true }), 1);
+const hero = new Crowd(heroGeo(S.look), 1), HP = {};
 const slash = new THREE.Mesh(new THREE.RingGeometry(.7, 2.3, 40, 1, Math.PI * 1.5 - 1.25, 2.5).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 } },
   vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -141,7 +142,7 @@ function openPanel(title, html, wire) {
   paused = true; stick.x = stick.y = 0; keys.clear();
   $('panelBox').innerHTML = `<h2>${title}</h2>${html}<button class="big alt" id="close">Close</button>`;
   $('panel').classList.add('on');
-  $('close').onclick = closePanel;
+  $('panelBox').classList.remove('wide'); $('close').onclick = closePanel;
   wire?.();
 }
 function closePanel() { $('panel').classList.remove('on'); paused = false; hud(); save(); }
@@ -378,7 +379,7 @@ addEventListener('keydown', e => {
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === ' ') attack(); if (k === 'e') useNow(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'b' && !paused && mode === 'surface') near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
+  if (k === ' ') attack(); if (k === 'e') useNow(); if (+k > 0 && EM[k - 1]) act(EM[k - 1]); if (k === 'o') $('panel').classList.contains('on') ? closePanel() : !paused && dressUp(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'b' && !paused && mode === 'surface') near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
@@ -410,7 +411,12 @@ let dist = 11.5, orb = null; const view = { yaw: 0, pitch: .40, d: 11.5, idle: 9
 function turnView(a, b) { view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
 addEventListener('wheel', e => { if (build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
 $('bZoom').onclick = () => dist = dist < 9 ? 11.5 : dist < 14 ? 19 : 7;
-$('bJournal').innerHTML = I.book; $('bJournal').onclick = journal;
+$('bJournal').innerHTML = I.book; $('bJournal').onclick = journal; $('bLook').innerHTML = I.look; $('bLook').onclick = dressUp; $('emote').innerHTML = I.wave;
+function dressUp() { wardrobe({ S, gfx, openPanel, sfx, wear: () => { hero.swap(heroGeo(S.look)); save(); } }); }
+const EM = Object.keys(EMOTES);
+function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
+$('emote').onclick = () => $('emotes').classList.toggle('on'); $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
+$('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { act(b.dataset.e); $('emotes').classList.remove('on'); } };
 let mute = false;
 $('bMute').onclick = () => { mute = !mute; setMuted(mute); $('bMute').innerHTML = I[mute ? 'mute' : 'sound']; };
 $('bHelp').onclick = helpPanel;
@@ -518,7 +524,9 @@ function step(dt) {
   motes.update(dt); sparks.update(dt);
   let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); player.face += turn * Math.min(1, dt * 16);
   const sw = player.swing / .25;
-  hero.begin(); hero.put(player.x, player.y, player.z, player.face + (sw > 0 ? Math.sin(sw * 3.14) * .7 : 0), 1.12, player.step, player.go, sw > 0 ? -1.6 + sw * 2.2 : fishing ? -.9 : rest ? (rest.s.id === 'swing' ? -2.3 : -.5) : -.12 - Math.sin(clock * 1.6) * .05, player.inv > 0 && hurtK > .05 ? .8 : 0, player.dash > 0 ? .4 : player.go * .08); hero.end();
+  let em = null; if (player.emT > 0) { player.emT -= dt; if (player.go > .4) player.emT = 0; else em = emote(player.em, player.emD - player.emT); }
+  const idle = Math.sin(clock * 1.6) * .05, talkTo = people.cur, pose = HP; pose.yaw = (em?.[5] || 0) + (player.go < .1 && !talkTo ? Math.sin(clock * .5) * Math.max(0, Math.sin(clock * .23)) * .6 : 0); pose.pitch = (em?.[6] || 0) + (rest ? .18 : 0); pose.mouth = em && player.em !== 'bow' ? .6 : 0; pose.left = em ? em[1] : fishing ? .7 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .05 + idle; pose.dye = null;
+  hero.begin(); hero.put(player.x, player.y + (em?.[3] || 0), player.z, player.face + (em?.[4] || 0) + (sw > 0 ? Math.sin(sw * 3.14) * .7 : 0), 1.12, player.step, player.go, sw > 0 ? .3 + sw * 1.7 : em ? em[0] : fishing ? 1.0 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .08 + idle, player.inv > 0 && hurtK > .05 ? .8 : 0, (em?.[2] || 0) + (player.dash > 0 ? .4 : player.go * .08), pose); hero.end();
   slash.position.set(player.x, player.y + .8, player.z); slash.rotation.y = player.ry; slash.material.uniforms.a.value = sw; slash.visible = sw > 0;
   U.uHero.value.set(player.x, player.y + .9, player.z);
   const fl = 1 + Math.sin(clock * 9) * .04 + Math.sin(clock * 23) * .025, lx = player.x + Math.sin(player.face - .8) * .55, lz = player.z + Math.cos(player.face - .8) * .55;

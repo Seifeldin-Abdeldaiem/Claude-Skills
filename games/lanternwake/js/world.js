@@ -4,7 +4,7 @@ import { MB, C, L, rng, noise, Batcher, clamp, smooth, lerp, tint } from './mb.j
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { makeFlora } from './flora.js';
 import * as A from './build.js';
-import { person, beast, ghost, Crowd } from './chars.js';
+import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, emote } from './chars.js';
 import { makeWater, beam } from './fx.js';
 import { buildSpots, SPOTS, DOCKS2, flatten, clearOf, bare } from './spots.js';
 export { SPOTS };
@@ -294,11 +294,11 @@ export function buildWorld(gfx, extraLights) {
   const occT = dataTex(Uint8Array.from(occ, v => v * 255), SN, SN, THREE.RedFormat, THREE.UnsignedByteType), hgtT = dataTex(toHalf(h16), SN, SN, THREE.RedFormat, THREE.HalfFloatType), sA = dataTex(sa, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType), sB = dataTex(sb, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType);
   let landLights = [];
   let rt = null; const relight = () => { rt?.dispose(); rt = gfx.bake([...lights, ...landLights, ...extraLights()], N, N * Q.lf, occT); enter(); };
-  const amb = new THREE.Color(.055, .085, .10);
+  const amb = new THREE.Color(.040, .078, .092);
   const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = occT; U.uHgt.value = hgtT; U.uSplA.value = sA; U.uSplB.value = sB; U.uSize.value = N; U.uCave.value = 0; U.uAmb.value.copy(amb); };
 
   /* ---- moon ---- */
-  const hemi = new THREE.HemisphereLight(0x7fb4c8, 0x2a3324, .85); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
+  const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
 
   /* ---- fishing ---- */
   const walkable = (x, z) => inside(x, z) && !solid[idx(x, z)] && tile[idx(x, z)] !== T.water;
@@ -315,12 +315,11 @@ export function buildWorld(gfx, extraLights) {
   for (let i = nodes.length - 1; i >= 0; i--) if (!near(nodes[i].x, nodes[i].z)) nodes.splice(i, 1);
 
   /* ---- crowds ---- */
-  const looks = [...[0x9c3a34, 0x35608c, 0x4d7a52, 0x8a5f9c, 0xc28a3a].map((r, i) => person({ seed: i + 1, robe: r, hat: i % 4 === 0 ? 'straw' : null, hair: [0x2a1a18, 0x6a4632, 0x1c1a24][i % 3], bun: i % 2 === 1, lamp: i === 2, happy: i % 2 === 0, sash: [0xe5bb6a, 0xf0e2c4, 0xc4503a][i % 3] })),
-    ...[['fox', 0x2f5f6e], ['fox', 0x8c2f3c], ['cat', 0x3f5a9c], ['cat', 0xb5604a], ['bunny', 0x7a4a8c], ['bunny', 0x3c7a5c], ['tanuki', 0x345a4c], ['frog', 0xb5823a]].map(([k, r], i) => beast(k, { seed: 20 + i, robe: r, hat: [null, 'straw', 'leaf', null, 'sack', 'leaf', 'straw', 'leaf'][i], lamp: i % 3 === 1, happy: i % 2 === 0 }))];
-  const crowds = looks.map(g => new Crowd(g, 60, scene)), npcs = [];
+  const looks = TOWN.map(figure);
+  const crowds = looks.map(g => new Crowd(g, 40, scene)), distant = TOWN.map(o => new Crowd(farFigure(o), 60, scene)), npcs = [];
   const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2); for (let i = 0; i <= n; i++) if (!walkable(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
   const PATH = new Set([T.road, T.paving, T.wood, T.sand]);
-  for (const [hx, hz, hr, count] of [[0, 8, 14, 66], [0, -10, 24, 40], [0, 20, 26, 46], [26, 0, 11, 16], [-26, -8, 10, 12], [0, 96, 20, 44], [68, -5, 14, 14], [80, 14, 12, 8], [-70, -4, 14, 9], [0, -74, 8, 14], [-64, 60, 10, 12]]) for (let i = 0; i < count; i++) for (let k = 0; k < 90; k++) { const x = hx + (R() - .5) * 2 * hr, z = hz + (R() - .5) * 2 * hr; if (walkable(x, z) && PATH.has(get(x, z)) && reach[idx(x, z)]) { npcs.push({ x, z, tx: x, tz: z, hx, hz, hr, sp: .9 + R() * 1.2, wait: R() * 3, ry: R() * 6, g: R() * looks.length | 0, ph: R() * 6, s: .92 + R() * .16 }); break; } }
+  for (const [hx, hz, hr, count] of [[0, 8, 17, 30], [0, -10, 26, 22], [0, 24, 28, 26], [28, 0, 14, 12], [-28, -4, 14, 12], [30, 24, 14, 8], [-28, 24, 14, 8], [0, -36, 16, 9], [0, 52, 16, 9], [0, 96, 24, 32], [68, -5, 16, 13], [80, 14, 14, 9], [-70, -4, 16, 9], [0, -74, 10, 9], [-64, 60, 12, 10]]) for (let i = 0; i < count; i++) for (let k = 0; k < 90; k++) { const x = hx + (R() - .5) * 2 * hr, z = hz + (R() - .5) * 2 * hr; if (walkable(x, z) && PATH.has(get(x, z)) && reach[idx(x, z)] && (k > 60 || !npcs.some(o => Math.hypot(o.x - x, o.z - z) < 2.6))) { npcs.push({ x, z, tx: x, tz: z, hx, hz, hr, sp: .9 + R() * 1.2, wait: R() * 3, ry: R() * 6, g: R() * looks.length | 0, ph: R() * 6, s: .92 + R() * .16, dye: DYES[R() * DYES.length | 0] }); break; } }
 
   /* ---- the player's buildings ---- */
   let landObjs = []; const splatT = { get a() { return sA; }, get b() { return sB; } }, GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
@@ -347,16 +346,22 @@ export function buildWorld(gfx, extraLights) {
   const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); let fwT = 8, waterNear = true, wt = 0, lodT = 0;
   const FAR = { grass: 40, flower: 56, fern: 46, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 84, azalea: 84, redbush: 84, fence: 100 };
   const lod = [...B.items.entries()].map(([k, list]) => { const [n, cx, cz] = k.split('|'); return { ms: list[0].meshes, x: (+cx + .5) * 24, z: (+cz + .5) * 24, f: (FAR[n.replace(/\d+$/, '')] || 142) + 12 }; });
-  let cheer = 0;
+  let cheer = 0; const CP = {};
   /* view: camera x, z and its forward direction. rain: 0..1, opens umbrellas */
   function update(dt, t, px, pz, fx, view, rain = 0) {
     if ((lodT -= dt) < 0) { lodT = .25; for (const l of lod) { const v = Math.hypot(l.x - view.x, l.z - view.z) < l.f; for (const m of l.ms) m.visible = v; } }
     cheer = Math.max(0, cheer - dt * .35); brolly.begin();
-    for (const c of crowds) c.begin();
+    for (const c of crowds) c.begin(); for (const c of distant) c.begin();
     for (const n of npcs) { const cx0 = n.x - view.x, cz0 = n.z - view.z, cd = Math.hypot(cx0, cz0), far = (view.hush && Math.hypot(n.x - px, n.z - pz) < 4.2) || cd > 58 || cd < 1.9 || (cd > 16 && cx0 * view.fx + cz0 * view.fz < 0); const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz); let mv = 0;
-      if (n.hold > 0) { n.hold -= dt; let a = Math.atan2(px - n.x, pz - n.z) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); n.ry += a * Math.min(1, dt * 7); } else if (n.wait > 0) n.wait -= dt; else if (d < .2) { const x = n.x + (Math.random() - .5) * 16, z = n.z + (Math.random() - .5) * 16; if (Math.hypot(x - n.hx, z - n.hz) < n.hr * 1.4 && (n.free || PATH.has(get(x, z))) && clear(n.x, n.z, x, z)) { n.tx = x; n.tz = z; n.wait = Math.random() * 3.5; } else n.wait = .2; } else { const s = Math.min(d, n.sp * dt); n.x += dx / d * s; n.z += dz / d * s; let a = Math.atan2(dx, dz) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); n.ry += a * Math.min(1, dt * 8); mv = 1; n.ph += dt * n.sp * 5.2; }
-      if (!far) { const j = cheer > 0 && Math.hypot(n.x - px, n.z - pz) < 16 ? Math.abs(Math.sin(t * 7 + n.ph)) * .32 * Math.min(1, cheer) : 0, y = groundY(n.x, n.z) + j, um = rain > .15 && (n.ph0 ??= n.g * 7 % 10) < 6; crowds[n.g].put(n.x, y, n.z, n.ry, n.s, n.ph, mv, um ? -.9 : j ? -2.4 : mv ? 0 : Math.sin(t * 1.3 + n.hx + n.ph) * .12); if (um) { brolly.m.setColorAt(Math.min(brolly.n, 199), UMB[n.g % 5]); brolly.put(n.x + Math.cos(n.ry) * .12, y + .06, n.z - Math.sin(n.ry) * .12, n.ry, n.s, 0, 0, 0, 0, .1); } } }
-    for (const c of crowds) c.end(); brolly.end(); if (brolly.m.instanceColor) brolly.m.instanceColor.needsUpdate = true;
+      if (n.hold > 0) { n.hold -= dt; let a = Math.atan2(px - n.x, pz - n.z) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); n.ry += a * Math.min(1, dt * 7); } else if (n.wait > 0) n.wait -= dt; else if (d < .2) { const x = n.x + (Math.random() - .5) * 16, z = n.z + (Math.random() - .5) * 16; if (Math.hypot(x - n.hx, z - n.hz) < n.hr * 1.4 && (n.free || PATH.has(get(x, z))) && !npcs.some(o => o !== n && (Math.hypot(o.tx - x, o.tz - z) < 2.4 || Math.hypot(o.x - x, o.z - z) < 2)) && clear(n.x, n.z, x, z)) { n.tx = x; n.tz = z; n.wait = Math.random() * 3.5; } else n.wait = .2; } else { const s = Math.min(d, n.sp * dt); n.x += dx / d * s; n.z += dz / d * s; let a = Math.atan2(dx, dz) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); n.ry += a * Math.min(1, dt * 8); mv = 1; n.ph += dt * n.sp * 5.2; }
+      /* personal space: ease away from each other, and step aside for the player */
+      if (cd < 32) { let sx = 0, sz = 0; for (const o of npcs) { if (o === n) continue; const ax = n.x - o.x, az = n.z - o.z, q = ax * ax + az * az; if (q < 2.2 && q > 1e-4) { const k = (1.48 - Math.sqrt(q)) * .9 / Math.sqrt(q); sx += ax * k; sz += az * k; } } const ax = n.x - px, az = n.z - pz, q = Math.hypot(ax, az); if (q < 1.15 && q > .01 && !(n.hold > 0)) { sx += ax / q * (1.15 - q) * 5; sz += az / q * (1.15 - q) * 5; } if (sx || sz) { const x = n.x + sx * dt, z = n.z + sz * dt; if (walkable(x, z)) { n.x = x; n.z = z; } } }
+      if (!far) {
+        const near = Math.hypot(n.x - px, n.z - pz), j = cheer > 0 && near < 16, um = rain > .15 && n.g * 7 % 10 < 6, y = groundY(n.x, n.z); let e = null; if (n.emT > 0) { n.emT -= dt; if (n.emT < n.emD) e = emote(n.em, n.emD - n.emT); } else if (j) e = emote('cheer', t + n.ph);
+        /* glance at whoever walks past */
+        let look = 0; if (near < 5.5) { look = Math.atan2(px - n.x, pz - n.z) - n.ry; look = Math.atan2(Math.sin(look), Math.cos(look)); look = Math.abs(look) < 1.7 ? clamp(look, -.85, .85) : 0; } n.look = lerp(n.look || 0, look, Math.min(1, dt * 5)); const o = CP; o.yaw = n.look + (e?.[5] || 0); o.pitch = (e?.[6] || 0) + (mv ? 0 : Math.sin(t * .7 + n.ph * 3) * .06); o.left = e?.[1] || 0; o.mouth = n.hold > 0 ? .5 + .5 * Math.sin(t * 14) : 0; o.dye = n.dye; const s = n.s * (TOWN[n.g].small ? .78 : 1);
+        (cd < 12 ? crowds : distant)[n.g].put(n.x, y + (e?.[3] || 0), n.z, n.ry + (e?.[4] || 0), s, n.ph, mv, um ? 1.25 : e ? e[0] : mv ? 0 : Math.sin(t * 1.3 + n.hx + n.ph) * .12, 0, e?.[2] || 0, o); if (um) { brolly.m.setColorAt(Math.min(brolly.n, 199), UMB[n.g % 5]); brolly.put(n.x + Math.cos(n.ry) * .22, y + .06, n.z - Math.sin(n.ry) * .22, n.ry, s, 0, 0, 0, 0, .1); } } }
+    for (const c of crowds) c.end(); for (const c of distant) c.end(); brolly.end(); if (brolly.m.instanceColor) brolly.m.instanceColor.needsUpdate = true;
     FG[0].count = FG[1].count = 0; for (const f of floats) { let x = f.x, z = f.z; if (f.river) { f.z += f.sp * dt; if (f.z > 104) f.z = -104; x = riverX(f.z) + f.off * .6; z = f.z; } else { x += Math.sin(t * .2 + f.ph) * .3; z += Math.cos(t * .17 + f.ph) * .3; } if (Math.hypot(x - px, z - pz) > 62) continue; const m = FG[f.k]; if (m.count >= 160) continue; D.position.set(x, Math.sin(t * 1.6 + f.ph) * .025, z); D.rotation.set(Math.sin(t + f.ph) * .05, f.ph + t * .08, 0); D.scale.setScalar(1); D.updateMatrix(); m.setMatrixAt(m.count++, D.matrix); } FG.forEach(m => m.instanceMatrix.needsUpdate = true);
     let slot = 1; for (const b of boats) { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.rx, z = b.cz + Math.sin(b.a) * b.rz; b.m.position.set(x, Math.sin(t * 1.4 + b.a * 9) * .05, z); b.m.rotation.set(0, Math.atan2(-Math.sin(b.a) * b.rx * Math.sign(b.sp), Math.cos(b.a) * b.rz * Math.sign(b.sp)), Math.sin(t * 1.1 + b.a) * .03); if (slot < 3 && Math.hypot(x - px, z - pz) < 34) { U.uDynP.value[slot].set(x, 1.6, z, 7); U.uDynC.value[slot].set(1.6, .8, .3, 0); slot++; } } for (; slot < 3; slot++) U.uDynP.value[slot].w = 0;
     for (const f of fishing) { const k = .7 + (t * .7 + f.x) % 1; f.ring.scale.setScalar(k); f.ring.material.opacity = (1.7 - k) * .8; }
@@ -391,4 +396,4 @@ export function buildWorld(gfx, extraLights) {
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };
-export const spiritCrowds = scene => [beast('bunny', { seed: 31, robe: 0x6a3a8a, hat: 'sack', happy: true }), beast('fox', { seed: 32, robe: 0x2f6a74, lamp: true }), ghost(), beast('cat', { seed: 33, robe: 0x9c4a38, hat: 'leaf', happy: true }), beast('tanuki', { seed: 34, robe: 0x3c5a8c, hat: 'straw' }), beast('frog', { seed: 35, robe: 0xb5823a, hat: 'leaf' })].map(g => new Crowd(g, 6, scene));
+export const spiritCrowds = scene => [beast('bunny', { seed: 31, robe: 0x7a4a9a, pat: 'star', hat: 'sack', eyes: 'happy', scarf: 0xe0b03c }), beast('fox', { seed: 32, robe: 0x2f7f8a, pat: 'wave', hold: 'lamp', hat: 'mask' }), ghost(), beast('cat', { seed: 33, robe: 0xc4503a, pat: 'blossom', hat: 'leaf', eyes: 'happy', patch: 0x4a4048 }), beast('tanuki', { seed: 34, robe: 0x3f62a0, pat: 'check', hat: 'straw', gourd: true }), beast('frog', { seed: 35, robe: 0xe0933a, pat: 'arrow', hat: 'flowers' })].map(g => new Crowd(g, 6, scene));

@@ -23,6 +23,8 @@ export const I = {
   help: svg(`<path d="M10 11q0-7 6.500-7T23 10.500q0 3.500-4 5.500-2.500 1.300-2.500 4.500" stroke="#e6cf9e" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="16.500" cy="26.500" r="2.300" fill="#e6cf9e"/>`),
   dash: svg(`<path d="M13 5q12 2 14 13-6-3-9 0 0 5-5 8 2-6-1-9-5-1-9 2Q5 10 13 5z" fill="#cfe9ee" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),
   bite: svg(`<path d="M13 3h6l-1 16h-4zM13.500 23h5v5h-5z" fill="#ffd060" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),
+  look: svg(`<path d="M11 4 3 9l3 7 3-1v13h14V15l3 1 3-7-8-5-5 6z" fill="#4f8fc4" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="m11 4 5 6 5-6M9 19h14v4H9z" fill="#f2c14e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/>`),
+  wave: svg(`<path d="M9 17 6 11q-1-3 1-3t3 2l2 4-2-8q0-3 2-3t3 2l1 7V5q0-2 2-2t2 2v8l2-6q1-2 3-1t1 4l-2 10q-1 8-8 8-5 0-7-4z" fill="#f6cfa6" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),
   book: svg(`<path d="M5 5h10q2 0 2 2v21q0-2-2-2H5zM29 5H19q-2 0-2 2v21q0-2 2-2h10z" fill="#e6cf9e" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M23 10c-1.500-2.400-4-.6-3 1.400.6 1.300 3 3 3 3s2.400-1.700 3-3c1-2-1.500-3.800-3-1.400z" fill="#d8443c"/><path d="M8 11h6M8 15h6M8 19h4" stroke="#a88450" stroke-width="1.6"/>`),
   w_clear: svg(`<path d="M21 4A13 13 0 1 0 28 22 11 11 0 0 1 21 4z" fill="#ffe3a0" stroke="${K}" stroke-width="1.5"/>`),
   w_breeze: svg(`<path d="M3 12h16q5 0 5-4t-4-3M3 18h22q5 0 4 4t-5 3M3 24h10" stroke="#d5e6ea" stroke-width="2.800" fill="none" stroke-linecap="round"/>`),

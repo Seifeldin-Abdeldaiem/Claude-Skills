@@ -45,6 +45,7 @@ export const sfx = {
   hurt: () => tone(200, .3, 'sawtooth', .2, 0, -150),
   get: () => { tone(660, .12, 'triangle', .16); tone(880, .18, 'triangle', .14, .07); },
   coin: () => { tone(988, .1, 'square', .08); tone(1319, .25, 'square', .07, .08); },
+  clink: v => { tone(1450 + Math.random() * 120, .12, 'triangle', .05 * v); tone(2900, .06, 'sine', .03 * v); },
   chop: () => tone(150, .1, 'square', .16, 0, -60),
   splash: () => tone(500, .25, 'sine', .14, 0, -350),
   bite: () => { tone(1200, .1, 'sine', .2); tone(1200, .1, 'sine', .2, .14); },

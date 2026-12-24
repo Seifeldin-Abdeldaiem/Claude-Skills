@@ -1,4 +1,4 @@
-/* All surface materials are generated on the GPU at start-up: 14 tileable layers of albedo+height and normal+roughness. */
+/* All surface materials are generated on the GPU at start-up: 22 tileable layers of albedo+height and normal+roughness. */
 import * as THREE from 'three';
 import { rng } from './mb.js';
 
@@ -18,9 +18,9 @@ void main(){
   vec2 u=vUv; vec3 c=vec3(.8); float h=.5; float n=fbm(u*6.,vec2(6.)), f=fbm(u*32.,vec2(32.));
   vec2 w=vec2(fbm(u*8.,vec2(8.)),fbm(u*8.+31.,vec2(8.)))-.5;
   if(uL==0){ c=vec3(.84+.16*f); h=f*.2; }
-  else if(uL==1){ vec4 v=voro(u*9.+w*.5,vec2(9.)); float e=smoothstep(.03,.24,v.y); float dome=1.-v.x*v.x*.9;
-    h=e*(.55+.3*v.z)*dome+f*.1; vec3 s=mix(mix(vec3(.40,.35,.33),vec3(.56,.45,.36),v.z),vec3(.34,.37,.42),step(.72,v.w));
-    s*=.62+.5*f+.28*dome; c=mix(mix(vec3(.12,.10,.075),vec3(.12,.16,.06),n),s,e); }
+  else if(uL==1){ vec4 v=voro(u*13.+w*.6,vec2(13.)); float e=smoothstep(.02,.26,v.y); float dome=1.-v.x*v.x*.9;
+    h=e*(.55+.3*v.z)*dome+f*.1; vec3 s=mix(mix(vec3(.38,.33,.30),vec3(.52,.40,.30),v.z),vec3(.27,.34,.36),step(.66,v.w));
+    s*=.62+.5*f+.28*dome; c=mix(mix(vec3(.15,.12,.08),vec3(.13,.19,.07),n),s,e); }
   else if(uL==2){ vec4 v=voro(u*22.,vec2(22.)); float p=step(.74,v.z)*smoothstep(.42,.28,v.x); h=n*.5+f*.25+p*.35;
     c=mix(vec3(.30,.20,.13),vec3(.50,.35,.22),n)*(.75+.5*f); c=mix(c,vec3(.52,.46,.40)*(.7+.5*v.w),p); }
   else if(uL==3){ float s=fbm(vec2(u.x*40.+w.x*6.,u.y*14.),vec2(40.,14.)); h=s*.7; c=mix(vec3(.09,.15,.045),vec3(.24,.31,.09),s*.8+n*.3); c=mix(c,vec3(.33,.31,.12),smoothstep(.62,.85,n)*.4); }
@@ -35,20 +35,31 @@ void main(){
   else if(uL==10){ float r=pow(sin(u.x*8.*6.2832)*.5+.5,1.4); h=r*.8+f*.25; c=mix(vec3(.13,.08,.055),vec3(.33,.21,.14),r*.7+f*.3); }
   else if(uL==11){ float s=fbm(vec2(u.x*90.,u.y*7.),vec2(90.,7.)); float r=fract(u.y*5.+w.x*.3); h=s*.6+(1.-r)*.35; c=vec3(1.,.90,.68)*(.38+.62*s)*(.65+.35*smoothstep(0.,.12,r)); }
   else if(uL==12){ vec2 q=u*96.*6.2832; float t=sin(q.x)*sin(q.y)*.5+.5; h=t*.25+n*.4; c=vec3(.80+.12*t+.14*n); }
-  else { float s=fbm(vec2(u.x*6.+w.x*2.,u.y*34.+w.y*7.),vec2(6.,34.)); vec4 v=voro(vec2(u.x*7.,u.y*22.)+w*2.,vec2(7.,22.)); h=s*.5+smoothstep(0.,.3,v.y)*.45; c=vec3(1.,.93,.85)*(.35+.5*s+.3*smoothstep(0.,.25,v.y)); }
+  else if(uL==13){ float s=fbm(vec2(u.x*6.+w.x*2.,u.y*34.+w.y*7.),vec2(6.,34.)); vec4 v=voro(vec2(u.x*7.,u.y*22.)+w*2.,vec2(7.,22.)); h=s*.5+smoothstep(0.,.3,v.y)*.45; c=vec3(1.,.93,.85)*(.35+.5*s+.3*smoothstep(0.,.25,v.y)); }
+  else if(uL==21){ float s=fbm(vec2(u.x*70.+w.x*7.,u.y*9.+w.y*2.),vec2(70.,9.)),t=fbm(vec2(u.x*26.+w.x*5.,u.y*6.),vec2(26.,6.)); h=s*.7+t*.3; c=vec3(1.,.97,.93)*(.42+.52*s+.34*t); }
+  else if(uL==20){ vec2 q=u*vec2(16.,20.); float col=floor(q.x); vec2 g=vec2(fract(q.x)-.5,fract(q.y+abs(fract(q.x)-.5)*.9)-.5); float st=smoothstep(.5,.1,abs(g.y))*smoothstep(.52,.2,abs(g.x)); h=st*.8+f*.15; c=vec3(.45+.55*st+.1*f); }
+  else { /* woven textiles: height above .6 marks the dyed motif */
+    float t=(sin(u.x*402.12)*sin(u.y*402.12))*.5+.5, m=0.;
+    if(uL==14){ vec2 q=u*vec2(6.,12.); for(int k=2;k>=0;k--){ float r=floor(q.y)+float(k)-0.; float ox=mod(r,2.)*.5; vec2 g=vec2(fract(q.x+ox)-.5,(q.y-r)*.5); float d=length(g); if(d<.5&&g.y>-.0+(-.5)) { m=smoothstep(.05,.02,abs(fract(d*6.+.25)-.5)-.14); } } }
+    else if(uL==15){ vec2 q=u*vec2(5.,5.); vec2 g=abs(fract(q)-.5); float a=min(g.x,g.y),b=abs(g.x-g.y),d=abs(g.x+g.y-.5); m=smoothstep(.045,.025,min(min(a,b),min(d,min(abs(g.x*2.+g.y-.5),abs(g.y*2.+g.x-.5))))); }
+    else if(uL==16){ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 c0=floor(u*5.)+vec2(i,j); vec2 id=mod(c0,5.); vec2 g=u*5.-c0-.5-(h2(id+3.)-.5)*.6; float R=.20+.16*h1(id+9.); float a=atan(g.y,g.x)+h1(id)*6.28,d=length(g)/R; float p=.72+.28*cos(a*5.); p*=1.-.18*smoothstep(.9,1.,cos(a*5.)); m=max(m,smoothstep(p,p-.12,d)*(1.-smoothstep(.2,.12,d))); } }
+    else if(uL==17){ float x=fract(u.x*8.); m=smoothstep(.02,.0,abs(x-.35)-.09)+smoothstep(.02,.0,abs(x-.62)-.025)+smoothstep(.02,.0,abs(x-.12)-.02); }
+    else if(uL==18){ vec2 q=floor(u*10.); m=mod(q.x+q.y,2.); }
+    else { vec2 q=u*vec2(8.,4.); float col=floor(q.x); float x=fract(q.x)-.5; float y=fract(q.y+mod(col,2.)*.5+abs(x)*.55); m=smoothstep(.02,.0,abs(y-.3)-.2)*step(.03,abs(x)); }
+    m=clamp(m,0.,1.); h=m*.62+t*.12+n*.2+(1.-m)*.04; c=vec3(.80+.12*t+.16*n); }
   gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),clamp(h,0.,1.));
 }`;
 const NORMALS = /* glsl */`
 precision highp float; uniform sampler2D tA; uniform int uL; varying vec2 vUv;
 void main(){ float e=1./512.; float h=texture2D(tA,vUv).a;
   float dx=texture2D(tA,vUv+vec2(e,0)).a-texture2D(tA,vUv-vec2(e,0)).a, dy=texture2D(tA,vUv+vec2(0,e)).a-texture2D(tA,vUv-vec2(0,e)).a;
-  float k=uL==1?5.:uL==9?5.:uL==6?4.5:uL==13?5.:uL==0?1.:uL==8?1.5:uL==12?1.2:3.;
+  float k=uL==1?5.:uL==9?5.:uL==6?4.5:uL==13?5.:uL==0?1.:uL==8?1.5:uL==12?1.2:uL>=14&&uL<20?.8:uL==21?1.6:3.;
   vec3 n=normalize(vec3(-dx*k,-dy*k,1.)); float av=0.; for(int i=0;i<8;i++){ float a=float(i)*.785; av+=texture2D(tA,vUv+vec2(cos(a),sin(a))*e*7.).a; }
   float cav=clamp(1.+(h-av/8.)*2.2,.35,1.15);
   float r=uL==1?.62-.25*h:uL==9?.5:uL==7?.72:uL==6?.8:.92; gl_FragColor=vec4(n.xy*.5+.5,r,cav/1.15); }`;
 
 export function buildLayers(renderer) {
-  const S = 512, n = 14, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
+  const S = 512, n = 22, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
   const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';

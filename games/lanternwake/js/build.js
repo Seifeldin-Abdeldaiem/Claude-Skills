@@ -44,7 +44,7 @@ function face(m, w, h, o, li) {
   m.box(0, h - .09, .04, w + .15, .17, .18, DARK); m.box(0, .1, .04, w + .1, .2, .18, DARK, L.wood, { ao: .5 }); m.box(0, h * .3, .03, w, .08, .12, DARK);
   for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .5) * bw, r = R(), door = o.door && i === (n >> 1);
     if (door) { m.box(x, h * .4, -.06, bw, h * .8, .04, tint(C(PAPER), .9), L.plain, { e: 1.2 }); const nc = C([0x9c2f28, 0x2f5d7a, 0x3c6a4a, 0x7a3f6a][R() * 4 | 0]); for (let k = 0; k < 4; k++) m.grid(3, 4, (u, t) => [x + (k - 1.5 + (u - .5) * .92) * bw / 4, h * .83 - t * h * .33, .13 + Math.sin(u * 5 + k) * .02 + t * .03, u, t, 1 - t * .15], nc, L.cloth, { flip: true }); m.box(x, h * .85, .14, bw, .05, .05, RAIL); continue; }
-    if (r < o.win) { shoji(m, x, h * .60, bw - .2, h * .52, .0, 2.0, 3, 4); m.box(x, h * .15, 0, bw, h * .3, .06, WOOD); }
+    if (r < o.win) { shoji(m, x, h * .60, bw - .2, h * .52, .0, 2.0, 3, 4); m.box(x, h * .15, 0, bw, h * .3, .06, WOOD); if (o.sill && R() < .7) { m.box(x, h * .27, .22, bw * .74, .15, .22, RAIL); const fc = [0xff8fa8, 0xffc24a, 0xf4f0ff, 0xff7048, 0xb08cf0][R() * 5 | 0]; for (let k = 0; k < 7; k++) { const u = (k / 6 - .5) * bw * .64, v = R(); m.ball(x + u, h * .27 + .12 + v * .05, .22 + (R() - .5) * .1, .085, .07, .08, tint(C(0x5f8a34), .7 + v * .6), L.grass, { n: 3, seg: 6 }); m.ball(x + u + (R() - .5) * .08, h * .27 + .19 + v * .07, .24 + (R() - .3) * .1, .045, .04, .045, fc, L.plain, { n: 3, seg: 6, e: .12 }); } } }
     else if (r < o.win + .25) { m.box(x, h * .5, -.02, bw, h, .06, C(o.wall), L.plaster, { ao: .55 }); m.box(x, h * .3, .02, bw, .1, .08, WOOD); }
     else { m.box(x, h * .5, -.03, bw, h, .05, tint(C(WOOD), .75)); for (let k = 0; k < 6; k++) m.box(x + (k - 2.5) * bw / 6, h * .5, .02, .08, h * .92, .06, WOOD); } }
   if (li) li.push([0, h * .55, 1.0, .9 * o.win * Math.min(3, w / 2.2)]);
@@ -58,7 +58,7 @@ export function house(seed, w, d, floors, o = {}) {
   for (let f = 0; f < floors; f++) {
     const h = f ? 1.95 : 2.25;
     m.box(0, y + h / 2, 0, W - .16, h - .05, D - .16, tint(C(WOOD), .35));
-    for (const [ry, sx, sz] of SIDES) { const fw = sx ? D : W; m.push(sx * W / 2, y, sz * D / 2, ry); const q = []; face(m, fw, h, { win: o.win ?? (sz === 1 ? .85 : .5), wall, door: sz === 1 && f === 0 }, q); m.pop();
+    for (const [ry, sx, sz] of SIDES) { const fw = sx ? D : W; m.push(sx * W / 2, y, sz * D / 2, ry); const q = []; face(m, fw, h, { win: o.win ?? (sz === 1 ? .85 : .5), wall, sill: sz === 1, door: sz === 1 && f === 0 }, q); m.pop();
       q.forEach(([, qy, off, i]) => li.push({ x: sx * (W / 2 + off), y: y + qy, z: sz * (D / 2 + off), c: AMBER, i: i * (sz === 1 ? 1.5 : .9), r: 7 })); }
     if (f === 0) { for (let x = -w / 2 - .55; x <= w / 2 + .56; x += (w + 1.1) / Math.max(2, Math.round(w / 2))) for (const z of [d / 2 + .62]) { m.box(x, y + h / 2, z, .15, h, .15, WOOD); }
       m.box(0, y + h - .1, d / 2 + .62, w + 1.3, .16, .16, WOOD); m.box(0, .14, d / 2 + 1.05, 1.5, .28, .5, STONE, L.rock); }
@@ -73,7 +73,9 @@ export function house(seed, w, d, floors, o = {}) {
   const cl = (f, x, z) => { m.push(x, .0, z, R() * 6); f(); m.pop(); };
   for (const s of [-1, 1]) { cl(() => barrel(m), s * (w / 2 + .5), d / 2 + 1.35); if (R() < .7) cl(() => crate(m, .55), s * (w / 2 + 1.25), d / 2 + .6 - R()); if (R() < .6) cl(() => pot(m), s * (w / 2 - .3), d / 2 + 1.35); }
   if (R() < .6) { m.push(w / 2 + 1.1, 1.75, d / 2 + .4, 0); m.box(0, 0, 0, .07, 3.4, .07, WOOD); m.grid(2, 8, (u, v) => [.06 + u * .45, 1.55 - v * 2.0, Math.sin(v * 6) * .05, u, v * 2], C([0xa3342b, 0x2c5e78, 0xd9a441][R() * 3 | 0]), L.cloth, { flip: true }); m.grid(2, 8, (u, v) => [.06 + u * .45, 1.55 - v * 2.0, Math.sin(v * 6) * .05 - .01, u, v * 2], C(0xa3342b), L.cloth); m.pop(); }
-  return { geo: m.geo(), li, w: w + 1.6, d: d + 1.8, h: y };
+  /* nothing on this island was ever quite straight: sagging ridges, leaning posts, walls that swell a little */
+  const s0 = seed * 1.7, ln = (R() - .5) * .16, bend = (X, Y, Z) => { const t = clamp(Y / y), q = clamp(1 - Math.pow(X / (w / 2 + 1), 2)); return [X * (1 + .05 * Math.sin(t * 5)) + ln * t * t * 2 + Math.sin(Y * 1.5 + Z * .8 + s0) * .035, Y - q * t * .24 + Math.sin(X * 1.0 + Z * .7 + s0) * .05 * t, Z * (1 + .035 * Math.sin(t * 5 + 1)) + Math.sin(Y * 1.7 + X * .7 + s0) * .035]; };
+  m.warp(bend); return { geo: m.geo(), li, w: w + 1.6, d: d + 1.8, h: y };
 }
 export function barrel(m) { m.lathe(0, 0, 0, [[0, 0], [.27, 0], [.33, .2], [.35, .38], [.33, .56], [.28, .74], [.28, .741], [.24, .71], [0, .71]], 12, WOOD, L.wood); for (const y of [.12, .6]) m.lathe(0, y, 0, [[.32, 0], [.345, .035], [.32, .07]], 12, 0x4a4038, L.plain); }
 export function crate(m, s = .6) { m.box(0, s / 2, 0, s, s, s, tint(C(WOOD), 1.15)); for (const a of [-1, 1]) for (const b of [-1, 1]) { m.box(a * s / 2, s / 2, b * s / 2, .07, s + .04, .07, DARK); m.box(0, s / 2 + a * s / 2, b * s / 2, s, .07, .05, DARK); m.box(b * s / 2, s / 2 + a * s / 2, 0, .05, .07, s, DARK); } }

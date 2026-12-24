@@ -2,7 +2,7 @@
    Each vertex carries tint colour, UVs in metres, and aux = (material layer, glow, anim/wind, ambient occlusion). */
 import * as THREE from 'three';
 
-export const L = { plain: 0, cobble: 1, dirt: 2, grass: 3, forest: 4, sand: 5, rock: 6, wood: 7, plaster: 8, tile: 9, soil: 10, thatch: 11, cloth: 12, bark: 13 };
+export const L = { plain: 0, cobble: 1, dirt: 2, grass: 3, forest: 4, sand: 5, rock: 6, wood: 7, plaster: 8, tile: 9, soil: 10, thatch: 11, cloth: 12, bark: 13, wave: 14, star: 15, blossom: 16, stripe: 17, check: 18, arrow: 19, knit: 20, fur: 21 };
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -43,7 +43,9 @@ export class MB {
     this.M.multiply(M4); return this;
   }
   pop() { this.M = this.st.pop(); return this; }
+  /* fk: default animation part for everything built while it is set; fu: pivot height for blinking eyes and talking mouths */
   vert(x, y, z, nx, ny, nz, u, v, c, l, e = 0, k = 0, ao = 1) {
+    if (this.fk && !k) k = this.fk; if (this.fu !== undefined) { u = this.fu; v = 0; }
     V.set(x, y, z).applyMatrix4(this.M); N3.set(nx, ny, nz).transformDirection(this.M);
     this.p.push(V.x, V.y, V.z); this.n.push(N3.x, N3.y, N3.z); this.t.push(u, v); this.c.push(c[0], c[1], c[2]); this.a.push(l, e, k, ao);
     return this.p.length / 3 - 1;
@@ -54,17 +56,15 @@ export class MB {
     const rot = o.rx || o.ry || o.rz;
     this.push(x, y, z, o.ry || 0, 1, o.rx || 0, o.rz || 0);
     const j = l === L.wood ? .82 + this.R() * .36 : 1, cc2 = tint(c, j), ou = this.R() * 9, ov = this.R() * 9;
-    const a = w / 2, b = h / 2, q = d / 2, e = o.e || 0, k = o.k || 0, aoB = o.ao ?? 1;
-    const F = [
-      [[-a, -b, q], [a, -b, q], [a, b, q], [-a, b, q], 0, 0, 1, w, h], [[a, -b, -q], [-a, -b, -q], [-a, b, -q], [a, b, -q], 0, 0, -1, w, h],
-      [[a, -b, q], [a, -b, -q], [a, b, -q], [a, b, q], 1, 0, 0, d, h], [[-a, -b, -q], [-a, -b, q], [-a, b, q], [-a, b, -q], -1, 0, 0, d, h],
-      [[-a, b, q], [a, b, q], [a, b, -q], [-a, b, -q], 0, 1, 0, w, d], [[-a, -b, -q], [a, -b, -q], [a, -b, q], [-a, -b, q], 0, -1, 0, w, d]];
-    for (const f of F) {
-      const su = f[7], sv = f[8], swap = sv > su && (l === L.wood || l === L.bark);
-      const uv = swap ? [[0, 0], [0, su], [sv, su], [sv, 0]] : [[0, 0], [su, 0], [su, sv], [0, sv]];
-      const id = [0, 1, 2, 3].map(i => this.vert(...f[i], f[4], f[5], f[6], uv[i][0] + ou, uv[i][1] + ov, cc2, l, e, k, f[i][1] < 0 ? aoB : 1));
-      this.ix.push(id[0], id[1], id[2], id[0], id[2], id[3]);
+    const a = w / 2, b = h / 2, q = d / 2, e = o.e || 0, k = o.k || 0, aoB = o.ao ?? 1, H = [a, b, q], mn = Math.min(w, h, d), r = mn < .085 ? 0 : Math.min(.075, mn * .27), P = [], ids = [], grain = l === L.wood || l === L.bark;
+    /* every edge is rounded over: eight corners, each split between its three faces */
+    for (let n = 0; n < 8; n++) for (let f = 0; f < 3; f++) {
+      const g = [n & 1 ? 1 : -1, n & 2 ? 1 : -1, n & 4 ? 1 : -1], p = H.map((v, t) => g[t] * (t === f ? v : v - r)), [m1, m2] = f === 0 ? [2, 1] : f === 1 ? [0, 2] : [0, 1], sw = grain && H[m2] > H[m1], nn = [0, 0, 0]; nn[f] = g[f];
+      P.push(p); ids.push(this.vert(...p, ...nn, p[sw ? m2 : m1] + ou, p[sw ? m1 : m2] + ov, cc2, l, e, k, g[1] < 0 ? aoB : 1));
     }
+    const sub = (u, v) => [u[0] - v[0], u[1] - v[1], u[2] - v[2]], quad = (A, B, D, F) => { const u = sub(P[B], P[A]), v = sub(P[D], P[A]), c0 = P[A], out = (u[1] * v[2] - u[2] * v[1]) * (c0[0] + P[D][0]) + (u[2] * v[0] - u[0] * v[2]) * (c0[1] + P[D][1]) + (u[0] * v[1] - u[1] * v[0]) * (c0[2] + P[D][2]) > 0, t = [A, B, D, F].map(n => ids[n]); if (F === undefined) out ? this.ix.push(t[0], t[1], t[2]) : this.ix.push(t[0], t[2], t[1]); else out ? this.ix.push(t[0], t[1], t[2], t[0], t[2], t[3]) : this.ix.push(t[0], t[2], t[1], t[0], t[3], t[2]); };
+    for (let f = 0; f < 3; f++) { const u = 1 << (f + 1) % 3, v = 1 << (f + 2) % 3, z = 1 << f; for (const s of [0, z]) quad(s * 3 + f, (s | u) * 3 + f, (s | u | v) * 3 + f, (s | v) * 3 + f); if (r) for (const s of [0, u]) for (const t of [0, v]) { const A = s | t, B = A | z; quad(A * 3 + (f + 1) % 3, B * 3 + (f + 1) % 3, B * 3 + (f + 2) % 3, A * 3 + (f + 2) % 3); } }
+    if (r) for (let n = 0; n < 8; n++) quad(n * 3, n * 3 + 1, n * 3 + 2);
     return this.pop();
   }
   /* surface of revolution; prof = [[radius, y], ...] bottom to top */
@@ -76,10 +76,9 @@ export class MB {
       const [r, py] = prof[i], a = prof[Math.max(0, i - 1)], b = prof[Math.min(prof.length - 1, i + 1)];
       if (i) run += Math.hypot(r - prof[i - 1][0], py - prof[i - 1][1]);
       let nr = b[1] - a[1], ny = -(b[0] - a[0]); const nl = Math.hypot(nr, ny) || 1; nr /= nl; ny /= nl;
-      const cl = o.cf ? o.cf(i / (prof.length - 1), c) : c;
-      for (let s = 0; s <= seg; s++) {
-        const th = s / seg * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th);
-        this.vert(cs * r, py, sn * r, cs * nr, ny, sn * nr, l === L.bark || l === L.wood ? run : s / seg * 6.28 * Math.max(.1, prof[0][0]), l === L.bark || l === L.wood ? s / seg * 1.2 : run, cl, l, o.e || 0, o.k || 0, o.ao ? lerp(o.ao, 1, i / (prof.length - 1)) : 1);
+            for (let s = 0; s <= seg; s++) {
+        const th = s / seg * Math.PI * 2, cs = Math.cos(th), sn = Math.sin(th), cl = o.cf ? o.cf(i / (prof.length - 1), c, th) : c;
+        this.vert(cs * r, py, sn * r, cs * nr, ny, sn * nr, l === L.bark || l === L.wood ? run : o.ur ? s / seg * o.ur : s / seg * 6.28 * Math.max(.1, prof[0][0]), l === L.bark || l === L.wood ? s / seg * 1.2 : run, cl, l, o.e || 0, o.k || 0, o.ao ? lerp(o.ao, 1, i / (prof.length - 1)) : 1);
       }
     }
     for (let i = 0; i < prof.length - 1; i++) for (let s = 0; s < seg; s++) {
@@ -107,7 +106,7 @@ export class MB {
       const rr = typeof r === 'function' ? r(i / (pts.length - 1)) : r;
       for (let s = 0; s <= seg; s++) {
         const th = s / seg * 6.2832, cs = Math.cos(th), sn = Math.sin(th), nx = A.x * cs + B.x * sn, ny = A.y * cs + B.y * sn, nz = A.z * cs + B.z * sn;
-        this.vert(p[0] + nx * rr, p[1] + ny * rr, p[2] + nz * rr, nx, ny, nz, run, s / seg * .8, c, l, o.e || 0, o.k || 0, 1);
+        this.vert(p[0] + nx * rr, p[1] + ny * rr, p[2] + nz * rr, nx, ny, nz, l >= 20 ? s / seg * .5 : run, l >= 20 ? run : s / seg * .8, o.cf ? o.cf(i / (pts.length - 1), c) : c, l, o.e || 0, o.k || 0, 1);
       }
     });
     for (let i = 0; i < pts.length - 1; i++) for (let s = 0; s < seg; s++) {
@@ -133,6 +132,8 @@ export class MB {
     }
     return this;
   }
+  /* bend every point made since vertex n0 */
+  warp(f, n0 = 0) { for (let i = n0 * 3; i < this.p.length; i += 3) { const q = f(this.p[i], this.p[i + 1], this.p[i + 2]); this.p[i] = q[0]; this.p[i + 1] = q[1]; this.p[i + 2] = q[2]; } return this; }
   geo() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
