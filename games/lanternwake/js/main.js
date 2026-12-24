@@ -1,27 +1,33 @@
+/* Game rules, input, HUD and the frame loop. */
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
 import { buildLevel } from './cave.js';
-import { person, vmat } from './chars.js';
-import { G, glowTex } from './util.js';
-import { startAudio, setMuted, setCave, sfx } from './audio.js';
+import { person, Crowd } from './chars.js';
+import { Batcher } from './mb.js';
+import { Motes, Sparks } from './fx.js';
+import { ic, I } from './icons.js';
+import { initBuild, freshLand, homes } from './land.js';
+import { initPeople, freshFolk } from './people.js';
+import { Sky, WEATHER, NIGHT } from './sky.js';
+import { SPOTS } from './spots.js';
+import * as audio from './audio.js';
+const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
 const SAVE = 'lanternwake-v1';
-const ITEMS = { wood: '🪵', stone: '🪨', herb: '🌿', rice: '🍚', fish: '🐟', ember: '🔥', lantern: '🏮' };
+const ITEMS = Object.fromEntries(['wood', 'stone', 'herb', 'rice', 'fish', 'ember', 'lantern'].map(k => [k, ic(k)]));
+const COIN = ic('coin');
 const UP = {
-  axe: { e: '🪓', n: 'Axe', d: 'More wood per chop', mat: 'wood' },
-  pick: { e: '⛏️', n: 'Pickaxe', d: 'More stone and ember', mat: 'stone' },
-  rod: { e: '🎣', n: 'Fishing rod', d: 'Faster bites, longer window', mat: 'wood' },
-  staff: { e: '🗡️', n: 'Lantern staff', d: 'Hits harder and wider', mat: 'ember' },
-  light: { e: '🏮', n: 'Lantern flame', d: 'See further in the Hollow', mat: 'ember' },
-  boots: { e: '🥾', n: 'Boots', d: 'Walk faster', mat: 'herb' },
-  heart: { e: '❤️', n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
+  axe: { e: ic('axe'), n: 'Axe', d: 'More wood per chop', mat: 'wood' },
+  pick: { e: ic('pick'), n: 'Pickaxe', d: 'More stone and ember', mat: 'stone' },
+  rod: { e: ic('rod'), n: 'Fishing rod', d: 'Faster bites, longer window', mat: 'wood' },
+  staff: { e: ic('staff'), n: 'Lantern staff', d: 'Hits harder and wider', mat: 'ember' },
+  light: { e: ic('lantern'), n: 'Lantern flame', d: 'See further in the Hollow', mat: 'ember' },
+  boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
+  heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
 };
-const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100 });
+const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), ...freshFolk() });
 
 let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
 if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
@@ -34,69 +40,70 @@ S.hp = Math.min(maxHp(), S.hp || maxHp());
 
 /* ---------- renderer ---------- */
 const coarse = matchMedia('(pointer:coarse)').matches;
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !coarse, powerPreference: 'high-performance' });
-let pr = Math.min(devicePixelRatio, coarse ? 1.5 : 1.75);
-renderer.setPixelRatio(pr);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.38;
-const camera = new THREE.PerspectiveCamera(36, 1, 1, 260);
-const world = W.buildWorld(coarse ? 1 : 2);
-const composer = new EffectComposer(renderer);
-const renderPass = new RenderPass(world.scene, camera);
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, .72);
-composer.addPass(renderPass); composer.addPass(bloom); composer.addPass(new OutputPass());
+document.body.classList.toggle('touch', coarse);
+const gfx = new Gfx($('c')), camera = gfx.cam;
+let pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.5);
+const litNow = () => [...W.SHRINES.flatMap((s, n) => { if (!S.lit[n]) return []; const c = new THREE.Color(s.color); return [{ x: s.x, y: 2.6, z: s.z, c: [c.r, c.g, c.b], i: 9, r: 17, free: true }]; }),
+  ...W.STALLS.slice(0, S.stalls).flatMap(s => [{ x: s.x, y: 2.2, z: s.z + .7, c: [1, .5, .17], i: 3.2, r: 8.5, free: true }])];
+const world = W.buildWorld(gfx, litNow);
+const motes = new Motes(), sparks = new Sparks();
+world.scene.add(motes.m, sparks.m);
+const sky = new Sky(world, S, audio);
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); composer.setPixelRatio(pr); composer.setSize(w, h);
-  camera.aspect = w / h; camera.fov = w < h ? 46 : 36; camera.updateProjectionMatrix();
+  camera.fov = w < h ? 54 : 42; gfx.resize(w, h, pr);
+  motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
 
 /* ---------- player ---------- */
-const player = { x: W.SPAWN.x, z: W.SPAWN.z, ry: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0 };
-const hero = new THREE.Group();
-hero.add(new THREE.Mesh(person({ robe: 0x2f5f8a, sash: 0xffd27a, hat: 0xd9b56a, staff: true }), vmat()));
-const flame = new THREE.Mesh(G.ball, new THREE.MeshBasicMaterial({ color: 0xffc060 }));
-flame.position.set(.56, 1.85, .14); flame.scale.set(.36, .44, .36); hero.add(flame);
-const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffa850, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false }));
-halo.scale.setScalar(7); halo.position.y = .08; hero.add(halo);
-const slash = new THREE.Mesh(new THREE.RingGeometry(.8, 2.2, 20, 1, Math.PI * 1.5 - 1.2, 2.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd890, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-slash.position.y = .8; hero.add(slash);
-const heroLight = new THREE.PointLight(0xffb060, 10, 10, 1.6); heroLight.position.set(.5, 2.2, .4); hero.add(heroLight);
-world.scene.add(hero);
+const player = { x: W.SPAWN.x, z: W.SPAWN.z, y: 1, ry: Math.PI, face: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0, go: 0 };
+const hero = new Crowd(person({ seed: 9, robe: 0x2b5f93, sash: 0xffcf70, trim: 0xfff0d0, hair: 0x33201a, hat: 'straw', staff: true }), 1);
+const slash = new THREE.Mesh(new THREE.RingGeometry(.7, 2.3, 40, 1, Math.PI * 1.5 - 1.25, 2.5).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 } },
+  vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: 'uniform float a; varying vec3 p; void main(){ float r=(length(p.xz)-.7)/1.6, t=atan(p.x,p.z)/1.25*.5+.5; float head=1.-a; float k=smoothstep(head-.75,head,t)*step(t,head+.12); gl_FragColor=vec4(vec3(1.,.62,.22)*k*r*r*(1.-smoothstep(.9,1.,r))*4.*min(1.,a*3.),1.); }' }));
+slash.layers.set(1);
+world.scene.add(hero.m, slash);
 
 /* ---------- market ---------- */
-const stalls = [], spirits = [];
-const addStall = n => { const m = W.stallMesh(n); world.scene.add(m); stalls[n] = m; };
-for (let i = 0; i < S.stalls; i++) addStall(i);
+const spirits = [], spiritLooks = W.spiritCrowds(world.scene);
+world.setStalls(S.stalls);
 let spiritT = 2, spiritN = 0;
-function updateMarket(dt, t) {
+function updateMarket(dt) {
   if ((spiritT -= dt) < 0) {
     spiritT = 5 + Math.random() * 5;
     const free = [...Array(S.stalls).keys()].filter(i => !spirits.some(s => s.stall === i && s.state !== 'leave'));
     if (free.length) {
       const stall = free[Math.random() * free.length | 0];
       const pool = S.deepest || S.inv.lantern ? ['rice', 'herb', 'fish', 'lantern'] : ['rice', 'herb', 'fish'];
-      const good = pool[Math.random() * pool.length | 0];
-      const m = W.spiritMesh(spiritN++); m.position.set(W.STALLS[stall].x, 0, 23); world.scene.add(m);
-      spirits.push({ stall, good, m, state: 'come', patience: 90 });
+      spirits.push({ stall, good: pool[Math.random() * pool.length | 0], look: spiritN++ % spiritLooks.length, x: W.STALLS[stall].x, z: 23, ry: Math.PI, ph: 0, go: 0, state: 'come', patience: 90 });
     }
   }
   for (let i = spirits.length - 1; i >= 0; i--) {
-    const s = spirits[i], goal = s.state === 'leave' ? 24 : W.STALLS[s.stall].z + .7;
-    const dz = goal - s.m.position.z;
-    if (Math.abs(dz) > .1) { s.m.position.z += Math.sign(dz) * Math.min(Math.abs(dz), 2.4 * dt); s.m.rotation.y = dz > 0 ? 0 : Math.PI; }
-    else if (s.state === 'come') { s.state = 'wait'; s.bub = W.bubble(s.good); s.m.add(s.bub); }
-    else if (s.state === 'leave') { world.scene.remove(s.m); spirits.splice(i, 1); continue; }
-    s.m.position.y = .15 + Math.sin(t * 2.4 + i) * .12;
+    const s = spirits[i], goal = s.state === 'leave' ? 24 : W.STALLS[s.stall].z + .8, dz = goal - s.z;
+    s.go = 0;
+    if (Math.abs(dz) > .1) { s.z += Math.sign(dz) * Math.min(Math.abs(dz), 2.4 * dt); s.ry = dz > 0 ? 0 : Math.PI; s.go = 1; s.ph += dt * 11; }
+    else if (s.state === 'come') { s.state = 'wait'; s.bub = document.createElement('div'); s.bub.className = 'bub'; s.bub.innerHTML = I[s.good]; $('bubs').append(s.bub); }
+    else if (s.state === 'leave') { spirits.splice(i, 1); continue; }
     if (s.state === 'wait' && (s.patience -= dt) < 0) dismiss(s);
   }
 }
-function dismiss(s) { s.state = 'leave'; if (s.bub) { s.m.remove(s.bub); s.bub.material.map.dispose(); s.bub.material.dispose(); s.bub = null; } }
+const pv = new THREE.Vector3();
+function drawSpirits() {
+  spiritLooks.forEach(c => c.begin());
+  for (const s of spirits) {
+    const y = world.groundY(s.x, s.z) + (s.look === 2 ? .15 + Math.sin(clock * 2.4) * .1 : 0);
+    spiritLooks[s.look].put(s.x, y, s.z, s.ry, 1.12, s.ph, s.go, s.go ? 0 : Math.sin(clock * 2 + s.stall) * .2);
+    if (s.bub) { pv.set(s.x, y + 2.35, s.z).project(camera); s.bub.style.transform = `translate(${(pv.x * .5 + .5) * innerWidth}px,${(.5 - pv.y * .5) * innerHeight}px) translate(-50%,-100%)`; s.bub.style.display = mode === 'surface' && !people.cur && !rest && pv.z < 1 && Math.hypot(s.x - player.x, s.z - player.z) < 30 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 ? '' : 'none'; }
+  }
+  spiritLooks.forEach(c => c.end());
+}
+function dismiss(s) { s.state = 'leave'; s.bub?.remove(); s.bub = null; }
 
 /* ---------- UI ---------- */
 function toast(msg) {
-  const d = document.createElement('div'); d.className = 'toast chip'; d.textContent = msg;
+  const d = document.createElement('div'); d.className = 'toast chip'; d.innerHTML = msg;
   $('toasts').append(d); setTimeout(() => d.remove(), 2600);
   while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
 }
@@ -105,20 +112,26 @@ function banner(msg) { $('banner').textContent = msg; $('banner').style.opacity 
 function give(item, n) { S.inv[item] += n; toast(`${ITEMS[item]} +${n} ${item}`); sfx.get(); hud(); save(); }
 const has = cost => Object.entries(cost).every(([k, v]) => (k === 'coins' ? S.coins : S.inv[k]) >= v);
 const pay = cost => { for (const [k, v] of Object.entries(cost)) k === 'coins' ? S.coins -= v : S.inv[k] -= v; };
-const costText = cost => Object.entries(cost).map(([k, v]) => `${v} ${k === 'coins' ? '🪙' : ITEMS[k]}`).join('  ');
+const costText = cost => Object.entries(cost).map(([k, v]) => `${v} ${k === 'coins' ? COIN : ITEMS[k]}`).join('  ');
 
+let bagHtml = '', questHtml = '';
 function hud() {
   $('coins').textContent = S.coins;
   $('hpfill').style.width = Math.max(0, S.hp / maxHp() * 100) + '%';
-  $('bag').innerHTML = Object.entries(ITEMS).map(([k, e]) => `<div class="slot ${S.inv[k] ? '' : 'zero'}" title="${k}">${e}<span>${S.inv[k]}</span></div>`).join('');
+  const bag = Object.entries(ITEMS).map(([k, e]) => `<div class="slot ${S.inv[k] ? '' : 'zero'}" title="${k}">${e}<span>${S.inv[k]}</span></div>`).join('');
+  if (bag !== bagHtml) $('bag').innerHTML = bagHtml = bag;
   const lit = S.lit.filter(Boolean).length;
   let q;
   if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : `${level.zombies.length} restless dead. Find the green stairs to go deeper.`];
   else if (S.served < 3) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
+  else if (people.met() < 3) q = ['Meet the neighbours', `Say hello to three people with a name above their head (${people.met()}/3). Press J for your journal.`];
+  else if (!homes(S.land)) q = ['A place of your own', `Your land lies past the east gate. Go there and press B to build a cottage (10 ${ITEMS.wood} 4 ${ITEMS.stone}).`];
   else if (lit < 5) { const i = S.lit.indexOf(false), s = W.SHRINES[i]; q = [`Relight the shrines ${lit}/5`, `${s.name}: bring ${costText(s.cost)}`]; }
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
+  else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the island's quiet places (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
-  $('qt').textContent = q[0]; $('qd').textContent = q[1];
+  if (q[0] + q[1] !== questHtml) { questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; }
+  const m = 1080 + (S.time % NIGHT) * .75, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; $('day').innerHTML = `${ic('w_' + sky.kind)} ${WEATHER[sky.kind].n} · Night ${sky.night}`;
 }
 
 let paused = true;
@@ -135,20 +148,20 @@ function closePanel() { $('panel').classList.remove('on'); paused = false; hud()
 
 function smithPanel() {
   const rows = Object.entries(UP).map(([k, u]) => {
-    const lv = S.up[k], cost = { coins: [40, 110, 260, 520][lv], [u.mat]: [4, 9, 16, 26][lv] };
+    const lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [u.mat]: [4, 9, 16, 26][lv] };
     return `<div class="row"><div class="i">${u.e}</div><div class="m">${u.n} <span class="pips">${'◆'.repeat(lv)}${'◇'.repeat(4 - lv)}</span><small>${u.d}${lv < 4 ? ' · ' + costText(cost) : ''}</small></div>${lv < 4 ? `<button data-k="${k}" ${has(cost) ? '' : 'disabled'}>Upgrade</button>` : 'MAX'}</div>`;
   }).join('');
-  openPanel('Upgrade tools', `<p>You have ${S.coins} 🪙</p>${rows}`, () => {
+  openPanel('Upgrade tools', `<p>You have ${S.coins} ${COIN}</p>${rows}`, () => {
     $('panelBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
-      const k = b.dataset.k, lv = S.up[k], cost = { coins: [40, 110, 260, 520][lv], [UP[k].mat]: [4, 9, 16, 26][lv] };
+      const k = b.dataset.k, lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [UP[k].mat]: [4, 9, 16, 26][lv] };
       if (!has(cost)) return;
       pay(cost); S.up[k]++; if (k === 'heart') S.hp = maxHp(); sfx.coin(); save(); smithPanel();
     });
   });
 }
 function benchPanel() {
-  const cost = { wood: 3, herb: 1 };
-  openPanel('Lantern workshop', `<div class="row"><div class="i">🏮</div><div class="m">Paper lantern (you have ${S.inv.lantern})<small>${costText(cost)} · spirits pay 34 🪙</small></div><button id="craft" ${has(cost) ? '' : 'disabled'}>Craft</button></div>`, () => {
+  const cost = { wood: S.flags.together ? 2 : 3, herb: 1 };
+  openPanel('Lantern workshop', `<div class="row"><div class="i">${ITEMS.lantern}</div><div class="m">Paper lantern (you have ${S.inv.lantern})<small>${costText(cost)} · spirits pay 34 ${COIN}</small></div><button id="craft" ${has(cost) ? '' : 'disabled'}>Craft</button></div>`, () => {
     $('craft').onclick = () => { pay(cost); give('lantern', 1); benchPanel(); };
   });
 }
@@ -158,9 +171,40 @@ function cavePanel() {
     $('panelBox').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { closePanel(); goDown(+b.dataset.f); });
   });
 }
-const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and tap the gold button.</p><p><b>Grow</b>: upgrade at the smithy (east of the square), craft lanterns at the workshop (west), add stalls in the square, rest at the inn.</p><p><b>Shrines</b> need offerings. <b>The Hollow</b> is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
+const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and use the gold button (E).</p><p><b>Grow</b>: upgrade at the smithy and craft lanterns at the workshop next door, both on the main street east of the square. Add stalls in the square and rest at the tea house.</p><p><b>Your land</b> is past the east gate. Press B there to build homes, plant gardens and lay paths. Residents pay rent into the box at your gate.</p><p><b>Neighbours</b> have names over their heads. Talk to them, pick your answers, bring gifts. What you say changes how they feel about you and each other. J opens your journal.</p><p><b>Look around</b> by dragging the mouse, swiping sideways with two fingers, or Q and R. Scroll to move closer.</p><p><b>Weather</b> matters: fish bite in rain, herbs double under the aurora.</p><p><b>Shrines</b> need offerings. <b>The Hollow</b> is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
   $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => { try { localStorage.removeItem(SAVE); } catch { /* storage blocked */ } Object.assign(S, fresh()); window.claude?.hot?.snapshot(() => S); location.reload(); }; };
 });
+
+/* ---------- neighbours ---------- */
+function shopPanel() {
+  const rows = [['wood', 5, 2], ['stone', 6, 3], ['herb', 14, 6], ['rice', 12, 5], ['fish', 20, 9], ['ember', 26, 11]];
+  openPanel('Nori\'s crates', `<p>You have ${S.coins} ${COIN}</p>${rows.map(([k, b, v]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${k} <small>You have ${S.inv[k]}</small></div><button data-b="${k}" ${S.coins >= b ? '' : 'disabled'}>Buy ${b}</button><button data-s="${k}" ${S.inv[k] ? '' : 'disabled'}>Sell ${v}</button></div>`).join('')}`, () => $('panelBox').querySelectorAll('[data-b],[data-s]').forEach(el => el.onclick = () => { const k = el.dataset.b || el.dataset.s, r = rows.find(q => q[0] === k); if (el.dataset.b) { if (S.coins < r[1]) return; S.coins -= r[1]; S.inv[k]++; } else { if (!S.inv[k]) return; S.inv[k]--; S.coins += r[2]; } sfx.coin(); save(); hud(); const at = $('panelBox').scrollTop; shopPanel(); $('panelBox').scrollTop = at; }));
+}
+function restPanel() { openPanel('Nine rooms', '<p>Resting heals you. The night moves on, and so do the neighbours.</p><button class="big" data-h="1">Rest one hour</button><button class="big" data-h="3">Rest three hours</button><button class="big" data-h="0">Sleep until the next evening</button>', () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); const h = +b.dataset.h; fadeSwap(() => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Night ${sky.night}`); sfx.get(); hud(); save(); }); })); }
+const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: p => audio.chirp(p), homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
+const journal = () => people.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))));
+
+/* ---------- things to do at the quiet places ---------- */
+let rest = null, drumN = 0, drumT = 0; const buff = { luck: 0 }, fxT = { steam: 0, fire: 0, note: 0 };
+function sit(s, msg) { const [x, z, h, ry] = s.seat; rest = { s, bx: player.x, bz: player.z, x, z, h, t: 0 }; player.ry = player.face = ry; keys.clear(); stick.x = stick.y = 0; document.body.classList.add('scenic'); view.yaw0 = view.yaw; view.pitch0 = view.pitch; toast(msg); }
+function stand() { if (!rest) return; player.x = rest.bx; player.z = rest.bz; view.yaw = view.yaw0; view.pitch = view.pitch0; rest = null; document.body.classList.remove('scenic'); hud(); save(); }
+function useSpot(s) {
+  if (s.seat) { sit(s, { tree: 'You tie a paper wish to a low branch', spring: 'The warmth gets into your bones', falls: 'The water says the same thing for ever, kindly', pavilion: 'The lake holds the sky very carefully', lookout: 'Nothing but sea, all the way out', fire: 'Someone left a dry log for you', swing: 'Lean back' }[s.id]); if (s.id === 'tree' && buff.luck < clock) { buff.luck = clock + 180; toast('Spirit\'s luck: extra from every harvest for three minutes'); audio.chime(); } if (s.id === 'fire' && S.inv.fish) { S.inv.fish--; S.hp = maxHp(); toast(`You roast a ${ITEMS.fish} and feel whole again`); hud(); } return; }
+  if (s.id === 'bell') { audio.bell(); shake = .12; bellT = 2.4; for (let i = 0; i < 3; i++) setTimeout(() => sparks.burst(s.x, player.y + 2.6, s.z, 0xffd890, 60, 6 + i * 3, 1.6, .3, 0), i * 260); if (S.bellN !== sky.night) { S.bellN = sky.night; for (const v of people.V) if (S.folk[v.id]?.met) S.folk[v.id].p = Math.min(50, S.folk[v.id].p + 1); toast('Your neighbours stop and listen'); save(); } }
+  if (s.id === 'drum') { drumN = clock - drumT < 1.1 ? drumN + 1 : 1; drumT = clock; audio.drum(drumN % 4 === 0 ? 1 : 0); drumK = 1; shake = Math.max(shake, .06); world.cheer(Math.min(3, drumN * .3)); sparks.burst(s.x, player.y + 1.6, s.z, 0xff9a50, 10, 3, .5, .22, 2); if (drumN === 12) { banner('The square is dancing'); for (let i = 0; i < 7; i++) setTimeout(() => world.firework(sparks, (Math.random() - .5) * 30, -14 - Math.random() * 14, [0xffb050, 0xff6a8a, 0x8fe8ff][i % 3]), i * 320); S.coins += 15; toast(`${COIN} +15 tossed at your feet`); hud(); } }
+  if (s.id === 'chimes') { const h = [0, 2, 4, 1, 3, 5, 6]; h.forEach((k, i) => setTimeout(() => { audio.note(k); const a = k / 7 * 5.2 - 1; sparks.burst(s.x + Math.cos(a) * 2, player.y + 2, s.z + Math.sin(a) * 2, [0x8fe0ff, 0xffb0d0, 0xb8ffb0][k % 3], 16, 1.6, 1.2, .24, -.6); }, i * 210)); if (S.chimeN !== sky.night) { S.chimeN = sky.night; give('herb', 2); } }
+  if (s.id === 'fox') { if (!S.inv.rice) return toast(`The fox would like some ${ITEMS.rice}`); S.inv.rice--; buff.luck = clock + 240; audio.chime(); sparks.burst(s.x, player.y + 1.4, s.z, 0xffa050, 40, 3, 1.2, .26, 0); toast('Fox\'s luck: extra from every harvest for four minutes'); hud(); save(); }
+}
+let bellT = 0, drumK = 0;
+function spotLife(dt) {
+  const o = world.spots; bellT = Math.max(0, bellT - dt * .5); drumK = Math.max(0, drumK - dt * 5); o.bell.rotation.z = Math.sin(clock * 3.2) * .05 * bellT; o.log.position.x = -23 + 1.95 - Math.sin(Math.min(1, (2.4 - bellT) * 2) * 3.14) * .5 * (bellT > 1 ? 1 : 0); o.drum.scale.setScalar(1 + drumK * .07);
+  const sw = rest?.s.id === 'swing' ? Math.min(.55, .15 + rest.t * .1) : .05 * sky.p.wind; o.swing.rotation.x = Math.sin(clock * 1.55) * sw; if (rest?.s.id === 'swing') { const a = o.swing.rotation.x; rest.z = 18.2 - 3.95 * Math.sin(a); rest.h = .28 + 3.95 * (1 - Math.cos(a)); }
+  const nearS = (x, z, r) => Math.hypot(player.x - x, player.z - z) < r;
+  if ((fxT.steam -= dt) < 0) { fxT.steam = .07; if (nearS(-52, -54.5, 34)) sparks.burst(-52 + (Math.random() - .5) * 5, world.base + .4, -54.5 + (Math.random() - .5) * 5, 0x2a3236, 1, .3, 2.6, 1.5, -.35); if (nearS(-24, -66, 40)) sparks.burst(o.foam[0] + (Math.random() - .5) * 3, o.foam[1], o.foam[2] + Math.random(), 0x34505c, 2, .9, 1.1, .7, .4); if (nearS(-29, 97, 40)) sparks.burst(o.fire[0] + (Math.random() - .5) * .4, o.fire[1], o.fire[2] + (Math.random() - .5) * .4, Math.random() < .5 ? 0xff7a20 : 0xffb040, 2, .6, .8, .5, -2.4); }
+  if (rest) { rest.t += dt; S.hp = Math.min(maxHp(), S.hp + dt * (rest.s.id === 'spring' ? 14 : 4)); if (sky.star > .9 && !rest.wish) { rest.wish = true; toast('A falling star. You make a wish'); audio.chime(); buff.luck = clock + 180; } }
+}
+
+const build = initBuild({ S, world, gfx, camera, canvas: $('c'), has, pay, costText, toast, save, hud, sparks });
 
 /* ---------- cave travel ---------- */
 let mode = 'surface', level = null, travelling = false;
@@ -170,10 +214,9 @@ function fadeSwap(fn) {
 }
 function goDown(depth) {
   fadeSwap(() => {
-    level?.dispose();
-    level = buildLevel(depth); mode = 'cave';
-    level.scene.add(hero); renderPass.scene = level.scene;
-    player.x = level.up.x; player.z = level.up.z + .4; player.inv = 1.5; heroLight.intensity = 0;
+    level?.dispose(); stand(); people.stop(); level = buildLevel(depth, gfx); mode = 'cave'; level.enter();
+    level.scene.add(hero.m, slash, motes.m, sparks.m); motes.goal.set(level.theme.glow).multiplyScalar(.7);
+    player.x = level.up.x; player.z = level.up.z + .9; player.y = 0; player.inv = 1.5;
     S.deepest = Math.max(S.deepest, depth); setCave(true); sfx.stairs();
     banner(level.boss ? 'The Hollow King' : `Floor ${depth}`); snapCamera(); hud(); save();
   });
@@ -181,14 +224,14 @@ function goDown(depth) {
 function goSurface(x, z) {
   fadeSwap(() => {
     level?.dispose(); level = null; mode = 'surface';
-    world.scene.add(hero); renderPass.scene = world.scene;
-    player.x = x; player.z = z; heroLight.intensity = 10; setCave(false); snapCamera(); hud(); save();
+    world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m);
+    player.x = x; player.z = z; player.y = world.groundY(x, z); setCave(false); snapCamera(); hud(); save();
   });
 }
 function die() {
   const lost = Math.floor(S.coins * .2);
   S.coins -= lost; S.hp = maxHp(); save();
-  banner('You wake at the inn'); toast(`The dark kept ${lost} 🪙`);
+  banner('You wake at the inn'); toast(`The dark kept ${lost} ${COIN}`);
   goSurface(W.INN.x, W.INN.z + 2);
 }
 
@@ -199,8 +242,8 @@ function interaction() {
   if (mode === 'cave') {
     if (near(level.up, 2)) return ['Climb back to the surface', () => goSurface(W.CAVE.x, W.CAVE.z + 3)];
     if (level.chest && !level.chest.open && near(level.chest, 2)) return ['Open the chest', () => {
-      level.chest.open = true; level.chest.m.scale.y = .6;
-      const c = 20 + level.depth * 12; S.coins += c; toast(`🪙 +${c} coins`); sfx.coin(); give('ember', 1 + (level.depth / 3 | 0));
+      level.chest.open = true; level.chest.m.scale.y = .6; sparks.burst(level.chest.x, 1, level.chest.z, 0xffc040, 40, 4, .9, .3);
+      const c = 20 + level.depth * 12; S.coins += c; toast(`${COIN} +${c} coins`); sfx.coin(); give('ember', 1 + (level.depth / 3 | 0));
     }];
     if (near(level.down, 2.2)) {
       if (level.boss && level.zombies.some(z => z.type === 'king')) return ['Sealed while the King stands', () => {}];
@@ -208,30 +251,34 @@ function interaction() {
     }
     return null;
   }
-  if (fishing) return [fishing.bite > 0 ? '❗ Pull now!' : 'Waiting for a bite…', reel];
+  if (rest) return ['Stand up', stand];
+  if (fishing) return [fishing.bite > 0 ? ic('bite') + 'Pull now!' : 'Waiting for a bite…', reel];
   let best = null, bd = 3.2;
   for (const s of spirits) {
     if (s.state !== 'wait') continue;
-    const d = Math.hypot(player.x - s.m.position.x, player.z - s.m.position.z);
+    const d = Math.hypot(player.x - s.x, player.z - s.z);
     if (d < bd) { bd = d; best = s; }
   }
   if (best) {
-    const g = W.GOODS[best.good];
-    if (!S.inv[best.good]) return [`This spirit wants ${g.e} ${best.good}`, () => toast(`Bring ${g.e} ${best.good} back here`)];
-    return [`Serve ${g.e}  (+${g.price} 🪙)`, () => {
+    const g = W.GOODS[best.good], e = ITEMS[best.good];
+    if (!S.inv[best.good]) return [`This spirit wants ${e} ${best.good}`, () => toast(`Bring ${e} ${best.good} back here`)];
+    return [`Serve ${e}  (+${g.price} ${COIN})`, () => {
       S.inv[best.good]--; const tip = Math.random() < .3 ? 4 : 0; S.coins += g.price + tip; S.served++;
-      toast(`🪙 +${g.price + tip}${tip ? ' with a tip' : ''}`); sfx.coin(); dismiss(best); hud(); save();
+      toast(`${COIN} +${g.price + tip}${tip ? ' with a tip' : ''}`); sfx.coin(); sparks.burst(best.x, player.y + 1.6, best.z, 0xffd070, 26, 2.6, .9, .22, 2); dismiss(best); hud(); save();
     }];
   }
+  const who = people.prompt(player); if (who) return who;
+  const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
+  if (near(W.RENT, 2.2)) { const r = Math.floor(S.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; S.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
   if (near(W.CAVE, 3.4)) return ['Enter the Hollow', cavePanel];
   if (near(W.SMITH, 2.6)) return ['Smithy: upgrade tools', smithPanel];
   if (near(W.BENCH, 2.6)) return ['Workshop: craft lanterns', benchPanel];
-  if (near(W.INN, 3)) return ['Rest at the inn', () => { S.hp = maxHp(); hud(); save(); banner('Rested'); sfx.get(); }];
+  if (near(W.INN, 3)) return ['Rest at the inn', restPanel];
   if (S.stalls < 5 && near(W.STALLS[S.stalls], 2.4)) {
     const cost = { coins: [60, 150, 300, 600][S.stalls - 1], wood: 4 + S.stalls * 2 };
     return [`Build a stall: ${costText(cost)}`, () => {
       if (!has(cost)) return toast(`You need ${costText(cost)}`);
-      pay(cost); addStall(S.stalls++); banner('Your market grows'); sfx.shrine(); hud(); save();
+      pay(cost); world.setStalls(++S.stalls); world.relight(); banner('Your market grows'); sfx.shrine(); hud(); save();
     }];
   }
   for (const sh of world.shrines) {
@@ -239,13 +286,13 @@ function interaction() {
     if (S.lit[sh.n]) return [`${sh.name} is shining`, () => { S.hp = maxHp(); hud(); toast('The shrine restores you'); }];
     return [`Light ${sh.name}: ${costText(sh.cost)}`, () => {
       if (!has(sh.cost)) return toast(`The shrine asks for ${costText(sh.cost)}`);
-      pay(sh.cost); S.lit[sh.n] = true; S.coins += 80; lightShrine(sh); banner(`${sh.name} shines again`); toast('🪙 +80 offering returned'); sfx.shrine(); hud(); save();
-      for (let i = 0; i < 6; i++) setTimeout(() => world.firework(sh.x + (Math.random() - .5) * 12, sh.z - 6, sh.color), i * 350);
+      pay(sh.cost); S.lit[sh.n] = true; S.coins += 80; lightShrine(sh); world.relight(); banner(`${sh.name} shines again`); toast(`${COIN} +80 offering returned`); sfx.shrine(); hud(); save();
+      for (let i = 0; i < 6; i++) setTimeout(() => world.firework(sparks, sh.x + (Math.random() - .5) * 12, sh.z - 6, sh.color), i * 350);
     }];
   }
   const spot = world.fishing.find(f => near(f, 2.6));
-  if (spot) return ['Cast your line', () => { fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15), bite: 0 }; sfx.splash(); }];
-  const t = performance.now() / 1000;
+  if (spot) return ['Cast your line', () => { fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1), bite: 0 }; sfx.splash(); }];
+  const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
   let node = null, nd = 1e9;
   for (const n of world.nodes) {
     if (n.until) continue;
@@ -253,15 +300,18 @@ function interaction() {
     if (d < n.r && d < nd) { nd = d; node = n; }
   }
   if (node) {
-    const label = { wood: '🪓 Chop wood', stone: '⛏️ Mine stone', herb: '🌿 Pick herbs', rice: '🌾 Harvest rice' }[node.type];
+    const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
       const bonus = node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0;
-      node.until = clock + (node.type === 'wood' ? 60 : 40);
-      node.handles.forEach(h => h.mesh && (h.mesh.setMatrixAt(h.i, new THREE.Matrix4().makeScale(0, 0, 0)), h.mesh.instanceMatrix.needsUpdate = true));
+      node.until = clock + (node.land ? 75 : node.type === 'wood' ? 60 : 40); if (node.obj) node.obj.visible = false;
+      node.handles.forEach(h => Batcher.show(h, false));
+      sparks.burst(node.x, player.y + .8, node.z, { wood: 0xd8a050, stone: 0xc0c8d8, herb: 0x70ffc0, rice: 0xffd860 }[node.type], 22, 3, .7, .2, 7);
       player.swing = .25; sfx.chop();
-      give(node.type, (node.type === 'wood' ? 2 : 1) + bonus + (node.type === 'herb' && Math.random() < .3 ? 1 : 0));
+      give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
     }];
   }
+  const hi = people.passer(player); if (hi) return hi;
+  if (atHome) return ['Build on your land', () => build.toggle(true)];
   return null;
 }
 function reel() {
@@ -270,17 +320,17 @@ function reel() {
   else toast('Too soon, it slipped away');
   fishing = null;
 }
-function lightShrine(sh) { sh.orb.material.color.set(sh.color); sh.beam.visible = true; }
+function lightShrine(sh) { sh.orb.material.color.set(sh.color).multiplyScalar(5); sh.beam.visible = true; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
 
-let current = null;
-const useNow = () => { if (!paused) current?.[1](); };
+let current = null, shake = 0, hurtK = 0;
+const useNow = () => { if (!paused) { const c = Math.atan2(player.x - camera.position.x, player.z - camera.position.z); current?.[1](); if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z), y = view.yaw - a; void c; talkSide = Math.sin(y) >= 0 ? 1 : -1; } } };
 function attack() {
-  if (paused || player.cool > 0) return;
+  if (build.on || people.cur || rest || paused || player.cool > 0) return;
   if (fishing) return reel();
   player.cool = .42; player.swing = .25; sfx.swing();
   if (mode !== 'cave') return;
-  const range = 2.5 + S.up.staff * .18, dmg = 14 + S.up.staff * 8;
+  const range = 2.5 + S.up.staff * .18, dmg = 14 + S.up.staff * 8 + (S.flags.trained ? 6 : 0);
   let aim = null, ad = range + 1.2;
   for (const z of level.zombies) { const d = Math.hypot(z.x - player.x, z.z - player.z); if (d < ad) { ad = d; aim = z; } }
   if (aim) player.ry = Math.atan2(aim.x - player.x, aim.z - player.z);
@@ -289,7 +339,7 @@ function attack() {
   for (let i = level.zombies.length - 1; i >= 0; i--) {
     const z = level.zombies[i];
     if (!inArc(z, z.t.scale * .35)) continue;
-    z.hp -= dmg; z.flash = .1; sfx.hit();
+    z.hp -= dmg; z.flash = .1; sfx.hit(); shake = Math.max(shake, .16); sparks.burst(z.x, z.t.scale, z.z, 0xffb040, 12, 5, .4, .26);
     const k = 9 / (z.t.scale * z.t.scale); z.kx = fx * k; z.kz = fz * k;
     if (z.state === 'windup' && z.t.scale < 1.2) { z.state = 'recover'; z.timer = .35; }
     if (z.hp <= 0) kill(z, i);
@@ -298,63 +348,71 @@ function attack() {
     const c = level.crystals[i];
     if (!inArc(c, .3)) continue;
     sfx.chop(); c.m.scale.multiplyScalar(.75);
+    sparks.burst(c.x, .8, c.z, 0xff7a28, 18, 4, .6, .26);
     if (--c.hp <= 0) { level.scene.remove(c.m); level.crystals.splice(i, 1); give('ember', 1 + S.up.pick + (level.depth / 4 | 0)); }
   }
 }
 function kill(z, i) {
-  level.scene.remove(z.m); z.m.material.dispose(); level.zombies.splice(i, 1); S.kills++;
+  level.zombies.splice(i, 1); sparks.burst(z.x, z.t.scale * .8, z.z, 0x8affa0, z.type === 'king' ? 160 : 34, 4 * z.t.scale, .9, .3, 1); S.kills++;
   const coins = Math.round((z.type === 'king' ? 200 : z.type === 'brute' ? 14 : 5) * (1 + level.depth * .15));
-  S.coins += coins; toast(`🪙 +${coins}`);
-  if (z.type === 'king') { banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x60ffd0); }
+  S.coins += coins; toast(`${COIN} +${coins}`);
+  if (z.type === 'king') { banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x40ffc0); }
   else if (Math.random() < .3) give('ember', 1);
   hud(); save();
 }
 function hurt(dmg) {
   if (player.inv > 0 || travelling) return;
   S.hp -= dmg; player.inv = .6; sfx.hurt();
-  $('hurt').style.opacity = .85; setTimeout(() => $('hurt').style.opacity = 0, 180);
+  hurtK = 1; shake = .35;
   hud(); if (S.hp <= 0) die();
 }
-function dash() { if (!paused && player.dashCool <= 0) { player.dash = .18; player.dashCool = .9; player.inv = Math.max(player.inv, .25); sfx.swing(); } }
+function dash() { if (!paused && !people.cur && !rest && player.dashCool <= 0) { player.dash = .18; player.dashCool = .9; player.inv = Math.max(player.inv, .25); sfx.swing(); } }
 
 /* ---------- input ---------- */
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
+  if (people.cur) { const q = e.key.toLowerCase(); e.preventDefault(); if (e.repeat) return; if (q === 'escape') people.stop(); else if (q === 'e' || q === 'enter' || q === ' ') people.enter(); else if (q === 'w' || q === 'arrowup' || q === 'a' || q === 'arrowleft') people.move(-1); else if (q === 's' || q === 'arrowdown' || q === 'd' || q === 'arrowright') people.move(1); else if (+q > 0) people.choose(+q - 1); return; }
+  if (build.on) { const q = e.key.toLowerCase(); if (q.startsWith('arrow')) e.preventDefault(); keys.add(q); if (!e.repeat) build.key(q); return; }
   if (e.key === 'Escape') { if (!$('intro').classList.contains('on')) { $('bigmap').classList.remove('on'); closePanel(); } return; }
   const k = e.key.toLowerCase();
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === ' ') attack(); if (k === 'e') useNow(); if (k === 'shift') dash(); if (k === 'm') toggleMap();
+  if (k === ' ') attack(); if (k === 'e') useNow(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'b' && !paused && mode === 'surface') near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 const cv = $('c');
 cv.addEventListener('pointerdown', e => {
-  if (paused || stick.id !== null) return;
-  if (e.clientX > innerWidth * .65 && e.pointerType === 'touch') return;
+  if (paused || people.cur || (stick.id !== null && e.clientX <= innerWidth * .5)) return;
+  if (e.pointerType === 'mouse') { orb = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId); if (e.button === 0) attack(); return; }
+  if (e.clientX > innerWidth * .5) { orb = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId); return; }
   stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
   Object.assign($('joy').style, { display: 'block', left: e.clientX + 'px', top: e.clientY + 'px' });
   cv.setPointerCapture?.(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
+  if (orb && e.pointerId === orb.id) { turnView((e.clientX - orb.x) * -.0052, (e.clientY - orb.y) * .0038); orb.x = e.clientX; orb.y = e.clientY; return; }
   if (e.pointerId !== stick.id) return;
   let dx = (e.clientX - stick.ox) / 46, dy = (e.clientY - stick.oy) / 46;
   const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
   stick.x = dx; stick.y = dy; $('knob').style.transform = `translate(${dx * 36}px,${dy * 36}px)`;
 });
-const release = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; $('joy').style.display = 'none'; $('knob').style.transform = ''; };
+const release = e => { if (orb?.id === e.pointerId) orb = null; if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; $('joy').style.display = 'none'; $('knob').style.transform = ''; };
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
 press('atk', attack); press('dash', dash); press('use', useNow);
 addEventListener('contextmenu', e => e.preventDefault());
 
-let zoom = 1;
-const ZOOMS = [.85, 1.22, 1.7];
-addEventListener('wheel', e => { zoom = Math.max(0, Math.min(2, zoom + Math.sign(e.deltaY))); }, { passive: true });
-$('bZoom').onclick = () => zoom = (zoom + 1) % 3;
+$('bMap').innerHTML = I.map; $('bZoom').innerHTML = I.zoom; $('bMute').innerHTML = I.sound; $('bHelp').innerHTML = I.help; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
+/* third-person camera: drag, or swipe sideways with two fingers, to look around; scroll to move closer */
+let dist = 11.5, orb = null; const view = { yaw: 0, pitch: .40, d: 11.5, idle: 9 };
+function turnView(a, b) { view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
+addEventListener('wheel', e => { if (build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
+$('bZoom').onclick = () => dist = dist < 9 ? 11.5 : dist < 14 ? 19 : 7;
+$('bJournal').innerHTML = I.book; $('bJournal').onclick = journal;
 let mute = false;
-$('bMute').onclick = () => { mute = !mute; setMuted(mute); $('bMute').textContent = mute ? '🔇' : '🔊'; };
+$('bMute').onclick = () => { mute = !mute; setMuted(mute); $('bMute').innerHTML = I[mute ? 'mute' : 'sound']; };
 $('bHelp').onclick = helpPanel;
 function toggleMap() {
   const on = $('bigmap').classList.toggle('on'); paused = on;
@@ -365,103 +423,142 @@ $('start').onclick = () => { $('intro').classList.remove('on'); paused = false; 
 
 function drawMap(canvas, full) {
   const g = canvas.getContext('2d'), w = canvas.width;
-  g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, w);
+  g.imageSmoothingEnabled = true; g.clearRect(0, 0, w, w);
   const cave = mode === 'cave';
   const src = cave ? level.map : world.map;
-  const toMap = (x, z) => cave ? [x * level.mapScale + level.mapHalf, z * level.mapScale + level.mapHalf] : [x + W.H, z + W.H];
+  const toMap = (x, z) => cave ? [x * level.mapScale + level.mapHalf, z * level.mapScale + level.mapHalf] : [(x + W.H) * 2, (z + W.H) * 2];
   const [px, py] = toMap(player.x, player.z);
-  const span = full || cave ? src.width : 72;
+  const span = full || cave ? src.width : 150;
   const sx = full || cave ? 0 : px - span / 2, sy = full || cave ? 0 : py - span / 2, k = w / span;
   g.drawImage(src, -sx * k, -sy * k, src.width * k, src.height * k);
-  const dot = (x, z, color, r) => { const [a, b] = toMap(x, z); g.fillStyle = color; g.beginPath(); g.arc((a - sx) * k, (b - sy) * k, r, 0, 7); g.fill(); };
+  const dot = (x, z, color, r) => { r *= w / (full ? 520 : 150); const [a, b] = toMap(x, z); g.fillStyle = color; g.beginPath(); g.arc((a - sx) * k, (b - sy) * k, r, 0, 7); g.fill(); };
   if (!cave) {
     for (const sh of W.SHRINES.entries()) dot(sh[1].x, sh[1].z, S.lit[sh[0]] ? '#ffe070' : '#8898a8', full ? 4 : 3);
     dot(W.CAVE.x, W.CAVE.z, '#c070ff', full ? 5 : 3.5);
     dot(W.SMITH.x, W.SMITH.z, '#ff7050', 2.5);
-    for (const s of spirits) if (s.state === 'wait') dot(s.m.position.x, s.m.position.z, '#70e8ff', 2);
+    dot(W.LAND.x + 11, W.LAND.z + 11, '#8fe06a', full ? 5 : 3.5);
+    for (const v of people.V) if (S.folk[v.id]?.met && !v.hidden) dot(v.x, v.z, '#ff9ab8', full ? 2.6 : 2.4);
+    for (const p of SPOTS) if (S.seen.includes(p.id)) dot(p.x, p.z, '#b8f0c8', full ? 2.6 : 2.4);
+    for (const s of spirits) if (s.state === 'wait') dot(s.x, s.z, '#70e8ff', 2);
     if (full) {
-      g.font = '600 8px sans-serif'; g.textAlign = 'center';
-      for (const p of W.PLACES) { g.strokeStyle = '#000'; g.lineWidth = 2.5; g.strokeText(p.name, p.x + W.H, p.z + W.H - 6); g.fillStyle = '#ffe8c0'; g.fillText(p.name, p.x + W.H, p.z + W.H - 6); }
+      g.font = `700 ${w / 52}px Nunito, sans-serif`; g.textAlign = 'center'; g.lineWidth = w / 190; g.strokeStyle = '#1c0f0a'; g.fillStyle = '#ffe8c0';
+      for (const p of W.PLACES) { const [a, b] = toMap(p.x, p.z - 7); g.strokeText(p.name, a * k, b * k); g.fillText(p.name, a * k, b * k); }
     }
   } else for (const z of level.zombies) if (Math.hypot(z.x - player.x, z.z - player.z) < 16) dot(z.x, z.z, '#80e060', 1.6);
   dot(player.x, player.z, '#fff', full ? 4 : 3.5);
 }
 
 /* ---------- loop ---------- */
-const camPos = new THREE.Vector3(), camAt = new THREE.Vector3();
-const camGoal = () => { const k = ZOOMS[zoom] * (innerWidth < innerHeight ? 1 : .85) * (mode === 'cave' ? .84 : 1); return new THREE.Vector3(player.x, 21 * k, player.z + 17 * k); };
-function snapCamera() { camPos.copy(camGoal()); camAt.set(player.x, .8, player.z); }
-snapCamera();
+const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), goal = new THREE.Vector3(), look = new THREE.Vector3();
+/* pull the camera in when a wall or slope stands between it and the hero */
+function clearDist(x, y, z, dx, dy, dz, d) { const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = 1.6; t < d; t += .4) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.6, t - .5); return d; }
+const tgt = new THREE.Vector3(); let talkSide = 1;
+function camGoal(dt = 1) {
+  if (build.on) { const k = build.cam.zoom * .82; look.set(build.cam.x, world.base, build.cam.z); return goal.set(build.cam.x, world.base + 21 * k, build.cam.z + 16.5 * k); }
+  let yaw = view.yaw, pitch = view.pitch, d = dist * (innerWidth < innerHeight ? 1.15 : 1);
+  if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
+  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e; tgt.set(rest.x, player.y + 1.9, rest.z); }
+  else { if (mode === 'cave') { pitch = Math.max(.72, pitch); d *= 1.12; } tgt.set(player.x, player.y + 1.45, player.z); }
+  const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d);
+  view.d += (lim - view.d) * Math.min(1, dt * (lim < view.d ? 14 : 3)); if (dt === 1) view.d = lim; look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
+}
+function snapCamera() { gfx.fresh = true; camPos.copy(camGoal()); camAt.copy(look); }
+player.y = world.groundY(player.x, player.z); snapCamera();
 
-let clock = performance.now() / 1000, last = clock, hudT = 0, place = '', frames = 0, ft = 0, bloomOn = true;
+const REGION = { 'Whispering Forest': 0x9cff50, 'Bamboo Deep': 0x9cff50, 'Great Shrine Hill': 0xff9ab8, 'Maple Lake': 0xffa050, 'The Hollow': 0x60ffb0, 'Moonwater Harbor': 0x70c8ff, 'Your Land': 0xd8ff70, 'Lantern City': 0xffa040, 'Rice Village': 0xe8e060 };
+let spotAt = -9; const eye = { x: 0, z: 0, fx: 0, fz: -1 };
+let clock = performance.now() / 1000, last = clock, hudT = 0, place = '', frames = 0, ft = 0;
 const canStand = (x, z) => {
   const walk = mode === 'cave' ? level.walkable : world.walkable;
   return walk(x - .3, z - .3) && walk(x + .3, z - .3) && walk(x - .3, z + .3) && walk(x + .3, z + .3);
 };
 function step(dt) {
-  clock += dt;
+  clock += dt; U.uTime.value = clock % 3600;
   if (!paused) {
+    S.time = (S.time || 0) + dt;
     let ix = stick.x, iz = stick.y;
     if (keys.has('a') || keys.has('arrowleft')) ix -= 1;
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iz -= 1;
     if (keys.has('s') || keys.has('arrowdown')) iz += 1;
+    if (build.on) { build.pan(ix, iz, dt); ix = iz = 0; }
+    if (people.cur) ix = iz = 0;
+    if (rest && Math.hypot(ix, iz) > .3 && rest.t > .5) stand();
+    if (rest) { ix = iz = 0; player.x = rest.x; player.z = rest.z; }
     const len = Math.hypot(ix, iz);
     if (len > 1) { ix /= len; iz /= len; }
-    let speed = 6.4 * (1 + S.up.boots * .1), vx = ix * speed, vz = iz * speed;
+    if (keys.has('q')) turnView(-2.2 * dt, 0); if (keys.has('r')) turnView(2.2 * dt, 0); view.idle += dt;
+    if (view.idle > 1.2 && len > .2) view.yaw -= ix * dt * .7;
+    { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
+    const speed = 6.2 * (1 + S.up.boots * .1);
+    let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
     if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; }
-    if (player.dash > 0) { player.dash -= dt; vx = Math.sin(player.ry) * 22; vz = Math.cos(player.ry) * 22; }
-    const nx = player.x + vx * dt, nz = player.z + vz * dt;
-    const stuck = !canStand(player.x, player.z);
+    if (player.dash > 0) { player.dash -= dt; vx = Math.sin(player.ry) * 20; vz = Math.cos(player.ry) * 20; sparks.burst(player.x, player.y + .3, player.z, 0x80b8c8, 2, 1, .4, .3, 0); }
+    const nx = player.x + vx * dt, nz = player.z + vz * dt, stuck = !rest && !canStand(player.x, player.z), ox = player.x, oz = player.z;
     if (stuck || canStand(nx, player.z)) player.x = nx;
     if (stuck || canStand(player.x, nz)) player.z = nz;
-    player.step += Math.hypot(vx, vz) * dt;
+    const moved = Math.hypot(player.x - ox, player.z - oz);
+    player.step += moved * 2.1; player.go += ((moved > dt ? 1 : 0) - player.go) * Math.min(1, dt * 12);
     if (fishing) {
-      if (fishing.wait > 0) { if ((fishing.wait -= dt) <= 0) { fishing.bite = .9 + S.up.rod * .15; sfx.bite(); } }
+      if (fishing.wait > 0) { if ((fishing.wait -= dt) <= 0) { fishing.bite = .9 + S.up.rod * .15; sfx.bite(); sparks.burst(fishing.spot.wx, .2, fishing.spot.wz, 0xa0e8ff, 24, 3, .6, .2, 8); } }
       else if ((fishing.bite -= dt) <= 0) { fishing = null; toast('The fish got away'); }
     }
     if (mode === 'cave') level.update(dt, clock, player, hurt);
-    else updateMarket(dt, clock);
+    else updateMarket(dt);
+    build.tick(dt);
   }
-  if (mode === 'surface') world.update(dt, clock, player.x, player.z);
-  hero.position.set(player.x, Math.abs(Math.sin(player.step * 2.2)) * .12, player.z);
-  hero.rotation.y = player.ry;
-  hero.rotation.x = player.swing > 0 ? Math.sin(player.swing * 12) * .25 : 0;
-  slash.material.opacity = player.swing * 3;
-  flame.scale.setScalar(.38 + Math.sin(clock * 9) * .03);
-  if (mode === 'cave') { level.lamp.position.set(player.x, 3, player.z); level.lamp.distance = 14 + S.up.light * 3.5; level.lamp.intensity = 46 + S.up.light * 9; }
+  const gy = (mode === 'cave' ? level : world).groundY(player.x, player.z);
+  player.y += (gy - player.y) * Math.min(1, dt * 14);
+  if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + rest.h;
+  if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
+  if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
+    if (!paused) for (const s of SPOTS) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
+  sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
+  motes.update(dt); sparks.update(dt);
+  let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); player.face += turn * Math.min(1, dt * 16);
+  const sw = player.swing / .25;
+  hero.begin(); hero.put(player.x, player.y, player.z, player.face + (sw > 0 ? Math.sin(sw * 3.14) * .7 : 0), 1.12, player.step, player.go, sw > 0 ? -1.6 + sw * 2.2 : fishing ? -.9 : rest ? (rest.s.id === 'swing' ? -2.3 : -.5) : -.12 - Math.sin(clock * 1.6) * .05, player.inv > 0 && hurtK > .05 ? .8 : 0, player.dash > 0 ? .4 : player.go * .08); hero.end();
+  slash.position.set(player.x, player.y + .8, player.z); slash.rotation.y = player.ry; slash.material.uniforms.a.value = sw; slash.visible = sw > 0;
+  U.uHero.value.set(player.x, player.y + .9, player.z);
+  const fl = 1 + Math.sin(clock * 9) * .04 + Math.sin(clock * 23) * .025, lx = player.x + Math.sin(player.face - .8) * .55, lz = player.z + Math.cos(player.face - .8) * .55;
+  if (mode === 'cave') { U.uDynP.value[0].set(lx, player.y + 1.9, lz, 10 + S.up.light * 2.6 + (S.flags.reunited || S.flags.released ? 3 : 0)); const k = (2.7 + S.up.light * .8) * fl; U.uDynC.value[0].set(k, k * .60, k * .27, 0); }
+  else { U.uDynP.value[0].set(lx, player.y + 1.8, lz, 7.5 + S.up.light); U.uDynC.value[0].set(1.15 * fl, .66 * fl, .28 * fl, 0); }
 
-  camPos.lerp(camGoal(), 1 - Math.pow(.002, dt));
-  camAt.lerp(new THREE.Vector3(player.x, .8, player.z), 1 - Math.pow(.0005, dt));
-  camera.position.copy(camPos); camera.lookAt(camAt);
+  const g2 = camGoal(dt), slow = people.cur || rest || build.on || camPos.distanceTo(g2) > 6; camPos.lerp(g2, 1 - Math.pow(slow ? .02 : .00002, dt)); camAt.lerp(look, 1 - Math.pow(slow ? .015 : .00001, dt));
+  shake = Math.max(0, shake - dt * 1.4); hurtK = Math.max(0, hurtK - dt * 3.5);
+  camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.lookAt(camAt); camera.updateMatrixWorld();
+  drawSpirits();
 
-  current = paused ? null : interaction();
+  current = paused || build.on || people.cur ? null : interaction();
   const use = $('use');
-  if (current) { if (use.textContent !== current[0]) use.textContent = current[0]; use.style.display = 'block'; }
+  if (current) { if (use.dataset.k !== current[0]) { use.dataset.k = current[0]; use.innerHTML = `<kbd>E</kbd><span>${current[0]}</span>`; } use.style.display = 'flex'; }
   else use.style.display = 'none';
 
   if ((hudT -= dt) < 0) {
     hudT = .2;
     if (!$('bigmap').classList.contains('on')) drawMap($('miniC'), false);
-    const p = mode === 'cave' ? `Hollow, floor ${level.depth}` : (W.PLACES.find(p => near(p, p.r))?.name || 'Countryside');
-    if (p !== place) { if (place && mode === 'surface' && p !== 'Countryside' && !paused) banner(p); place = p; $('place').textContent = p; }
+    const p = mode === 'cave' ? `Hollow, floor ${level.depth}` : (W.PLACES.find(q => near(q, q.r))?.name || 'Countryside');
+    if (p !== place) { if (place && mode === 'surface' && p !== 'Countryside' && !paused && clock - spotAt > 3) banner(p); place = p; $('place').textContent = p; if (mode === 'surface') motes.goal.set(REGION[p] ?? 0xc8e070).multiplyScalar(.8); }
     hud();
   }
 }
-function loop(now) {
-  const t = now / 1000, dt = Math.min(.05, Math.max(0, t - last)); last = t;
-  step(dt);
-  bloomOn ? composer.render(dt) : renderer.render(renderPass.scene, camera);
-  /* drop quality if the device cannot keep up */
-  frames++; ft += dt;
-  if (ft > 4) {
-    if (frames / ft < 27) { if (pr > 1) { pr = 1; renderer.setPixelRatio(pr); resize(); } else bloomOn = false; }
-    frames = ft = 0;
-  }
-  requestAnimationFrame(loop);
+function draw() {
+  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .13;
+  const cave = mode === 'cave', src = cave ? level : world;
+  gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
+  gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur ? camAt : U.uHero.value), { water: !cave && world.hasWater() ? world.water : null, fog: src.fog, range: src.range });
 }
-hud();
+function loop(now) {
+  const t = now / 1000, raw = Math.max(0, t - last), dt = Math.min(.05, raw); last = t;
+  step(dt); draw();
+  /* lower the render scale if this machine cannot hold a smooth frame rate */
+  if (raw < .5) { frames++; ft += raw; }
+  if (ft > 2.5) { const fps = frames / ft; if (fps < 48 && pr > .55 && !document.hidden) { pr = Math.max(.55, pr * (fps < 30 ? .72 : .87)); resize(); } frames = ft = 0; }
+  if (!self.__lwManual) requestAnimationFrame(loop);
+}
+$('coinI').innerHTML = I.coin;
+hud(); step(.016); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 setInterval(save, 8000);
-window.__lw = { S, player, world, spirits, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, hud };
+window.__lw = { S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };

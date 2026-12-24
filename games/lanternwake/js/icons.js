@@ -1,0 +1,35 @@
+/* Hand-drawn SVG icons. */
+const svg = (b, v = 32) => `<svg viewBox="0 0 ${v} ${v}" aria-hidden="true">${b}</svg>`;
+const K = '#2a1712';
+export const I = {
+  wood: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="M6 20 22 8l5 6-16 12z" fill="#8a5a38"/><path d="m9 21 15-11M12 24 26 14" stroke="#5d3922" fill="none"/><ellipse cx="8.4" cy="23" rx="4.2" ry="4.8" transform="rotate(-38 8.4 23)" fill="#e0b27a"/><ellipse cx="8.4" cy="23" rx="1.9" ry="2.3" transform="rotate(-38 8.4 23)" fill="none" stroke="#a97547"/></g>`),
+  stone: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="m4 22 4-11 9-5 9 6 2 10-7 5H9z" fill="#8d929d"/><path d="m8 11 7 4 11-3-9-6z" fill="#c3c8d0"/><path d="m15 15-2 12h8l7-5-2-10z" fill="#6f7480"/></g>`),
+  herb: svg(`<g stroke="${K}" stroke-width="1.5" stroke-linejoin="round"><path d="M16 29V13" stroke="#3d6b35" stroke-width="2.4"/><path d="M16 24C7 24 4 18 4 13c7 0 12 4 12 11zM16 21c9 0 12-6 12-11-7 0-12 4-12 11z" fill="#5fa04c"/><path d="M12 5q4-5 8 0l1 8q-5 3-10 0z" fill="#a8ffe0"/></g>`),
+  rice: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="M16 4C22 4 29 20 28 24c-1 4-23 4-24 0C3 20 10 4 16 4z" fill="#fff8e8"/><path d="M10 19h12v8.6q-6 .8-12 0z" fill="#2c3a34"/></g><path d="M13 9q2-2 4-2" stroke="#d8cbb0" stroke-width="1.4" fill="none"/>`),
+  fish: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="M21 16 30 9v14z" fill="#e0793c"/><path d="M2 16C6 7 17 6 23 16 17 26 6 25 2 16z" fill="#f4e9d8"/><path d="M9 9c4 3 7 2 9 0 2 2 4 4 5 7-5 0-7-2-14-7z" fill="#e8743a"/></g><circle cx="7.5" cy="15" r="1.4" fill="${K}"/>`),
+  ember: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="m16 2 7 10-3 17h-8L9 12z" fill="#ff7a2a"/><path d="m16 2-2 11 2 16-4 0L9 12z" fill="#ffc05a"/><path d="m24 14 5 6-3 9h-6z" fill="#e8501e"/></g>`),
+  lantern: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="M16 1v4" /><path d="M8 9c-5 5-5 11 0 16h16c5-5 5-11 0-16z" fill="#ffb34f"/><path d="M5 14h22M5 20h22" stroke="#c96a26" stroke-width="1.2"/><path d="M12 9c-3 5-3 11 0 16M20 9c3 5 3 11 0 16" stroke="#c96a26" stroke-width="1.2" fill="none"/><path d="M10 5h12v4H10zM10 25h12v3H10z" fill="#4a2a1c"/></g>`),
+  coin: svg(`<circle cx="16" cy="16" r="13" fill="#e9ac3c" stroke="${K}" stroke-width="1.8"/><circle cx="16" cy="16" r="9.4" fill="none" stroke="#b5761f" stroke-width="1.6"/><path d="M12.4 12.4h7.2v7.2h-7.2z" fill="${K}"/>`),
+  axe: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="m6 28-2-2L20 8l3 3z" fill="#9c6a42"/><path d="M15 8C18 2 24 2 27 5c3 4 2 9-3 13-1-5-4-8-9-10z" fill="#c9d0d8"/></g>`),
+  pick: svg(`<g stroke="${K}" stroke-width="1.6" stroke-linejoin="round"><path d="m6 28-2-2L19 10l3 3z" fill="#9c6a42"/><path d="M8 6c9-3 19 6 17 17-2-6-10-14-17-17z" fill="#c9d0d8"/></g>`),
+  rod: svg(`<g stroke-linecap="round" fill="none"><path d="M4 28 25 4" stroke="${K}" stroke-width="4"/><path d="M4 28 25 4" stroke="#b98650" stroke-width="2"/><path d="M25 4v17a3 3 0 0 1-6 0" stroke="#dfe8ee" stroke-width="1.5"/><circle cx="9.6" cy="21.6" r="2.8" fill="#c0392b" stroke="${K}"/></g>`),
+  staff: svg(`<g stroke="${K}" stroke-width="1.5" stroke-linejoin="round"><path d="m5 29-2-2L17 10l3 3z" fill="#9c6a42"/><path d="M19 8q5-6 9 0v8q-4 5-9 0z" fill="#ffc25a"/><path d="M19 11h9M19 14.5h9" stroke="#c96a26"/></g><path d="M23.5 1v3M31 11h-2" stroke="#ffd98a" stroke-width="1.6"/>`),
+  boots: svg(`<path d="M9 4h9v13l8 4q3 2 2 6H9z" fill="#96603a" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 4h9v4H9zM9 25h19v3H9z" fill="#5a3824"/>`),
+  heart: svg(`<path d="M16 28C4 20 3 14 4 10c2-6 9-6 12-1 3-5 10-5 12 1 1 4 0 10-12 18z" fill="#d8443c" stroke="${K}" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 11q1-3 4-3" stroke="#ffb0a0" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+  map: svg(`<path d="m3 8 8-4 10 4 8-4v20l-8 4-10-4-8 4z" fill="#e6cf9e" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 4v20M21 8v20" stroke="#a88450"/><path d="M6 18q5-6 8-1t11-5" stroke="#b5402c" stroke-width="1.8" stroke-dasharray="2.4 2" fill="none"/>`),
+  zoom: svg(`<path d="m20 20 9 9" stroke="#b98650" stroke-width="4.4" stroke-linecap="round"/><circle cx="13" cy="13" r="9" fill="#a8d4dc55" stroke="#e6cf9e" stroke-width="2.6"/>`),
+  sound: svg(`<path d="M4 12h6l8-7v22l-8-7H4z" fill="#e6cf9e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 11q4 5 0 10M25.5 7.5q7 8.500 0 17" stroke="#e6cf9e" stroke-width="2.2" fill="none" stroke-linecap="round"/>`),
+  mute: svg(`<path d="M4 12h6l8-7v22l-8-7H4z" fill="#e6cf9e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/><path d="m22 12 7 8m0-8-7 8" stroke="#e0695a" stroke-width="2.4" stroke-linecap="round"/>`),
+  help: svg(`<path d="M10 11q0-7 6.500-7T23 10.500q0 3.500-4 5.500-2.500 1.300-2.500 4.500" stroke="#e6cf9e" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="16.500" cy="26.500" r="2.300" fill="#e6cf9e"/>`),
+  dash: svg(`<path d="M13 5q12 2 14 13-6-3-9 0 0 5-5 8 2-6-1-9-5-1-9 2Q5 10 13 5z" fill="#cfe9ee" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),
+  bite: svg(`<path d="M13 3h6l-1 16h-4zM13.500 23h5v5h-5z" fill="#ffd060" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),
+  book: svg(`<path d="M5 5h10q2 0 2 2v21q0-2-2-2H5zM29 5H19q-2 0-2 2v21q0-2 2-2h10z" fill="#e6cf9e" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M23 10c-1.500-2.400-4-.6-3 1.400.6 1.300 3 3 3 3s2.400-1.700 3-3c1-2-1.500-3.800-3-1.400z" fill="#d8443c"/><path d="M8 11h6M8 15h6M8 19h4" stroke="#a88450" stroke-width="1.6"/>`),
+  w_clear: svg(`<path d="M21 4A13 13 0 1 0 28 22 11 11 0 0 1 21 4z" fill="#ffe3a0" stroke="${K}" stroke-width="1.5"/>`),
+  w_breeze: svg(`<path d="M3 12h16q5 0 5-4t-4-3M3 18h22q5 0 4 4t-5 3M3 24h10" stroke="#d5e6ea" stroke-width="2.800" fill="none" stroke-linecap="round"/>`),
+  w_mist: svg(`<path d="M4 9h20M8 15h21M3 21h18M9 27h17" stroke="#c3d0d4" stroke-width="3" stroke-linecap="round"/>`),
+  w_rain: svg(`<path d="M8 23a6 6 0 0 1 0-12 8 8 0 0 1 15-1 6.500 6.500 0 0 1 1 13z" fill="#aebcc4" stroke="${K}" stroke-width="1.5"/><path d="m10 25-2 5M17 25l-2 5M24 25l-2 5" stroke="#7fc6e8" stroke-width="2.600" stroke-linecap="round"/>`),
+  w_storm: svg(`<path d="M8 23a6 6 0 0 1 0-12 8 8 0 0 1 15-1 6.500 6.500 0 0 1 1 13z" fill="#76828e" stroke="${K}" stroke-width="1.5"/><path d="m17 17-5 8h5l-2 6 7-9h-5l3-5z" fill="#ffd34a" stroke="${K}" stroke-width="1"/>`),
+  w_snow: svg(`<path d="M8 23a6 6 0 0 1 0-12 8 8 0 0 1 15-1 6.500 6.500 0 0 1 1 13z" fill="#dfe8ee" stroke="${K}" stroke-width="1.5"/><g fill="#fff"><circle cx="9" cy="28" r="2"/><circle cx="16" cy="26" r="2"/><circle cx="23" cy="28" r="2"/></g>`),
+  w_aurora: svg(`<path d="M4 26V12q6-7 12 0t12-2v14q-6 7-12 0t-12 2z" fill="#54e09a"/><path d="M4 17q6-7 12 0t12-2v-5q-6 9-12 2T4 12z" fill="#a874e8"/>`),
+};
+export const ic = n => `<i class="ic">${I[n]}</i>`;

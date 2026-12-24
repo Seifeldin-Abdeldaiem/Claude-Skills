@@ -1,5 +1,5 @@
 /* Synthesised ambience: plucked pentatonic notes, night wind and small effects. */
-let ac, master, muted = false, cave = false, timer;
+let rainG, windG, ac, master, muted = false, cave = false, timer;
 const SCALE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3];
 
 function tone(f, dur, type = 'sine', vol = .2, when = 0, slide = 0) {
@@ -32,6 +32,7 @@ export function startAudio() {
     let last = 0;
     for (let i = 0; i < d.length; i++) { last = last * .985 + (Math.random() * 2 - 1) * .015; d[i] = last; }
     const src = ac.createBufferSource(), g = ac.createGain();
+    rainG = ac.createGain(); rainG.gain.value = 0; const rb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), rd = rb.getChannelData(0); for (let i = 0; i < rd.length; i++) rd[i] = (Math.random() * 2 - 1) * (.35 + .65 * Math.random()); const rs = ac.createBufferSource(), hp = ac.createBiquadFilter(); rs.buffer = rb; rs.loop = true; hp.type = 'bandpass'; hp.frequency.value = 2600; hp.Q.value = .35; rs.connect(hp).connect(rainG).connect(master); rs.start(); windG = g;
     src.buffer = buf; src.loop = true; g.gain.value = .5; src.connect(g).connect(master); src.start();
     music();
   } catch { ac = null; }
@@ -50,3 +51,11 @@ export const sfx = {
   shrine: () => [0, 2, 4, 5, 7].forEach((n, i) => tone(SCALE[n] * 2, 1.8, 'triangle', .14, i * .16)),
   stairs: () => [392, 330, 262, 196].forEach((f, i) => tone(f, .3, 'triangle', .14, i * .1)),
 };
+/* weather and instruments */
+export const setRain = (r, w) => { if (!ac) return; rainG.gain.setTargetAtTime(r * .16, ac.currentTime, .6); windG.gain.setTargetAtTime(.4 + w * 1.6, ac.currentTime, .8); };
+export function thunder(delay = 1) { if (!ac || muted) return; const t = ac.currentTime + delay, n = ac.sampleRate * 3, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = l * .97 + (Math.random() * 2 - 1) * .09; d[i] = l * Math.pow(1 - i / n, 2) * (1 + Math.sin(i * .0011) * .5); } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = 1.6; s.connect(g).connect(master); s.start(t); }
+export const bell = () => [[98, 7, .3], [196.5, 6, .2], [293, 4.5, .12], [441, 3, .08], [590, 2, .05]].forEach(([f, d, v]) => tone(f, d, 'sine', v));
+export const drum = (hi = 0) => { tone(hi ? 190 : 92, hi ? .16 : .45, 'sine', .42, 0, hi ? -90 : -52); tone(hi ? 420 : 210, .05, 'triangle', .12); };
+export const chirp = (p = 1) => tone((420 + Math.random() * 160) * p, .055, 'triangle', .05, 0, 40);
+export const chime = () => [0, 4, 7, 3].forEach((n, i) => tone(SCALE[n] * 2, 1.5, 'sine', .08, i * .12));
+export const note = k => tone(SCALE[k % SCALE.length] * (k >= SCALE.length ? 4 : 2), 1.8, 'sine', .1);
