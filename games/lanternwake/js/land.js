@@ -73,10 +73,10 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
     if (!cell || !sel) return; const c = CAT[sel], [x, z] = origin(); refresh();
     if (c.g !== undefined) { if (x < 0 || z < 0 || x >= LW || z >= LD) return; const k = z * LW + x; if (land.g[k] === String(c.g)) return; land.g = land.g.slice(0, k) + c.g + land.g.slice(k + 1); apply(); return; }
     if (!ok) { if (!down) toast(!moving && !has(c.cost) ? `You need ${costText(c.cost)}` : 'No room there'); return; }
-    if (!moving) pay(c.cost); land.items.push([sel, x, z, rot]); sfx.chop(); const [w, d] = size(sel, rot); for (let i = 0; i < Math.min(8, w * d); i++) sparks.burst(LAND.x + x + Math.random() * w, world.base + .3, LAND.z + z + Math.random() * d, 0xffc060, 5, 2, .6, .22, 3);
+    if (!moving) pay(c.cost); land.items.push(moving?.[4] ? [sel, x, z, rot, moving[4]] : [sel, x, z, rot]); sfx.chop(); const [w, d] = size(sel, rot); for (let i = 0; i < Math.min(8, w * d); i++) sparks.burst(LAND.x + x + Math.random() * w, world.base + .3, LAND.z + z + Math.random() * d, 0xffc060, 5, 2, .6, .22, 3);
     if (moving) { moving = null; pick(null); } apply(); save(); hud(); draw();
   }
-  function remove(i) { const [id] = land.items.splice(i, 1)[0], back = {}; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
+  function remove(i) { const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete S.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
   const pick = id => { if (moving) { land.items.push(moving); moving = null; apply(); } sel = id; tool = null; setGhost(); draw(); refresh(); };
   const turn = () => { rot = (rot + 1) % 4; refresh(); };
   function lift(i) { const it = land.items.splice(i, 1)[0]; apply(); sel = it[0]; rot = it[3]; moving = it; tool = null; setGhost(); draw(); refresh(); }
@@ -98,6 +98,6 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   function key(k) { if (k === 'escape') { sel || tool ? pick(null) : toggle(false); return true; } if (k === 'b') toggle(false); if (k === 'r') turn(); if (k === 'x') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); refresh(); } return true; }
   const rate = () => land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0);
   apply();
-  return { get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); } };
+  return { CAT, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); } };
 }
 export { I };

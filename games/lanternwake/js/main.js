@@ -13,6 +13,7 @@ import { initPeople, freshFolk } from './people.js';
 import { Sky, WEATHER, NIGHT } from './sky.js';
 import { SPOTS } from './spots.js';
 import * as audio from './audio.js';
+import { initInside, freshEat, HALL } from './inside.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -28,12 +29,12 @@ const UP = {
   boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
   heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
 };
-const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), ...freshFolk() });
+const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, ...freshFolk() });
 
 let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
 if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
 const S = Object.assign(fresh(), data || {});
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* storage blocked */ } };
 window.claude?.hot?.snapshot(() => S);
 const maxHp = () => 100 + S.up.heart * 25;
@@ -50,9 +51,10 @@ const world = W.buildWorld(gfx, litNow);
 const motes = new Motes(), sparks = new Sparks();
 world.scene.add(motes.m, sparks.m);
 const sky = new Sky(world, S, audio);
+let inner = null;
 function resize() {
   const w = innerWidth, h = innerHeight;
-  camera.fov = w < h ? 40 : 29; gfx.resize(w, h, pr);
+  camera.fov = w < h ? 40 : 29; gfx.resize(w, h, pr); inner?.resize();
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
@@ -119,12 +121,14 @@ let bagHtml = '', questHtml = '';
 function hud() {
   $('coins').textContent = S.coins;
   $('hpfill').style.width = Math.max(0, S.hp / maxHp() * 100) + '%';
-  const bag = Object.entries(ITEMS).map(([k, e]) => `<div class="slot ${S.inv[k] ? '' : 'zero'}" title="${k}">${e}<span>${S.inv[k]}</span></div>`).join('');
+  const pan = mode === 'inside' && inner.room.eat, src = pan ? S.eat.stock : S.inv, bag = Object.entries(ITEMS).filter(([k]) => k in src).map(([k, e]) => `<div class="slot ${src[k] ? '' : 'zero'}" title="${pan ? 'pantry: ' : ''}${k}">${e}<span>${src[k]}</span></div>`).join('');
   if (bag !== bagHtml) $('bag').innerHTML = bagHtml = bag;
   const lit = S.lit.filter(Boolean).length;
   let q;
   if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : `${level.zombies.length} restless dead. Find the green stairs to go deeper.`];
-  else if (S.served < 3) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
+  else if (mode === 'inside') q = inner.status();
+  else if (S.served < 3 && !S.eat.nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
+  else if (!S.eat.nights) q = ['A kitchen of your own', `The long hall on the north side of the square is yours to run. Go inside, cook, and open the doors.`];
   else if (people.met() < 3) q = ['Meet the neighbours', `Say hello to three people with a name above their head (${people.met()}/3). Press J for your journal.`];
   else if (!homes(S.land)) q = ['A place of your own', `Your land lies past the east gate. Go there and press B to build a cottage (10 ${ITEMS.wood} 4 ${ITEMS.stone}).`];
   else if (lit < 5) { const i = S.lit.indexOf(false), s = W.SHRINES[i]; q = [`Relight the shrines ${lit}/5`, `${s.name}: bring ${costText(s.cost)}`]; }
@@ -172,7 +176,7 @@ function cavePanel() {
     $('panelBox').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { closePanel(); goDown(+b.dataset.f); });
   });
 }
-const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and use the gold button (E).</p><p><b>Grow</b>: upgrade at the smithy and craft lanterns at the workshop next door, both on the main street east of the square. Add stalls in the square and rest at the tea house.</p><p><b>Your land</b> is past the east gate. Press B there to build homes, plant gardens and lay paths. Residents pay rent into the box at your gate.</p><p><b>Neighbours</b> have names over their heads. Talk to them, pick your answers, bring gifts. What you say changes how they feel about you and each other. J opens your journal.</p><p><b>Look around</b> by dragging the mouse, swiping sideways with two fingers, or Q and R. Scroll to move closer.</p><p><b>Weather</b> matters: fish bite in rain, herbs double under the aurora.</p><p><b>Shrines</b> need offerings. <b>The Hollow</b> is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
+const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and use the gold button (E).</p><p><b>Grow</b>: upgrade at the smithy and craft lanterns at the workshop next door, both on the main street east of the square. Add stalls in the square and rest at the tea house.</p><p><b>Your kitchen</b> is the long hall on the north side of the square. Inside you see through your own eyes: click to look freely (Esc frees the mouse) or drag, E to use what you face, F to open the doors, B to decorate. Watch the bar and act while it is green. For hotcakes, hold E to pour the syrup.</p><p><b>Your land</b> is past the east gate. Press B there to build homes, plant gardens and lay paths. Walk up to a home's door to go in and furnish it. Residents pay rent into the box at your gate.</p><p><b>Neighbours</b> have names over their heads. Talk to them, pick your answers, bring gifts. What you say changes how they feel about you and each other. J opens your journal.</p><p><b>Look around</b> by dragging the mouse, swiping sideways with two fingers, or Q and R. Scroll to move closer.</p><p><b>Weather</b> matters: fish bite in rain, herbs double under the aurora.</p><p><b>Shrines</b> need offerings. <b>The Hollow</b> is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
   $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => { try { localStorage.removeItem(SAVE); } catch { /* storage blocked */ } Object.assign(S, fresh()); window.claude?.hot?.snapshot(() => S); location.reload(); }; };
 });
 
@@ -213,6 +217,9 @@ function fadeSwap(fn) {
   if (travelling) return; travelling = true; paused = true; $('fade').style.opacity = 1;
   setTimeout(() => { fn(); $('fade').style.opacity = 0; paused = false; travelling = false; }, 380);
 }
+inner = initInside({ S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, rest: () => restPanel(), swap: (fn, out) => fadeSwap(() => { fn(); if (out) { mode = 'surface'; resize(); world.enter(); world.scene.add(sparks.m); U.uCut.value = 1; player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; } hud(); }) });
+/* a home on your land and the spot in front of its door */
+function homeDoor() { for (const it of S.land.items) { const kind = inner.kindOf(it[0]); if (!kind) continue; const c = build.CAT[it[0]], [w, d] = it[3] % 2 ? [c.d, c.w] : [c.w, c.d], a = it[3] * Math.PI / 2, x = W.LAND.x + it[1] + w / 2 + Math.sin(a) * (c.d / 2 + .2), z = W.LAND.z + it[2] + d / 2 + Math.cos(a) * (c.d / 2 + .2); if (Math.hypot(player.x - x, player.z - z) < 2) return [`Go inside your ${c.n.toLowerCase()}`, () => { it[4] ??= ++S.roomN; inner.enter(kind, it[4], c.n); }]; } return null; }
 function goDown(depth) {
   fadeSwap(() => {
     level?.dispose(); stand(); people.stop(); level = buildLevel(depth, gfx); mode = 'cave'; level.enter();
@@ -240,6 +247,7 @@ function die() {
 let fishing = null;
 const near = (p, r) => Math.hypot(player.x - p.x, player.z - p.z) < r;
 function interaction() {
+  if (mode === 'inside') return inner.target ? [inner.target.label, () => {}] : null;
   if (mode === 'cave') {
     if (near(level.up, 2)) return ['Climb back to the surface', () => goSurface(W.CAVE.x, W.CAVE.z + 3)];
     if (level.chest && !level.chest.open && near(level.chest, 2)) return ['Open the chest', () => {
@@ -269,6 +277,7 @@ function interaction() {
     }];
   }
   const who = people.prompt(player); if (who) return who;
+  if (near(HALL, 2)) return [`${S.eat.nights ? 'Step into' : 'Open up'} ${S.eat.name}`, () => inner.enter('eat')]; const hd = homeDoor(); if (hd) return hd;
   const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
   if (near(W.RENT, 2.2)) { const r = Math.floor(S.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; S.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
   if (near(W.CAVE, 3.4)) return ['Enter the Hollow', cavePanel];
@@ -325,9 +334,9 @@ function lightShrine(sh) { sh.orb.material.color.set(sh.color).multiplyScalar(5)
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
 
 let current = null, shake = 0, hurtK = 0;
-const useNow = () => { if (!paused) { const c = Math.atan2(player.x - camera.position.x, player.z - camera.position.z); current?.[1](); if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z), y = view.yaw - a; void c; talkSide = Math.sin(y) >= 0 ? 1 : -1; } } };
+const useNow = () => { if (mode === 'inside') { if (!paused) inner.press(); return; } if (!paused) { const c = Math.atan2(player.x - camera.position.x, player.z - camera.position.z); current?.[1](); if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z), y = view.yaw - a; void c; talkSide = Math.sin(y) >= 0 ? 1 : -1; } } };
 function attack() {
-  if (build.on || people.cur || rest || paused || player.cool > 0) return;
+  if (mode === 'inside' || build.on || people.cur || rest || paused || player.cool > 0) return;
   if (fishing) return reel();
   player.cool = .42; player.swing = .25; sfx.swing();
   if (mode !== 'cave') return;
@@ -367,11 +376,13 @@ function hurt(dmg) {
   hurtK = 1; shake = .35;
   hud(); if (S.hp <= 0) die();
 }
-function dash() { if (!paused && !people.cur && !rest && player.dashCool <= 0) { player.dash = .18; player.dashCool = .9; player.inv = Math.max(player.inv, .25); sfx.swing(); } }
+function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && player.dashCool <= 0) { player.dash = .18; player.dashCool = .9; player.inv = Math.max(player.inv, .25); sfx.swing(); } }
 
 /* ---------- input ---------- */
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { if (q === 'm') $('bMute').click(); else inner.key(q); } return; }
   if (people.cur) { const q = e.key.toLowerCase(); e.preventDefault(); if (e.repeat) return; if (q === 'escape') people.stop(); else if (q === 'e' || q === 'enter' || q === ' ') people.enter(); else if (q === 'w' || q === 'arrowup' || q === 'a' || q === 'arrowleft') people.move(-1); else if (q === 's' || q === 'arrowdown' || q === 'd' || q === 'arrowright') people.move(1); else if (+q > 0) people.choose(+q - 1); return; }
   if (build.on) { const q = e.key.toLowerCase(); if (q.startsWith('arrow')) e.preventDefault(); keys.add(q); if (!e.repeat) build.key(q); return; }
   if (e.key === 'Escape') { if (!$('intro').classList.contains('on')) { $('bigmap').classList.remove('on'); closePanel(); } return; }
@@ -381,7 +392,8 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === ' ') attack(); if (k === 'e') useNow(); if (+k > 0 && EM[k - 1]) act(EM[k - 1]); if (k === 'o') $('panel').classList.contains('on') ? closePanel() : !paused && dressUp(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'b' && !paused && mode === 'surface') near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
 });
-addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); });
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') inner.release(); });
 addEventListener('blur', () => keys.clear());
 const cv = $('c');
 cv.addEventListener('pointerdown', e => {
@@ -409,8 +421,8 @@ $('bMap').innerHTML = I.map; $('bZoom').innerHTML = I.zoom; $('bMute').innerHTML
 /* third-person camera: drag, or swipe sideways with two fingers, to look around; scroll to move closer */
 /* a long lens and a loose, weighty follow: it leads you, leans into turns, drifts closer when you stop */
 let clock = performance.now() / 1000; const LENS = 1.5; let dist = 10.5, orb = null; const view = { yaw: .55, pitch: .60, d: 15, idle: 9, sy: .55, sp: .6, lx: 0, lz: 0, ease: 0, roll: 0, still: 0, vy: 0, ox: 0, tx: 0, ty: 0, seek: 0 };
-function turnView(a, b) { view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
-addEventListener('wheel', e => { if (build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
+function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
+addEventListener('wheel', e => { if (mode === 'inside' || build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
 $('bZoom').onclick = () => dist = dist < 9 ? 10.5 : dist < 14 ? 19 : 7;
 $('bJournal').innerHTML = I.book; $('bJournal').onclick = journal; $('bLook').innerHTML = I.look; $('bLook').onclick = dressUp; $('emote').innerHTML = I.wave;
 function dressUp() { wardrobe({ S, gfx, openPanel, sfx, wear: () => { hero.swap(heroGeo(S.look)); save(); } }); }
@@ -422,6 +434,7 @@ let mute = false;
 $('bMute').onclick = () => { mute = !mute; setMuted(mute); $('bMute').innerHTML = I[mute ? 'mute' : 'sound']; };
 $('bHelp').onclick = helpPanel;
 function toggleMap() {
+  if (mode === 'inside') return;
   const on = $('bigmap').classList.toggle('on'); paused = on;
   if (on) drawMap($('bigC'), true);
 }
@@ -443,6 +456,7 @@ function drawMap(canvas, full) {
     for (const sh of W.SHRINES.entries()) dot(sh[1].x, sh[1].z, S.lit[sh[0]] ? '#ffe070' : '#8898a8', full ? 4 : 3);
     dot(W.CAVE.x, W.CAVE.z, '#c070ff', full ? 5 : 3.5);
     dot(W.SMITH.x, W.SMITH.z, '#ff7050', 2.5);
+    dot(HALL.x, HALL.z, '#ffb040', full ? 5 : 3.5);
     dot(W.LAND.x + 11, W.LAND.z + 11, '#8fe06a', full ? 5 : 3.5);
     for (const v of people.V) if (S.folk[v.id]?.met && !v.hidden) dot(v.x, v.z, '#ff9ab8', full ? 2.6 : 2.4);
     for (const p of SPOTS) if (S.seen.includes(p.id)) dot(p.x, p.z, '#b8f0c8', full ? 2.6 : 2.4);
@@ -489,6 +503,12 @@ const canStand = (x, z) => {
   const walk = mode === 'cave' ? level.walkable : world.walkable;
   return walk(x - .3, z - .3) && walk(x + .3, z - .3) && walk(x - .3, z + .3) && walk(x + .3, z + .3);
 };
+function stepInside(dt, ix, iz) {
+  inner.step(dt, ix, iz, clock, paused); sky.changed = false; sky.update(paused ? 0 : dt, camera, false, () => {}); sparks.update(dt); shake = hurtK = 0;
+  current = paused || inner.decor.on ? null : interaction(); prompt();
+  if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? S.eat.name : inner.room.name || ''; hud(); }
+}
+function prompt() { const use = $('use'); if (current) { if (use.dataset.k !== current[0]) { use.dataset.k = current[0]; use.innerHTML = `<kbd>E</kbd><span>${current[0]}</span>`; } use.style.display = 'flex'; } else use.style.display = 'none'; }
 function step(dt) {
   clock += dt; U.uTime.value = clock % 3600;
   if (!paused) {
@@ -498,6 +518,7 @@ function step(dt) {
     if (keys.has('d') || keys.has('arrowright')) ix += 1;
     if (keys.has('w') || keys.has('arrowup')) iz -= 1;
     if (keys.has('s') || keys.has('arrowdown')) iz += 1;
+    if (mode === 'inside') { const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; } if (!inner.decor.on) { if (keys.has('q')) inner.look(2 * dt, 0); if (keys.has('r')) inner.look(-2 * dt, 0); } build.tick(dt); return stepInside(dt, ix, iz); }
     if (build.on) { build.pan(ix, iz, dt); ix = iz = 0; }
     if (people.cur) ix = iz = 0;
     if (rest && Math.hypot(ix, iz) > .3 && rest.t > .5) stand();
@@ -525,6 +546,7 @@ function step(dt) {
     else updateMarket(dt);
     build.tick(dt);
   }
+  if (mode === 'inside') return stepInside(dt, 0, 0);
   const gy = (mode === 'cave' ? level : world).groundY(player.x, player.z);
   player.y += (gy - player.y) * Math.min(1, dt * 14);
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + rest.h;
@@ -550,9 +572,7 @@ function step(dt) {
   drawSpirits();
 
   current = paused || build.on || people.cur ? null : interaction();
-  const use = $('use');
-  if (current) { if (use.dataset.k !== current[0]) { use.dataset.k = current[0]; use.innerHTML = `<kbd>E</kbd><span>${current[0]}</span>`; } use.style.display = 'flex'; }
-  else use.style.display = 'none';
+  prompt();
 
   if ((hudT -= dt) < 0) {
     hudT = .2;
@@ -563,6 +583,8 @@ function step(dt) {
   }
 }
 function draw() {
+  if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1.08; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : .05; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = d ? 0 : .05; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
+  gfx.P.final.uniforms.uNear.value = 2.2; gfx.P.final.uniforms.uSat.value = 1.22;
   gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .20; gfx.P.final.uniforms.uTilt.value = build.on ? 0 : people.cur ? .1 : .16;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
@@ -580,4 +602,4 @@ $('coinI').innerHTML = I.coin;
 hud(); step(.016); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 setInterval(save, 8000);
-window.__lw = { S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+window.__lw = { inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
