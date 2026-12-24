@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lanternwake</title>
+<meta name="claude:search" content="Lanternwake is a cozy top-down 3D browser game on a lantern-lit night island. You gather, fish, farm, serve spirits at a night market, upgrade tools, light shrines and fight zombies down a many-floored cave. Touch and keyboard controls. Cozy life sim and market management with dungeon crawling.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#ffeccc;--dim:#c9b08c;--panel:rgba(38,20,22,.88);--line:#b0704a;--gold:#ffc35c;--go:#4f8a4b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{background:#07141a;color:var(--ink);font:600 14px/1.35 Nunito,system-ui,sans-serif;overflow:hidden;height:100%;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 45%,rgba(3,8,14,.62) 100%)}
+.hud{position:fixed;z-index:5}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 14px rgba(0,0,0,.45)}
+#tl{left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));padding:7px 11px;min-width:122px}
+#tl b{color:var(--gold)}
+#hpbar{height:8px;background:#3a1416;border-radius:5px;margin-top:5px;overflow:hidden}
+#hpfill{height:100%;background:linear-gradient(90deg,#d84a3c,#ff8d6a);width:100%;transition:width .2s}
+#quest{right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));padding:7px 11px;max-width:200px;font-size:12px}
+#quest h4{font:700 15px 'Cormorant Garamond',serif;color:var(--gold)}
+#mini{right:calc(10px + env(safe-area-inset-right));top:calc(108px + env(safe-area-inset-top));width:104px;height:104px;padding:3px}
+#mini canvas{width:100%;height:100%;border-radius:7px;image-rendering:pixelated}
+#tools{left:calc(10px + env(safe-area-inset-left));top:calc(78px + env(safe-area-inset-top));display:flex;gap:6px}
+button{font:800 13px Nunito,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer}
+button:disabled{opacity:.4}
+#tools button{width:38px;height:36px;font-size:17px}
+#bag{left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:3px;padding:5px}
+.slot{width:40px;height:42px;border-radius:7px;background:rgba(0,0,0,.35);border:1px solid #6b3f30;text-align:center;font-size:18px;line-height:24px;padding-top:2px}
+.slot span{display:block;font:800 11px/13px Nunito,sans-serif}
+.slot.zero{opacity:.38}
+#toasts{left:calc(10px + env(safe-area-inset-left));bottom:calc(196px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.toast{padding:5px 10px;font-size:12px;animation:in .25s ease;max-width:240px}
+@keyframes in{from{transform:translateX(-20px);opacity:0}}
+.act{position:fixed;z-index:6;border-radius:50%;width:66px;height:66px;font-size:24px}
+#atk{right:calc(14px + env(safe-area-inset-right));bottom:calc(68px + env(safe-area-inset-bottom));width:78px;height:78px;font-size:30px;background:rgba(140,50,40,.85)}
+#dash{right:calc(100px + env(safe-area-inset-right));bottom:calc(64px + env(safe-area-inset-bottom));width:56px;height:56px;font-size:20px}
+#use{position:fixed;z-index:6;right:calc(14px + env(safe-area-inset-right));bottom:calc(158px + env(safe-area-inset-bottom));min-height:46px;padding:8px 18px;border-color:var(--gold);background:rgba(90,52,20,.94);display:none;max-width:72vw}
+#joy{position:fixed;z-index:4;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:2px solid rgba(255,220,170,.35);background:rgba(0,0,0,.18);display:none;pointer-events:none}
+#knob{position:absolute;left:32px;top:32px;width:48px;height:48px;border-radius:50%;background:rgba(255,220,170,.5)}
+#banner{position:fixed;left:0;right:0;top:24%;text-align:center;font:700 34px 'Cormorant Garamond',serif;color:#ffe2b0;text-shadow:0 0 18px #ff9c3a,0 2px 6px #000;pointer-events:none;opacity:0;transition:opacity .8s;z-index:5}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:8}
+#hurt{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 30px #b51f1f;opacity:0;transition:opacity .25s;z-index:3}
+.modal{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;background:rgba(2,6,10,.6);padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.modal.on{display:flex}
+.box{width:min(430px,100%);max-height:100%;overflow:auto;padding:16px;touch-action:pan-y}
+.box h2{font:700 26px 'Cormorant Garamond',serif;color:var(--gold);text-align:center;margin-bottom:8px}
+.box p{margin:6px 0;color:var(--dim)}
+.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #5a332a}
+.row .i{font-size:24px;width:32px;text-align:center}
+.row .m{flex:1;min-width:0}
+.row small{display:block;color:var(--dim)}
+.row button,.box .big{padding:9px 14px;background:var(--go)}
+.box .big{display:block;width:100%;margin-top:10px;font-size:16px}
+.box .alt{background:var(--panel)}
+.pips{letter-spacing:2px;color:var(--gold)}
+#bigmap canvas{width:min(92vw,78vh);height:min(92vw,78vh);image-rendering:pixelated;border:2px solid var(--line);border-radius:10px}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:30px;text-align:center;z-index:20;background:#07141a}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div>
+<div id="tl" class="hud chip"><div id="place">Lantern City</div><div>🪙 <b id="coins">0</b></div><div id="hpbar"><div id="hpfill"></div></div></div>
+<div id="tools" class="hud"><button id="bMap" aria-label="Map">🗺️</button><button id="bZoom" aria-label="Zoom">🔍</button><button id="bMute" aria-label="Sound">🔊</button><button id="bHelp" aria-label="Help">❔</button></div>
+<div id="quest" class="hud chip"><h4 id="qt"></h4><div id="qd"></div></div>
+<div id="mini" class="hud chip"><canvas id="miniC" width="104" height="104"></canvas></div>
+<div id="bag" class="hud chip"></div>
+<div id="toasts" class="hud"></div>
+<button id="use"></button><button id="atk" class="act" aria-label="Attack">🏮</button><button id="dash" class="act" aria-label="Dash">💨</button>
+<div id="joy"><div id="knob"></div></div>
+<div id="banner"></div><div id="fade"></div>
+<div id="panel" class="modal"><div class="box chip" id="panelBox"></div></div>
+<div id="bigmap" class="modal"><canvas id="bigC" width="240" height="240"></canvas></div>
+<div id="intro" class="modal on"><div class="box chip">
+<h2>Lanternwake</h2>
+<p>The island never sleeps. Gather in the forests, fish off the docks, and serve wandering spirits at your night market. Five shrines have gone dark. Something walks under the north-east hills.</p>
+<p><b>Move</b>: drag the left side, or WASD. <b>Swing</b>: 🏮 or Space. <b>Dash</b>: 💨 or Shift. <b>Use</b>: the gold button, or E.</p>
+<button class="big" id="start">Light your lantern</button>
+</div></div>
+<div id="err">This game needs WebGL and could not start. Try reloading, or open it in another browser.</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import('./js/main.js').catch(e=>{console.error(e);document.getElementById('err').style.display='flex'});
+</script>
+</body>
+</html>
