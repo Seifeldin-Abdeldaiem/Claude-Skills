@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lanternwake</title>
-<meta name="claude:search" content="Lanternwake is a cozy third-person 3D browser game on a lantern-lit night island with changing weather. You talk to twelve neighbours with choices that change their relationships, find scenic places, gather, fish, farm, serve spirits at a night market, upgrade tools, build houses and gardens on your own land, light shrines and fight zombies down a many-floored cave. Keyboard, mouse and touch controls. Cozy life sim and market management with dungeon crawling.">
+<meta name="claude:search" content="Lanternwake is a cozy third-person 3D browser game on a lantern-lit night island with changing weather. You design your own character, talk to twelve neighbours with choices that change their relationships, find scenic places, gather, fish, farm, serve spirits at a night market, upgrade tools, build houses and gardens on your own land, light shrines and fight zombies down a many-floored cave. Keyboard, mouse and touch controls. Cozy life sim and market management with dungeon crawling.">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#ffefd2;--dim:#d3b98f;--gold:#ffc862;--go:#5c8a3f;--edge:#d29a55;--deep:#1c0f0b;
@@ -142,14 +142,14 @@ body:has(#talk.on) #tl{opacity:0}.touch #use{bottom:calc(120px + env(safe-area-i
 <div id="intro" class="modal on"><div class="box chip">
 <h1>Lanternwake</h1>
 <p>Run a night market for wandering spirits, befriend the neighbours, build a home on your own land, and find the island's quiet places. Five shrines have gone dark, and something walks under the hills.</p>
-<p><b>Move</b> WASD. <b>Look</b> drag, or Q and R. <b>Talk and use</b> E. <b>Swing</b> click or Space. <b>Dash</b> Shift. <b>Journal</b> J. <b>Map</b> M. <b>Build</b> B on your land. On touch, drag left to move and right to look.</p>
+<p><b>Move</b> WASD. <b>Look</b> drag, or Q and R. <b>Talk and use</b> E. <b>Swing</b> click or Space. <b>Dash</b> Shift. <b>Journal</b> J. <b>Map</b> M. <b>Build</b> B on your land. <b>Wardrobe</b> O. <b>Gestures</b> 1 to 6. On touch, drag left to move and right to look.</p>
 <button class="big" id="start">Light your lantern</button>
 </div></div>
 <div id="load">Lighting the lanterns</div>
 <div id="err">This game needs WebGL 2 and could not start. Try reloading, or open it in another browser.</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
-if(!self.__lwQ&&matchMedia('(pointer:coarse)').matches)self.__lwQ={msaa:2,shadow:1024,refl:.35,vol:8,ao:6,dof:12,grass:.45,lf:6,scale:.9};
+if(!self.__lwQ&&matchMedia('(pointer:coarse)').matches)self.__lwQ={msaa:2,shadow:1024,refl:.35,vol:8,ao:6,dof:12,grass:.45,lf:6,scale:.9,tex:512};
 requestAnimationFrame(()=>setTimeout(()=>import('./js/main.js').catch(e=>{console.error(e);document.getElementById('err').style.display='flex'}),30));
 </script>
 </body>

@@ -43,7 +43,7 @@ S.hp = Math.min(maxHp(), S.hp || maxHp());
 const coarse = matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('touch', coarse);
 const gfx = new Gfx($('c')), camera = gfx.cam;
-let pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.5);
+let pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6);
 const litNow = () => [...W.SHRINES.flatMap((s, n) => { if (!S.lit[n]) return []; const c = new THREE.Color(s.color); return [{ x: s.x, y: 2.6, z: s.z, c: [c.r, c.g, c.b], i: 9, r: 17, free: true }]; }),
   ...W.STALLS.slice(0, S.stalls).flatMap(s => [{ x: s.x, y: 2.2, z: s.z + .7, c: [1, .5, .17], i: 3.2, r: 8.5, free: true }])];
 const world = W.buildWorld(gfx, litNow);
@@ -408,7 +408,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 $('bMap').innerHTML = I.map; $('bZoom').innerHTML = I.zoom; $('bMute').innerHTML = I.sound; $('bHelp').innerHTML = I.help; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
 /* third-person camera: drag, or swipe sideways with two fingers, to look around; scroll to move closer */
 /* a long lens and a loose, weighty follow: it leads you, leans into turns, drifts closer when you stop */
-let clock = performance.now() / 1000; const LENS = 1.5; let dist = 10.5, orb = null; const view = { yaw: .55, pitch: .60, d: 15, idle: 9, sy: .55, sp: .6, lx: 0, lz: 0, ease: 0, roll: 0, still: 0, vy: 0 };
+let clock = performance.now() / 1000; const LENS = 1.5; let dist = 10.5, orb = null; const view = { yaw: .55, pitch: .60, d: 15, idle: 9, sy: .55, sp: .6, lx: 0, lz: 0, ease: 0, roll: 0, still: 0, vy: 0, ox: 0, tx: 0, ty: 0, seek: 0 };
 function turnView(a, b) { view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
 addEventListener('wheel', e => { if (build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
 $('bZoom').onclick = () => dist = dist < 9 ? 10.5 : dist < 14 ? 19 : 7;
@@ -471,19 +471,20 @@ function camGoal(dt = 1) {
     view.still = go > .1 ? 0 : view.still + (snap ? 0 : dt); const near = Math.min(1, Math.max(0, view.still - 1.5) / 5); view.ease += ((go * .09 - near * near * (3 - 2 * near) * .13) - view.ease) * glide(1.3); d *= 1 + view.ease;
     yaw += Math.sin(clock * .21) * .035 * near; pitch += Math.sin(clock * .17) * .018 * near - go * .025; roll = Math.max(-.022, Math.min(.022, turn * .014));
     if (mode === 'cave') { pitch = Math.max(.74, pitch); d *= 1.08; } tgt.set(player.x + view.lx, player.y + 1.35, player.z + view.lz);
-    /* rise over a roof or wall in the way rather than jamming into it */
-    let up = pitch; if (mode !== 'cave') for (; up < 1.05; up += .11) { const q = Math.cos(up); if (clearDist(tgt.x, tgt.y, tgt.z, Math.sin(yaw) * q, Math.sin(up), Math.cos(yaw) * q, d) >= d * .92) break; }
-    view.vy += ((up > 1.04 ? 0 : up - pitch) - view.vy) * glide(up > pitch ? 3 : 1.4); pitch += view.vy; }
+    /* swing round or rise to a clear line when a roof or wall gets in the way, taking the smallest move that works */
+    if (mode !== 'cave' && (snap || (view.seek -= dt) < 0)) { view.seek = .16; let bc = 1e9; const X = tgt.x, Y = tgt.y + .3, Z = tgt.z;
+      for (const o of [0, .3, -.3, .6, -.6, .95, -.95, 1.35, -1.35, 1.8, -1.8]) for (const u of [0, .14, .28, .42]) { const pt = Math.min(1.1, pitch + u), c = Math.abs(o - view.tx) * .5 + Math.abs(o) * .55 + u * 1.5; if (c >= bc) continue; const q = Math.cos(pt), ya = yaw + o, sx = Math.sin(ya) * q, sy = Math.sin(pt), sz = Math.cos(ya) * q, rx = Math.cos(ya) * 1.15, rz = -Math.sin(ya) * 1.15; let bad = 0; for (const k of [0, 1, -1]) if (clearDist(X + rx * k, Y, Z + rz * k, sx, sy, sz, d) < d * .93) bad += k ? .55 : 3; if (c + bad < bc) { bc = c + bad; view.tx = o; view.ty = pt - pitch; } } }
+    if (mode === 'cave') view.tx = view.ty = 0; view.ox += (view.tx - view.ox) * glide(1.9); view.vy += (view.ty - view.vy) * glide(1.9); yaw += view.ox; pitch += view.vy; }
   view.roll += (roll - view.roll) * glide(2.5);
-  const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d);
+  const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = Math.max(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), mode === 'cave' || people.cur || rest ? 0 : d * .82);
   view.d += (lim - view.d) * Math.min(1, dt * (lim < view.d ? 6 : 2)); if (snap) view.d = lim; look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
 }
-function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.ease = view.lx = view.lz = view.vy = view.still = 0; camPos.copy(camGoal()); camAt.copy(look); }
+function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.ease = view.lx = view.lz = view.still = view.tx = 0; camPos.copy(camGoal()); camAt.copy(look); }
 player.y = world.groundY(player.x, player.z); snapCamera();
 
 const REGION = { 'Whispering Forest': 0x9cff50, 'Bamboo Deep': 0x9cff50, 'Great Shrine Hill': 0xff9ab8, 'Maple Lake': 0xffa050, 'The Hollow': 0x60ffb0, 'Moonwater Harbor': 0x70c8ff, 'Your Land': 0xd8ff70, 'Lantern City': 0xffa040, 'Rice Village': 0xe8e060 };
 let spotAt = -9; const eye = { x: 0, z: 0, fx: 0, fz: -1 };
-let last = clock, hudT = 0, place = '', frames = 0, ft = 0;
+const tune = { was: 0, fps: 0, done: false }; let last = clock, hudT = 0, place = '', frames = 0, ft = 0;
 const canStand = (x, z) => {
   const walk = mode === 'cave' ? level.walkable : world.walkable;
   return walk(x - .3, z - .3) && walk(x + .3, z - .3) && walk(x - .3, z + .3) && walk(x + .3, z + .3);
@@ -505,7 +506,7 @@ function step(dt) {
     if (len > 1) { ix /= len; iz /= len; }
     if (keys.has('q')) turnView(-2.2 * dt, 0); if (keys.has('r')) turnView(2.2 * dt, 0); view.idle += dt;
     if (view.idle > 1 && len > .2) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
-    { const c = Math.cos(view.sy), q = Math.sin(view.sy), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
+    { const c = Math.cos(view.sy + view.ox), q = Math.sin(view.sy + view.ox), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
     const speed = 6.2 * (1 + S.up.boots * .1);
     let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
@@ -562,7 +563,7 @@ function step(dt) {
   }
 }
 function draw() {
-  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .30; gfx.P.final.uniforms.uTilt.value = build.on ? 0 : people.cur ? .12 : .35;
+  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .20; gfx.P.final.uniforms.uTilt.value = build.on ? 0 : people.cur ? .1 : .16;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
   gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur ? camAt : U.uHero.value), { water: !cave && world.hasWater() ? world.water : null, fog: src.fog, range: src.range });
@@ -570,9 +571,9 @@ function draw() {
 function loop(now) {
   const t = now / 1000, raw = Math.max(0, t - last), dt = Math.min(.05, raw); last = t;
   step(dt); draw();
-  /* lower the render scale if this machine cannot hold a smooth frame rate */
+  /* trade resolution for speed only where that really buys speed, and never far enough to look soft */
   if (raw < .5) { frames++; ft += raw; }
-  if (ft > 2.5) { const fps = frames / ft; if (fps < 48 && pr > .55 && !document.hidden) { pr = Math.max(.55, pr * (fps < 30 ? .72 : .87)); resize(); } frames = ft = 0; }
+  if (ft > 2.5) { const fps = frames / ft, floor = fps < 26 ? .72 : .95; if (!document.hidden && !tune.done) { if (tune.was && fps < tune.fps * 1.07) { pr = tune.was; tune.done = true; resize(); } else if (fps < 46 && pr > floor) { tune.was = pr; tune.fps = fps; pr = Math.max(floor, pr * .84); resize(); } else tune.was = 0; } frames = ft = 0; }
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
 $('coinI').innerHTML = I.coin;

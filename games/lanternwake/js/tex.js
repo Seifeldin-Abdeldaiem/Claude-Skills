@@ -55,21 +55,21 @@ void main(){
   gl_FragColor=vec4(sqrt(clamp(c,0.,1.)),clamp(h,0.,1.));
 }`;
 const NORMALS = /* glsl */`
-precision highp float; uniform sampler2D tA; uniform int uL; varying vec2 vUv;
-void main(){ float e=1./512.; float h=texture2D(tA,vUv).a;
+precision highp float; uniform sampler2D tA; uniform int uL; uniform float uE; varying vec2 vUv;
+void main(){ float e=uE,g=1./512.; float h=texture2D(tA,vUv).a;
   float dx=texture2D(tA,vUv+vec2(e,0)).a-texture2D(tA,vUv-vec2(e,0)).a, dy=texture2D(tA,vUv+vec2(0,e)).a-texture2D(tA,vUv-vec2(0,e)).a;
   float k=uL==1?3.6:uL==22?2.6:uL==9?5.:uL==6?4.5:uL==13?5.:uL==0?1.:uL==8?1.5:uL==12?1.2:uL>=14&&uL<20?.8:uL==21?1.6:3.;
-  vec3 n=normalize(vec3(-dx*k,-dy*k,1.)); float av=0.; for(int i=0;i<8;i++){ float a=float(i)*.785; av+=texture2D(tA,vUv+vec2(cos(a),sin(a))*e*7.).a; }
+  k*=g/e; vec3 n=normalize(vec3(-dx*k,-dy*k,1.)); float av=0.; for(int i=0;i<8;i++){ float a=float(i)*.785; av+=texture2D(tA,vUv+vec2(cos(a),sin(a))*g*7.).a; }
   float cav=clamp(1.+(h-av/8.)*2.2,.35,1.15);
   float r=uL==1||uL==22?.74-.22*h:uL==9?.5:uL==7?.72:uL==6?.8:.92; gl_FragColor=vec4(n.xy*.5+.5,r,cav/1.15); }`;
 
-export function buildLayers(renderer) {
-  const S = 512, n = 23, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
+export function buildLayers(renderer, size = 512) {
+  const S = size, n = 23, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
   const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';
   const ma = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: LAYERS, uniforms: { uL: { value: 0 } }, blending: THREE.NoBlending, depthTest: false });
-  const mb = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: NORMALS, uniforms: { uL: { value: 0 }, tA: { value: ra.texture } }, blending: THREE.NoBlending, depthTest: false });
+  const mb = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: NORMALS, uniforms: { uL: { value: 0 }, uE: { value: 1 / S }, tA: { value: ra.texture } }, blending: THREE.NoBlending, depthTest: false });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ma); q.frustumCulled = false;
   const sc = new THREE.Scene(); sc.add(q); const cam = new THREE.Camera();
   for (let i = 0; i < n; i++) {
@@ -83,7 +83,7 @@ export function buildLayers(renderer) {
   return [A, B].map(d => {
     const t = new THREE.DataArrayTexture(d, S, S, n);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
+    t.generateMipmaps = true; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
   });
 }
 
