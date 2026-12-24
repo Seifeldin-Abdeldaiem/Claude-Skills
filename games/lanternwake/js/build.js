@@ -2,7 +2,7 @@
 import { MB, C, L, rng, tint, mixc, lerp, clamp } from './mb.js';
 
 export const WARM = [1.0, .50, .17], AMBER = [1.0, .62, .27], RED = [1.0, .27, .12];
-const WOOD = 0x6a4630, DARK = 0x3a261c, RAIL = 0x7c5238, PAPER = 0xffcf86, STONE = 0x85868e, CREAM = 0xe6d3b2;
+const WOOD = 0x6a4630, DARK = 0x3a261c, RAIL = 0x7c5238, PAPER = 0xffbe62, STONE = 0x85868e, CREAM = 0xe6d3b2;
 export const ROOFS = [0x43777a, 0x566f7e, 0x456a60, 0x87503f, 0x5d6072];
 
 export function roof(m, w, d, h, over, col, o = {}) {
@@ -31,7 +31,7 @@ export function roof(m, w, d, h, over, col, o = {}) {
 export function chochin(m, x, y, z, s = .26, c = PAPER, e = 4.2, cord = .18) {
   m.cyl(x, y - cord, z, .012, .012, cord, DARK, L.plain, { seg: 4 }); const h = s * 2.3, pr = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pr.push([s * (.55 + .45 * Math.pow(Math.sin(t * Math.PI), .6)) * (i % 2 ? 1 : .955), t * h]); }
-  m.lathe(x, y - cord - h, z, pr, 12, c, L.plain, { e }); m.cyl(x, y - cord - .02, z, s * .5, s * .5, .06, DARK, L.plain, { seg: 10 }); m.cyl(x, y - cord - h - .05, z, s * .5, s * .5, .06, DARK, L.plain, { seg: 10 });
+  const k = Array.isArray(c) ? c : C(c); m.lathe(x, y - cord - h, z, pr, 12, c, L.plain, { e, cf: (q, _, th) => { const t = q, rib = Math.round(q * 12) % 2 ? 1 : .62, core = Math.pow(Math.sin(Math.min(1, Math.max(0, t)) * Math.PI), .7), v = rib * (.42 + .62 * core) * (.94 + .06 * Math.sin((th || 0) * 5)); return [k[0] * v, k[1] * v * (.80 + .2 * core), k[2] * v * (.62 + .38 * core)]; } }); m.cyl(x, y - cord - .02, z, s * .5, s * .5, .06, DARK, L.plain, { seg: 10 }); m.cyl(x, y - cord - h - .05, z, s * .5, s * .5, .06, DARK, L.plain, { seg: 10 });
 }
 function shoji(m, x, y, w, h, z = 0, e = 2.1, nx = 3, ny = 4, c = PAPER) {
   const v = .8 + m.R() * .35; m.grid(2, 2, (u, t) => [x + (u - .5) * w, y + (t - .5) * h, z, u, t, .72 + .5 * t - Math.abs(u - .5) * .3], tint(C(c), v), L.plain, { e });
@@ -65,7 +65,7 @@ export function house(seed, w, d, floors, o = {}) {
     if (f > 0 || o.balcony) { const by = y + (f ? 0 : 0); if (f) { m.box(0, by - .02, 0, W + 1.1, .1, D + 1.1, RAIL); for (const [ry, sx, sz] of SIDES) { const fw = (sx ? D : W) + 1.1; m.push(sx * (W / 2 + .52), by, sz * (D / 2 + .52), ry); m.box(0, .55, 0, fw, .07, .08, 0x9c4030); m.box(0, .3, 0, fw, .05, .05, 0x9c4030); for (let x = -fw / 2; x <= fw / 2 + .01; x += fw / Math.round(fw / .5)) m.box(x, .29, 0, .06, .58, .06, 0x9c4030); m.pop(); } } }
     y += h; const last = f === floors - 1, over = last ? 1.0 : .95;
     m.push(0, y + .05, 0); roof(m, W, D, last ? (o.pyr ? 2.2 : 1.0 + D * .26) : .85, over, rc, { pyr: o.pyr && last, hip: last ? .5 : .9, thatch: o.thatch }); m.pop();
-    const nl = Math.max(2, Math.round(W / 1.5)); for (let i = 0; i < nl; i++) { const x = (i / (nl - 1) - .5) * (W + .9); chochin(m, x, y - .02, D / 2 + .82, .17 + (f ? 0 : .04), i % 2 && o.red !== false ? 0xff9a5e : PAPER, 3.8, .08); } li.push({ x: 0, y: y - .4, z: D / 2 + 1.1, c: WARM, i: 1.7, r: 8.5 });
+    const nl = Math.max(2, Math.round(W / 2.9)); for (let i = 0; i < nl; i++) { const x = (i / (nl - 1) - .5) * (W + .9); chochin(m, x, y - .02, D / 2 + .82, .17 + (f ? 0 : .04), i % 2 && o.red !== false ? 0xff9a5e : PAPER, 3.8, .08); } li.push({ x: 0, y: y - .4, z: D / 2 + 1.1, c: WARM, i: 1.7, r: 8.5 });
     if (f === 0) for (const s of [-1, 1]) li.push({ x: s * (W / 2 + .7), y: y - .3, z: D / 2 + .9, c: WARM, i: .8, r: 6 });
     if (!last) { y += .62; W *= .8; D *= .8; }
   }
@@ -83,7 +83,7 @@ export function pot(m) { m.lathe(0, 0, 0, [[.16, 0], [.25, .16], [.24, .3], [.19
 export function toro() { const m = new MB(3), c = C(STONE); m.lathe(0, 0, 0, [[.0, 0], [.42, 0], [.42, .16], [.3, .24], [.17, .32], [.15, .95], [.26, 1.08], [.36, 1.16], [.36, 1.24]], 8, c, L.rock); m.box(0, 1.47, 0, .34, .42, .34, C(0xffd9a0), L.plain, { e: 3.2 }); for (const x of [-1, 1]) for (const z of [-1, 1]) m.box(x * .2, 1.46, z * .2, .1, .46, .1, c, L.rock); m.lathe(0, 1.68, 0, [[.56, .03], [.6, .1], [.4, .2], [.2, .36], [.1, .44], [.12, .54], [.03, .68], [0, .7]], 8, c, L.rock); return m.geo(); }
 /* boardwalk post with paper light box under a small cap */
 export function andon() { const m = new MB(4); m.box(0, .5, 0, .28, 1.1, .28, DARK, L.wood, { ao: .6 }); m.box(0, 1.2, 0, .32, .3, .32, C(0xffd08a), L.plain, { e: 3.6 }); for (const x of [-1, 1]) for (const z of [-1, 1]) m.box(x * .16, 1.2, z * .16, .05, .34, .05, DARK); m.box(0, 1.41, 0, .5, .07, .5, DARK); m.box(0, 1.48, 0, .34, .07, .34, DARK); return m.geo(); }
-export function lampPost() { const m = new MB(5); m.box(0, .1, 0, .5, .24, .5, STONE, L.rock); m.box(0, 1.6, 0, .14, 3.2, .14, WOOD); m.box(0, 3.05, 0, 1.5, .11, .11, WOOD); m.box(0, 3.24, 0, .3, .06, .3, DARK); m.tube([[.06, 2.6, 0], [.3, 2.85, 0], [.5, 3.02, 0]], .035, WOOD); m.tube([[-.06, 2.6, 0], [-.3, 2.85, 0], [-.5, 3.02, 0]], .035, WOOD); chochin(m, .62, 3.0, 0, .25); chochin(m, -.62, 3.0, 0, .25, 0xff8a52); return m.geo(); }
+export function lampPost() { const m = new MB(5); m.box(0, .1, 0, .5, .24, .5, STONE, L.rock); m.box(0, 1.6, 0, .14, 3.2, .14, WOOD); m.box(0, 3.05, 0, 1.5, .11, .11, WOOD); m.box(0, 3.24, 0, .3, .06, .3, DARK); m.tube([[.06, 2.6, 0], [.3, 2.85, 0], [.5, 3.02, 0]], .035, WOOD); m.tube([[-.06, 2.6, 0], [-.3, 2.85, 0], [-.5, 3.02, 0]], .035, WOOD); chochin(m, .62, 3.0, 0, .25); return m.geo(); }
 export function torii(s = 1) { const m = new MB(6), r = C(0xc23a26), k = C(0x2c2326); for (const x of [-1, 1]) { m.cyl(x * 2.2, -.3, 0, .27, .22, 4.4, r, L.wood, { seg: 14 }); m.cyl(x * 2.2, 0, 0, .36, .33, .42, k, L.plain, { seg: 14 }); }
   const bow = (y, w, h, d, c) => m.grid(16, 1, (u, v) => { const x = (u - .5) * w; return [x, y + v * h + Math.pow(Math.abs(u - .5) * 2, 3) * .34, d, x, v]; }, c, L.wood); 
   const beam = (y, w, h, d, c) => { bow(y, w, h, d / 2, c); m.grid(16, 1, (u, v) => { const x = (.5 - u) * w; return [x, y + v * h + Math.pow(Math.abs(u - .5) * 2, 3) * .34, -d / 2, x, v]; }, c, L.wood); m.grid(16, 1, (u, v) => { const x = (u - .5) * w; return [x, y + h + Math.pow(Math.abs(u - .5) * 2, 3) * .34, (.5 - v) * d, x, v]; }, c, L.wood); m.grid(16, 1, (u, v) => { const x = (.5 - u) * w; return [x, y + Math.pow(Math.abs(u - .5) * 2, 3) * .34, (.5 - v) * d, x, v]; }, c, L.wood); for (const q of [-1, 1]) m.box(q * w / 2, y + h / 2 + .34, 0, .04, h, d, c); };

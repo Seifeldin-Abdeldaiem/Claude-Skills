@@ -52,7 +52,7 @@ world.scene.add(motes.m, sparks.m);
 const sky = new Sky(world, S, audio);
 function resize() {
   const w = innerWidth, h = innerHeight;
-  camera.fov = w < h ? 54 : 42; gfx.resize(w, h, pr);
+  camera.fov = w < h ? 40 : 29; gfx.resize(w, h, pr);
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
@@ -407,10 +407,11 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMap').innerHTML = I.map; $('bZoom').innerHTML = I.zoom; $('bMute').innerHTML = I.sound; $('bHelp').innerHTML = I.help; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
 /* third-person camera: drag, or swipe sideways with two fingers, to look around; scroll to move closer */
-let dist = 11.5, orb = null; const view = { yaw: 0, pitch: .40, d: 11.5, idle: 9 };
+/* a long lens and a loose, weighty follow: it leads you, leans into turns, drifts closer when you stop */
+let clock = performance.now() / 1000; const LENS = 1.5; let dist = 10.5, orb = null; const view = { yaw: .55, pitch: .60, d: 15, idle: 9, sy: .55, sp: .6, lx: 0, lz: 0, ease: 0, roll: 0, still: 0, vy: 0 };
 function turnView(a, b) { view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
 addEventListener('wheel', e => { if (build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
-$('bZoom').onclick = () => dist = dist < 9 ? 11.5 : dist < 14 ? 19 : 7;
+$('bZoom').onclick = () => dist = dist < 9 ? 10.5 : dist < 14 ? 19 : 7;
 $('bJournal').innerHTML = I.book; $('bJournal').onclick = journal; $('bLook').innerHTML = I.look; $('bLook').onclick = dressUp; $('emote').innerHTML = I.wave;
 function dressUp() { wardrobe({ S, gfx, openPanel, sfx, wear: () => { hero.swap(heroGeo(S.look)); save(); } }); }
 const EM = Object.keys(EMOTES);
@@ -461,19 +462,28 @@ function clearDist(x, y, z, dx, dy, dz, d) { const W0 = mode === 'cave' ? (a, b,
 const tgt = new THREE.Vector3(); let talkSide = 1;
 function camGoal(dt = 1) {
   if (build.on) { const k = build.cam.zoom * .82; look.set(build.cam.x, world.base, build.cam.z); return goal.set(build.cam.x, world.base + 21 * k, build.cam.z + 16.5 * k); }
-  let yaw = view.yaw, pitch = view.pitch, d = dist * (innerWidth < innerHeight ? 1.15 : 1);
-  if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
-  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e; tgt.set(rest.x, player.y + 1.9, rest.z); }
-  else { if (mode === 'cave') { pitch = Math.max(.72, pitch); d *= 1.12; } tgt.set(player.x, player.y + 1.45, player.z); }
+  const snap = dt === 1, glide = k => snap ? 1 : 1 - Math.exp(-dt * k), oy = view.sy; view.sy += (view.yaw - view.sy) * glide(5.5); view.sp += (view.pitch - view.sp) * glide(4.5); const turn = snap ? 0 : (view.sy - oy) / Math.max(dt, .001);
+  let yaw = view.sy, pitch = view.sp, d = dist * LENS * (innerWidth < innerHeight ? 1.1 : 1), roll = 0;
+  if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
+  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.9, rest.z); }
+  else {
+    const go = player.go, k = .5 + dist * .11, s = Math.sin(player.ry) * go * k, c = Math.cos(player.ry) * go * k; view.lx += (s - view.lx) * glide(1.5); view.lz += (c - view.lz) * glide(1.5);
+    view.still = go > .1 ? 0 : view.still + (snap ? 0 : dt); const near = Math.min(1, Math.max(0, view.still - 1.5) / 5); view.ease += ((go * .09 - near * near * (3 - 2 * near) * .13) - view.ease) * glide(1.3); d *= 1 + view.ease;
+    yaw += Math.sin(clock * .21) * .035 * near; pitch += Math.sin(clock * .17) * .018 * near - go * .025; roll = Math.max(-.022, Math.min(.022, turn * .014));
+    if (mode === 'cave') { pitch = Math.max(.74, pitch); d *= 1.08; } tgt.set(player.x + view.lx, player.y + 1.35, player.z + view.lz);
+    /* rise over a roof or wall in the way rather than jamming into it */
+    let up = pitch; if (mode !== 'cave') for (; up < 1.05; up += .11) { const q = Math.cos(up); if (clearDist(tgt.x, tgt.y, tgt.z, Math.sin(yaw) * q, Math.sin(up), Math.cos(yaw) * q, d) >= d * .92) break; }
+    view.vy += ((up > 1.04 ? 0 : up - pitch) - view.vy) * glide(up > pitch ? 3 : 1.4); pitch += view.vy; }
+  view.roll += (roll - view.roll) * glide(2.5);
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d);
-  view.d += (lim - view.d) * Math.min(1, dt * (lim < view.d ? 14 : 3)); if (dt === 1) view.d = lim; look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
+  view.d += (lim - view.d) * Math.min(1, dt * (lim < view.d ? 6 : 2)); if (snap) view.d = lim; look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
 }
-function snapCamera() { gfx.fresh = true; camPos.copy(camGoal()); camAt.copy(look); }
+function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.ease = view.lx = view.lz = view.vy = view.still = 0; camPos.copy(camGoal()); camAt.copy(look); }
 player.y = world.groundY(player.x, player.z); snapCamera();
 
 const REGION = { 'Whispering Forest': 0x9cff50, 'Bamboo Deep': 0x9cff50, 'Great Shrine Hill': 0xff9ab8, 'Maple Lake': 0xffa050, 'The Hollow': 0x60ffb0, 'Moonwater Harbor': 0x70c8ff, 'Your Land': 0xd8ff70, 'Lantern City': 0xffa040, 'Rice Village': 0xe8e060 };
 let spotAt = -9; const eye = { x: 0, z: 0, fx: 0, fz: -1 };
-let clock = performance.now() / 1000, last = clock, hudT = 0, place = '', frames = 0, ft = 0;
+let last = clock, hudT = 0, place = '', frames = 0, ft = 0;
 const canStand = (x, z) => {
   const walk = mode === 'cave' ? level.walkable : world.walkable;
   return walk(x - .3, z - .3) && walk(x + .3, z - .3) && walk(x - .3, z + .3) && walk(x + .3, z + .3);
@@ -494,8 +504,8 @@ function step(dt) {
     const len = Math.hypot(ix, iz);
     if (len > 1) { ix /= len; iz /= len; }
     if (keys.has('q')) turnView(-2.2 * dt, 0); if (keys.has('r')) turnView(2.2 * dt, 0); view.idle += dt;
-    if (view.idle > 1.2 && len > .2) view.yaw -= ix * dt * .7;
-    { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
+    if (view.idle > 1 && len > .2) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
+    { const c = Math.cos(view.sy), q = Math.sin(view.sy), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
     const speed = 6.2 * (1 + S.up.boots * .1);
     let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
@@ -531,11 +541,11 @@ function step(dt) {
   U.uHero.value.set(player.x, player.y + .9, player.z);
   const fl = 1 + Math.sin(clock * 9) * .04 + Math.sin(clock * 23) * .025, lx = player.x + Math.sin(player.face - .8) * .55, lz = player.z + Math.cos(player.face - .8) * .55;
   if (mode === 'cave') { U.uDynP.value[0].set(lx, player.y + 1.9, lz, 10 + S.up.light * 2.6 + (S.flags.reunited || S.flags.released ? 3 : 0)); const k = (2.7 + S.up.light * .8) * fl; U.uDynC.value[0].set(k, k * .60, k * .27, 0); }
-  else { U.uDynP.value[0].set(lx, player.y + 1.8, lz, 7.5 + S.up.light); U.uDynC.value[0].set(1.15 * fl, .66 * fl, .28 * fl, 0); }
+  else { U.uDynP.value[0].set(lx, player.y + 1.8, lz, 7.5 + S.up.light); U.uDynC.value[0].set(.95 * fl, .52 * fl, .19 * fl, 0); }
 
-  const g2 = camGoal(dt), slow = people.cur || rest || build.on || camPos.distanceTo(g2) > 6; camPos.lerp(g2, 1 - Math.pow(slow ? .02 : .00002, dt)); camAt.lerp(look, 1 - Math.pow(slow ? .015 : .00001, dt));
+  const g2 = camGoal(dt), slow = people.cur || rest || build.on || camPos.distanceTo(g2) > 9; camPos.lerp(g2, 1 - Math.exp(-dt * (slow ? 3.2 : 5.2))); camAt.lerp(look, 1 - Math.exp(-dt * (slow ? 3.6 : 5.8)));
   shake = Math.max(0, shake - dt * 1.4); hurtK = Math.max(0, hurtK - dt * 3.5);
-  camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.lookAt(camAt); camera.updateMatrixWorld();
+  camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.lookAt(camAt); camera.rotateZ(view.roll); camera.updateMatrixWorld();
   drawSpirits();
 
   current = paused || build.on || people.cur ? null : interaction();
@@ -552,7 +562,7 @@ function step(dt) {
   }
 }
 function draw() {
-  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .13;
+  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .30; gfx.P.final.uniforms.uTilt.value = build.on ? 0 : people.cur ? .12 : .35;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
   gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur ? camAt : U.uHero.value), { water: !cave && world.hasWater() ? world.water : null, fog: src.fog, range: src.range });

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { MB, C, L, tint, mixc, noise, smooth, clamp } from './mb.js';
 import { surf } from './gfx.js';
-import { ell, cone, line, un, cut, wrap, mirror, blob, front, detail } from './sculpt.js';
+import { ell, cone, line, un, cut, wrap, mirror, blob, front, detail, smax } from './sculpt.js';
 
 export const PATS = { plain: L.cloth, wave: L.wave, star: L.star, blossom: L.blossom, stripe: L.stripe, check: L.check, arrow: L.arrow };
 const FUR = { fox: [0xe07a30, 0xfff0dc, 0x4a2a20], cat: [0xefe7da, 0xffffff, 0xe39a4c], bunny: [0xf5ead8, 0xffffff, 0xffb9b4], tanuki: [0x8d6a4a, 0xe8d4b2, 0x3c2c24], frog: [0x6fa548, 0xe2edb0, 0x4c7c34], bear: [0x7a5138, 0xd9b48c, 0x4a3022], mouse: [0xa79c98, 0xf0e6e0, 0xffb9b4] };
@@ -20,10 +20,10 @@ function dress(m, o, res) {
   for (const s of [-1, 1]) { const k = s < 0 ? 1 : 2; blob(m, un(.05, ell(s * .125, .085, .06, .092, .062, .125), cone(s * .12, .12, 0, s * .12, .30, 0, .07)), { lo: [s * .125 - .13, 0, -.12], hi: [s * .125 + .13, .32, .23], res: Math.max(.032, res), c: skinF, l: o.kind === 'person' ? L.cloth : L.fur, k }); if (!o.bare) m.lathe(s * .125, 0, .05, [[0, 0], [.1, 0], [.105, .02], [.1, .038], [0, .04]], 12, 0x8a5a3a, L.wood, { sz: 1.42, k }); if (!o.bare) for (const q of [-1, 1]) m.tube([[s * .125 + q * .085, .05, .05], [s * .125 + q * .055, .135, .10], [s * .125, .115, .165]], .013, C(o.strap || 0xb5402c), L.cloth, 5, { k }); }
   m.lathe(0, .145, 0, [[.0, .06], [.225 * w, 0], [.25 * w, .035], [.2 * w, .12]], 18, C(o.inner || 0xfbf3e2), L.cloth, { sz: .9 });
   blob(m, f, { ...box, c: (x, y, z) => tint(robe, .74 + clamp((y - .16) * 1.1) * .32), l: P, ur: 2, vr: 1.25 });
-  if (o.hem !== false) blob(m, wrap(f, .009, (x, y) => y - .225), { ...box, hi: [B, .27, B], c: trim, l: L.cloth, inside: f });
+  if (o.hem !== false) blob(m, (x, y, z) => Math.hypot(f(x, y, z), (y - .185) * .62) - .021, { ...box, lo: [-B, .12, -B], hi: [B, .25, B], c: trim, l: L.cloth });
   /* crossed collar */
   const col = (off, r) => (x, y, z) => z > -.02 ? Math.max(Math.min(Math.abs(x - (y - .60) * .50 - off) , y > .70 ? Math.abs(x + (y - .60) * .50 + off) : 9) - r, .60 - y) : Math.abs(y - .875) - r * 1.3;
-  if (!o.noCollar) { blob(m, wrap(f, .008, col(-.032, .03)), { ...box, lo: [-B, .56, -B], res: Math.min(res, .026), c: C(o.inner || 0xfbf3e2), l: L.cloth, inside: f }); blob(m, wrap(f, .017, col(.012, .034)), { ...box, lo: [-B, .56, -B], res: Math.min(res, .026), c: trim, l: L.cloth, inside: f }); }
+  if (!o.noCollar) { const roll = (off, r) => { const q = col(off, 0); return (x, y, z) => smax(Math.hypot(f(x, y, z) * 1.5, q(x, y, z)) - r, .59 - y, .02); }; blob(m, roll(-.030, .030), { ...box, lo: [-B, .56, -B], res: Math.min(res, .026), c: C(o.inner || 0xfbf3e2), l: L.cloth, inside: f }); blob(m, roll(.014, .037), { ...box, lo: [-B, .56, -B], res: Math.min(res, .026), c: trim, l: L.cloth, inside: f }); }
   /* sash, cord and a big soft bow */
   if (o.sash !== null) { const q = C(o.sash || 0xe5bb6a); blob(m, wrap(f, .02, (x, y) => Math.abs(y - .575) - .072, .02), { ...box, lo: [-B, .46, -B], hi: [B, .69, B], c: q, l: PATS[o.sashPat] ?? L.cloth, ur: 3, vr: 2, inside: f }); blob(m, wrap(f, .032, (x, y) => Math.abs(y - .575 + Math.sin(x * 9) * .004) - .012, .01), { ...box, lo: [-B, .52, -B], hi: [B, .63, B], res: Math.min(res, .024), c: C(o.cord || 0xc4503a), l: L.knit, inside: f });
     if (!o.noBow) { const z = -.245 * w; blob(m, un(.03, ell(0, .60, z - .03, .045, .05, .045), ell(-.105, .635, z - .035, .095, .062, .045), ell(.105, .635, z - .035, .095, .062, .045)), { lo: [-.23, .52, z - .11], hi: [.23, .72, z + .05], res: Math.max(.026, res * .9), c: q, l: L.cloth }); blob(m, un(.02, cone(-.02, .57, z - .035, -.075, .36, z - .06, .03, .045), cone(.02, .57, z - .035, .085, .40, z - .06, .03, .045)), { lo: [-.15, .29, z - .13], hi: [.16, .61, z + .03], res: Math.max(.026, res * .9), c: tint(q, .9), l: L.cloth, k: 9 }); } }
@@ -31,7 +31,7 @@ function dress(m, o, res) {
   for (const s of [-1, 1]) {
     const k = s < 0 ? 3 : 4, ax = [s * .15, .835, 0], bx = [s * .315, .575, .055], dir = [s * .5, -.79, .17], sl = un(.06, cone(...ax, ...bx, .092, .115), ell(s * .285, .56, .01, .072, .135, .105)), end = (x, y, z) => (x - bx[0]) * dir[0] + (y - bx[1]) * dir[1] + (z - bx[2]) * dir[2] - .075, g = cut(sl, end, .025), sb = { lo: [s > 0 ? .02 : -.48, .38, -.16], hi: [s > 0 ? .48 : -.02, .96, .22], res };
     blob(m, g, { ...sb, c: (x, y) => tint(robe, .78 + clamp((y - .42) * 1.1) * .28), l: P, ur: 2, vr: 1.25, k, inside: (x, y, z) => f(x, y, z) + .05 });
-    blob(m, cut(wrap(g, .009, (x, y, z) => .022 - end(x, y, z) - .06), (x, y, z) => end(x, y, z) - .012, .01), { ...sb, hi: [sb.hi[0], .72, sb.hi[2]], c: trim, l: L.cloth, k, inside: g });
+    blob(m, (x, y, z) => Math.hypot(sl(x, y, z), end(x, y, z) + .012) - .019, { ...sb, lo: [sb.lo[0], .36, sb.lo[2]], hi: [sb.hi[0], .72, sb.hi[2]], c: trim, l: L.cloth, k });
     blob(m, un(.03, ell(s * .345, .505, .078, .05, .056, .05), ell(s * .315, .52, .118, .022, .03, .026)), { lo: [s * .335 - .09, .42, .0], hi: [s * .335 + .09, .59, .17], res: .026, c: o.hand ?? o.skin ?? 0xf4cda8, l: o.kind === 'person' ? L.plain : L.fur, k });
   }
   worn(m, o, f, box, trim, res); return f;

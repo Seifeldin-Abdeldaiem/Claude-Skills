@@ -18,9 +18,14 @@ void main(){
   vec2 u=vUv; vec3 c=vec3(.8); float h=.5; float n=fbm(u*6.,vec2(6.)), f=fbm(u*32.,vec2(32.));
   vec2 w=vec2(fbm(u*8.,vec2(8.)),fbm(u*8.+31.,vec2(8.)))-.5;
   if(uL==0){ c=vec3(.84+.16*f); h=f*.2; }
-  else if(uL==1){ vec4 v=voro(u*13.+w*.6,vec2(13.)); float e=smoothstep(.02,.26,v.y); float dome=1.-v.x*v.x*.9;
-    h=e*(.55+.3*v.z)*dome+f*.1; vec3 s=mix(mix(vec3(.38,.33,.30),vec3(.52,.40,.30),v.z),vec3(.27,.34,.36),step(.66,v.w));
-    s*=.62+.5*f+.28*dome; c=mix(mix(vec3(.15,.12,.08),vec3(.13,.19,.07),n),s,e); }
+  else if(uL==1||uL==22){ /* hand-laid stone: small setts in uneven courses, or long worn slabs for the main walks */
+    bool sl=uL==22; float R=sl?5.:15.,K=sl?3.:10.; vec2 q=u; q.y+=(fbm(u*4.,vec2(4.))-.5)*(sl?.010:.022); q.x+=(fbm(u*5.+17.,vec2(5.))-.5)*.014; float y=q.y*R,r=mod(floor(y),R),x=q.x*K+h1(vec2(r,3.))*K; float i=floor(x);
+    #define J(k) (h1(vec2(mod(k,K),r+7.))*.56-.28)
+    if(x<i+J(i)) i-=1.; else if(x>i+1.+J(i+1.)) i+=1.; float x0=i+J(i),x1=i+1.+J(i+1.); vec2 id=vec2(mod(i,K),r); float k1=h1(id+21.),k2=h1(id+43.),k3=h1(id+67.);
+    vec2 hs=vec2((x1-x0)/K,1./R)*.5, p=vec2(x-(x0+x1)*.5,0.)/vec2(K,1.); p.y=(fract(y)-.5)/R; hs-=(sl?.0022:.0034)+k3*.0014; float rr=sl?.010:.016; vec2 dq=abs(p)-hs+rr; float d=length(max(dq,0.))+min(max(dq.x,dq.y),0.)-rr; d+=(f-.5)*(sl?.004:.007);
+    float e=smoothstep(.0016,-.0022,d),dm=smoothstep(.0,sl?-.016:-.024,d); float wear=fbm(u*3.+5.,vec2(3.)); h=e*(.50+.16*k1+.24*dm)+f*.10+(1.-e)*.10*n;
+    vec3 s=mix(vec3(.40,.35,.31),vec3(.50,.42,.34),k1); s=mix(s,vec3(.33,.35,.36),step(.72,k2)*.75); s=mix(s,vec3(.47,.35,.28),step(k2,.14)*.6); s*=.78+.30*f+.16*dm+.10*k3; s=mix(s,vec3(.27,.31,.17),smoothstep(.56,.74,n+f*.25-dm*.12)*.55);
+    vec3 j=mix(vec3(.21,.17,.12),vec3(.19,.24,.10),smoothstep(.35,.65,wear)); c=mix(j*(.7+.6*f),s,e); }
   else if(uL==2){ vec4 v=voro(u*22.,vec2(22.)); float p=step(.74,v.z)*smoothstep(.42,.28,v.x); h=n*.5+f*.25+p*.35;
     c=mix(vec3(.30,.20,.13),vec3(.50,.35,.22),n)*(.75+.5*f); c=mix(c,vec3(.52,.46,.40)*(.7+.5*v.w),p); }
   else if(uL==3){ float s=fbm(vec2(u.x*40.+w.x*6.,u.y*14.),vec2(40.,14.)); h=s*.7; c=mix(vec3(.09,.15,.045),vec3(.24,.31,.09),s*.8+n*.3); c=mix(c,vec3(.33,.31,.12),smoothstep(.62,.85,n)*.4); }
@@ -53,13 +58,13 @@ const NORMALS = /* glsl */`
 precision highp float; uniform sampler2D tA; uniform int uL; varying vec2 vUv;
 void main(){ float e=1./512.; float h=texture2D(tA,vUv).a;
   float dx=texture2D(tA,vUv+vec2(e,0)).a-texture2D(tA,vUv-vec2(e,0)).a, dy=texture2D(tA,vUv+vec2(0,e)).a-texture2D(tA,vUv-vec2(0,e)).a;
-  float k=uL==1?5.:uL==9?5.:uL==6?4.5:uL==13?5.:uL==0?1.:uL==8?1.5:uL==12?1.2:uL>=14&&uL<20?.8:uL==21?1.6:3.;
+  float k=uL==1?3.6:uL==22?2.6:uL==9?5.:uL==6?4.5:uL==13?5.:uL==0?1.:uL==8?1.5:uL==12?1.2:uL>=14&&uL<20?.8:uL==21?1.6:3.;
   vec3 n=normalize(vec3(-dx*k,-dy*k,1.)); float av=0.; for(int i=0;i<8;i++){ float a=float(i)*.785; av+=texture2D(tA,vUv+vec2(cos(a),sin(a))*e*7.).a; }
   float cav=clamp(1.+(h-av/8.)*2.2,.35,1.15);
-  float r=uL==1?.62-.25*h:uL==9?.5:uL==7?.72:uL==6?.8:.92; gl_FragColor=vec4(n.xy*.5+.5,r,cav/1.15); }`;
+  float r=uL==1||uL==22?.74-.22*h:uL==9?.5:uL==7?.72:uL==6?.8:.92; gl_FragColor=vec4(n.xy*.5+.5,r,cav/1.15); }`;
 
 export function buildLayers(renderer) {
-  const S = 512, n = 22, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
+  const S = 512, n = 23, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
   const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';
