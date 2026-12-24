@@ -44,7 +44,7 @@ export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0
 export const homes = land => land.items.filter(i => CAT[i[0]]?.folk).length;
 
 export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, toast, save, hud, sparks }) {
-  const $ = id => document.getElementById(id), land = S.land, scene = world.scene, LW = LAND.w, LD = LAND.d, apply = () => world.setLand(land, CAT), show = other => world.setLand(other || land, CAT);
+  const $ = id => document.getElementById(id), scene = world.scene, LW = LAND.w, LD = LAND.d, apply = () => world.setLand(land, CAT), show = other => { guest = other; world.setLand(other || land, CAT); }; let home = S, land = S.land, guest = null, share = 1;
   let on = false, tab = 'Homes', sel = null, rot = 0, moving = null, tool = null, cell = null, down = false, ok = false, thumbs = null;
   const cam = { x: LAND.x + LW / 2, z: LAND.z + LD / 2, zoom: 1.35 };
   const size = (id, r) => { const c = CAT[id]; return c.g !== undefined ? [1, 1] : r % 2 ? [c.d, c.w] : [c.w, c.d]; };
@@ -65,7 +65,7 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   function aim(e) { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(nd, camera); if (ray.ray.intersectPlane(plane, hit)) cell = { x: hit.x - LAND.x, z: hit.z - LAND.z }; }
   const origin = () => { const [w, d] = sel ? size(sel, rot) : [1, 1]; return [Math.round(cell.x - w / 2), Math.round(cell.z - d / 2)]; };
   function refresh() {
-    const live = on && cell; ghost.visible = false; gu.f.value.set(-9, -9, 0, 0); if (!live) return;
+    const live = on && cell && !guest; ghost.visible = false; gu.f.value.set(-9, -9, 0, 0); if (!live) return;
     if (sel) { const [x, z] = origin(), [w, d] = size(sel, rot), c = CAT[sel]; ok = (c.g !== undefined ? x >= 0 && z >= 0 && x < LW && z < LD : fits(sel, x, z, rot)) && (moving || has(c.cost)); gu.k.value.set(ok ? 0x6fd86a : 0xff4a38); gu.f.value.set(x, z, w, d); if (c.m) { ghost.visible = true; ghost.position.set(LAND.x + x + w / 2, world.base, LAND.z + z + d / 2); ghost.rotation.y = rot * Math.PI / 2; ghost.scale.setScalar(c.s || 1); } }
     else { const i = under(cell.x, cell.z); if (i >= 0) { const q = rect(land.items[i]); gu.k.value.set(tool === 'clear' ? 0xff4a38 : 0xffc862); gu.f.value.set(...q); } }
   }
@@ -76,7 +76,7 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
     if (!moving) pay(c.cost); land.items.push(moving?.[4] ? [sel, x, z, rot, moving[4]] : [sel, x, z, rot]); sfx.chop(); const [w, d] = size(sel, rot); for (let i = 0; i < Math.min(8, w * d); i++) sparks.burst(LAND.x + x + Math.random() * w, world.base + .3, LAND.z + z + Math.random() * d, 0xffc060, 5, 2, .6, .22, 3);
     if (moving) { moving = null; pick(null); } apply(); save(); hud(); draw();
   }
-  function remove(i) { const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete S.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
+  function remove(i) { const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete home.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
   const pick = id => { if (moving) { land.items.push(moving); moving = null; apply(); } sel = id; tool = null; setGhost(); draw(); refresh(); };
   const turn = () => { rot = (rot + 1) % 4; refresh(); };
   function lift(i) { const it = land.items.splice(i, 1)[0]; apply(); sel = it[0]; rot = it[3]; moving = it; tool = null; setGhost(); draw(); refresh(); }
@@ -96,8 +96,8 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   addEventListener('wheel', e => { if (on) cam.zoom = Math.max(.75, Math.min(1.7, cam.zoom + Math.sign(e.deltaY) * .12)); }, { passive: true });
   function toggle(v = !on) { if (v === on) return; if (!v) pick(null); on = v; grid.visible = v; document.body.classList.toggle('building', v); cell = null; U.uCut.value = v ? 0 : 1; if (v) { cam.x = LAND.x + LW / 2; cam.z = LAND.z + LD / 2 + 3; draw(); } else { refresh(); save(); hud(); } }
   function key(k) { if (k === 'escape') { sel || tool ? pick(null) : toggle(false); return true; } if (k === 'b') toggle(false); if (k === 'r') turn(); if (k === 'x') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); refresh(); } return true; }
-  const rate = () => land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0);
+  const rate = () => land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0) / share, use = (h, n = 1) => { if (h !== home && on) toggle(false); home = h; land = h.land; share = n; if (!guest) apply(); if (on) { draw(); refresh(); } };
   apply();
-  return { show, CAT, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); } };
+  return { show, use, CAT, get busy() { return !!moving; }, get land() { return land; }, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); if (home !== S) { const q = S.land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0); S.land.rent = Math.min(q * 90, (S.land.rent || 0) + q * dt / 60); } } };
 }
 export { I };

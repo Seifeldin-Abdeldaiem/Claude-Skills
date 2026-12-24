@@ -13,7 +13,7 @@ import { initPeople, freshFolk } from './people.js';
 import { Sky, WEATHER, NIGHT } from './sky.js';
 import { SPOTS } from './spots.js';
 import * as audio from './audio.js';
-import { initInside, freshEat, HALL } from './inside.js';
+import { initInside, freshEat, HALL, freshRoom } from './inside.js';
 import { initNet } from './net.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
@@ -46,8 +46,10 @@ const coarse = matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('touch', coarse);
 const gfx = new Gfx($('c')), camera = gfx.cam;
 let pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6);
-const litNow = () => [...W.SHRINES.flatMap((s, n) => { if (!S.lit[n]) return []; const c = new THREE.Color(s.color); return [{ x: s.x, y: 2.6, z: s.z, c: [c.r, c.g, c.b], i: 9, r: 17, free: true }]; }),
-  ...W.STALLS.slice(0, S.stalls).flatMap(s => [{ x: s.x, y: 2.2, z: s.z + .7, c: [1, .5, .17], i: 3.2, r: 8.5, free: true }])];
+/* the town as it stands: yours, plus what friends who are here have lit and built */
+let townNow = { stalls: S.stalls, lit: S.lit };
+const litNow = () => [...W.SHRINES.flatMap((s, n) => { if (!townNow.lit[n]) return []; const c = new THREE.Color(s.color); return [{ x: s.x, y: 2.6, z: s.z, c: [c.r, c.g, c.b], i: 9, r: 17, free: true }]; }),
+  ...W.STALLS.slice(0, townNow.stalls).flatMap(s => [{ x: s.x, y: 2.2, z: s.z + .7, c: [1, .5, .17], i: 3.2, r: 8.5, free: true }])];
 const world = W.buildWorld(gfx, litNow);
 const motes = new Motes(), sparks = new Sparks();
 world.scene.add(motes.m, sparks.m);
@@ -73,15 +75,15 @@ world.scene.add(hero.m, slash);
 /* ---------- market ---------- */
 const spirits = [], spiritLooks = W.spiritCrowds(world.scene);
 world.setStalls(S.stalls);
-let spiritT = 2, spiritN = 0;
+let spiritT = 2, spiritN = 0, spiritId = Math.random() * 1e6 | 0; const GOODN = Object.keys(W.GOODS), gone = new Set();
 function updateMarket(dt) {
-  if ((spiritT -= dt) < 0) {
+  const lead = net.mayor(); if (lead) followMarket(lead.q); else if ((spiritT -= dt) < 0) {
     spiritT = 5 + Math.random() * 5;
-    const free = [...Array(S.stalls).keys()].filter(i => !spirits.some(s => s.stall === i && s.state !== 'leave'));
+    const free = [...Array(townNow.stalls).keys()].filter(i => !spirits.some(s => s.stall === i && s.state !== 'leave'));
     if (free.length) {
       const stall = free[Math.random() * free.length | 0];
       const pool = S.deepest || S.inv.lantern ? ['rice', 'herb', 'fish', 'lantern'] : ['rice', 'herb', 'fish'];
-      spirits.push({ stall, good: pool[Math.random() * pool.length | 0], look: spiritN++ % spiritLooks.length, x: W.STALLS[stall].x, z: 23, ry: Math.PI, ph: 0, go: 0, state: 'come', patience: 90 });
+      spirits.push({ id: ++spiritId, stall, good: pool[Math.random() * pool.length | 0], look: spiritN++ % spiritLooks.length, x: W.STALLS[stall].x, z: 23, ry: Math.PI, ph: 0, go: 0, state: 'come', patience: 90 });
     }
   }
   for (let i = spirits.length - 1; i >= 0; i--) {
@@ -90,8 +92,15 @@ function updateMarket(dt) {
     if (Math.abs(dz) > .1) { s.z += Math.sign(dz) * Math.min(Math.abs(dz), 2.4 * dt); s.ry = dz > 0 ? 0 : Math.PI; s.go = 1; s.ph += dt * 11; }
     else if (s.state === 'come') { s.state = 'wait'; s.bub = document.createElement('div'); s.bub.className = 'bub'; s.bub.innerHTML = I[s.good]; $('bubs').append(s.bub); }
     else if (s.state === 'leave') { spirits.splice(i, 1); continue; }
-    if (s.state === 'wait' && (s.patience -= dt) < 0) dismiss(s);
+    if (s.state === 'wait' && !lead && (s.patience -= dt) < 0) dismiss(s);
   }
+}
+/* the same customers for everyone: one player's game sends them, the rest walk them */
+const market = () => spirits.map(s => [s.id, s.stall, GOODN.indexOf(s.good), s.look, ['come', 'wait', 'leave'].indexOf(s.state)]);
+function followMarket(rows) {
+  if (!rows) return; const ids = new Set();
+  for (const r of rows) { if (!Array.isArray(r) || !r.every(Number.isInteger)) continue; const [id, stall, g, look, st] = r; if (!W.STALLS[stall] || !GOODN[g] || !spiritLooks[look]) continue; ids.add(id); const s = spirits.find(q => q.id === id); if (s) { if (st === 2 && s.state !== 'leave') dismiss(s); } else if (st < 2 && !gone.has(id)) { gone.add(id); if (gone.size > 60) gone.delete(gone.values().next().value); spirits.push({ id, stall, good: GOODN[g], look, x: W.STALLS[stall].x, z: st ? W.STALLS[stall].z + .8 : 23, ry: Math.PI, ph: 0, go: 0, state: 'come', patience: 60 }); } }
+  for (const s of spirits) if (!ids.has(s.id) && s.state !== 'leave') dismiss(s);
 }
 const pv = new THREE.Vector3();
 function drawSpirits() {
@@ -128,10 +137,10 @@ function hud() {
   let q;
   if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : `${level.zombies.length} restless dead. Find the green stairs to go deeper.`];
   else if (mode === 'inside') q = inner.status();
-  else if (S.served < 3 && !S.eat.nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
-  else if (!S.eat.nights) q = ['A kitchen of your own', `The long hall on the north side of the square is yours to run. Go inside, cook, and open the doors.`];
+  else if (S.served < 3 && !net.share.eatery().nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
+  else if (!net.share.eatery().nights) q = ['A kitchen of your own', `The long hall on the north side of the square is yours to run. Go inside, cook, and open the doors.`];
   else if (people.met() < 3) q = ['Meet the neighbours', `Say hello to three people with a name above their head (${people.met()}/3). Press J for your journal.`];
-  else if (!homes(S.land)) q = ['A place of your own', `Your land lies past the east gate. Go there and press B to build a cottage (10 ${ITEMS.wood} 4 ${ITEMS.stone}).`];
+  else if (!homes(build.land)) q = ['A place of your own', `Your land lies past the east gate. Go there and press B to build a cottage (10 ${ITEMS.wood} 4 ${ITEMS.stone}).`];
   else if (lit < 5) { const i = S.lit.indexOf(false), s = W.SHRINES[i]; q = [`Relight the shrines ${lit}/5`, `${s.name}: bring ${costText(s.cost)}`]; }
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the island's quiet places (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
@@ -213,6 +222,17 @@ function spotLife(dt) {
 }
 
 const build = initBuild({ S, world, gfx, camera, canvas: $('c'), has, pay, costText, toast, save, hud, sparks });
+/* gathered things are gone for everyone for a while */
+const nodeKey = n => n.type[0] + n.x.toFixed(1) + ',' + n.z.toFixed(1);
+function pluck(n) { n.until = clock + (n.land ? 75 : n.type === 'wood' ? 60 : 40); if (n.obj) n.obj.visible = false; n.handles.forEach(h => Batcher.show(h, false)); sparks.burst(n.x, world.groundY(n.x, n.z) + .8, n.z, { wood: 0xd8a050, stone: 0xc0c8d8, herb: 0x70ffc0, rice: 0xffd860 }[n.type], 22, 3, .7, .2, 7); }
+function shrineShow(sh) { for (let i = 0; i < 6; i++) setTimeout(() => world.firework(sparks, sh.x + (Math.random() - .5) * 12, sh.z - 6, sh.color), i * 350); }
+function townNews(k, v, p) {
+  if (k === 'r') { const n = world.nodes.find(q => !q.until && nodeKey(q) === v); if (n && (!n.land || p.g === net.landNow())) { pluck(n); if (near(n, 14)) sfx.chop(); } }
+  else if (k === 'q') { const s = spirits.find(q => q.id === v); if (s && s.state !== 'leave') dismiss(s); }
+  else if (k === 'b') { if (S.stalls < 5) S.stalls++; toast(`${p.name} built a stall, and your own market grows too`); seeTown(); save(); }
+  else if (k === 'f') { const sh = world.shrines.find(q => q.n === v); if (!sh) return; S.lit[sh.n] = true; banner(`${p.name} lit ${sh.name}`); toast('It will shine in your town too'); sfx.shrine(); shrineShow(sh); seeTown(); save(); }
+}
+function seeTown() { const ps = net.live(), t = { stalls: Math.max(S.stalls, ...ps.map(p => p.town[0])), lit: S.lit.map((l, i) => l || ps.some(p => p.town[1] >> i & 1)) }; if (t.stalls === townNow.stalls && t.lit.every((l, i) => l === townNow.lit[i])) { townNow = t; return; } townNow = t; world.setStalls(t.stalls); world.shrines.forEach(s => lightShrine(s, t.lit[s.n])); world.relight(); }
 
 /* ---------- cave travel ---------- */
 let mode = 'surface', level = null, travelling = false;
@@ -220,12 +240,13 @@ function fadeSwap(fn) {
   if (travelling) return; travelling = true; paused = true; $('fade').style.opacity = 1;
   setTimeout(() => { fn(); $('fade').style.opacity = 0; paused = false; travelling = false; }, 380);
 }
-inner = initInside({ S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net: () => net, rest: () => restPanel(), swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; } hud(); }) });
+inner = initInside({ S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net: () => net, rest: () => restPanel(), swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
 /* leave whatever closed-in place the player is in, without a fade of its own */
 function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.dispose(); level = null; setCave(false); } backOutside(); }
 /* a home on your land and the spot in front of its door */
-function homeDoor() { const host = net.viewed; for (const it of host ? host.blobs.land.v.items : S.land.items) { const kind = inner.kindOf(it[0]); if (!kind) continue; const c = build.CAT[it[0]], [w, d] = it[3] % 2 ? [c.d, c.w] : [c.w, c.d], a = it[3] * Math.PI / 2, x = W.LAND.x + it[1] + w / 2 + Math.sin(a) * (c.d / 2 + .2), z = W.LAND.z + it[2] + d / 2 + Math.cos(a) * (c.d / 2 + .2); if (Math.hypot(player.x - x, player.z - z) < 2) return [`Go inside ${host ? host.name + '\'s' : 'your'} ${c.n.toLowerCase()}`, () => { if (host) { if (it[4]) net.visit(host.tag, String(it[4])); else toast('Nobody has moved in yet'); return; } it[4] ??= ++S.roomN; inner.enter(kind, it[4], c.n); }]; } return null; }
+function homeDoor() { const host = net.viewed; for (const it of host ? host.blobs.land.v.items : build.land.items) { const kind = inner.kindOf(it[0]); if (!kind) continue; const c = build.CAT[it[0]], [w, d] = it[3] % 2 ? [c.d, c.w] : [c.w, c.d], a = it[3] * Math.PI / 2, x = W.LAND.x + it[1] + w / 2 + Math.sin(a) * (c.d / 2 + .2), z = W.LAND.z + it[2] + d / 2 + Math.cos(a) * (c.d / 2 + .2); if (Math.hypot(player.x - x, player.z - z) < 2) return [`Go inside ${host ? host.name + '\'s' : S.landAt ? 'the' : 'your'} ${c.n.toLowerCase()}`, () => { if (host) { const mine = it[4] && net.share.doorOf(host, it[4]); if (mine) net.share.go(mine.id); else if (it[4]) net.visit(host.tag, String(it[4])); else toast('Nobody has moved in yet'); return; } it[4] ??= newKey(); inner.enter(kind, it[4], c.n); }]; } return null; }
+const newKey = () => 1000 + Math.random() * 998000 | 0;
 function goDown(depth) {
   fadeSwap(() => {
     if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l'); level?.dispose(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(depth) : undefined); mode = 'cave'; net.arrived(); level.enter();
@@ -249,12 +270,17 @@ function die() {
 }
 
 /* ---------- friends ---------- */
+const hop = (x, z, name, by) => fadeSwap(() => { stand(); people.stop(); toTown(); let a = x, b = z; for (let r = by ? 1.3 : 0, t = 0; r < 12 && !canStand(a = x + Math.sin(t) * r, b = z + Math.cos(t) * r); t += .9, r += .12); player.x = a; player.z = b; player.y = world.groundY(a, b); player.ry = player.face = Math.atan2(x - a, z - b) || 0; snapCamera(); if (name) banner(name); hud(); });
 const net = initNet({ S, world, sky, camera, sfx, audio, sparks, toast, banner, openPanel, closePanel, save, hud, give, ITEMS, player, kill: (z, i) => kill(z, i), strike: (...a) => strike(...a), goDown, ring: ringSpot,
-  get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
-  enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = S.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
-  hop: (x, z, name, by) => fadeSwap(() => { stand(); people.stop(); toTown(); let a = x, b = z; for (let r = by ? 1.3 : 0, t = 0; r < 12 && !canStand(a = x + Math.sin(t) * r, b = z + Math.cos(t) * r); t += .9, r += .12); player.x = a; player.z = b; player.y = world.groundY(a, b); player.ry = player.face = Math.atan2(x - a, z - b) || 0; snapCamera(); if (name) banner(name); hud(); }),
+  get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
+  busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !fishing && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
+  moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
+  toLand: n => { if (net.view) net.seeLand(null); const { LAND } = W; hop(LAND.x - 1.5, LAND.z + LAND.d / 2, n); }, jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
+  enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = build.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
+  hop,
   lamp: (i, p) => { const q = U.uDynP.value[i]; if (!p) { q.w = 0; return; } q.set(p.x, p.y + 1.9, p.z, level ? 11 : 7.5); level ? U.uDynC.value[i].set(2.7, 1.62, .73, 0) : U.uDynC.value[i].set(.95, .52, .19, 0); },
-  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: 0, held: inner.heldN } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0), held: 0 } });
+  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: 0, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0), held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
+if (S.landAt) build.use(net.share.home(), net.share.split());
 
 /* ---------- actions ---------- */
 let fishing = null;
@@ -286,31 +312,31 @@ function interaction() {
     if (!S.inv[best.good]) return [`This spirit wants ${e} ${best.good}`, () => toast(`Bring ${e} ${best.good} back here`)];
     return [`Serve ${e}  (+${g.price} ${COIN})`, () => {
       S.inv[best.good]--; const tip = Math.random() < .3 ? 4 : 0; S.coins += g.price + tip; S.served++;
-      toast(`${COIN} +${g.price + tip}${tip ? ' with a tip' : ''}`); sfx.coin(); sparks.burst(best.x, player.y + 1.6, best.z, 0xffd070, 26, 2.6, .9, .22, 2); dismiss(best); hud(); save();
+      toast(`${COIN} +${g.price + tip}${tip ? ' with a tip' : ''}`); sfx.coin(); sparks.burst(best.x, player.y + 1.6, best.z, 0xffd070, 26, 2.6, .9, .22, 2); net.act('q', best.id); dismiss(best); hud(); save();
     }];
   }
   const who = people.prompt(player); if (who) return who;
-  if (near(HALL, 2)) return [`${S.eat.nights ? 'Step into' : 'Open up'} ${S.eat.name}`, () => net.hall() || inner.enter('eat')]; const hd = homeDoor(); if (hd) return hd;
+  if (near(HALL, 2)) return [`${net.share.eatery().nights ? 'Step into' : 'Open up'} ${net.share.eatery().name}`, () => net.hall()]; const hd = homeDoor(); if (hd) return hd;
   const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
-  if (near(W.RENT, 2.2)) { const r = Math.floor(S.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; S.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
+  if (near(W.RENT, 2.2)) { const r = Math.floor(build.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; build.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
   if (near(W.CAVE, 3.4)) return ['Enter the Hollow', cavePanel];
   if (near(W.SMITH, 2.6)) return ['Smithy: upgrade tools', smithPanel];
   if (near(W.BENCH, 2.6)) return ['Workshop: craft lanterns', benchPanel];
   if (near(W.INN, 3)) return ['Rest at the inn', restPanel];
-  if (S.stalls < 5 && near(W.STALLS[S.stalls], 2.4)) {
-    const cost = { coins: [60, 150, 300, 600][S.stalls - 1], wood: 4 + S.stalls * 2 };
+  if (townNow.stalls < 5 && near(W.STALLS[townNow.stalls], 2.4)) {
+    const cost = { coins: [60, 150, 300, 600][townNow.stalls - 1], wood: 4 + townNow.stalls * 2 };
     return [`Build a stall: ${costText(cost)}`, () => {
       if (!has(cost)) return toast(`You need ${costText(cost)}`);
-      pay(cost); world.setStalls(++S.stalls); world.relight(); banner('Your market grows'); sfx.shrine(); hud(); save();
+      pay(cost); S.stalls = townNow.stalls + 1; seeTown(); net.act('b', S.stalls); banner('Your market grows'); sfx.shrine(); hud(); save();
     }];
   }
   for (const sh of world.shrines) {
     if (!near(sh, 4.4)) continue;
     if (S.lit[sh.n]) return [`${sh.name} is shining`, () => { S.hp = maxHp(); hud(); toast('The shrine restores you'); }];
-    return [`Light ${sh.name}: ${costText(sh.cost)}`, () => {
+    return [`${townNow.lit[sh.n] ? 'Add your light to' : 'Light'} ${sh.name}: ${costText(sh.cost)}`, () => {
       if (!has(sh.cost)) return toast(`The shrine asks for ${costText(sh.cost)}`);
-      pay(sh.cost); S.lit[sh.n] = true; S.coins += 80; lightShrine(sh); world.relight(); banner(`${sh.name} shines again`); toast(`${COIN} +80 offering returned`); sfx.shrine(); hud(); save();
-      for (let i = 0; i < 6; i++) setTimeout(() => world.firework(sparks, sh.x + (Math.random() - .5) * 12, sh.z - 6, sh.color), i * 350);
+      pay(sh.cost); S.lit[sh.n] = true; S.coins += 80; seeTown(); net.act('f', sh.n); banner(`${sh.name} shines again`); toast(`${COIN} +80 offering returned`); sfx.shrine(); hud(); save();
+      shrineShow(sh);
     }];
   }
   const spot = world.fishing.find(f => near(f, 2.6));
@@ -326,9 +352,7 @@ function interaction() {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
       const bonus = node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0;
-      node.until = clock + (node.land ? 75 : node.type === 'wood' ? 60 : 40); if (node.obj) node.obj.visible = false;
-      node.handles.forEach(h => Batcher.show(h, false));
-      sparks.burst(node.x, player.y + .8, node.z, { wood: 0xd8a050, stone: 0xc0c8d8, herb: 0x70ffc0, rice: 0xffd860 }[node.type], 22, 3, .7, .2, 7);
+      pluck(node); net.act('r', nodeKey(node));
       player.swing = .25; sfx.chop();
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
     }];
@@ -344,7 +368,7 @@ function reel() {
   else toast('Too soon, it slipped away');
   fishing = null;
 }
-function lightShrine(sh) { sh.orb.material.color.set(sh.color).multiplyScalar(5); sh.beam.visible = true; }
+function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
 
 let current = null, shake = 0, hurtK = 0;
@@ -468,7 +492,7 @@ function drawMap(canvas, full) {
   g.drawImage(src, -sx * k, -sy * k, src.width * k, src.height * k);
   const dot = (x, z, color, r) => { r *= w / (full ? 520 : 150); const [a, b] = toMap(x, z); g.fillStyle = color; g.beginPath(); g.arc((a - sx) * k, (b - sy) * k, r, 0, 7); g.fill(); };
   if (!cave) {
-    for (const sh of W.SHRINES.entries()) dot(sh[1].x, sh[1].z, S.lit[sh[0]] ? '#ffe070' : '#8898a8', full ? 4 : 3);
+    for (const sh of W.SHRINES.entries()) dot(sh[1].x, sh[1].z, townNow.lit[sh[0]] ? '#ffe070' : '#8898a8', full ? 4 : 3);
     dot(W.CAVE.x, W.CAVE.z, '#c070ff', full ? 5 : 3.5);
     dot(W.SMITH.x, W.SMITH.z, '#ff7050', 2.5);
     dot(HALL.x, HALL.z, '#ffb040', full ? 5 : 3.5);
@@ -567,7 +591,7 @@ function step(dt) {
   player.y += (gy - player.y) * Math.min(1, dt * 14);
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + rest.h;
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
-  if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
+  if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
     if (!paused) for (const s of SPOTS) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
   motes.update(dt); sparks.update(dt);
@@ -592,7 +616,7 @@ function step(dt) {
   prompt();
 
   if ((hudT -= dt) < 0) {
-    hudT = .2;
+    hudT = .2; if (mode === 'surface') seeTown();
     if (!$('bigmap').classList.contains('on')) drawMap($('miniC'), false);
     const p = mode === 'cave' ? `Hollow, floor ${level.depth}` : (W.PLACES.find(q => near(q, q.r))?.name || 'Countryside');
     if (p !== place) { if (place && mode === 'surface' && p !== 'Countryside' && !paused && clock - spotAt > 3) banner(p); place = p; $('place').textContent = p; if (mode === 'surface') motes.goal.set(REGION[p] ?? 0xc8e070).multiplyScalar(.8); }
