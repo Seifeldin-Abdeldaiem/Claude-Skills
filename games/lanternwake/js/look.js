@@ -11,7 +11,11 @@ const T = {
   Hair: [['style', 'Cut', { messy: 'Messy', short: 'Short', bob: 'Bob', long: 'Long', pony: 'Ponytail', bun: 'Bun', twin: 'Twin buns', braids: 'Braids', topknot: 'Topknot', thin: 'Thinning', none: 'None' }, 'person'], ['fringe', 'Fringe', { side: 'Swept', soft: 'Soft', spiky: 'Spiky', back: 'Pulled back' }, 'person'], ['hair', 'Colour', [0x2a1b18, 0x4a2a1c, 0x8a4a24, 0xc9883a, 0xe8c878, 0xb8b2ac, 0xf0ece4, 0xb03a3a, 0x3a4a8a, 0x3f7a6a, 0xd9809a], 'person'], ['hat', 'Hat', { [NONE]: 'None', straw: 'Straw hat', cone: 'Farmer\'s hat', leaf: 'Leaf', sack: 'Knit cap', cap: 'Captain\'s cap', band: 'Headband', mask: 'Fox mask', flowers: 'Flower crown', goggles: 'Goggles', feather: 'Feathers', hood: 'Hood' }]],
   Clothes: [['robe', 'Robe', DYE], ['pat', 'Pattern', { plain: 'Plain', wave: 'Waves', star: 'Hemp leaf', blossom: 'Blossom', stripe: 'Stripes', check: 'Checks', arrow: 'Arrows' }], ['sash', 'Sash', DYE], ['trim', 'Trim', [0xfff0d0, 0xf0c050, 0xc2453a, 0x33466e, 0x2f8f8a, 0x3a3440]], ['coat', 'Coat', [0, ...DYE]], ['scarf', 'Scarf', [0, ...DYE]], ['cape', 'Cape', [0, ...DYE]], ['bag', 'Satchel', [0, 0x9a6a3c, 0xc4503a, 0x3f7a6a, 0x33466e]]],
 };
-export const heroGeo = (l, res = .026) => { const o = { ...l, seed: 9, res, hold: 'staff' }; for (const k of ['fur', 'coat', 'scarf', 'cape', 'bag', 'hat', 'face']) if (!o[k]) delete o[k]; if (o.face === 'freckles') { o.freckles = true; delete o.face; } if (o.kind !== 'person') { delete o.style; } return figure(o); };
+/* a look as a short list, for sending to friends, and back again with every value checked against the wardrobe */
+const ROWS = Object.values(T).flat(), okay = (o, v) => Array.isArray(o) ? o.includes(v) : typeof v === 'string' && Object.hasOwn(o, v);
+export const packLook = l => ROWS.map(([k]) => l[k]);
+export const openLook = a => { const l = freshLook(); if (Array.isArray(a)) ROWS.forEach(([k, , o], i) => { if (okay(o, a[i])) l[k] = a[i]; }); return l; };
+export const heroGeo = (l, res = .026, bare = false) => { const o = { ...l, seed: 9, res, hold: 'staff' }; if (bare) delete o.hold; for (const k of ['fur', 'coat', 'scarf', 'cape', 'bag', 'hat', 'face']) if (!o[k]) delete o[k]; if (o.face === 'freckles') { o.freckles = true; delete o.face; } if (o.kind !== 'person') { delete o.style; } return figure(o); };
 
 export function wardrobe({ S, gfx, openPanel, wear, sfx }) {
   let tab = 'Body', turn = .25, geo = null; const l = S.look, box = document.getElementById('panelBox'), mat = surf('solid', { nocut: true });

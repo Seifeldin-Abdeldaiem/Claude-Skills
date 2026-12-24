@@ -41,8 +41,8 @@ function kit() {
   return KIT;
 }
 
-export function buildLevel(depth, gfx) {
-  const K = kit(), R = rng(1000 + depth * 7919 + (Math.random() * 1e6 | 0)), theme = THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = depth % 5 === 0;
+export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random() * 1e6 | 0)) {
+  const K = kit(), R = rng(seed), theme = THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = depth % 5 === 0;
   let g, region;
   for (let attempt = 0; attempt < 30; attempt++) {
     g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0; return i < 2 || j < 2 || i > S - 3 || j > S - 3 || R() < .43 ? 1 : 0; });
@@ -90,9 +90,11 @@ export function buildLevel(depth, gfx) {
 
   /* zombies */
   const zombies = [], hpMul = 1 + (depth - 1) * .16, dmgMul = 1 + (depth - 1) * .09; for (const c of Object.values(K.crowds)) scene.add(c.m);
-  const spawn = (type, c) => { const t = TYPES[type]; zombies.push({ type, t, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0 }); };
+  const spawn = (type, c) => { const t = TYPES[type]; zombies.push({ type, t, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length }); };
   const spots = region.filter(k => dist[k] > 8), count = Math.min(34, 8 + depth * 2);
   for (let i = 0; i < count && spots.length; i++) { const r = R(); spawn(depth >= 3 && r < .12 ? 'brute' : depth >= 2 && r < .38 ? 'runner' : 'walker', at(spots.splice(R() * spots.length | 0, 1)[0])); } if (boss) spawn('king', down);
+
+  const roster = zombies.slice(); // by id, so friends can agree on who is still up
 
   /* light field and splats for this floor */
   const SN = W * 2, occ = new Uint8Array(SN * SN), hh = new Float32Array(SN * SN), sa = new Uint8Array(SN * SN * 4), sb = new Uint8Array(SN * SN * 4);
@@ -106,21 +108,28 @@ export function buildLevel(depth, gfx) {
   for (const [k, c] of [[start, '#ffd080'], [exit, '#50ffd0']]) { mg.fillStyle = c; mg.beginPath(); mg.arc((k % S + .5) * 4, ((k / S | 0) + .5) * 4, 5, 0, 7); mg.fill(); }
 
   function dispose() { own.forEach(o => o.dispose()); tx.forEach(t => t.dispose()); rt.dispose(); scene.traverse(o => { if (o.isInstancedMesh && !Object.values(K.crowds).some(c => c.m === o)) o.dispose(); }); }
-  function update(dt, t, pl, onHit) {
+  /* pl: this player. others: friends on the floor. When a friend's game leads (L.slave), the dead are only moved to where that game says. */
+  function update(dt, t, pl, onHit, others = []) {
     const cr = K.crowds; for (const k in cr) cr[k].begin();
     for (const z of zombies) {
-      const dx = pl.x - z.x, dz = pl.z - z.z, d = Math.hypot(dx, dz) || .001, reach = .9 + z.t.scale * .55; let mx = 0, mz = 0; z.timer -= dt;
+      let T0 = pl, dx = pl.x - z.x, dz = pl.z - z.z, d = Math.hypot(dx, dz) || .001; const reach = .9 + z.t.scale * .55, mine = d; for (const o of others) { const l = Math.hypot(o.x - z.x, o.z - z.z) || .001; if (l < d - .3) { d = l; T0 = o; } } dx = T0.x - z.x; dz = T0.z - z.z; let mx = 0, mz = 0; z.timer -= dt;
+      if (L.slave) {
+        if (z.net) { const [nx, nz, nr, st] = z.net, ex = nx - z.x, ez = nz - z.z, k = Math.hypot(ex, ez) > 6 ? 1 : 1 - Math.exp(-dt * 9), go = k === 1 ? 0 : Math.min(1.4, Math.hypot(ex, ez) * k / Math.max(dt, .001)); z.x += ex * k; z.z += ez * k; if (z.state === 'windup' && st === 'recover' && mine < reach + .45) onHit(z.dmg, z); z.state = st; z.ph += dt * go * (z.type === 'king' ? 2 : 3.4); let a = nr - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 9); z.go = go; }
+        show(z, dt, t, z.go || 0, cr); continue;
+      }
       if (z.state === 'idle') { if (d < 11 || z.hp < z.max) z.state = 'chase'; else { if (z.timer < 0) { z.timer = 1 + Math.random() * 3; const a = Math.random() * 6.3, s = Math.random() < .5 ? .5 : 0; z.wx = Math.cos(a) * s; z.wz = Math.sin(a) * s; } mx = z.wx; mz = z.wz; } }
-      else if (z.state === 'chase') { if (d < reach) { z.state = 'windup'; z.timer = .55; } else { mx = dx / d * z.t.speed; mz = dz / d * z.t.speed; } }
-      else if (z.state === 'windup' && z.timer < 0) { if (d < reach + .45) onHit(z.dmg, z); z.state = 'recover'; z.timer = .7; } else if (z.state === 'recover' && z.timer < 0) z.state = 'chase';
+      else if (z.state === 'chase') { if (d < reach) { z.state = 'windup'; z.timer = .55; z.stag = false; } else { mx = dx / d * z.t.speed; mz = dz / d * z.t.speed; } }
+      else if (z.state === 'windup' && z.timer < 0) { if (mine < reach + .45) onHit(z.dmg, z); z.state = 'recover'; z.timer = .7; } else if (z.state === 'recover' && z.timer < 0) z.state = 'chase';
       const go = Math.hypot(mx, mz); mx += z.kx; mz += z.kz; z.kx *= Math.pow(.002, dt); z.kz *= Math.pow(.002, dt);
       for (const o of zombies) { if (o === z) continue; const ox = z.x - o.x, oz = z.z - o.z, od = ox * ox + oz * oz; if (od < .8 && od > 0) { mx += ox / od * .6; mz += oz / od * .6; } }
       if (walkable(z.x + mx * dt + Math.sign(mx) * .35, z.z)) z.x += mx * dt; if (walkable(z.x, z.z + mz * dt + Math.sign(mz) * .35)) z.z += mz * dt;
-      z.ph += dt * go * (z.type === 'king' ? 2 : 3.4); const want = z.state === 'idle' ? (go > .1 ? Math.atan2(z.wx, z.wz) : z.ry) : Math.atan2(dx, dz); let a = want - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 7);
-      z.lean = lerp(z.lean, z.state === 'windup' ? -.32 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
-      cr[z.type].put(z.x, 0, z.z, z.ry, z.t.scale, z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 2.2 : z.state === 'windup' ? .22 : 0, z.lean);
+      z.ph += dt * go * (z.type === 'king' ? 2 : 3.4); const want = z.state === 'idle' ? (go > .1 ? Math.atan2(z.wx, z.wz) : z.ry) : Math.atan2(dx, dz); let a = want - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 7); show(z, dt, t, go, cr);
     }
     for (const k in cr) cr[k].end();
   }
-  return { scene, depth, boss, theme, walkable, groundY: () => 0, zombies, crystals, chest, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] };
+  function show(z, dt, t, go, cr) {
+      z.lean = lerp(z.lean, z.state === 'windup' ? -.32 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
+      cr[z.type].put(z.x, 0, z.z, z.ry, z.t.scale, z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 2.2 : z.state === 'windup' ? .22 : 0, z.lean);
+  }
+  const L = { slave: false, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, crystals, chest, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lanternwake</title>
-<meta name="claude:search" content="Lanternwake is a cozy third-person 3D browser game on a lantern-lit night island with changing weather. You design your own character, talk to twelve neighbours with choices that change their relationships, find scenic places, gather, fish, farm, run a lantern-lit eatery in first person, build houses on your own land and furnish the rooms inside, light shrines and fight zombies down a many-floored cave. Keyboard, mouse and touch controls. Cozy life sim and market management with dungeon crawling.">
+<meta name="claude:search" content="Lanternwake is a cozy third-person 3D browser game on a lantern-lit night island with changing weather. Design a character, talk to twelve neighbours who remember your choices, find scenic places, gather, fish, farm, run a lantern-lit eatery in first person, build houses on your own land and furnish the rooms inside, light shrines and fight zombies down a many-floored cave. Invited friends share the island live, with chat, co-op caves and shared kitchens. Keyboard, mouse and touch.">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#ffefd2;--dim:#d3b98f;--gold:#ffc862;--go:#5c8a3f;--edge:#d29a55;--deep:#1c0f0b;
@@ -124,7 +124,7 @@ body:has(#talk.on) #bag,body:has(#talk.on) #right,body:has(#talk.on) #tools{opac
 @media (max-width:640px){
 #talk{padding:12px;gap:10px}#talk>img{width:74px;height:74px}#tl1{font-size:15px}.opts.two{grid-template-columns:1fr}.opts button{min-height:42px}.who small{display:none}.who b{flex:1}
 #tl{left:10px;top:calc(10px + env(safe-area-inset-top));min-width:134px;padding:7px 10px}#clock{font-size:16px}#place{font-size:15px}
-#tools{left:10px;top:calc(112px + env(safe-area-inset-top));gap:5px}#tools button{width:38px;height:38px;padding:7px}
+#tools{left:10px;top:calc(112px + env(safe-area-inset-top));gap:4px}#tools button{width:34px;height:36px;padding:6px}
 #right{right:10px;top:calc(10px + env(safe-area-inset-top));width:min(200px,46vw)}#quest{font-size:12px;padding:7px 10px}#quest h4{font-size:16px}#mini{width:104px;height:104px;padding:4px}
 #bag{gap:3px;padding:5px;bottom:calc(8px + env(safe-area-inset-bottom))}.slot{width:44px;height:44px;padding:6px}
 .touch #toasts{bottom:calc(200px + env(safe-area-inset-bottom))}#banner{font-size:36px}.ward{flex-direction:column;align-items:center;gap:10px}.ward>div{width:100%}#me{width:190px;height:190px;position:static}#intro h1{font-size:46px}
@@ -135,12 +135,22 @@ body:has(#talk.on) #bag,body:has(#talk.on) #right,body:has(#talk.on) #tools{opac
 body:has(#talk.on) #tl{opacity:0}.touch #use{bottom:calc(120px + env(safe-area-inset-bottom));right:calc(180px + env(safe-area-inset-right))}#atk{bottom:calc(20px + env(safe-area-inset-bottom))}#dash{bottom:calc(16px + env(safe-area-inset-bottom))}
 }
 @media (prefers-reduced-motion:reduce){.toast{animation:none}#banner,#fade{transition:none}}
+#pals{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.pal::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #2a1610;margin-right:7px;vertical-align:-1px}
+#bPals{position:relative}#bPals[data-n]:not([data-n=""])::after{content:attr(data-n);position:absolute;right:-6px;top:-7px;min-width:20px;font:800 12px/20px Nunito,sans-serif;border-radius:10px;background:var(--gold);color:#3a2012;box-shadow:0 0 0 2px var(--deep)}
+#log{position:fixed;z-index:5;left:calc(18px + env(safe-area-inset-left));bottom:calc(196px + env(safe-area-inset-bottom));max-width:min(340px,70vw);pointer-events:none;font:700 14px/1.35 Nunito,sans-serif;color:#fff2d6;text-shadow:0 0 4px #000,0 1px 3px #000}
+#log div{padding:2px 0;transition:opacity 1.2s;overflow-wrap:anywhere}#log .old{opacity:0}.chatting #log .old{opacity:.8}
+#chat{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(166px + env(safe-area-inset-bottom));display:none;gap:8px;padding:8px;width:min(480px,92vw)}#chat.on{display:flex}
+#chat input,.nm input,#nick{flex:1;min-width:0;font:700 16px Nunito,system-ui,sans-serif;color:var(--ink);background:rgba(20,9,6,.6);border:2px solid var(--deep);border-radius:10px;padding:9px 12px;box-shadow:inset 0 0 0 1px var(--edge)}#chat input:focus-visible,#nick:focus-visible{outline:2px solid var(--gold)}#chat button{padding:0 18px}
+.who{display:flex;gap:12px;align-items:center;margin:14px 0 4px;color:#f1dcb8;font-weight:700}.pd{display:block;width:18px;height:18px;border-radius:50%;margin:auto;box-shadow:0 0 0 2px #2a1610}
+#say{position:fixed;z-index:6;display:none;width:50px;height:50px;padding:10px;border-radius:50%;right:calc(228px + env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom))}.touch #say.on{display:block}.building #say,.building #log{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="bubs"></div><div id="inb"></div><div id="dot"></div><div id="meter"></div>
 <div id="tl" class="hud chip"><div id="when"><span id="clock">18:00</span><span id="day">Night 1</span></div><div id="place">Lantern City</div><div><i class="ic" id="coinI"></i> <b id="coins">0</b></div><div id="hpbar"><div id="hpfill"></div></div></div>
-<div id="tools" class="hud"><button id="bJournal" aria-label="Journal" title="Journal (J)"></button><button id="bLook" aria-label="Wardrobe" title="Wardrobe (O)"></button><button id="bMap" aria-label="Map" title="Map (M)"></button><button id="bZoom" aria-label="Zoom" title="Zoom (scroll)"></button><button id="bMute" aria-label="Sound" title="Sound"></button><button id="bHelp" aria-label="Help" title="Help"></button></div>
+<div id="pals"></div><div id="log" role="log" aria-live="polite"></div><form id="chat" class="chip"><input maxlength="120" aria-label="Say something" placeholder="Say something" autocomplete="off"><button>Say</button></form><button id="say" aria-label="Talk to friends"></button>
+<div id="tools" class="hud"><button id="bPals" aria-label="Together" title="Together (P)"></button><button id="bJournal" aria-label="Journal" title="Journal (J)"></button><button id="bLook" aria-label="Wardrobe" title="Wardrobe (O)"></button><button id="bMap" aria-label="Map" title="Map (M)"></button><button id="bZoom" aria-label="Zoom" title="Zoom (scroll)"></button><button id="bMute" aria-label="Sound" title="Sound"></button><button id="bHelp" aria-label="Help" title="Help"></button></div>
 <div id="right" class="hud"><div id="quest" class="chip"><h4 id="qt"></h4><div id="qd"></div></div><div id="mini" class="chip"><canvas id="miniC" width="300" height="300"></canvas></div></div>
 <div id="bag" class="hud chip"></div>
 <div id="build" class="chip"></div>
@@ -153,8 +163,9 @@ body:has(#talk.on) #tl{opacity:0}.touch #use{bottom:calc(120px + env(safe-area-i
 <div id="bigmap" class="modal"><canvas id="bigC" width="1200" height="1200"></canvas></div>
 <div id="intro" class="modal on"><div class="box chip">
 <h1>Lanternwake</h1>
-<p>Run a night market for wandering spirits, befriend the neighbours, build a home on your own land, and find the island's quiet places. Five shrines have gone dark, and something walks under the hills.</p>
-<p><b>Move</b> WASD. <b>Look</b> drag, or Q and R. <b>Talk and use</b> E. <b>Swing</b> click or Space. <b>Dash</b> Shift. <b>Journal</b> J. <b>Map</b> M. <b>Build</b> B on your land. <b>Wardrobe</b> O. <b>Gestures</b> 1 to 6. On touch, drag left to move and right to look.</p>
+<p>Run a night market for wandering spirits, befriend the neighbours, build a home on your own land, and find the island's quiet places. Five shrines have gone dark, and something walks under the hills. Friends who open this page while signed in to Claude walk the same island with you.</p>
+<p><b>Move</b> WASD. <b>Look</b> drag, or Q and R. <b>Talk and use</b> E. <b>Swing</b> click or Space. <b>Dash</b> Shift. <b>Journal</b> J. <b>Map</b> M. <b>Build</b> B on your land. <b>Wardrobe</b> O. <b>Gestures</b> 1 to 6. <b>Friends</b> P. On touch, drag left to move and right to look.</p>
+<label class="who" for="nick">Your name<input id="nick" maxlength="16" autocomplete="off"></label>
 <button class="big" id="start">Light your lantern</button>
 </div></div>
 <div id="load">Lighting the lanterns</div>

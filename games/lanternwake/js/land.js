@@ -44,7 +44,7 @@ export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0
 export const homes = land => land.items.filter(i => CAT[i[0]]?.folk).length;
 
 export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, toast, save, hud, sparks }) {
-  const $ = id => document.getElementById(id), land = S.land, scene = world.scene, LW = LAND.w, LD = LAND.d, apply = () => world.setLand(land, CAT);
+  const $ = id => document.getElementById(id), land = S.land, scene = world.scene, LW = LAND.w, LD = LAND.d, apply = () => world.setLand(land, CAT), show = other => world.setLand(other || land, CAT);
   let on = false, tab = 'Homes', sel = null, rot = 0, moving = null, tool = null, cell = null, down = false, ok = false, thumbs = null;
   const cam = { x: LAND.x + LW / 2, z: LAND.z + LD / 2, zoom: 1.35 };
   const size = (id, r) => { const c = CAT[id]; return c.g !== undefined ? [1, 1] : r % 2 ? [c.d, c.w] : [c.w, c.d]; };
@@ -98,6 +98,6 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   function key(k) { if (k === 'escape') { sel || tool ? pick(null) : toggle(false); return true; } if (k === 'b') toggle(false); if (k === 'r') turn(); if (k === 'x') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); refresh(); } return true; }
   const rate = () => land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0);
   apply();
-  return { CAT, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); } };
+  return { show, CAT, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); } };
 }
 export { I };
