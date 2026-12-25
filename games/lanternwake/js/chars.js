@@ -203,6 +203,9 @@ export function emote(k, t) {
   return { wave: [2.55, .1, 0, 0, 0, s(t * 5) * .12, .08], bow: [.25, .25, Math.min(1, t * 3, Math.max(0, 1.9 - t) * 3) * .75, 0, 0, 0, -.15], dance: [1.6 + s(t * 7) * .9, 1.6 - s(t * 7) * .9, s(t * 7) * .06, Math.abs(s(t * 7)) * .14, s(t * 3.5) * .9, s(t * 7) * .25, 0], cheer: [2.6, 2.6, 0, Math.abs(s(t * 8)) * .30, 0, 0, .2], clap: [1.15 + s(t * 16) * .14, 1.15 + s(t * 16) * .14, .05, 0, 0, 0, .1], laugh: [.5, .5, .10 + s(t * 14) * .05, Math.abs(s(t * 14)) * .03, 0, 0, .22 + s(t * 14) * .06] }[k];
 }
 
+/* the body turn while a staff swings: k 0 right to left, 1 left to right, 2 a full turn, 3 two turns; e runs 0 to 1 */
+export const swingTurn = (k, e) => { const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? q * 6.283 : k === 3 ? q * 12.566 : (k ? -1 : 1) * (1.05 - q * 2.1) * (1 - Math.max(0, e - .7) / .3); };
+
 /* Instanced actors: one draw call per look, each instance with its own pose and dye. */
 const D = new THREE.Object3D(); let crowdMat;
 export class Crowd {

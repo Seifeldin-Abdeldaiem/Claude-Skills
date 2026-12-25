@@ -303,6 +303,7 @@ export function buildWorld(gfx, extraLights) {
   const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
 
   /* ---- fishing ---- */
+  const under = (x, z) => ['water', 'sand', 'grass', 'grass', 'stone', 'stone', 'grass', 'wood', 'water'][get(x, z)] || 'grass';
   const walkable = (x, z) => inside(x, z) && !solid[idx(x, z)] && tile[idx(x, z)] !== T.water;
   const ringG = new THREE.RingGeometry(.5, .6, 28).rotateX(-Math.PI / 2);
   const fishing = [[-1.4, 111], [1.4, 113], [-19.6, 109], [19.6, 109], [-21.4, 113], [-52, 76], [-72, 63], [riverX(20) + 5, 20], [riverX(-28) - 5, -28], [riverX(38) + 5, 38], [-10, 106], [-20, -10], [30, 35.6]].map(([x, z]) => {
@@ -394,7 +395,7 @@ export function buildWorld(gfx, extraLights) {
   const stallMeshes = STALLS.map((s, n) => { const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   const setStalls = n => stallMeshes.forEach((s, i) => { s.a.visible = i < n; s.b.visible = i >= n; });
 
-  return { scene, houses, update, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, hasWater: () => waterNear, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
+  return { scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, hasWater: () => waterNear, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
 import { buildLevel } from './cave.js';
-import { Crowd, emote, EMOTES } from './chars.js';
+import { Crowd, emote, EMOTES, swingTurn } from './chars.js';
 import { Batcher } from './mb.js';
 import { freshLook, heroGeo, wardrobe } from './look.js';
 import { Motes, Sparks } from './fx.js';
@@ -15,6 +15,8 @@ import { SPOTS } from './spots.js';
 import * as audio from './audio.js';
 import { initInside, freshEat, HALL, freshRoom } from './inside.js';
 import { initNet } from './net.js';
+import { Decals, D } from './decals.js';
+import { initFight } from './fight.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -35,10 +37,10 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
 if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
 const S = Object.assign(fresh(), data || {});
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* storage blocked */ } };
 window.claude?.hot?.snapshot(() => S);
-const maxHp = () => 100 + S.up.heart * 25;
+const maxHp = () => 100 + S.up.heart * 25 + ((S.lv || 1) - 1) * 5;
 S.hp = Math.min(maxHp(), S.hp || maxHp());
 
 /* ---------- renderer ---------- */
@@ -65,11 +67,7 @@ addEventListener('resize', resize); resize();
 /* ---------- player ---------- */
 const player = { x: W.SPAWN.x, z: W.SPAWN.z, y: 1, ry: Math.PI, face: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0, go: 0 };
 const hero = new Crowd(heroGeo(S.look), 1), HP = {};
-const slash = new THREE.Mesh(new THREE.RingGeometry(.7, 2.3, 40, 1, Math.PI * 1.5 - 1.25, 2.5).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 } },
-  vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: 'uniform float a; varying vec3 p; void main(){ float r=(length(p.xz)-.7)/1.6, t=atan(p.x,p.z)/1.25*.5+.5; float head=1.-a; float k=smoothstep(head-.75,head,t)*step(t,head+.12); gl_FragColor=vec4(vec3(1.,.62,.22)*k*r*r*(1.-smoothstep(.9,1.,r))*4.*min(1.,a*3.),1.); }' }));
-slash.layers.set(1);
+const decals = new Decals(), slash = decals.m;
 world.scene.add(hero.m, slash);
 
 /* ---------- market ---------- */
@@ -115,10 +113,13 @@ function drawSpirits() {
 function dismiss(s) { s.state = 'leave'; s.bub?.remove(); s.bub = null; }
 
 /* ---------- UI ---------- */
+/* the same sort of news arriving twice in a row adds up in one line */
+let lastToast = null;
 function toast(msg) {
+  const m = /^(<i class="ic">.*<\/i>) \+(\d+)(.*)$/s.exec(msg), key = m && m[1] + m[3]; if (key && lastToast?.key === key && lastToast.el.isConnected) { lastToast.n += +m[2]; lastToast.el.innerHTML = `${m[1]} +${lastToast.n}${m[3]}`; clearTimeout(lastToast.t); const l = lastToast; l.t = setTimeout(() => l.el.remove(), 2600); return; }
   const d = document.createElement('div'); d.className = 'toast chip'; d.innerHTML = msg;
-  $('toasts').append(d); setTimeout(() => d.remove(), 2600);
-  while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+  $('toasts').append(d); lastToast = { key, el: d, n: m ? +m[2] : 0, t: setTimeout(() => d.remove(), 2600) };
+  while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
 }
 let bannerT;
 function banner(msg) { $('banner').textContent = msg; $('banner').style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => $('banner').style.opacity = 0, 2400); }
@@ -127,15 +128,20 @@ const has = cost => Object.entries(cost).every(([k, v]) => (k === 'coins' ? S.co
 const pay = cost => { for (const [k, v] of Object.entries(cost)) k === 'coins' ? S.coins -= v : S.inv[k] -= v; };
 const costText = cost => Object.entries(cost).map(([k, v]) => `${v} ${k === 'coins' ? COIN : ITEMS[k]}`).join('  ');
 
-let bagHtml = '', questHtml = '';
+let questHtml = '', questT = 0, bagWas = null, bagT = 0;
+const slot = (k, n, up) => `<div class="slot ${n ? '' : 'zero'}${up ? ' up' : ''}" title="${k}">${ITEMS[k]}<span>${n}</span></div>`;
+/* the bag stays out of sight until something in it changes; in the kitchen it is the pantry and stays open */
+function showBag() {
+  const pan = mode === 'inside' && inner.room.eat, src = pan ? inner.E.stock : S.inv, keys = Object.keys(ITEMS).filter(k => k in src), sig = keys.map(k => src[k]).join(), el = $('bag'); if (!bagWas || bagWas.pan !== pan || bagWas.sig !== sig) {
+    const ch = bagWas && bagWas.pan === pan ? keys.filter(k => src[k] !== bagWas.src[k]) : []; el.innerHTML = keys.filter(k => pan || src[k] || ch.includes(k)).map(k => slot(k, src[k], ch.includes(k))).join(''); if (ch.length) bagT = performance.now() + 3200; bagWas = { pan, sig, src: { ...src } }; }
+  el.classList.toggle('show', !!pan || performance.now() < bagT);
+}
 function hud() {
-  $('coins').textContent = S.coins;
-  $('hpfill').style.width = Math.max(0, S.hp / maxHp() * 100) + '%';
-  const pan = mode === 'inside' && inner.room.eat, src = pan ? inner.E.stock : S.inv, bag = Object.entries(ITEMS).filter(([k]) => k in src).map(([k, e]) => `<div class="slot ${src[k] ? '' : 'zero'}" title="${pan ? 'pantry: ' : ''}${k}">${e}<span>${src[k]}</span></div>`).join('');
-  if (bag !== bagHtml) $('bag').innerHTML = bagHtml = bag;
+  $('coins').textContent = S.coins; showBag();
+  const hpw = Math.max(0, S.hp / maxHp() * 100) + '%'; if ($('hpfill').style.width !== hpw) $('hpfill').style.width = $('hpghost').style.width = hpw;
   const lit = S.lit.filter(Boolean).length;
   let q;
-  if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : `${level.zombies.length} restless dead. Find the green stairs to go deeper.`];
+  if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : 'Find the green stairs to go deeper.'];
   else if (mode === 'inside') q = inner.status();
   else if (S.served < 3 && !net.share.eatery().nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
   else if (!net.share.eatery().nights) q = ['A kitchen of your own', `The long hall on the north side of the square is yours to run. Go inside, cook, and open the doors.`];
@@ -145,8 +151,8 @@ function hud() {
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the island's quiet places (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
-  if (q[0] + q[1] !== questHtml) { questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; }
-  const m = 1080 + (S.time % NIGHT) * .75, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; $('day').innerHTML = `${ic('w_' + sky.kind)} ${WEATHER[sky.kind].n} · Night ${sky.night}`;
+  if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) questT = performance.now() + 9000; questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', mode === 'inside' || performance.now() < questT);
+  const m = 1080 + (S.time % NIGHT) * .75, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind) { $('day').dataset.k = sky.kind; $('day').innerHTML = ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
 }
 
 let paused = true;
@@ -154,12 +160,18 @@ function openPanel(title, html, wire) {
   const panel = $('panel');
   if (!panel.classList.contains('on')) { panel.style.pointerEvents = 'none'; setTimeout(() => panel.style.pointerEvents = '', 350); } // swallow the tap that opened it
   paused = true; stick.x = stick.y = 0; keys.clear();
-  $('panelBox').innerHTML = `<h2>${title}</h2>${html}<button class="big alt" id="close">Close</button>`;
-  $('panel').classList.add('on');
+  $('panelBox').innerHTML = `<button id="close" aria-label="Close" title="Close (Esc)">✕</button><h2>${title}</h2>${html}`;
+  $('panel').classList.add('on'); if (panel.dataset.t !== title) { panel.dataset.t = title; sfx.open(); }
   $('panelBox').classList.remove('wide'); $('close').onclick = closePanel;
   wire?.();
 }
-function closePanel() { $('panel').classList.remove('on'); paused = false; hud(); save(); }
+function closePanel() { if ($('panel').classList.contains('on')) sfx.close(); $('panel').dataset.t = ''; $('panel').classList.remove('on'); paused = false; hud(); save(); }
+
+/* everything that used to sit on screen as buttons */
+const MENU = [['bag', 'bag', 'Bag', 'I', () => bagPanel()], ['map', 'map', 'Map', 'M', () => { closePanel(); toggleMap(); }], ['journal', 'book', 'Journal', 'J', () => journal()], ['look', 'look', 'Wardrobe', 'O', () => dressUp()], ['pals', 'pals', 'Friends', 'P', () => net.panel()], ['set', 'gear', 'Settings', '', () => settings()], ['help', 'help', 'How to play', '', () => helpPanel()]];
+function menu() { if ($('panel').classList.contains('on')) return closePanel(); if (paused || people.cur) return; openPanel('Menu', `<div class="menu">${MENU.map(([id, i, n, k]) => `<button id="m_${id}">${ic(i)}${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('')}</div>`, () => MENU.forEach(([id, , , , f]) => $('m_' + id).onclick = f)); }
+const bagPanel = () => openPanel('Bag', `<div class="bagrow">${Object.keys(ITEMS).map(k => slot(k, S.inv[k])).join('')}</div><p>${COIN} ${S.coins} coins. Night ${sky.night}, ${WEATHER[sky.kind].n.toLowerCase()}.</p>`);
+function settings() { openPanel('Settings', `<div class="row"><div class="m">Sound</div><button id="s_mute" class="alt">${mute ? 'Off' : 'On'}</button></div>${[['music', 'Music'], ['fx', 'Effects']].map(([k, n]) => `<div class="row"><div class="m">${n}</div><input type="range" data-v="${k}" min="0" max="1" step=".05" value="${S.vol[k]}" aria-label="${n} volume"></div>`).join('')}<div class="row"><div class="m">Camera distance</div><input type="range" id="s_dist" min="6" max="24" step=".5" value="${dist}" aria-label="Camera distance"></div>`, () => { $('s_mute').onclick = () => { mute = !mute; setMuted(mute); $('s_mute').textContent = mute ? 'Off' : 'On'; }; $('s_dist').oninput = e => dist = +e.target.value; $('panelBox').querySelectorAll('[data-v]').forEach(r => r.oninput = () => { S.vol[r.dataset.v] = +r.value; audio.setVolume(S.vol); if (r.dataset.v === 'fx') sfx.tick(); }); }); }
 
 function smithPanel() {
   const rows = Object.entries(UP).map(([k, u]) => {
@@ -243,13 +255,13 @@ function fadeSwap(fn) {
 inner = initInside({ S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net: () => net, rest: () => restPanel(), swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
 /* leave whatever closed-in place the player is in, without a fade of its own */
-function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.dispose(); level = null; setCave(false); } backOutside(); }
+function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.dispose(); level = null; setCave(false); fight.leave(); } backOutside(); }
 /* a home on your land and the spot in front of its door */
 function homeDoor() { const host = net.viewed; for (const it of host ? host.blobs.land.v.items : build.land.items) { const kind = inner.kindOf(it[0]); if (!kind) continue; const c = build.CAT[it[0]], [w, d] = it[3] % 2 ? [c.d, c.w] : [c.w, c.d], a = it[3] * Math.PI / 2, x = W.LAND.x + it[1] + w / 2 + Math.sin(a) * (c.d / 2 + .2), z = W.LAND.z + it[2] + d / 2 + Math.cos(a) * (c.d / 2 + .2); if (Math.hypot(player.x - x, player.z - z) < 2) return [`Go inside ${host ? host.name + '\'s' : S.landAt ? 'the' : 'your'} ${c.n.toLowerCase()}`, () => { if (host) { const mine = it[4] && net.share.doorOf(host, it[4]); if (mine) net.share.go(mine.id); else if (it[4]) net.visit(host.tag, String(it[4])); else toast('Nobody has moved in yet'); return; } it[4] ??= newKey(); inner.enter(kind, it[4], c.n); }]; } return null; }
 const newKey = () => 1000 + Math.random() * 998000 | 0;
 function goDown(depth) {
   fadeSwap(() => {
-    if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l'); level?.dispose(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(depth) : undefined); mode = 'cave'; net.arrived(); level.enter();
+    if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l'); level?.dispose(); fight.leave(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(depth) : undefined); mode = 'cave'; net.arrived(); level.enter();
     level.scene.add(hero.m, slash, motes.m, sparks.m); motes.goal.set(level.theme.glow).multiplyScalar(.7);
     player.x = level.up.x; player.z = level.up.z + .9; player.y = 0; player.inv = 1.5;
     S.deepest = Math.max(S.deepest, depth); setCave(true); sfx.stairs();
@@ -271,7 +283,7 @@ function die() {
 
 /* ---------- friends ---------- */
 const hop = (x, z, name, by) => fadeSwap(() => { stand(); people.stop(); toTown(); let a = x, b = z; for (let r = by ? 1.3 : 0, t = 0; r < 12 && !canStand(a = x + Math.sin(t) * r, b = z + Math.cos(t) * r); t += .9, r += .12); player.x = a; player.z = b; player.y = world.groundY(a, b); player.ry = player.face = Math.atan2(x - a, z - b) || 0; snapCamera(); if (name) banner(name); hud(); });
-const net = initNet({ S, world, sky, camera, sfx, audio, sparks, toast, banner, openPanel, closePanel, save, hud, give, ITEMS, player, kill: (z, i) => kill(z, i), strike: (...a) => strike(...a), goDown, ring: ringSpot,
+const net = initNet({ S, world, sky, camera, sfx, audio, sparks, toast, banner, openPanel, closePanel, save, hud, give, ITEMS, player, kill: (z, i) => kill(z, i), land: (...a) => fight.land(...a), fx: (...a) => fight.friend(...a), goDown, ring: ringSpot,
   get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
   busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !fishing && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
   moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
@@ -353,7 +365,7 @@ function interaction() {
     return [label, () => {
       const bonus = node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0;
       pluck(node); net.act('r', nodeKey(node));
-      player.swing = .25; sfx.chop();
+      player.swing = player.swingD = .25; player.swingK = 0; node.type === 'wood' ? sfx.chop() : node.type === 'stone' ? sfx.mine() : sfx.pick();
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
     }];
   }
@@ -373,62 +385,51 @@ world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
 
 let current = null, shake = 0, hurtK = 0;
 const useNow = () => { if (mode === 'inside') { if (!paused) inner.press(); return; } if (!paused) { const c = Math.atan2(player.x - camera.position.x, player.z - camera.position.z); current?.[1](); if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z), y = view.yaw - a; void c; talkSide = Math.sin(y) >= 0 ? 1 : -1; } } };
+const proj = new THREE.Vector3();
+/* companions add small bonuses; see eggs.js */
+let perk = () => false;
+const fight = initFight({ S, player, decals, sparks, sfx, camera, maxHp, toast, banner, hud, get level() { return level; }, project: (x, y, z) => proj.set(x, y, z).project(camera), shake: k => shake = Math.max(shake, k), act: (...a) => net.act(...a), kill: (z, i) => kill(z, i), pet: k => perk(k), busy: () => paused || mode !== 'cave' || travelling, chip });
 function attack() {
-  if (mode === 'inside' || build.on || people.cur || rest || paused || player.cool > 0) return;
-  if (fishing) return reel();
-  player.cool = .42; player.swing = .25; sfx.swing(); net.act('s'); const told = [];
-  if (mode !== 'cave') return;
-  const range = 2.5 + S.up.staff * .18, dmg = 14 + S.up.staff * 8 + (S.flags.trained ? 6 : 0);
-  let aim = null, ad = range + 1.2;
-  for (const z of level.zombies) { const d = Math.hypot(z.x - player.x, z.z - player.z); if (d < ad) { ad = d; aim = z; } }
-  if (aim) player.ry = Math.atan2(aim.x - player.x, aim.z - player.z);
-  const fx = Math.sin(player.ry), fz = Math.cos(player.ry);
-  const inArc = (o, extra) => { const dx = o.x - player.x, dz = o.z - player.z, d = Math.hypot(dx, dz); return d < range + extra && (d < 1.3 || (dx * fx + dz * fz) / d > .25); };
-  for (let i = level.zombies.length - 1; i >= 0; i--) {
-    const z = level.zombies[i];
-    if (!inArc(z, z.t.scale * .35)) continue;
-    shake = Math.max(shake, .16); const k = 9 / (z.t.scale * z.t.scale); if (level.slave) { told.push([z.id, dmg, +(fx * k).toFixed(1), +(fz * k).toFixed(1)]); z.flash = .1; sfx.hit(); sparks.burst(z.x, z.t.scale, z.z, 0xffb040, 12, 5, .4, .26); } else strike(z, i, dmg, fx * k, fz * k);
-  }
-  if (told.length) net.act('h', told);
+  if (mode === 'inside' || build.on || people.cur || rest || paused) return;
+  if (fishing) return reel(); fight.swing();
+}
+/* ember crystals break under anything that would hurt the dead */
+function chip(test) {
   for (let i = level.crystals.length - 1; i >= 0; i--) {
-    const c = level.crystals[i];
-    if (!inArc(c, .3)) continue;
-    sfx.chop(); c.m.scale.multiplyScalar(.75);
-    sparks.burst(c.x, .8, c.z, 0xff7a28, 18, 4, .6, .26);
+    const c = level.crystals[i]; if (!test(c)) continue; sfx.chop(); c.m.scale.multiplyScalar(.75); decals.play(D.star, c.x, .9, c.z, .9, 0xff9a40, .2); sparks.burst(c.x, .8, c.z, 0xff7a28, 18, 4, .6, .2);
     if (--c.hp <= 0) { level.scene.remove(c.m); level.crystals.splice(i, 1); give('ember', 1 + S.up.pick + (level.depth / 4 | 0)); }
   }
 }
-/* one blow landing, from this player or a friend */
-function strike(z, i, dmg, kx, kz) { z.hp -= dmg; z.flash = .1; sfx.hit(); sparks.burst(z.x, z.t.scale, z.z, 0xffb040, 12, 5, .4, .26); z.kx = kx; z.kz = kz; if (z.state === 'windup' && z.t.scale < 1.2) { z.state = 'recover'; z.timer = .35; z.stag = true; } if (z.hp <= 0) kill(z, i); }
 function kill(z, i) {
-  level.zombies.splice(i, 1); sparks.burst(z.x, z.t.scale * .8, z.z, 0x8affa0, z.type === 'king' ? 160 : 34, 4 * z.t.scale, .9, .3, 1); S.kills++;
-  const coins = Math.round((z.type === 'king' ? 200 : z.type === 'brute' ? 14 : 5) * (1 + level.depth * .15));
-  S.coins += coins; toast(`${COIN} +${coins}`);
-  if (z.type === 'king') { banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x40ffc0); }
+  const king = z.type === 'king', s = z.t.scale; level.zombies.splice(i, 1); decals.play(D.ring, z.x, .15, z.z, 1.9 * s, 0x9affb8, .45); for (let k = 0; k < (king ? 9 : 4); k++) decals.play(D.puff, z.x + (Math.random() - .5) * s, .5 * s + Math.random() * .7 * s, z.z + (Math.random() - .5) * s, .55 * s, 0x5f8a78, .7 + Math.random() * .3, k, k, 1, .7); sparks.burst(z.x, s * .8, z.z, 0x8affa0, king ? 120 : 18, 4 * s, .8, .18, 1); sfx.fall(s); S.kills++;
+  const coins = Math.round((king ? 200 : z.type === 'brute' ? 14 : 5) * (1 + level.depth * .15));
+  S.coins += coins; toast(`${COIN} +${coins}`); fight.gain(Math.round(z.t.xp * (1 + level.depth * .12)));
+  if (Math.random() < .14 && S.hp < maxHp()) { const n = Math.min(Math.round(maxHp() * .08), Math.ceil(maxHp() - S.hp)); S.hp += n; fight.say(player.x, 2.3, player.z, '+' + n, 'heal'); }
+  if (king) { banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x40ffc0); }
   else if (Math.random() < .3) give('ember', 1);
   hud(); save();
 }
 function hurt(dmg) {
-  if (player.inv > 0 || travelling) return;
-  S.hp -= dmg; player.inv = .6; sfx.hurt();
-  hurtK = 1; shake = .35;
+  if (player.inv > 0 || travelling) return; dmg = Math.round(dmg);
+  S.hp -= dmg; player.inv = .6; sfx.hurt(); fight.say(player.x, 2.3, player.z, dmg, 'hurt'); decals.play(D.star, player.x, 1.1, player.z, 1.1, 0xff5a48, .2, .5);
+  hurtK = 1; shake = .3;
   hud(); if (S.hp <= 0) die();
 }
-function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && player.dashCool <= 0) { player.dash = .18; player.dashCool = .9; player.inv = Math.max(player.inv, .25); sfx.swing(); } }
+function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && player.dashCool <= 0) { fight.dodge(); player.dash = .18; player.dashCool = perk('spark') ? .6 : .85; player.inv = Math.max(player.inv, .3); sfx.dash(); } }
 
 /* ---------- input ---------- */
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return; if (e.key === 'Enter' && !paused && !people.cur && !build.on && !inner.decor.on) { e.preventDefault(); return net.chat(); }
-  if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { if (q === 'm') $('bMute').click(); else inner.key(q); } return; }
+  if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { if (q === 'm') { mute = !mute; setMuted(mute); } else if (q === 'tab') { e.preventDefault(); document.exitPointerLock?.(); menu(); } else inner.key(q); } return; }
   if (people.cur) { const q = e.key.toLowerCase(); e.preventDefault(); if (e.repeat) return; if (q === 'escape') people.stop(); else if (q === 'e' || q === 'enter' || q === ' ') people.enter(); else if (q === 'w' || q === 'arrowup' || q === 'a' || q === 'arrowleft') people.move(-1); else if (q === 's' || q === 'arrowdown' || q === 'd' || q === 'arrowright') people.move(1); else if (+q > 0) people.choose(+q - 1); return; }
   if (build.on) { const q = e.key.toLowerCase(); if (q.startsWith('arrow')) e.preventDefault(); keys.add(q); if (!e.repeat) build.key(q); return; }
-  if (e.key === 'Escape') { if (!$('intro').classList.contains('on')) { $('bigmap').classList.remove('on'); closePanel(); } return; }
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (e.repeat || $('intro').classList.contains('on')) return; if ($('bigmap').classList.contains('on')) toggleMap(); else if (e.key === 'Tab' && mode === 'cave' && !paused) fight.cycle(); else menu(); return; }
   const k = e.key.toLowerCase();
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === ' ') attack(); if (k === 'e') useNow(); if (+k > 0 && EM[k - 1]) act(EM[k - 1]); if (k === 'o') $('panel').classList.contains('on') ? closePanel() : !paused && dressUp(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'p') $('panel').classList.contains('on') ? closePanel() : !paused && net.panel(); if (k === 'b' && !paused && mode === 'surface') net.view && near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? toast(`This is ${net.viewed.name}'s land`) : near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
+  if (k === ' ') attack(); if (k === 'e') useNow(); if (+k > 0) { if (mode === 'cave') fight.use(k - 1); else if (EM[k - 1]) act(EM[k - 1]); } if (k === 'o') $('panel').classList.contains('on') ? closePanel() : !paused && dressUp(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'i') $('panel').classList.contains('on') ? closePanel() : !paused && bagPanel(); if (k === 'p') $('panel').classList.contains('on') ? closePanel() : !paused && net.panel(); if (k === 'b' && !paused && mode === 'surface') net.view && near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? toast(`This is ${net.viewed.name}'s land`) : near({ x: W.LAND.x + 11, z: W.LAND.z + 11 }, 18) ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
 });
 addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') inner.release(); });
@@ -455,28 +456,25 @@ const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.prevent
 press('atk', attack); press('dash', dash); press('use', useNow);
 addEventListener('contextmenu', e => e.preventDefault());
 
-$('bMap').innerHTML = I.map; $('bZoom').innerHTML = I.zoom; $('bMute').innerHTML = I.sound; $('bHelp').innerHTML = I.help; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
+$('bMenu').innerHTML = I.menu; $('bMenu').onclick = menu; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
 /* third-person camera: drag, or swipe sideways with two fingers, to look around; scroll to move closer */
 /* a long lens and a loose, weighty follow: it leads you, leans into turns, drifts closer when you stop */
 let clock = performance.now() / 1000; const LENS = 1.5; let dist = 10.5, orb = null; const view = { yaw: .55, pitch: .60, d: 15, idle: 9, sy: .55, sp: .6, lx: 0, lz: 0, ease: 0, roll: 0, still: 0, vy: 0, ox: 0, tx: 0, ty: 0, seek: 0 };
 function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(mode === 'cave' ? .62 : .06, Math.min(1.15, view.pitch + b)); }
 addEventListener('wheel', e => { if (mode === 'inside' || build.on || paused || people.cur) return; if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) turnView(e.deltaX * .003, 0); else dist = Math.max(6, Math.min(24, dist * (1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022))); }, { passive: true });
-$('bZoom').onclick = () => dist = dist < 9 ? 10.5 : dist < 14 ? 19 : 7;
-$('bPals').innerHTML = I.pals; $('bPals').onclick = () => net.panel(); $('bJournal').innerHTML = I.book; $('bJournal').onclick = journal; $('bLook').innerHTML = I.look; $('bLook').onclick = dressUp; $('emote').innerHTML = I.wave;
+$('emote').innerHTML = I.wave;
 function dressUp() { wardrobe({ S, gfx, openPanel, sfx, wear: () => { hero.swap(heroGeo(S.look)); save(); } }); }
 const EM = Object.keys(EMOTES);
 function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
 $('emote').onclick = () => $('emotes').classList.toggle('on'); $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
 $('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { act(b.dataset.e); $('emotes').classList.remove('on'); } };
 let mute = false;
-$('bMute').onclick = () => { mute = !mute; setMuted(mute); $('bMute').innerHTML = I[mute ? 'mute' : 'sound']; };
-$('bHelp').onclick = helpPanel;
 function toggleMap() {
   if (mode === 'inside') return;
   const on = $('bigmap').classList.toggle('on'); paused = on;
   if (on) drawMap($('bigC'), true);
 }
-$('bMap').onclick = toggleMap; $('mini').onclick = toggleMap; $('bigmap').onclick = toggleMap;
+$('mini').onclick = toggleMap; $('bigmap').onclick = toggleMap;
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
 $('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); paused = false; startAudio(); banner('Lantern City'); };
 
@@ -487,7 +485,7 @@ function drawMap(canvas, full) {
   const src = cave ? level.map : world.map;
   const toMap = (x, z) => cave ? [x * level.mapScale + level.mapHalf, z * level.mapScale + level.mapHalf] : [(x + W.H) * 2, (z + W.H) * 2];
   const [px, py] = toMap(player.x, player.z);
-  const span = full || cave ? src.width : 150;
+  const span = full || cave ? src.width : 130;
   const sx = full || cave ? 0 : px - span / 2, sy = full || cave ? 0 : py - span / 2, k = w / span;
   g.drawImage(src, -sx * k, -sy * k, src.width * k, src.height * k);
   const dot = (x, z, color, r) => { r *= w / (full ? 520 : 150); const [a, b] = toMap(x, z); g.fillStyle = color; g.beginPath(); g.arc((a - sx) * k, (b - sy) * k, r, 0, 7); g.fill(); };
@@ -543,14 +541,28 @@ const canStand = (x, z) => {
   const walk = mode === 'cave' ? level.walkable : world.walkable;
   return walk(x - .3, z - .3) && walk(x + .3, z - .3) && walk(x - .3, z + .3) && walk(x + .3, z + .3);
 };
+/* what the place sounds like: its tune, the air, and feet on whatever is underfoot */
+addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('#bar,.act,#use,#close,#bMenu')) sfx.tick(); });
+let airT = 0, footN = 0, inX = 0, inZ = 0, inStep = 0;
+const close01 = (x, z, r) => Math.max(0, 1 - Math.hypot(player.x - x, player.z - z) / r);
+function underfoot() { if (mode === 'cave') return 'cave'; if (player.y < .32 && world.hAt(player.x, player.z) < .2) return 'water'; if (Math.abs(world.hAt(player.x, player.z) - world.groundY(player.x, player.z)) > .06) return 'wood'; if (sky.p.snow > .45) return 'snow'; return world.under(player.x, player.z); }
+function soundscape(dt) {
+  audio.hear(player.x, player.z, view.sy); const n = Math.floor(player.step / Math.PI); if (n !== footN) { footN = n; if (player.go > .3 && player.dash <= 0 && mode !== 'inside') sfx.step(underfoot(), player.go); }
+  if (mode === 'inside') { inStep += Math.hypot(inner.P.x - inX, inner.P.z - inZ); inX = inner.P.x; inZ = inner.P.z; if (inStep > 1.25) { inStep = 0; sfx.step('wood', .8); } }
+  if ((airT -= dt) > 0) return; const el = .3; airT = el;
+  if (mode === 'cave') { let k = 0, boss = false; for (const z of level.zombies) if (z.state !== 'idle' && Math.hypot(z.x - player.x, z.z - player.z) < 15) { k++; if (z.type === 'king') boss = true; if (Math.random() < .03) audio.from(z.x, z.z, () => sfx.groan(z.t.scale)); } audio.setScene('cave', boss ? 1 : k ? Math.min(.85, .42 + k * .11) : 0, boss); return audio.air({ cave: true, fire: .12 }, el); }
+  if (mode === 'inside') { audio.setScene(inner.room.eat && inner.shift ? 'kitchen' : 'home'); return audio.air({ inside: true, fire: inner.room.eat ? .35 : .1, crowd: inner.room.eat && inner.shift ? .8 : 0 }, el); }
+  const town = Math.max(close01(0, 0, 52), close01(76, 22, 30) * .5, close01(0, 90, 30) * .6), trees = Math.min(1, Math.max(close01(-74, -4, 46), close01(-66, -70, 38), close01(-68, 66, 38), close01(0, -84, 34)) * 2); let wet = 0; for (let i = 0; i < 8; i++) if (world.hAt(player.x + Math.sin(i * .785) * 13, player.z + Math.cos(i * .785) * 13) < -.1) wet++;
+  const out = Math.max(Math.abs(player.x), Math.abs(player.z)) > 74; audio.setScene(town > .18 ? 'town' : 'wild'); audio.air({ crowd: Math.min(1, town * 1.6), trees, sea: out ? wet / 6 : 0, brook: Math.max(out ? 0 : Math.min(.7, wet / 7), close01(-24, -65, 26) * 1.6), fire: close01(-29, 97, 14) * 1.2 }, el);
+}
 function stepInside(dt, ix, iz) {
-  inner.step(dt, ix, iz, clock, paused); net.tick(dt, clock); sky.changed = false; sky.update(paused ? 0 : dt, camera, false, () => {}); sparks.update(dt); shake = hurtK = 0;
+  inner.step(dt, ix, iz, clock, paused); soundscape(dt); net.tick(dt, clock); sky.changed = false; sky.update(paused ? 0 : dt, camera, false, () => {}); sparks.update(dt); shake = hurtK = 0;
   current = paused || inner.decor.on ? null : interaction(); prompt();
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
 function prompt() { const use = $('use'); if (current) { if (use.dataset.k !== current[0]) { use.dataset.k = current[0]; use.innerHTML = `<kbd>E</kbd><span>${current[0]}</span>`; } use.style.display = 'flex'; } else use.style.display = 'none'; }
 function step(dt) {
-  clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
+  const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
   if (!paused) {
     S.time = (S.time || 0) + dt;
     let ix = stick.x, iz = stick.y;
@@ -572,7 +584,8 @@ function step(dt) {
     let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
     if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; }
-    if (player.dash > 0) { player.dash -= dt; vx = Math.sin(player.ry) * 20; vz = Math.cos(player.ry) * 20; sparks.burst(player.x, player.y + .3, player.z, 0x80b8c8, 2, 1, .4, .3, 0); }
+    if (player.dash > 0) { player.dash -= dt; vx = Math.sin(player.ry) * 20; vz = Math.cos(player.ry) * 20; if ((player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); } }
+    if (player.lunge > 0) { player.lunge -= dt; vx = Math.sin(player.ry) * player.lungeV; vz = Math.cos(player.ry) * player.lungeV; } else if (mode === 'cave' && player.swing > .05) { vx *= .45; vz *= .45; }
     const nx = player.x + vx * dt, nz = player.z + vz * dt, stuck = !rest && !canStand(player.x, player.z), ox = player.x, oz = player.z;
     if (stuck || canStand(nx, player.z)) player.x = nx;
     if (stuck || canStand(player.x, nz)) player.z = nz;
@@ -582,7 +595,7 @@ function step(dt) {
       if (fishing.wait > 0) { if ((fishing.wait -= dt) <= 0) { fishing.bite = .9 + S.up.rod * .15; sfx.bite(); sparks.burst(fishing.spot.wx, .2, fishing.spot.wz, 0xa0e8ff, 24, 3, .6, .2, 8); } }
       else if ((fishing.bite -= dt) <= 0) { fishing = null; toast('The fish got away'); }
     }
-    if (mode === 'cave') level.update(dt, clock, player, hurt, net.mates());
+    if (mode === 'cave') level.update(dt, clock, player, hurt, net.mates(), fight.struck);
     else updateMarket(dt);
     build.tick(dt);
   }
@@ -594,22 +607,21 @@ function step(dt) {
   if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
     if (!paused) for (const s of SPOTS) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
-  motes.update(dt); sparks.update(dt);
+  motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
   let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); player.face += turn * Math.min(1, dt * 16);
-  const sw = player.swing / .25;
+  const sw = player.swing > 0 ? player.swing / (player.swingD || .25) : 0;
   let em = null; if (player.emT > 0) { player.emT -= dt; if (player.go > .4) player.emT = 0; else em = emote(player.em, player.emD - player.emT); }
   const idle = Math.sin(clock * 1.6) * .05, talkTo = people.cur, pose = HP; pose.yaw = (em?.[5] || 0) + (player.go < .1 && !talkTo ? Math.sin(clock * .5) * Math.max(0, Math.sin(clock * .23)) * .6 : 0); pose.pitch = (em?.[6] || 0) + (rest ? .18 : 0); pose.mouth = em && player.em !== 'bow' ? .6 : 0; pose.left = em ? em[1] : fishing ? .7 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .05 + idle; pose.dye = null;
-  hero.begin(); hero.put(player.x, player.y + (em?.[3] || 0), player.z, player.face + (em?.[4] || 0) + (sw > 0 ? Math.sin(sw * 3.14) * .7 : 0), 1.12, player.step, player.go, sw > 0 ? .3 + sw * 1.7 : em ? em[0] : fishing ? 1.0 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .08 + idle, player.inv > 0 && hurtK > .05 ? .8 : 0, (em?.[2] || 0) + (player.dash > 0 ? .4 : player.go * .08), pose); hero.end();
-  slash.position.set(player.x, player.y + .8, player.z); slash.rotation.y = player.ry; slash.material.uniforms.a.value = sw; slash.visible = sw > 0;
+  hero.begin(); hero.put(player.x, player.y + (em?.[3] || 0), player.z, player.face + (em?.[4] || 0) + (sw > 0 ? swingTurn(player.swingK || 0, 1 - sw) : 0), 1.12, player.step, player.go, sw > 0 ? 1.5 : em ? em[0] : fishing ? 1.0 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .08 + idle, player.inv > 0 && hurtK > .05 ? .8 : 0, (em?.[2] || 0) + (player.dash > 0 ? .4 : player.go * .08), pose); hero.end();
   U.uHero.value.set(player.x, player.y + .9, player.z);
   const fl = 1 + Math.sin(clock * 9) * .04 + Math.sin(clock * 23) * .025, lx = player.x + Math.sin(player.face - .8) * .55, lz = player.z + Math.cos(player.face - .8) * .55;
-  if (mode === 'cave') { U.uDynP.value[0].set(lx, player.y + 1.9, lz, 10 + S.up.light * 2.6 + (S.flags.reunited || S.flags.released ? 3 : 0)); const k = (2.7 + S.up.light * .8) * fl; U.uDynC.value[0].set(k, k * .60, k * .27, 0); }
+  if (mode === 'cave') { U.uDynP.value[0].set(lx, player.y + 1.9, lz, 10 + S.up.light * 2.6 + (S.flags.reunited || S.flags.released ? 3 : 0)); const k = (1.75 + S.up.light * .5) * fl; U.uDynC.value[0].set(k, k * .60, k * .27, 0); }
   else { U.uDynP.value[0].set(lx, player.y + 1.8, lz, 7.5 + S.up.light); U.uDynC.value[0].set(.95 * fl, .52 * fl, .19 * fl, 0); }
 
   const g2 = camGoal(dt), slow = people.cur || rest || build.on || camPos.distanceTo(g2) > 9; camPos.lerp(g2, 1 - Math.exp(-dt * (slow ? 3.2 : 5.2))); camAt.lerp(look, 1 - Math.exp(-dt * (slow ? 3.6 : 5.8)));
   shake = Math.max(0, shake - dt * 1.4); hurtK = Math.max(0, hurtK - dt * 3.5);
   camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.lookAt(camAt); camera.rotateZ(view.roll); camera.updateMatrixWorld();
-  net.tick(dt, clock);
+  soundscape(paused ? 0 : dt); net.tick(dt, clock);
   drawSpirits();
 
   current = paused || build.on || people.cur ? null : interaction();
@@ -625,8 +637,8 @@ function step(dt) {
 }
 function draw() {
   if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1.08; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : .05; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = d ? 0 : .05; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
-  gfx.P.final.uniforms.uNear.value = 2.2; gfx.P.final.uniforms.uSat.value = 1.22;
-  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .3 : .20; gfx.P.final.uniforms.uTilt.value = build.on ? 0 : people.cur ? .1 : .16;
+  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 1; gfx.P.final.uniforms.uSat.value = 1.22;
+  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .1 : .07; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
   gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur ? camAt : U.uHero.value), { water: !cave && world.hasWater() ? world.water : null, fog: src.fog, range: src.range });
@@ -643,4 +655,4 @@ $('coinI').innerHTML = I.coin;
 hud(); step(.016); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 setInterval(save, 8000);
-window.__lw = { net, strike, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+window.__lw = { net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
