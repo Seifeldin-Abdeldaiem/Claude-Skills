@@ -29,7 +29,8 @@ export const WISHES = {
 };
 const SETS = [['talk', 'sell', 'cat', 'bell', 'dance', 'drum', 'cook', 'chimes'], ['herb', 'fish', 'wood', 'rice', 'stone'], ['kill', 'sit', 'stairs', 'build', 'ember', 'dig']];
 /* walks through each set in a shuffled order, so nothing comes twice in a row */
-const from = (set, n, salt) => { const R = rng(salt * 977 + Math.floor(n / set.length) * 131 + 7), a = set.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a[n % set.length]; };
+const deal = (set, k, salt) => { const R = rng(salt * 977 + k * 131 + 7), a = set.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const from = (set, n, salt) => { const k = Math.floor(n / set.length), a = deal(set, k, salt), b = deal(set, k - 1, salt); if (a[0] === b[b.length - 1]) { a[0] = a[2]; a[2] = b[b.length - 1]; } return a[n % set.length]; };
 export function wishesFor(n) {
   const big = n < 4 ? 0 : n < 10 ? 1 : 2, ids = n <= 1 ? ['sell', 'talk', 'herb'] : [festOf(n) ? 'fest' : from(SETS[0], n, 1), from(SETS[1], n, 2), from(SETS[2], n, 3)];
   return ids.map(id => { const w = WISHES[id]; return { id, n: w.n[Math.min(big, w.n.length - 1)] }; });

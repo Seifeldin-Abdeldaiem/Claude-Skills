@@ -26,7 +26,7 @@ export function initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has,
 
   /* ---- speech bubbles over heads ---- */
   const says = []; function say(o, text, secs = 3.2) { for (let i = says.length - 1; i >= 0; i--) if (says[i].o === o) { says[i].el.remove(); says.splice(i, 1); } const el = document.createElement('div'); el.className = 'say'; el.textContent = text; $('bubs').append(el); says.push({ o, el, t: secs }); }
-  const pv = new THREE.Vector3(), pin = (el, x, y, z, on) => { pv.set(x, y, z).project(camera); const vis = on && pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05; el.style.display = vis ? '' : 'none'; if (vis) el.style.transform = `translate(${((pv.x * .5 + .5) * innerWidth).toFixed(1)}px,${((.5 - pv.y * .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; };
+  const pv = new THREE.Vector3(), pin = (el, x, y, z, on) => { pv.set(x, y, z).project(camera); const vis = on && pv.z < 1 && Math.abs(pv.x) < 1.05 && Math.abs(pv.y) < 1.05 && !((1 - pv.x) * innerWidth < 580 && (1 - pv.y) * innerHeight < 600); el.style.display = vis ? '' : 'none'; if (vis) el.style.transform = `translate(${((pv.x * .5 + .5) * innerWidth).toFixed(1)}px,${((.5 - pv.y * .5) * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; };
   V.forEach(v => { v.tag = document.createElement('div'); v.tag.className = 'tag'; $('bubs').append(v.tag); });
   const scripts = []; // ongoing neighbour-to-neighbour chats
   const taleOf = v => { const r = rec(v.id), t = v.f.tales[r.tale]; return t && hearts(v.id) >= [0, 2, 4][r.tale] && r.met && r.taleN !== sky.night && (!t.need || t.need.split('|').some(f => S.flags[f])) ? t : null; };

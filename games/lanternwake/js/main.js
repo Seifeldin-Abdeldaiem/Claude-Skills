@@ -26,6 +26,7 @@ import { initNight, freshPlay, giftHp, gifted } from './night.js';
 import { initFest } from './fest.js';
 import { initOdd } from './odd.js';
 import { initTrip } from './trip.js';
+import { initFeel } from './feel.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -171,6 +172,7 @@ function hud() {
 
 let paused = true, eggs = null;
 let night = null, fest = null, odd = null;
+const feel = initFeel({ player });
 const trip = initTrip({ S, sfx, sparks, COIN: ic('coin'), toast: t => toast(t), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), maxHp: () => maxHp(), get level() { return level; }, get player() { return player; }, decals: (...a) => decals.play(...a) });
 const trades = initTrades({ S, toast, banner, sfx, save });
 trades.on = (k, sub) => night?.did(sub || k);
@@ -227,7 +229,7 @@ function cavePanel() {
     $('panelBox').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { closePanel(); goDown(+b.dataset.f); });
   });
 }
-const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and use the gold button (E).</p><p><b>Grow</b>: upgrade at the smithy and craft lanterns at the workshop next door, both on the main street east of the square. Add stalls in the square and rest at the tea house.</p><p><b>Your kitchen</b> is the long hall on the north side of the square. Inside you see through your own eyes: click to look freely (Esc frees the mouse) or drag, E to use what you face, F to open the doors, B to decorate. Watch the bar and act while it is green. For hotcakes, hold E to pour the syrup.</p><p><b>Your land</b> is past the east gate. Press B there to build homes, plant gardens and lay paths. Walk up to a home's door to go in and furnish it. Residents pay rent into the box at your gate.</p><p><b>Eggs</b>: twelve kinds, hidden around the island and in the Hollow. Warm one at the blue hearth in the city square and a companion hatches. One walks with you at a time and each helps in its own way. They can smell buried treasure. G opens your collection.</p><p><b>Fighting</b>: click or Space swings, three in a row ends in a spin. 1 to 4 are abilities, which open as you level. Leave the orange shapes before they fill. Dash (Shift) at the last moment for a sure critical. Tab picks another target.</p><p><b>In the Hollow</b>, light every tile of a rune floor in one line to open its chest, and watch for vents.</p><p><b>Trades</b> (T) get better the more you do them.</p><p><b>Neighbours</b> have names over their heads. Talk to them, pick your answers, bring gifts. What you say changes how they feel about you and each other. J opens your journal.</p><p><b>Friends</b> you add by email in this page's Share menu are on the island with you when they open the link signed in to Claude. With only the public link, people play on their own. P shows who is here: go to them, see their land, change your name, or share your land, house and restaurant so you both own them. Press Enter to talk. Go down the Hollow together, cook in each other's kitchens, and walk up to a friend to give them something.</p><p><b>Look around</b> by dragging, swiping sideways with two fingers, or Q and R. Scroll or pinch to move closer. C looks where you are facing. The camera stays where you put it; look speed, distance and turning with you are in Settings, along with picture quality.</p><p><b>Weather</b> matters: fish bite in rain, herbs double under the aurora.</p><p><b>Shrines</b> need offerings. The Hollow is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
+const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and use the gold button (E). Hold it to go on gathering.</p><p><b>Grow</b>: upgrade at the smithy and craft lanterns at the workshop next door, both on the main street east of the square. Add stalls in the square and rest at the tea house.</p><p><b>Your kitchen</b> is the long hall on the north side of the square. Inside you see through your own eyes: click to look freely (Esc frees the mouse) or drag, E to use what you face, F to open the doors, B to decorate. Watch the bar and act while it is green. For hotcakes, hold E to pour the syrup.</p><p><b>Your land</b> is past the east gate. Press B there to build homes, plant gardens and lay paths. Walk up to a home's door to go in and furnish it. Residents pay rent into the box at your gate.</p><p><b>Eggs</b>: twelve kinds, hidden around the island and in the Hollow. Warm one at the blue hearth in the city square and a companion hatches. One walks with you at a time and each helps in its own way. They can smell buried treasure. G opens your collection.</p><p><b>Fighting</b>: click or Space swings, three in a row ends in a spin. 1 to 4 are abilities, which open as you level. Leave the orange shapes before they fill. Dash (Shift) at the last moment for a sure critical. Tab picks another target.</p><p><b>Tonight</b>: under your objective, and in the journal, are three small things the town would love. None of them has to be done. Finish all three for a stamp, and stamps add up. Every third night there is a festival in the square or on the pier.</p><p><b>In the Hollow</b>, your purse grows with every kill, faster the deeper one trip goes. It is yours when you climb out, and gone if you fall. Wardens block from the front: finish a chain on them or get behind. Light every tile of a rune floor in one line to open its chest, and watch for vents.</p><p><b>Trades</b> (T) get better the more you do them.</p><p><b>Neighbours</b> have names over their heads. Talk to them, pick your answers, bring gifts. What you say changes how they feel about you and each other. J opens your journal.</p><p><b>Friends</b> you add by email in this page's Share menu are on the island with you when they open the link signed in to Claude. With only the public link, people play on their own. P shows who is here: go to them, see their land, change your name, or share your land, house and restaurant so you both own them. Press Enter to talk. Go down the Hollow together, cook in each other's kitchens, and walk up to a friend to give them something.</p><p><b>Look around</b> by dragging, swiping sideways with two fingers, or Q and R. Scroll or pinch to move closer. C looks where you are facing. The camera stays where you put it; look speed, distance and turning with you are in Settings, along with picture quality.</p><p><b>Weather</b> matters: fish bite in rain, herbs double under the aurora.</p><p><b>Shrines</b> need offerings. The Hollow is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
   $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => { try { localStorage.removeItem(SAVE); } catch { /* storage blocked */ } Object.assign(S, fresh()); window.claude?.hot?.snapshot(() => S); location.reload(); }; };
 });
 
@@ -363,7 +365,7 @@ function interaction() {
       toast(`${COIN} +${got}${tip ? ' with a tip' : ''}`); sfx.coin(); sparks.burst(best.x, player.y + 1.6, best.z, 0xffd070, 26, 2.6, .9, .22, 2); net.act('q', best.id); dismiss(best); hud(); save();
     }];
   }
-  const who = people.prompt(player); if (who) return who; const find = eggs.prompt() || odd.prompt(); if (find) return find;
+  const who = people.prompt(player); if (who && !feel.nodeFirst(people.V, world.nodes)) return who; const find = eggs.prompt() || odd.prompt(); if (find) return find;
   if (near(HALL, 2)) return [`${net.share.eatery().nights ? 'Step into' : 'Open up'} ${net.share.eatery().name}`, () => net.hall()]; const hd = homeDoor(); if (hd) return hd;
   const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
   if (near(W.RENT, 2.2)) { const r = Math.floor(build.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; build.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
@@ -400,12 +402,13 @@ function interaction() {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
       const tk = { wood: 'wood', stone: 'mine', herb: 'garden', rice: 'garden' }[node.type], bonus = (node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0) + trades.extra(tk) + (perk({ wood: 'nut', stone: 'stone', herb: 'moss' }[node.type]) ? 1 : 0); trades.did(tk, 1, node.type);
+      feel.face(node.x, node.z);
       pluck(node); net.act('r', nodeKey(node));
       player.swing = player.swingD = .25; player.swingK = 0; node.type === 'wood' ? sfx.chop() : node.type === 'stone' ? sfx.mine() : sfx.pick();
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
-    }];
+    }, true];
   }
-  const hi = people.passer(player); if (hi) return hi;
+  const hi = feel.calm && people.passer(player); if (hi) return hi;
   const pal = net.prompt(player.x, player.z); if (pal) return pal; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
   if (atHome) return ['Build on your land', () => build.toggle(true)];
   return eggs.idlePrompt();
@@ -435,7 +438,9 @@ night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on), wear: () => hero.swap(heroGeo(S.look)), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
-  if (fishing) return reel(); fight.swing();
+  if (fishing) return reel();
+  if (mode === 'surface' && feel.beside(people.V, world.npcs)) return player.emT > 0 ? null : act('wave');
+  fight.swing();
 }
 /* ember crystals break under anything that would hurt the dead */
 function chip(test) {
@@ -498,7 +503,7 @@ cv.addEventListener('pointermove', e => {
 const release = e => { if (orb?.id === e.pointerId) { if (orb.hit && orb.far < 6 && e.type === 'pointerup' && mode === 'surface') attack(); orb = null; } if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; $('joy').style.display = 'none'; $('knob').style.transform = ''; };
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
-press('atk', attack); press('dash', dash); press('use', useNow);
+press('atk', attack); press('dash', dash); press('use', () => { useNow(); feel.grab(); });
 addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMenu').innerHTML = I.menu; $('bMenu').onclick = menu; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
@@ -640,8 +645,9 @@ function step(dt) {
     let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
     if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; }
-    if (player.dash > 0) { player.dash -= dt; vx = Math.sin(player.ry) * 20; vz = Math.cos(player.ry) * 20; if ((player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); } }
-    if (player.lunge > 0) { player.lunge -= dt; vx = Math.sin(player.ry) * player.lungeV; vz = Math.cos(player.ry) * player.lungeV; } else if (mode === 'cave' && player.swing > .05) { vx *= .45; vz *= .45; }
+    if (player.dash > 0) { player.dash -= dt; const dv = feel.dash(player.dash); vx = Math.sin(player.ry) * dv; vz = Math.cos(player.ry) * dv; if ((player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); } }
+    else { const q = feel.run(mode === 'cave' && player.swing > .05 ? vx * .45 : vx, mode === 'cave' && player.swing > .05 ? vz * .45 : vz, dt); vx = q.x; vz = q.z; } feel.still(dt);
+    if (player.lunge > 0) { player.lunge -= dt; vx = Math.sin(player.ry) * player.lungeV; vz = Math.cos(player.ry) * player.lungeV; }
     const ox = player.x, oz = player.z; if (!rest) (player.dash > 0 || player.lunge > 0 ? walk : stride)(player, vx * dt, vz * dt, .3, mode === 'cave' ? caveEase : world.slide);
     const moved = Math.hypot(player.x - ox, player.z - oz);
     player.step += moved * 2.1; player.go += ((moved > dt ? 1 : 0) - player.go) * Math.min(1, dt * 12);
@@ -681,6 +687,7 @@ function step(dt) {
   drawSpirits();
 
   current = paused || build.on || people.cur ? null : interaction();
+  feel.hold(dt, keys.has('e'), current, useNow);
   prompt();
 
   if ((hudT -= dt) < 0) {
@@ -709,4 +716,4 @@ $('coinI').innerHTML = I.coin;
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 setInterval(save, 8000);
-window.__lw = { night, fest, odd, trip, maxHp, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+window.__lw = { night, fest, odd, trip, feel, keys, act, maxHp, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
