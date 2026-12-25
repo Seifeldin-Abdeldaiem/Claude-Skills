@@ -67,7 +67,7 @@ export class Life {
   }
   update(dt, x, z, hour, sky, mood, near) {
     const v = dt > 0 ? Math.min(1, Math.hypot(x - this.lx, z - this.lz) / dt / 5) : 0; this.lx = x; this.lz = z; this.go += (v - this.go) * Math.min(1, dt * (v > this.go ? 14 : 2.2)); const p = this.petals.u; p.uGo.value = this.go; p.uCA.value.copy(mood.a); p.uCB.value.copy(mood.b); const dry = 1 - Math.max(sky.snow, 0); p.uAmt.value = mood.n * dry * (sky.wind > 2 ? 1 : .8); this.petals.visible = p.uAmt.value > .02;
-    const calm = Math.max(0, 1 - sky.rain * 2) * dry; this.moths.u.uAmt.value = calm; this.moths.visible = calm > .02; const late = Math.min(1, Math.max(0, (hour - .8) / 1.2)) * Math.min(1, Math.max(0, (10.8 - hour))); this.flies.u.uAmt.value = calm * late; this.flies.visible = calm * late > .02; this.pond.visible = near;
+    const calm = Math.max(0, 1 - sky.rain * 2) * dry; this.moths.u.uAmt.value = calm; this.moths.visible = calm > .02 && U.uLit.value > .15; const late = Math.min(1, Math.max(0, (hour - .8) / 1.2)) * Math.min(1, Math.max(0, (10.8 - hour))); this.flies.u.uAmt.value = calm * late; this.flies.visible = calm * late > .02; this.pond.visible = near;
     if (this.fly) { const f = this.fly, a = this.birds.u.uAt.value; f.t += dt; a.x += f.dx * f.s * dt; a.z += f.dz * f.s * dt; if (f.t > f.end) { this.fly = null; this.birds.visible = false; this.t = 26 + Math.random() * 34; } }
     else if ((this.t -= dt) < 0) this.cross(x, z, hour > 1.8 && hour < 10.2, sky.rain);
   }

@@ -97,12 +97,15 @@ export function initFest(G) {
   const ui = document.createElement('div'); ui.id = 'fest'; ui.innerHTML = '<div class="fh"><h3></h3><p></p></div><div class="dr"></div><button class="pad pd" aria-label="Skin">Skin<kbd>A</kbd></button><button class="pad pk" aria-label="Rim">Rim<kbd>D</kbd></button><div class="fs"></div><button class="fx" aria-label="Leave" title="Leave (Esc)">✕</button><div class="fr"></div>'; document.body.append(ui); const q = s => ui.querySelector(s), bar = q('.fs');
   let on = null, night = 0, tonight = null, clock = 0; const held = new Set(), ptr = { x: 0, y: 0, down: false, seen: false }, scores = new Map(), M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), Eu = new THREE.Euler(), P3 = new THREE.Vector3(), S3 = new THREE.Vector3(), col = new THREE.Color(), O3 = new THREE.Vector3();
 
-  function dusk(n) {
-    night = n; tonight = festOf(n); if (on && on.f !== tonight) leave(); scores.clear(); for (const k in sets) sets[k].visible = tonight?.id === k; boxes.visible = !tonight || tonight.id === 'boats'; if (tonight?.id === 'fish') shoal(); else { school.begin(); school.end(); }
+  /* it opens in the golden hour and packs up in the small hours; a round already begun is played to its end */
+  let today = null; const hour = () => (S.time % 960) / 80, isOpen = () => { const h = hour(); return h >= 4.7 && h < 9.8; };
+  function dusk(n) { night = n; today = festOf(n); scores.clear(); setup(); }
+  function setup() {
+    tonight = isOpen() ? today : null; if (on && on.f !== tonight) leave(); for (const k in sets) sets[k].visible = tonight?.id === k; boxes.visible = !tonight || tonight.id === 'boats'; if (tonight?.id === 'fish') shoal(); else { school.begin(); school.end(); }
   }
   const place = f => f.id === 'boats' ? PIER : { x: BOOTH.x, z: BOOTH.z + 1.75 }, near = (o, r) => Math.hypot(player.x - o.x, player.z - o.z) < r;
   const nights = () => { for (let k = 1; k < 4; k++) { const f = festOf(night + k); if (f) return [f, k]; } return [FESTS[0], 3]; };
-  const word = () => { if (tonight) return `<b>${tonight.n}</b> tonight, ${tonight.in}.`; const [f, k] = nights(); return `<b>${f.n}</b> ${k === 1 ? 'tomorrow night' : `in ${k} nights`}, ${f.in}.`; };
+  const word = () => { if (today && hour() < 4.7) return `<b>${today.n}</b> this evening, ${today.in}. It begins when the light turns gold.`; if (tonight) return `<b>${tonight.n}</b> tonight, ${tonight.in}.`; const [f, k] = nights(); return `<b>${f.n}</b> ${k === 1 ? 'tomorrow evening' : `in ${k} days`}, ${f.in}.`; };
   function prompt() {
     if (on || G.mode() !== 'surface') return null; if (tonight && near(place(tonight), tonight.id === 'boats' ? 3 : 1.7)) return [ic('star') + tonight.act, () => start(tonight)];
     if (near({ x: BOOTH.x, z: BOOTH.z + 1.4 }, 1.4)) return [tonight ? 'Read the board' : 'Read the festival board', () => toast(word())]; return null;
@@ -219,7 +222,7 @@ export function initFest(G) {
   const fr = {}; function frame(x, y, z, yaw, pitch, hw, hh) { const t = Math.tan(camera.fov * Math.PI / 360); fr.x = x; fr.y = y; fr.z = z; fr.yaw = yaw; fr.pitch = pitch; fr.d = Math.max(hh / t, hw / (t * innerWidth / innerHeight)); return fr; }
 
   function update(dt, t, paused) {
-    clock = t; if (!tonight) return; const close = Math.hypot(player.x - BOOTH.x, player.z - BOOTH.z) < 26; if (tonight.id === 'fish') { if (close || on) swim(dt, !!on); else if (school.m.visible) { school.begin(); school.end(); } }
+    clock = t; if (today && !on && !!tonight !== isOpen()) { setup(); if (tonight && !paused) { toast(`<b>${today.n}</b> is starting ${today.in}`); audio.chime(); } } if (!tonight) return; const close = Math.hypot(player.x - BOOTH.x, player.z - BOOTH.z) < 26; if (tonight.id === 'fish') { if (close || on) swim(dt, !!on); else if (school.m.visible) { school.begin(); school.end(); } }
     if (tonight.id === 'rings' && (close || on)) { turn.rotation.y = t * .55; swing.position.x = Math.sin(t * 1.15) * .62; } if (tonight.id === 'fish') { const u = wm.uniforms.uP.value; u.z += dt; }
     if (!on || paused) return; on.t += dt; const g = GAMES[on.f.id]; if (on.go && g.step(on.d, dt)) finish(); if (on) g.draw(on.d);
   }
@@ -229,5 +232,5 @@ export function initFest(G) {
   function heard(p, k, n, s) { if (!tonight || FESTS[k] !== tonight) return; const was = scores.get(p.tag)?.score ?? -1; if (n > was) { scores.set(p.tag, { name: p.name, score: n }); toast(`${p.name}: ${n} ${tonight.unit} at the ${tonight.n.toLowerCase()}`); } }
   /* nobody walks between you and the game while you play */
   const hides = o => !!on && (on.f.id === 'boats' ? Math.hypot(o.x - PIER.x, o.z - PIER.z) < 7 : Math.hypot(o.x - BOOTH.x, o.z - BOOTH.z - 1) < 4.4);
-  return { hides, dusk, update, prompt, cast, heard, leave, start: () => tonight && start(tonight), word, where: () => tonight ? tonight.in : '', GAMES, get on() { return on; }, get tonight() { return tonight; }, get fish() { return fish; }, get base() { return base; }, cam: () => GAMES[on.f.id].cam(), dot: () => tonight ? [place(tonight).x, place(tonight).z, tonight.hue] : null, press: down, lift: up, begin, aimAt(x, y) { ptr.x = x; ptr.y = y; ptr.seen = true; }, held };
+  return { hides, dusk, update, prompt, cast, heard, leave, start: () => tonight && start(tonight), word, where: () => today ? today.in + (tonight ? '' : hour() < 4.7 ? ', from sundown' : ', until the small hours') : '', GAMES, get on() { return on; }, get tonight() { return tonight; }, get fish() { return fish; }, get base() { return base; }, cam: () => GAMES[on.f.id].cam(), dot: () => tonight ? [place(tonight).x, place(tonight).z, tonight.hue] : null, press: down, lift: up, begin, aimAt(x, y) { ptr.x = x; ptr.y = y; ptr.seen = true; }, held };
 }

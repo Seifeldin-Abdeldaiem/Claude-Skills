@@ -21,7 +21,7 @@ export function initEerie(G) {
   /* masks: they look along the lane. Unless you are not looking */
   const im = new THREE.InstancedMesh(mask(), surf('solid'), 3), D = new THREE.Object3D(), M = [[-3.6, -14.4, 1.1], [3.7, -21.8, -1.2], [-19.4, -18.2, .6]].map(([x, z, ry]) => { const p = world.snap(x, z) || [x, z]; return { x: p[0], z: p[1], home: ry, ry }; });
   const setMask = (m, i) => { D.position.set(m.x, world.groundY(m.x, m.z), m.z); D.rotation.set(0, m.ry, 0); D.updateMatrix(); im.setMatrixAt(i, D.matrix); im.instanceMatrix.needsUpdate = true; }; M.forEach(setMask); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); world.scene.add(im); let maskT = 0;
-  function masks(dt) { if ((maskT -= dt) > 0) return; maskT = .35; const watch = on() && sky.night > 1 && sky.hour > 2.5; im.visible = Math.hypot(camera.position.x + 6, camera.position.z + 18) < 70; M.forEach((m, i) => { const d = dist(m.x, m.z); if (d > 30 || seen(m.x, m.z)) return; const w = watch && d < 22 && d > 2 ? Math.atan2(player.x - m.x, player.z - m.z) : m.home; if (Math.abs(wrap(w - m.ry)) > .12) { m.ry = w; setMask(m, i); } }); }
+  function masks(dt) { if ((maskT -= dt) > 0) return; maskT = .35; const watch = on() && sky.night > 1 && sky.late > 2.5 && sky.late < 12; im.visible = Math.hypot(camera.position.x + 6, camera.position.z + 18) < 70; M.forEach((m, i) => { const d = dist(m.x, m.z); if (d > 30 || seen(m.x, m.z)) return; const w = watch && d < 22 && d > 2 ? Math.atan2(player.x - m.x, player.z - m.z) : m.home; if (Math.abs(wrap(w - m.ry)) > .12) { m.ry = w; setMask(m, i); } }); }
 
   const crowd = r => world.npcs.filter(n => dist(n.x, n.z) < r);
   const EV = {
@@ -43,7 +43,7 @@ export function initEerie(G) {
     if (!on()) { if (ev) { EV[ev.k].end?.(); ev = null; } return; } if (G.mode === 'cave') { deep(dt); return; } if (G.mode !== 'surface') return;
     if (sky.night !== night) { night = sky.night; tonight = 0; }
     if (ev) { ev.t += dt; EV[ev.k].step?.(ev.t); if (ev.t > ev.d) { EV[ev.k].end?.(); ev = null; G.after(2.2, kind); } return; }
-    if (!live || (cool -= dt) > 0) return; if (S.served < 3 || tonight >= 2 || sky.hour < 2 || sky.hour > 11 || people.cur || G.tale.T.playing || G.tale.T.lead) { cool = 15; return; }
+    if (!live || (cool -= dt) > 0) return; if (S.served < 3 || tonight >= 2 || sky.late < 2 || sky.late > 11 || people.cur || G.tale.T.playing || G.tale.T.lead) { cool = 15; return; }
     start(pick(Object.keys(EV).filter(k => k !== last && EV[k].ok())));
   }
   function start(k) { ev = { k, t: 0, d: 0 }; const d = EV[k].run(); if (!d) { ev = null; cool = 6; return false; } ev.d = d; last = k; tonight++; cool = 210 + Math.random() * 200; return true; }

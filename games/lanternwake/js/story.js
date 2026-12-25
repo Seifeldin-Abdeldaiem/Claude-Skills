@@ -1,6 +1,7 @@
 /* The Two Hundred and Seventh Lamp: every word and every step of the island's one long story.
    A step: id, ch (chapter), q [title, what to do next], goal [x, z] for the map, dead (street lamps that fail when it begins),
    rest (seconds of ordinary life before it starts), and handlers that get T, the teller (tale.js): menu(T, v) adds lines to a neighbour, prompt(T) offers something to do, update(T, dt), enter(T). */
+import { homeOf } from './day.js';
 import { SPOT } from './folk.js';
 
 export const CHAPTERS = ['Two hundred and seven', 'Somebody else', 'The dog knows', 'Room nine', 'The song without an end', 'The well', 'What a name is for', 'A habit many people share', 'The king\'s hand', 'Your turn'];
@@ -31,7 +32,7 @@ export const TAKE = {
   yuzu: ['ALL of them. ...Fine. The short ones.', 'the short ones'], aoi: ['I will do the ones underneath. I know the way.', 'the ones underneath'],
 };
 export const PAGES = ['<b>No. 1.</b> Square, north post. Leans. Nobody minds.', '<b>No. 34.</b> Smithy. The old smith leaves a stool out for me. We have never spoken about it.', '<b>No. 88.</b> Temple stairs. A black dog waits here and walks me to the next one. Sensible dog.', '<b>No. 140.</b> The lantern maker\'s grandchild waves at this one from the window. Four years old. I wave back.', '<b>No. 206.</b> Tea house. Home. Soup.', '<i>The last page is in a hurry.</i> The shrines went out tonight, all five. I think he is only frightened. I am going down to sit with him. Back for soup.', '<i>Signed</i> M, <i>and then three small strokes, like a tally.</i>'];
-const near = (T, x, z, r) => Math.hypot(T.player.x - x, T.player.z - z) < r, at = (T, k) => { const v = T.people.by[k]; return v.hidden ? SPOT[v.f.plan.find(p => p[1])[1]] : [v.x, v.z]; };
+const near = (T, x, z, r) => Math.hypot(T.player.x - x, T.player.z - z) < r, at = (T, k) => { const v = T.people.by[k]; return v.hidden ? SPOT[homeOf(v.id)] : [v.x, v.z]; };
 
 export const STEPS = [
   /* ---- 1 ---- */

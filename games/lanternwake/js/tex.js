@@ -14,6 +14,8 @@ vec4 voro(vec2 p,vec2 per){ vec2 n=floor(p),f=fract(p); float a=9.,b=9.; vec2 id
 
 const LAYERS = /* glsl */`
 precision highp float; uniform int uL; varying vec2 vUv; ${NOISE}
+/* painted strokes: grass blades and small leaves laid over one another. Returns shade along the stroke, height, a random number, and how much of it is there */
+vec4 strokes(vec2 u,float P,float L,float W,float seed,float lean){ vec2 n=floor(u*P),f=fract(u*P); vec4 r=vec4(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j),c=mod(n+g,P)+seed; vec2 o=h2(c)*.9; float k=h1(c+5.),a=(h1(c+9.)-.5)*lean; vec2 d=f-g-o; d=mat2(cos(a),sin(a),-sin(a),cos(a))*d; float t=d.y/L+.5; if(t<0.||t>1.) continue; float w=W*sin(pow(t,.7)*3.1416)+.002; float m=smoothstep(w,w*.55,abs(d.x)); if(m>.02&&k>r.y) r=vec4(t+.22*smoothstep(-.6,.6,d.x/w),k,h1(c+13.),m); } return r; }
 void main(){
   vec2 u=vUv; vec3 c=vec3(.8); float h=.5; float n=fbm(u*6.,vec2(6.)), f=fbm(u*32.,vec2(32.));
   vec2 w=vec2(fbm(u*8.,vec2(8.)),fbm(u*8.+31.,vec2(8.)))-.5;
@@ -24,13 +26,13 @@ void main(){
     if(x<i+J(i)) i-=1.; else if(x>i+1.+J(i+1.)) i+=1.; float x0=i+J(i),x1=i+1.+J(i+1.); vec2 id=vec2(mod(i,K),r); float k1=h1(id+21.),k2=h1(id+43.),k3=h1(id+67.);
     vec2 hs=vec2((x1-x0)/K,1./R)*.5, p=vec2(x-(x0+x1)*.5,0.)/vec2(K,1.); p.y=(fract(y)-.5)/R; hs-=(sl?.0022:.0034)+k3*.0014; float rr=sl?.010:.016; vec2 dq=abs(p)-hs+rr; float d=length(max(dq,0.))+min(max(dq.x,dq.y),0.)-rr; d+=(f-.5)*(sl?.004:.007);
     float e=smoothstep(.0016,-.0022,d),dm=smoothstep(.0,sl?-.016:-.024,d); float wear=fbm(u*3.+5.,vec2(3.)); h=e*(.50+.16*k1+.24*dm)+f*.10+(1.-e)*.10*n;
-    vec3 s=mix(vec3(.40,.35,.31),vec3(.50,.42,.34),k1); s=mix(s,vec3(.33,.35,.36),step(.72,k2)*.75); s=mix(s,vec3(.47,.35,.28),step(k2,.14)*.6); s*=.78+.30*f+.16*dm+.10*k3; s=mix(s,vec3(.27,.31,.17),smoothstep(.56,.74,n+f*.25-dm*.12)*.55);
-    vec3 j=mix(vec3(.21,.17,.12),vec3(.19,.24,.10),smoothstep(.35,.65,wear)); c=mix(j*(.7+.6*f),s,e); }
-  else if(uL==2){ vec4 v=voro(u*22.,vec2(22.)); float p=step(.74,v.z)*smoothstep(.42,.28,v.x); h=n*.5+f*.25+p*.35;
-    c=mix(vec3(.30,.20,.13),vec3(.50,.35,.22),n)*(.75+.5*f); c=mix(c,vec3(.52,.46,.40)*(.7+.5*v.w),p); }
-  else if(uL==3){ float s=fbm(vec2(u.x*40.+w.x*6.,u.y*14.),vec2(40.,14.)); h=s*.7; c=mix(vec3(.09,.15,.045),vec3(.24,.31,.09),s*.8+n*.3); c=mix(c,vec3(.33,.31,.12),smoothstep(.62,.85,n)*.4); }
-  else if(uL==4){ vec4 v=voro(u*20.+w*1.5,vec2(20.)); float l=smoothstep(.5,.25,v.x)*step(.35,v.z); h=n*.4+l*.4; vec3 lf=mix(vec3(.34,.20,.08),vec3(.42,.32,.10),v.w); c=mix(mix(vec3(.10,.10,.05),vec3(.17,.19,.08),n),lf*(.6+.6*f),l*.65); }
-  else if(uL==5){ float r=sin((u.y*26.+w.x*2.2)*6.2832)*.5+.5; h=r*.25+f*.2+n*.2; c=mix(vec3(.55,.42,.27),vec3(.74,.60,.40),r*.35+n*.6)*(.85+.25*f); }
+    vec3 s=mix(vec3(.42,.34,.29),vec3(.56,.44,.33),k1); s=mix(s,vec3(.33,.35,.40),step(.74,k2)*.8); s=mix(s,vec3(.56,.35,.26),step(k2,.20)*.7); s*=.78+.30*f+.16*dm+.10*k3; s=mix(s,vec3(.27,.31,.17),smoothstep(.62,.78,n+f*.25-dm*.12)*.45);
+    vec3 j=mix(vec3(.20,.145,.10),vec3(.15,.20,.08),smoothstep(.50,.72,wear)); c=mix(j*(.7+.6*f),s,e); }
+  else if(uL==2){ vec4 v=voro(u*20.,vec2(20.)); float p=step(.90,v.z)*smoothstep(.40,.26,v.x); vec4 g=voro(u*7.+w*1.2,vec2(7.)); float trod=smoothstep(.30,.72,n); h=n*.55+f*.25+p*.35;
+    c=mix(vec3(.20,.085,.034),vec3(.46,.235,.092),n*.75+f*.35)*(.80+.34*f); c=mix(c,vec3(.56,.315,.13),trod*.30); c*=.90+.16*smoothstep(0.,.2,g.y); c=mix(c,mix(vec3(.30,.24,.20),vec3(.50,.38,.27),v.w)*(.8+.4*f)*(1.-.35*smoothstep(.18,.34,v.x)),p); }
+  else if(uL==3){ c=mix(vec3(.018,.052,.018),vec3(.050,.115,.026),n); h=.1; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.010,17.+fk*6.,1.10,.105,fk*41.,2.6); vec3 g=mix(vec3(.030,.090,.022),mix(vec3(.105,.255,.040),vec3(.205,.300,.045),s.z),s.x); g*=.72+.42*s.y; c=mix(c,g,s.w); h=mix(h,.25+.2*fk+.25*s.x,s.w); } c*=.80+.40*n; }
+  else if(uL==4){ c=mix(vec3(.030,.052,.018),vec3(.070,.110,.030),n)*(.7+.6*f); h=n*.2; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.02,11.+fk*5.,.72-.08*fk,.17,fk*57.+7.,6.28); bool dry=s.z>.80-.10*fk; vec3 g=dry?mix(vec3(.105,.050,.018),vec3(.30,.150,.045),s.x):mix(vec3(.022,.080,.032),mix(vec3(.080,.235,.055),vec3(.165,.275,.045),s.z),s.x); g*=.70+.45*s.y; c=mix(c,g,s.w*step(.28,s.y)); h=mix(h,.2+.2*fk+.2*s.x,s.w); } c*=.72+.5*n; }
+  else if(uL==5){ float r=sin((u.y*22.+w.x*3.2+w.y*1.4)*6.2832)*.5+.5; vec4 v=voro(u*26.,vec2(26.)); float sh=step(.965,v.z)*smoothstep(.34,.2,v.x); h=r*.22+f*.2+n*.2+sh*.4; c=mix(vec3(.52,.315,.135),vec3(.80,.545,.275),r*.30+n*.62)*(.86+.22*f); c=mix(c,mix(vec3(.80,.70,.58),vec3(.62,.36,.26),v.w),sh); }
   else if(uL==6){ vec4 a=voro(u*4.+w*1.4,vec2(4.)),b=voro(u*11.+w*2.,vec2(11.)); float cr=smoothstep(.0,.10,a.y)*smoothstep(-.03,.05,b.y+a.z*.12);
     h=a.z*.45+b.z*.2+f*.25; h*=.4+.6*cr; c=mix(vec3(.55,.56,.60),vec3(.80,.77,.72),a.z)*(.62+.55*f)*(.45+.55*cr)*(.8+.35*b.z); }
   else if(uL==7){ float g=fbm(vec2(u.x*5.+w.x*.8,u.y*46.+w.x*5.),vec2(5.,46.)); float k=fbm(vec2(u.x*3.,u.y*120.),vec2(3.,120.)); h=g*.55+k*.3; c=vec3(1.,.95,.88)*(.42+.55*g+.28*k); c*=1.-.45*smoothstep(.62,.75,k); }
@@ -92,10 +94,10 @@ export function buildLayers(renderer, size = 512) {
   });
 }
 
-/* Leaf atlas, 4x2 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily */
-export const CELL = { broad: 0, small: 1, pine: 2, bamboo: 3, fern: 4, blossom: 5, ginkgo: 6, lily: 7 };
+/* Leaf atlas, 4x3 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily / one large leaf, one flower head, ivy, flower spike */
+export const CELL = { broad: 0, small: 1, pine: 2, bamboo: 3, fern: 4, blossom: 5, ginkgo: 6, lily: 7, single: 8, head: 9, ivy: 10, spire: 11 };
 export function leafAtlas() {
-  const S = 384, W = S * 4, H = S * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const S = 384, W = S * 4, H = S * 3, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d', { willReadFrequently: true }), R = rng(5);
   const grey = (v, warm = 0) => `rgb(${Math.min(255, v + warm) | 0},${v | 0},${Math.max(0, v - 18 - warm) | 0})`;
   const leaf = (x, y, a, len, wd, v, rib = true) => {
@@ -105,26 +107,38 @@ export function leafAtlas() {
     if (rib) { g.strokeStyle = `rgba(20,24,10,.35)`; g.lineWidth = 2; g.beginPath(); g.moveTo(4, 0); g.lineTo(len * .9, 0); g.stroke(); }
     g.restore();
   };
+  /* a painted leaf: dark rim where it lies over the next one, one half in the light, pale rib, bright tip */
+  const bold = (x, y, a, len, wd, v, belly = .42) => {
+    const side = (s, k, grow) => { g.beginPath(); g.moveTo(-grow, 0); g.bezierCurveTo(len * belly * .5, s * (wd + grow) * 1.25, len * (belly + .25), s * (wd + grow) * 1.05, len + grow * 1.6, 0); g.closePath(); g.fillStyle = k; g.fill(); };
+    const ramp = q => { const r = g.createLinearGradient(0, 0, len, 0); r.addColorStop(0, grey(v * q * .42)); r.addColorStop(.4, grey(v * q * .82)); r.addColorStop(1, grey(Math.min(255, v * q * 1.16), 8)); return r; };
+    g.save(); g.translate(x, y); g.rotate(a); side(1, grey(v * .30), 2.6); side(-1, grey(v * .30), 2.6); const up = Math.cos(a) > 0 ? -1 : 1; side(up, ramp(1.08), 0); side(-up, ramp(.78), 0);
+    g.strokeStyle = grey(Math.min(255, v * 1.18), 10); g.lineWidth = Math.max(1.4, len * .022); g.beginPath(); g.moveTo(len * .06, 0); g.lineTo(len * .86, 0); g.stroke(); g.restore();
+  };
   const cell = (i, f) => { g.save(); g.translate((i % 4) * S, (i / 4 | 0) * S); g.beginPath(); g.rect(4, 4, S - 8, S - 8); g.clip(); f(); g.restore(); };
   const c = S / 2;
-  cell(0, () => { for (let k = 0; k < 46; k++) { const t = k / 46, a = R() * 6.28, r = (1 - t) * S * .27; leaf(c + Math.cos(a) * r, c + Math.sin(a) * r, a + (R() - .5) * .9, 62 + R() * 34, 24 + R() * 8, 95 + t * 140 + R() * 20); } });
-  cell(1, () => { for (let k = 0; k < 120; k++) { const t = k / 120, a = R() * 6.28, r = Math.sqrt(R()) * S * .38, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, b = R() * 6.28, v = 90 + t * 140 + R() * 25;
-    for (let j = -2; j <= 2; j++) leaf(x, y, b + j * .55, 30 - Math.abs(j) * 5, 7, v, false); } });
-  cell(2, () => { for (let b = 0; b < 11; b++) { const a = -Math.PI / 2 + (b - 5) * .33 + Math.PI, x0 = c, y0 = S * .12, len = S * (.72 - Math.abs(b - 5) * .035); const t = 1 - Math.abs(b - 5) / 6;
-    const dx = Math.cos(a), dy = Math.abs(Math.sin(a)) + .15;
-    for (let s = 0; s < 1; s += .03) for (const sd of [-1, 1]) { const x = x0 + dx * len * s * .9, y = y0 + dy * len * s * .85; g.strokeStyle = grey(80 + t * 60 + s * 95 + R() * 22); g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + dx * 16 + sd * 15, y + dy * 18 + R() * 5); g.stroke(); } } });
-  cell(3, () => { for (let k = 0; k < 34; k++) { const t = k / 34, x = c + (R() - .5) * S * .5, y = S * .15 + R() * S * .4; leaf(x, y, Math.PI / 2 + (R() - .5) * 1.9, 90 + R() * 55, 10 + R() * 4, 100 + t * 135); } });
-  cell(4, () => { for (let s = 0; s < 1; s += .028) { const x = S * .05 + s * S * .9, l = Math.sin(Math.min(1, s * 1.1 + .12) * Math.PI) * 88 + 10; for (const d of [-1, 1]) leaf(x, c, d * (1.25 - s * .5), l, 9, 130 + s * 90 + R() * 25, false); } leaf(S * .04, c, 0, S * .92, 4, 150, false); });
+  /* a spray of large leaves in three rings, darkest behind */
+  cell(0, () => { for (const [n, r0, len, wd, v0, v1, off] of [[13, .20, .27, .070, 62, 96, 0], [11, .13, .27, .074, 104, 140, .3], [8, .055, .25, .072, 150, 188, .1], [5, .01, .20, .062, 196, 236, .5]]) for (let i = 0; i < n; i++) { const a = (i + off + (R() - .5) * .5) / n * 6.283, q = r0 * (.85 + R() * .3); bold(c + Math.cos(a) * q * S, c + Math.sin(a) * q * S, a + (R() - .5) * .7, len * S * (.82 + R() * .3), wd * S * (.85 + R() * .3), v0 + R() * (v1 - v0)); } });
+  cell(1, () => { for (let k = 0; k < 74; k++) { const t = k / 74, a = R() * 6.28, r = Math.sqrt(R()) * S * (.40 - t * .10), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, b = R() * 6.28, v = 66 + t * 158 + R() * 26;
+    for (const j of [-2, 2, -1, 1, 0]) bold(x, y, b + j * .62, 41 - Math.abs(j) * 6, 8.5, v * (1 - Math.abs(j) * .05), .5); } });
+  /* a bough of fir: twigs to both sides, each thick with short soft needles, pale at the ends */
+  cell(2, () => { const x0 = c, y0 = S * .03, bough = (x, y, a, len, v, w) => { const dx = Math.cos(a), dy = Math.sin(a); for (let s = 0; s <= 1; s += .055) for (const sd of [-1, 1]) { const px = x + dx * len * s, py = y + dy * len * s, l = w * (1.05 - s * .62) * (.8 + R() * .4), q = a + sd * (1.0 - s * .35 + (R() - .5) * .3), ex = px + Math.cos(q) * l, ey = py + Math.sin(q) * l, k = v * (.62 + s * .55) * (.86 + R() * .28); g.lineCap = 'round'; g.strokeStyle = grey(k * .42); g.lineWidth = 9.5; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); const gr = g.createLinearGradient(px, py, ex, ey); gr.addColorStop(0, grey(k * .6)); gr.addColorStop(1, grey(Math.min(255, k * 1.25))); g.strokeStyle = gr; g.lineWidth = 5.6; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); } };
+    for (let k = 7; k >= 0; k--) { const f = k / 7, y = y0 + S * (.06 + f * .56), l = S * (.20 + .24 * Math.sin((1 - f) * 2.2 + .4)); for (const sd of [-1, 1]) bough(x0, y, Math.PI / 2 - sd * (.95 - f * .35), l, 96 + (1 - f) * 40 + R() * 24, S * .075); } bough(x0, y0, Math.PI / 2, S * .88, 178, S * .085); });
+  cell(3, () => { for (let k = 0; k < 30; k++) { const t = k / 30, x = c + (R() - .5) * S * .5, y = S * .12 + R() * S * .38; bold(x, y, Math.PI / 2 + (R() - .5) * 1.9, 96 + R() * 60, 10 + R() * 4, 84 + t * 148, .3); } });
+  cell(4, () => { for (let s = 0; s < 1; s += .046) { const x = S * .04 + s * S * .86, l = Math.sin(Math.min(1, s * 1.05 + .16) * Math.PI) * 118 + 16; for (const d of [-1, 1]) bold(x, c, d * (1.22 - s * .55), l, 13.5 - s * 4, 124 + s * 96 + R() * 26, .32); } bold(S * .02, c, 0, S * .95, 4.5, 190); });
   cell(5, () => { for (let k = 0; k < 105; k++) { const t = k / 105, a = R() * 6.28, r = Math.sqrt(R()) * S * .4, x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, v = 150 + t * 95 + R() * 10; g.fillStyle = `rgb(${v | 0},${v * .93 | 0},${v * .96 | 0})`;
     for (let j = 0; j < 5; j++) { g.beginPath(); g.ellipse(x + Math.cos(j * 1.257) * 9, y + Math.sin(j * 1.257) * 9, 9.5, 7, j * 1.257, 0, 7); g.fill(); } g.fillStyle = 'rgba(170,80,90,.8)'; g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill(); } });
   cell(6, () => { for (let k = 0; k < 95; k++) { const t = k / 95, a = R() * 6.28, r = Math.sqrt(R()) * S * .38, v = 105 + t * 130 + R() * 20; g.save(); g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r); g.rotate(R() * 6.28); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 30); gr.addColorStop(0, grey(v * .55)); gr.addColorStop(1, grey(v, 8)); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 25 + R() * 7, -.85, .85); g.closePath(); g.fill(); g.restore(); } });
   cell(7, () => { g.fillStyle = grey(170); g.beginPath(); g.moveTo(c, c); g.arc(c, c, S * .43, .22, 6.06); g.closePath(); g.fill(); g.strokeStyle = 'rgba(230,240,170,.45)'; g.lineWidth = 3; for (let a = .3; a < 6; a += .42) { g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * S * .4, c + Math.sin(a) * S * .4); g.stroke(); } });
+  cell(8, () => { bold(S * .03, c, 0, S * .92, S * .34, 176, .40); g.lineCap = 'round'; for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const x = S * (.08 + k * .095), e = Math.sin(Math.min(1, (k + 1.6) / 8.6) * Math.PI) * S * .27; g.strokeStyle = 'rgba(40,52,20,.30)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, c); g.quadraticCurveTo(x + S * .10, c + s * e * .4, x + S * .20, c + s * e); g.stroke(); g.strokeStyle = 'rgba(236,250,190,.38)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + 4, c); g.quadraticCurveTo(x + S * .10 + 5, c + s * e * .4, x + S * .20 + 5, c + s * e); g.stroke(); } });
+  cell(9, () => { for (const [n, r, v, o] of [[9, .43, 190, 0], [8, .37, 246, .35]]) for (let k = 0; k < n; k++) { const a = (k + o) / n * 6.283; g.save(); g.translate(c, c); g.rotate(a); const q = g.createLinearGradient(0, 0, S * r, 0); q.addColorStop(0, `rgb(${v * .62 | 0},${v * .62 | 0},${v * .60 | 0})`); q.addColorStop(1, `rgb(${v},${v},${v})`); g.fillStyle = q; g.beginPath(); g.ellipse(S * r * .56, 0, S * r * .46, S * .098, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = 'rgb(168,96,20)'; g.beginPath(); g.arc(c, c, S * .115, 0, 7); g.fill(); g.fillStyle = 'rgb(255,206,66)'; g.beginPath(); g.arc(c - 4, c - 5, S * .092, 0, 7); g.fill(); });
+  cell(10, () => { for (let k = 0; k < 40; k++) { const t = k / 40, a = R() * 6.28, r = Math.sqrt(R()) * S * (.38 - .10 * t), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, v = 74 + t * 150 + R() * 22, b = R() * 6.28; for (let j = 0; j < 3; j++) { const q = b + j * 2.094, px = x + Math.cos(q) * 15, py = y + Math.sin(q) * 15; g.fillStyle = grey(v * .34); g.beginPath(); g.arc(px, py, 19, 0, 7); g.fill(); const w = g.createRadialGradient(x, y, 2, px, py, 24); w.addColorStop(0, grey(v * .55)); w.addColorStop(1, grey(v * 1.05)); g.fillStyle = w; g.beginPath(); g.arc(px, py, 16.5, 0, 7); g.fill(); } } });
+  cell(11, () => { g.strokeStyle = 'rgb(70,104,52)'; g.lineWidth = 9; g.beginPath(); g.moveTo(c, S); g.lineTo(c, S * .1); g.stroke(); for (let k = 0; k < 46; k++) { const t = k / 46, y = S * (.80 - t * .72), w = S * (.17 * (1 - t) + .022), x = c + (k % 3 - 1) * w * .62 + (R() - .5) * 9, r = S * (.062 * (1 - t * .62)), v = 150 + R() * 100 | 0; g.fillStyle = `rgb(${v * .42 | 0},${v * .40 | 0},${v * .44 | 0})`; g.beginPath(); g.arc(x, y + 2, r + 2.5, 0, 7); g.fill(); g.fillStyle = `rgb(${v},${v * .97 | 0},${v})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } });
   const im = g.getImageData(0, 0, W, H), d = im.data, out = new Uint8Array(d.length);
   for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; out[i] = a > 8 ? d[i] : 120; out[i + 1] = a > 8 ? d[i + 1] : 125; out[i + 2] = a > 8 ? d[i + 2] : 100; out[i + 3] = a; }
   const t = new THREE.DataTexture(out, W, H); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
-export const cellUV = (i, u, v) => [((i % 4) + .02 + u * .96) / 4, ((i / 4 | 0) + .02 + v * .96) / 2];
+export const cellUV = (i, u, v) => [((i % 4) + .02 + u * .96) / 4, ((i / 4 | 0) + .02 + v * .96) / 3];
 
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
