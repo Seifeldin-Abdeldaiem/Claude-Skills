@@ -8,6 +8,7 @@
    world.mood.now    how strong it is at the player, 0 to 1, for sound and the like
    world.mood.place(name)   the place the player is in; the main loop calls it
    Set world.mood.off = true (Settings: Spooky moments) and every call fades to nothing. */
+import { FAR_MOODS } from './farmood.js';
 import * as THREE from 'three';
 import { U } from './gfx.js';
 
@@ -15,6 +16,7 @@ const v = (...a) => new THREE.Vector3(...a);
 /* shade: tint of the dark parts, glow: tint of the lit parts, lan: strength of lantern light, low: mist on the ground, mist: its colour, sat: colourfulness, fallen: petals and leaves */
 const BASE = { shade: v(.70, 1.00, 1.06), glow: v(1.07, 1.00, .84), lan: 1.12, low: .30, mist: v(0.14, 0.21, 0.24), sat: 1.22, a: v(.62, .30, .10), b: v(.42, .40, .10), n: .45 };
 const PLACES = {
+  ...FAR_MOODS,
   'Lantern City': { shade: v(.76, .93, 1.14), glow: v(1.08, .99, .85), lan: .98, low: 0, a: v(.85, .38, .46), b: v(.95, .60, .62), n: .8 },
   'Moonwater Harbor': { shade: v(.62, .98, 1.18), glow: v(1.06, 1.00, .86), lan: 1.02, low: .34, mist: v(0.12, 0.22, 0.31), a: v(.60, .42, .12), b: v(.50, .34, .12), n: .35 },
   'Whispering Forest': { shade: v(.62, 1.06, .96), glow: v(1.04, 1.03, .78), lan: 1.02, low: .46, mist: v(0.12, 0.24, 0.19), a: v(.40, .48, .10), b: v(.66, .34, .08), n: .9 },

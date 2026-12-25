@@ -1,7 +1,7 @@
 /* Places two or more players own together: a piece of land, one house, or the eatery.
    Every player keeps a full copy. A place is a flat list of small facts, each stamped with a counter; the newer stamp wins,
    so edits made apart fall into place the next time the owners meet. Amounts (pantry, nights) are added up per person instead. */
-import { CAT, freshLand } from './land.js';
+import { CAT, freshLand, fitKey } from './land.js';
 import { LAND } from './world.js';
 import { FURN, WALLS, FLOORS } from './decor.js';
 import { DISHES } from './food.js';
@@ -16,7 +16,7 @@ const hash = s => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length; 
 function roomFacts(o, r, p) { for (const [k, x, z, t] of r.items) { let q = `${p}f${k}@${r2(x)},${r2(z)}`, n = 1; while (q in o) q = q.replace(/(#\d+)?$/, `#${n++}`); o[q] = t; } o[p + 'wall'] = r.wall || 0; o[p + 'floor'] = r.floor || 0; for (const k in r.own || {}) if (r.own[k]) o[p + 'o' + k] = 1; }
 export function facts(kind, d) {
   const o = {}; if (kind === 'home') roomFacts(o, d.room, 'r:');
-  else if (kind === 'land') { for (const [k, x, z, r, key] of d.land.items) { o[`i${x},${z}`] = [k, r, key || 0]; if (key && d.rooms[key]) roomFacts(o, d.rooms[key], `r${key}:`); } for (let i = 0; i < N; i++) if (d.land.g[i] > 0) o['g' + i] = +d.land.g[i]; }
+  else if (kind === 'land') { for (const [k, x, z, r, key] of d.land.items) { o[`i${x},${z}`] = [k, r, key || 0]; if (key && d.rooms[key]) roomFacts(o, d.rooms[key], `r${key}:`); } for (let i = 0; i < N; i++) if (d.land.g[i] > 0) o[`g${i % LAND.w},${Math.floor(i / LAND.w)}`] = +d.land.g[i]; }
   else { o.name = d.name; o.price = d.price; o.rep = Math.round(d.rep * 10) / 10; o.best = Math.round(d.best); o.help = d.helper ? 1 : 0; for (const m of d.menu) o['m' + m] = 1; roomFacts(o, d.room, 'r:'); } return o;
 }
 const sumOf = (M, n) => { let s = 0; for (const k in M) if (k.startsWith(`c|${n}|`)) s += M[k][1] || 0; return s; }, amount = (d, n) => n === 'nights' ? d.nights : d.stock[n];
@@ -29,7 +29,7 @@ function roomFrom(list, p, r) {
 export function build(kind, M, d) {
   const L = order(M); if (kind === 'home') { roomFrom(L, 'r:', d.room); return; }
   if (kind === 'land') {
-    const used = new Uint8Array(N), items = [], g = Array(N).fill('0'), keys = new Set(); for (const [k, [, v]] of L) { const m = /^i(\d+),(\d+)$/.exec(k); if (m) { if (!Array.isArray(v) || !has(CAT, v[0]) || !CAT[v[0]].m || !isN(v[1], 0, 3)) continue; const c = CAT[v[0]], r = v[1] | 0, [w, h] = r % 2 ? [c.d, c.w] : [c.w, c.d], x = +m[1], z = +m[2]; if (x + w > LAND.w || z + h > LAND.d) continue; let ok = true; for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) if (used[b * LAND.w + a]) ok = false; if (!ok) continue; for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) used[b * LAND.w + a] = 1; const key = isN(v[2], 1, 1e9) ? v[2] | 0 : 0; items.push(key ? [v[0], x, z, r, key] : [v[0], x, z, r]); if (key) keys.add(key); } else if (/^g\d+$/.test(k) && +k.slice(1) < N && isN(v, 0, 4)) g[+k.slice(1)] = String(v | 0); }
+    const used = new Uint8Array(N), items = [], g = Array(N).fill('0'), keys = new Set(); for (const [k, [, v]] of L) { const m = /^i(\d+),(\d+)$/.exec(k); if (m) { if (!Array.isArray(v) || !has(CAT, v[0]) || !CAT[v[0]].m || !isN(v[1], 0, 3)) continue; const c = CAT[v[0]], r = v[1] | 0, [w, h] = r % 2 ? [c.d, c.w] : [c.w, c.d], x = +m[1], z = +m[2]; if (x + w > LAND.w || z + h > LAND.d) continue; let ok = true; for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) if (used[b * LAND.w + a]) ok = false; if (!ok) continue; for (let a = x; a < x + w; a++) for (let b = z; b < z + h; b++) used[b * LAND.w + a] = 1; const key = isN(v[2], 1, 1e9) ? v[2] | 0 : 0; items.push(key ? [v[0], x, z, r, key] : [v[0], x, z, r]); if (key) keys.add(key); } else if (k[0] === 'g' && isN(v, 0, 4)) { const q = /^g(\d{1,3}),(\d{1,3})$/.exec(k); if (q && +q[1] < LAND.w && +q[2] < LAND.d) g[+q[2] * LAND.w + +q[1]] = String(v | 0); } }
     d.land.items = items; d.land.g = g.join(''); for (const key of keys) if (L.some(e => e[0].startsWith(`r${key}:`))) d.rooms[key] = roomFrom(L, `r${key}:`, d.rooms[key] || {}); return;
   }
   const v = k => M[k]?.[1]; d.name = String(v('name') ?? '').replace(/[<>&"\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 28) || 'The Lantern Kitchen'; d.price = isN(v('price'), 0, 2) ? v('price') | 0 : 1; d.rep = isN(v('rep'), 0, 100) ? v('rep') : 0; d.best = isN(v('best'), 0, 1e7) ? v('best') : 0; d.helper = !!v('help'); d.menu = DK.filter(k => v('m' + k)); d.stock ||= {}; for (const n of SUMS) { const s = Math.max(0, Math.round(sumOf(M, n))); n === 'nights' ? d.nights = s : d.stock[n] = s; } d.room = roomFrom(L, 'r:', d.room || {});
@@ -42,11 +42,11 @@ export function diff(s, d, me) {
 }
 /* take in someone else's facts; true if any was newer */
 export function merge(s, list) {
-  let hit = false, room = 5000 - Object.keys(s.M).length; for (const e of list) { if (!Array.isArray(e)) continue; const [k, t, v = null] = e; if (typeof k !== 'string' || k.length > 48 || !/^[wcirgfmnphob]/.test(k) || !Number.isInteger(t) || t < 1 || t > 9e8) continue; const j = J(v); if (j.length > 90 || (KEEP.test(k) && k[0] === 'c' && !isN(v, -1e7, 1e7))) continue; const m = has(s.M, k) ? s.M[k] : null; if (!m && room-- < 1) continue; if (m && (m[0] > t || (m[0] === t && J(m[1]) >= j))) continue; s.M[k] = [t, v]; s.clk = Math.max(s.clk, t); hit = true; } return hit;
+  let hit = false, room = 7000 - Object.keys(s.M).length; for (const e of list) { if (!Array.isArray(e)) continue; let [k, t, v = null] = e; if (s.kind === 'land' && typeof k === 'string') k = fitKey(k); if (typeof k !== 'string' || k.length > 48 || !/^[wcirgfmnphob]/.test(k) || !Number.isInteger(t) || t < 1 || t > 9e8) continue; const j = J(v); if (j.length > 90 || (KEEP.test(k) && k[0] === 'c' && !isN(v, -1e7, 1e7))) continue; const m = has(s.M, k) ? s.M[k] : null; if (!m && room-- < 1) continue; if (m && (m[0] > t || (m[0] === t && J(m[1]) >= j))) continue; s.M[k] = [t, v]; s.clk = Math.max(s.clk, t); hit = true; } return hit;
 }
 export const digest = s => hash(Object.keys(s.M).filter(k => s.M[k][1] !== null).sort().map(k => k + '=' + J(s.M[k][1])).join(';'));
 export const packed = s => { const by = {}; for (const k in s.M) (by[s.M[k][0]] ||= []).push(k, s.M[k][1]); return Object.entries(by).map(([t, l]) => [+t, l]); };
-export const unpacked = v => { const o = []; for (const g of Array.isArray(v) ? v.slice(0, 6000) : []) if (Array.isArray(g) && Array.isArray(g[1])) for (let i = 0; i + 1 < g[1].length && o.length < 6000; i += 2) o.push([g[1][i], g[0], g[1][i + 1]]); return o; };
+export const unpacked = v => { const o = []; for (const g of Array.isArray(v) ? v.slice(0, 8000) : []) if (Array.isArray(g) && Array.isArray(g[1])) for (let i = 0; i + 1 < g[1].length && o.length < 8000; i += 2) o.push([g[1][i], g[0], g[1][i + 1]]); return o; };
 
 /* ---- the game's side: who owns what with whom, invitations, keeping copies level ---- */
 export function initShare(G, net) {
