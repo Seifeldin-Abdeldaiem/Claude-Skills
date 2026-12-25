@@ -88,7 +88,7 @@ export class Crowd {
       /* far off, a pose is worked out every second or third frame, in turn; nobody can tell */
       const now = U.uTime.value, nth = dq > 1100 ? 3 : dq > 330 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
       if (nth > 1 && b.t >= 0 && now - b.t < .1 && now >= b.t && (turnN + r) % nth) kept(r); else {
-      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); }
+      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = y === SEAT ? STOOL : o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); }
       if (y === SEAT) y = STOOL;
     }
     D.position.set(x, y, z); D.rotation.set(pitch, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); if (!this.wet && Crowd.wet(x, z)) this.wet = true; const e = D.matrix.elements; for (let j = 0; j < 16; j++) v[k + j] = e[j]; v[k + 16] = phase; v[k + 17] = stride; v[k + 18] = swing; v[k + 19] = flash;
@@ -96,5 +96,5 @@ export class Crowd {
   }
   end() { Crowd.who = null; this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0; if (this.n && this.base.index?.count > 9000) { const d = Math.sqrt(this.near) / detailK.v, k = d < this.full ? 0 : d < 32 ? 1 : 2, g = k ? this.copies()[k] : this.lod ? this.lod[0] : this.m.geometry; if (this.m.geometry !== g) this.m.geometry = g; } if (this.n) { const b = this.b; b.clearUpdateRanges(); b.addUpdateRange(0, this.m.count * 28); b.needsUpdate = true; } }
 }
-/* one object for every pose, filled anew each time. inside.js seats its guests by putting them at SEAT; STOOL is how high they really sit */
-const P = {}, SEAT = -.27, STOOL = .47;
+/* one object for every pose, filled anew each time. inside.js seats its guests by putting them at SEAT; STOOL is how high the cushion really is */
+const P = {}, SEAT = -.27, STOOL = .10;
