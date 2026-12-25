@@ -25,6 +25,7 @@ const PLACES = {
   'Bamboo Deep': { shade: v(.58, 1.06, 1.02), glow: v(1.00, 1.04, .82), lan: .98, low: .72, mist: v(0.10, 0.24, 0.21), a: v(.46, .52, .14), b: v(.60, .56, .22), n: .7 },
   'Your Land': { shade: v(.74, .98, 1.04), glow: v(1.09, 1.00, .82), lan: 1.12, low: .16, a: v(.90, .50, .54), b: v(.62, .50, .14), n: .5 },
 };
+const DAYSHADE = v(.93, .99, 1.08), DAYGLOW = v(1.03, 1.0, .955), DAYMIST = new THREE.Color(.50, .56, .62);
 const GLOAM = { ...BASE, shade: v(.62, .92, 1.34), glow: v(1.02, .97, .98), lan: 1.06, low: 0, sat: 1.06 };
 const CAVE = { ...BASE, shade: v(.72, 1.02, 1.03), glow: v(1.09, .99, .82), lan: 1.22, low: 0 };
 
@@ -38,8 +39,8 @@ export class Mood {
   /* dt in seconds, where the player stands, time since sunset in hours and the weather numbers */
   update(dt, x, z, hour = 5, sky = null) {
     const A = this.at, T = this.to, k = 1 - Math.exp(-dt * .7), P = this.g.P, F = P.final.uniforms, X = P.aux.uniforms, e = U.uEer.value; for (const q of ['shade', 'glow', 'mist', 'a', 'b']) A[q].lerp(T[q] || BASE[q], k); for (const q of ['lan', 'low', 'sat', 'n']) A[q] += ((T[q] ?? BASE[q]) - A[q]) * k;
-    const goal = this.off ? 0 : this.next ? 0 : this.want; this.k += (goal - this.k) * (1 - Math.exp(-dt * (goal > this.k ? .9 : 1.6))); if (this.k < .004 && !goal) { this.k = 0; if (this.next) { e.set(...this.next, 0); this.next = null; } } e.w = this.k;
+    const D = U.uDay.value; const goal = this.off ? 0 : this.next ? 0 : this.want; this.k += (goal - this.k) * (1 - Math.exp(-dt * (goal > this.k ? .9 : 1.6))); if (this.k < .004 && !goal) { this.k = 0; if (this.next) { e.set(...this.next, 0); this.next = null; } } e.w = this.k;
     const d = e.z > 0 ? Math.hypot(x - e.x, z - e.y) : 0, here = this.k * (e.z > 0 ? Math.max(0, Math.min(1, (e.z * 1.15 - d) / (e.z * .7))) : 1); this.now = here;
-    F.uShade.value.copy(A.shade); F.uGlow.value.copy(A.glow); F.uVig.value.set(here, here * .32, 0, 0); U.uLan.value = A.lan; const late = Math.max(0, Math.min(1, (hour - 1) / 3)); X.uLow.value = sky ? A.low * (.35 + .65 * late) * (sky.wind > 1.6 ? .35 : 1) * (sky.haze > 1.5 ? 1.7 : 1) : 0; X.uMist.value.setRGB(A.mist.x, A.mist.y, A.mist.z); this.sat = A.sat;
+    F.uShade.value.copy(A.shade).lerp(DAYSHADE, D * .8); F.uGlow.value.copy(A.glow).lerp(DAYGLOW, D * .8); F.uVig.value.set(here, here * .32, 0, 0); U.uLan.value = A.lan; const late = Math.max(0, Math.min(1, (hour - 6.4) / 1.2)) * (1 - D) + (hour > 11 ? .8 : hour < .7 ? .8 - hour : 0) * D; X.uLow.value = sky ? A.low * (.35 + .65 * late) * (sky.wind > 1.6 ? .35 : 1) * (sky.haze > 1.5 ? 1.7 : 1) * (D > .5 && !(late > 0) && sky.haze < 1.5 ? 0 : 1) : 0; X.uMist.value.setRGB(A.mist.x, A.mist.y, A.mist.z).lerp(DAYMIST, D); this.sat = A.sat + (1.20 - A.sat) * D;
   }
 }
