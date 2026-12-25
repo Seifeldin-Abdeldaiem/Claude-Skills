@@ -592,6 +592,7 @@ function soundscape(dt) {
   const out = Math.max(Math.abs(player.x), Math.abs(player.z)) > 74; audio.setScene(town > .18 ? 'town' : 'wild'); audio.air({ crowd: Math.min(1, town * 1.6), trees, sea: out ? wet / 6 : 0, brook: Math.max(out ? 0 : Math.min(.7, wet / 7), close01(-24, -65, 26) * 1.6), fire: close01(-29, 97, 14) * 1.2 }, el);
 }
 function stepInside(dt, ix, iz) {
+  world.mood.place('cave'); world.mood.update(dt, 0, 0, sky.hour, null);
   inner.step(dt, ix, iz, clock, paused); soundscape(dt); net.tick(dt, clock); sky.changed = false; sky.update(paused ? 0 : dt, camera, false, () => {}); sparks.update(dt); shake = hurtK = 0;
   current = paused || inner.decor.on ? null : interaction(); prompt();
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
