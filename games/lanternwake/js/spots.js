@@ -12,19 +12,40 @@ export const SPOTS = [
   { id: 'spring', n: 'Bamboo Hot Spring', x: -52, z: -54.5, r: 6.5, d: 'Warm water and bamboo wind. Best in the snow.', act: 'Soak in the spring', seat: [-52, -54, -.62, 0], view: [.3, .42, 9] },
   { id: 'falls', n: 'Silver Thread Falls', x: -24, z: -65, r: 7.6, d: 'Meltwater comes down the shrine hill in four steps.', act: 'Sit by the falls', seat: [-20.6, -60.6, .12, -2.9], view: [.2, .05, 8.5] },
   { id: 'pavilion', n: 'Moon Pavilion', x: -64, z: 73, r: 0, d: 'A small roof over Maple Lake, made for watching the moon.', act: 'Watch the lake', seat: [-64, 73.6, .12, 0], view: [2.55, .10, 10] },
-  { id: 'lookout', n: 'Edge of the World', x: 14, z: -91, r: 0, d: 'A bench above the northern sea. Come on a clear night.', act: 'Sit and look out', seat: [14, -91.2, .18, Math.PI], view: [.25, .05, 8] },
+  { id: 'lookout', n: 'Edge of the World', x: 14, z: -91, r: 0, d: 'A bench on the last ridge, with the valley and the white mountains beyond.', act: 'Sit and look out', seat: [14, -91.2, .18, Math.PI], view: [.25, .05, 8] },
   { id: 'fire', n: 'Driftwood Fire', x: -29, z: 97, r: 4, d: 'Fishers leave it burning for whoever comes next.', act: 'Sit by the fire', seat: [-27, 98, .12, -2.0], view: [.5, .14, 7.5] },
   { id: 'swing', n: 'The Long Swing', x: 49, z: 16.5, r: 5, d: 'Somebody hung a swing where the valley opens up.', act: 'Swing', seat: [49, 18.2, .42, 0], view: [2.5, .12, 9] },
   { id: 'chimes', n: 'Chime Meadow', x: 14, z: 51, r: 8, d: 'Glass chimes over a field of moonflowers.', act: 'Play the chimes', seat: null },
   { id: 'fox', n: 'Roadside Fox', x: 42.4, z: -13, r: 3, d: 'A stone fox with a sweet tooth. It pays its debts.', act: 'Leave a rice offering' },
+  /* beyond the old coast. Those marked far are built in regions.js, stand on ground that is already level, and need nothing smoothed. */
+  { id: 'hut', far: 1, n: 'The Snow Hut', x: -14, z: -204, r: 0, d: 'Two roofs above the clouds and a fire that has never gone out.', act: 'Warm your hands', seat: [-16.2, -203, .12, 2.0], view: [.45, .12, 8.5], say: 'The fire is older than the hut. Somebody always climbs up in time.' },
+  { id: 'longfall', far: 1, n: 'The Long White Fall', x: -52.6, z: -165, r: 0, d: 'Fifteen metres of meltwater, falling out of the mountains.', act: 'Sit and listen', seat: [-52.6, -165, .12, 2.3], view: [-.55, -.02, 9], say: 'You feel the fall in your chest before you hear it.' },
+  { id: 'cairn', far: 1, n: 'Traveller\'s Cairn', x: 206, z: -108, r: 0, d: 'Every walker adds one stone. The Copper Steps glow below it.', act: 'Add a stone', say: 'You set a flat red stone on the top. It holds.', gift: 12 },
+  { id: 'mill', far: 1, n: 'High Windmill', x: 206.5, z: -25.6, r: 0, d: 'Five mills turn on the Windrow. This one has the longest view.', act: 'Sit by the mill', seat: [206.5, -25.6, .12, -.9], view: [2.5, .16, 10], say: 'The sails creak, and the whole plain leans the same way.' },
+  { id: 'orchard', far: 1, n: 'Old Row Orchard', x: 204, z: 92, r: 0, d: 'Twenty trees in rows, heavy with red fruit.', act: 'Pick some fruit', say: 'Sweet, and still warm from the day.', gift: 15 },
+  { id: 'beacon', far: 1, n: 'Lamp Point Light', x: 193, z: 192, r: 0, d: 'Its beam goes round all night, over sea and land alike.', act: 'Knock at the light', say: 'Somebody upstairs calls down: the lamp is lit, all is well.', gift: 20 },
+  { id: 'pools', far: 1, n: 'Glassfinger Pools', x: 211, z: 160, r: 0, d: 'At low water the rocks keep small seas of their own.', act: 'Look into the pools', say: 'A crab waves one claw. A star the size of a coin lets go of the rock and drifts.', gift: 12 },
+  { id: 'wreck', far: 1, n: 'The Patient Boat', x: 90, z: 209, r: 0, d: 'It ran aground long ago, and still keeps a lantern lit.', act: 'Search the hull', say: 'Under a plank lies a purse, wrapped against the rain.', gift: 30 },
+  { id: 'shells', far: 1, n: 'Singing Shells', x: -90, z: 201, r: 0, d: 'Seven great shells. The wind plays a different one each hour.', act: 'Listen to a shell', say: 'It hums one long low note, and the next shell answers.' },
+  { id: 'gate', far: 1, n: 'The Sunken Gate', x: -187, z: 6, r: 0, d: 'An island in Stillmere, with one arch and nothing behind it.', act: 'Step through the gate', say: 'Nothing happens. All the same, the lake is quieter now.' },
+  { id: 'court', far: 1, n: 'Moss Court', x: -204, z: -34, r: 0, d: 'Pillars of a hall nobody remembers. The moss keeps it warm.', act: 'Read the stones', say: 'One word is left, cut deep: Welcome.', gift: 18 },
+  { id: 'elders', far: 1, n: 'The Three Elders', x: -220, z: -72, r: 0, d: 'The largest trees of all. They were here before the river.', act: 'Lay a hand on the bark', say: 'The bark is warm, like the flank of an animal asleep.' },
+  { id: 'glow', far: 1, n: 'Glowwater', x: -98.4, z: -52.6, r: 0, d: 'A pool among ferns that shines by itself after dark.', act: 'Sit by the pool', seat: [-98.4, -52.6, .12, -2.4], view: [.6, .16, 8.5], say: 'Small lights rise from the bottom, turn once and sink again.' },
+  { id: 'hide', far: 1, n: 'Heron Watch', x: -206, z: 122.6, r: 0, d: 'A bench in the reeds. Sit still and the herons forget you.', act: 'Sit very still', seat: [-206, 122.6, .12, -1.1], view: [.9, .12, 8.5], say: 'One heron takes a single step. It takes a long while over it.' },
+  { id: 'beck', far: 1, n: 'Beck Gorge Seat', x: -139.6, z: -159.6, r: 0, d: 'Above the rope bridge, with cold air coming up from the water.', act: 'Sit by the gorge', seat: [-139.6, -159.6, .12, .5], view: [2.6, .16, 9], say: 'The ropes creak long after the last walker has gone.' },
+  { id: 'paint', far: 1, n: 'Paintbox Rows', x: 153, z: 67.4, r: 0, d: 'Flowers in stripes, red to white, all the way down the hill.', act: 'Sit among the flowers', seat: [153, 67.4, .12, .2], view: [2.9, .2, 9.5], say: 'From up here it looks as if somebody spilled a paintbox.' },
+  { id: 'camp', far: 1, n: 'Shepherd\'s Fire', x: 156, z: -60, r: 0, d: 'A ring of logs on the plain, where the flocks come at dusk.', act: 'Share the fire', say: 'There is a pot of soup, and a note: help yourself.', gift: 10 },
 ];
 export const DOCKS2 = [[-65, 62, -63, 71], [-67, 70.5, -61, 75.5]];
-export const flatten = (x, z, smooth) => SPOTS.reduce((a, s) => s.r ? a * smooth(s.r, s.r + 4, Math.hypot(x - s.x, z - s.z)) : a, 1);
+const HOME = SPOTS.filter(s => !s.far), FAR = SPOTS.filter(s => s.far);
+export const flatten = (x, z, smooth) => HOME.reduce((a, s) => s.r ? a * smooth(s.r, s.r + 4, Math.hypot(x - s.x, z - s.z)) : a, 1);
 /* no grass inside pools or the fire ring */
 export const bare = (x, z) => Math.hypot(x + 52, z + 54.5) < 3.4 || Math.hypot(x + 24, z + 65) < 3.2 || Math.hypot(x + 29, z - 97) < 1.5;
-export const clearOf = (x, z) => SPOTS.every(s => Math.hypot(x - s.x, z - s.z) > (s.r || 3.4) + 1.2) && !(Math.abs(x + 24) < 3.4 && z < -60) && !(Math.abs(x + 64) < 4 && z > 60 && z < 77);
+/* the same question out in the new country */
+export const clearFar = (x, z) => { for (const s of FAR) if (Math.abs(x - s.x) < 5.5 && Math.abs(z - s.z) < 5.5) return false; return true; };
+export const clearOf = (x, z) => HOME.every(s => Math.hypot(x - s.x, z - s.z) > (s.r || 3.4) + 1.2) && !(Math.abs(x + 24) < 3.4 && z < -60) && !(Math.abs(x + 64) < 4 && z > 60 && z < 77);
 
-const flowM = (pool) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uLFA: U.uLFA, uSize: U.uSize, uAmb: U.uAmb, uNz: U.uNz }, side: THREE.DoubleSide,
+export const flowM = (pool) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uLFA: U.uLFA, uSize: U.uSize, uAmb: U.uAmb, uNz: U.uNz }, side: THREE.DoubleSide,
   vertexShader: 'attribute vec2 fl; varying vec2 u,f; varying vec3 w; void main(){ u=uv; f=fl; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
   fragmentShader: `precision highp float; varying vec2 u,f; varying vec3 w; uniform float uTime,uSize; uniform vec3 uAmb; uniform sampler2D uLFA,uNz; ${VT}
     void main(){ vec3 E=texture2D(uLFA,w.xz/uSize+.5).rgb; E/=1.+.5*max(E.r,E.g); ${pool ? `

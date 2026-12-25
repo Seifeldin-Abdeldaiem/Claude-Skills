@@ -13,7 +13,9 @@ export function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const sinHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+/* the same numbers, remembered: a big island asks for them millions of times */
+const HT = new Float64Array(1 << 20).fill(-1), hash = (x, y) => { if (x < -512 || y < -512 || x > 511 || y > 511) return sinHash(x, y); const k = (x + 512) << 10 | (y + 512), v = HT[k]; return v >= 0 ? v : HT[k] = sinHash(x, y); };
 export function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j;
   const u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g);

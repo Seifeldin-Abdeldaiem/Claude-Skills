@@ -1,0 +1,89 @@
+/* Tiles and heights of the whole island, worked out once while the page loads. No drawing here. */
+import { noise, clamp, smooth, lerp } from './mb.js';
+import { N, H, HN, BASE, riverX, BRIDGES, survey, country, pond } from './lands.js';
+import { flatten, DOCKS2 } from './spots.js';
+export { N, H, BASE, riverX };
+
+export const T = { water: 0, sand: 1, grass: 2, forest: 3, road: 4, paving: 5, soil: 6, wood: 7, paddy: 8 };
+/* the player's own land, in whole metres */
+export const LAND = { x: 50, z: -40, w: 52, d: 30 };
+export const SHRINES = [
+  { name: 'Forest Spring', x: -82, z: -14, cost: { wood: 8 }, color: 0x55ffc0 },
+  { name: 'Great Shrine', x: 0, z: -94, cost: { wood: 10, herb: 5 }, color: 0xff7a5a },
+  { name: 'Harvest Shrine', x: 90, z: 40, cost: { rice: 8, stone: 6 }, color: 0xffd54a },
+  { name: 'Maple Shrine', x: -84, z: 74, cost: { fish: 5, ember: 4 }, color: 0xff6ab0 },
+  { name: 'Tide Shrine', x: 36, z: 94, cost: { ember: 10, lantern: 3 }, color: 0x66c8ff },
+];
+export const CAVE = { x: 76, z: -76 };
+export const ROADS = [
+  [[0, 0], [0, 60], [0, 87], [0, 100]],                                  // harbor avenue
+  [[0, 0], [-24, 0], [-42, 0], [-56, -6], [-72, -4], [-82, -10]],        // west gate to the forest
+  [[0, 0], [0, -40], [-2, -56], [0, -78], [0, -90]],                     // north gate to the shrine
+  [[0, 0], [46, 0], [54, 10], [76, 22], [90, 36]],                       // east gate to the farms
+  [[46, 0], [45.5, -20], [45, -42], [56, -54], [70, -66], [76, -73]],    // past your land to the Hollow
+  [[45.3, -29], [50.5, -29]],
+  [[54, 10], [55, -7], [79, -7], [106, -7]],                             // hamlet lane, along the south side of your land
+  [[76, 22], [80, -7]],
+  [[106, -7], [107, -42], [94, -55], [84, -62], [76, -67]],              // round the east side of your land to the Hollow
+  [[-27, 87], [0, 87], [24, 88], [36, 91]],                              // quay
+  [[0, 66], [-30, 58], [-52, 60], [-68, 60], [-84, 71]],
+  [[-72, -4], [-70, -36], [-66, -66], [-40, -60], [-2, -56]],
+  [[-60, -6], [-66, 30], [-68, 60]],
+];
+export const LAKE = { x: -64, z: 76, rx: 15, rz: 10 };
+export const PONDS = [{ x: -24.6, z: -10.6, rx: 4.6, rz: 4.2 }, LAKE];
+export const DOCKS = [[-2, 90, 2, 116], [-20, 104, 20, 107], [-22, 96, -19, 116], [19, 96, 22, 116], ...DOCKS2];
+/* The town sits in the river's bend. A canal closes the other three sides; roads cross it at the gates. */
+export const canalSd = (x, z) => { const qx = Math.abs(x + 10) - 42, qz = Math.abs(z - 2) - 28; return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 9; };
+export const inCanal = (x, z, w) => x > riverX(z) - 1 && Math.abs(canalSd(x, z)) < w;
+export const inTown = (x, z) => canalSd(x, z) < -2.3 && x > riverX(z) + 4;
+/* streets by rank: avenue, main street, square, back lanes, then the waterside promenade */
+const street = (x, z) => Math.abs(x) < 3 || Math.abs(z) < 2.7 || (Math.abs(x) < 13.4 && z > -3 && z < 21.4) || Math.abs(z + 19) < 1.7 || (Math.abs(z - 19.8) < 1.6) || (Math.abs(Math.abs(x) - 17) < 1.5 && (z < -2 || z > 21)) || (Math.abs(x + 31) < 1.4 && z > -18.6 && z < 0) || canalSd(x, z) > -5.6 || x < riverX(z) + 7;
+export const FLIGHTS = [-61, -68, -75, -82], RISE = 1.25, DECK = 1.0;
+export const hillX = z => z > -56 ? lerp(0, -2, clamp((-30 - z) / 26)) : lerp(-2, 0, clamp((-56 - z) / 22));
+/* ploughed strips on the plain: x0, z0, x1, z1 */
+export const FIELDS = [[140, 40, 160, 50], [206, -8, 226, 4], [180, 34, 192, 52], [146, -66, 160, -48]];
+const onLand = (x, z, m) => x > LAND.x - m && x < LAND.x + LAND.w + m && z > LAND.z - m && z < LAND.z + LAND.d + m;
+
+export function makeGround() {
+  const S = survey(ROADS), { roads, water, sea, coast, span } = S, tile = new Uint8Array(N * N), solid = new Uint8Array(N * N), HG = new Float32Array(HN * HN), place = new Uint8Array(N * N), KINDS = ['old', 'isles', 'snow', 'vale', 'giants', 'copper', 'coast', 'plain', 'reeds', 'oldroot'], num = Object.fromEntries(KINDS.map((k, i) => [k, i]));
+  const home = (x, z) => onLand(x, z, 2.5) ? 1 : S.home(x, z);
+  /* ---- height field, 2 samples per metre ---- */
+  const landOff = (x, z) => smooth(0, 5, Math.max(Math.abs(x - LAND.x - LAND.w / 2) - LAND.w / 2 - 2, Math.abs(z - LAND.z - LAND.d / 2) - LAND.d / 2 - 2));
+  const old = (x, z, k, d) => {
+    const rd = roads.d[k], rv = Math.abs(x - riverX(z)), cs = canalSd(x, z), lo = landOff(x, z), fl = flatten(x, z, smooth); let h = BASE + (noise(x * .13, z * .13) - .5) * .35 * smooth(2, 6, rd) * smooth(1, 7, cs) * lo * fl;
+    let calm = smooth(3.2, 6, rd) * smooth(5, 11, cs) * lo * smooth(6, 10, rv) * smooth(.93, .86, d) * fl * (x > 48 && x < 106 && z > -18 && z < 60 ? 0 : 1) * (z < -52 && Math.abs(x) < 46 ? 0 : 1);
+    if (calm > 0) { calm *= smooth(24, 34, Math.hypot(x, z - 88)) * smooth(1.2, 1.7, pond(LAKE, x, z)) * smooth(8, 12, Math.hypot(x - CAVE.x, z - CAVE.z - 5)); for (const s of SHRINES) if (calm > 0) calm *= smooth(7, 11, Math.hypot(x - s.x, z - s.z)); }
+    if (calm > 0) { const p = noise(x * .046 + 3, z * .046) * .75 + noise(x * .1, z * .1 + 5) * .25; h += calm * (2.2 * smooth(.52, .565, p) + 2.0 * smooth(.66, .70, p)); const k = smooth(26, 10, Math.hypot(x - CAVE.x, z - CAVE.z + 9)); h += calm * k * 4.4 * smooth(-66, -76, z); }
+    if (z < -50 && Math.abs(x) < 50) { const s = z + x * x / 62, near = Math.abs(x - hillX(z)) < 2.6; let k = 0; for (const f of FLIGHTS) k += clamp((f - s) / (near ? 3.2 : .9)); h += k * RISE * smooth(-122, -106, z) * smooth(50, 43, Math.abs(x)); }
+    if (x > riverX(z) - 1) h = lerp(h, -1.15, smooth(2.55, 1.75, Math.abs(cs))); h = lerp(h, -1.6, smooth(4.3, 2.0, rv)); for (const p of PONDS) h = lerp(h, -1.2, smooth(1.22, .72, pond(p, x, z)));
+    return h;
+  };
+  for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i / 2 - H, z = j / 2 - H, k = j * HN + i, d = coast(x, z), w = home(x, z); HG[k] = S.height(x, z, k, d, w, w > 0 ? old(x, z, k, d) : 0); }
+  const hAt = (x, z) => { let u = (x + H) * 2, v = (z + H) * 2; u = u < 0 ? 0 : u > HN - 1.001 ? HN - 1.001 : u; v = v < 0 ? 0 : v > HN - 1.001 ? HN - 1.001 : v; const i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * HN + i, a = HG[k] + (HG[k + 1] - HG[k]) * f, b = HG[k + HN] + (HG[k + HN + 1] - HG[k + HN]) * f; return a + (b - a) * g; };
+  /* a bridge ends where the ground is as high as its deck */
+  for (const b of BRIDGES) { const y = BASE + (b.y || 0) - .16; for (const [p, q] of [[b.a, b.b], [b.b, b.a]]) { const l = Math.hypot(p[0] - q[0], p[1] - q[1]), dx = (p[0] - q[0]) / l, dz = (p[1] - q[1]) / l; for (let n = 0; n < 24 && hAt(...p) < y && !DOCKS.some(d => p[0] >= d[0] && p[0] <= d[2] && p[1] >= d[1] && p[1] <= d[3]); n++) { p[0] += dx * .5; p[1] += dz * .5; } } }
+  /* ---- tiles ---- */
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = i - H + .5, z = j - H + .5, d = coast(x, z), k = (j * 2 + 1) * HN + i * 2 + 1, rd = roads.d[k], c = country(x, z), old = c === 'old'; place[j * N + i] = num[c];
+    let t = d > 1 ? T.water : d > .94 ? T.sand : T.grass;
+    if (old) {
+      if (t === T.grass && (Math.hypot(x + 74, z + 4) < 40 || Math.hypot(x + 66, z + 70) < 30)) t = T.forest;
+      if (inCanal(x, z, 2.1) || Math.abs(x - riverX(z)) < 3.2 || pond(PONDS[0], x, z) < 1 || pond(LAKE, x, z) < 1) t = T.water;
+      if (rd < (t === T.water && inCanal(x, z, 2.5) ? 2.5 : 1.8)) t = t === T.water ? T.wood : T.road;
+      if (t !== T.water && t !== T.wood && inTown(x, z)) t = street(x, z) ? T.paving : T.grass;
+      if (t === T.grass && ((x > 56 && x < 77) || (x > 91 && x < 104) || (z > 27 && x > 56 && x < 104)) && z > 4.4 && z < 52 && rd > 3) { const fx = Math.floor((x - 56) / 9), fz = Math.floor((z + 6) / 9), gx = (x - 56) % 9, gz = (z + 6) % 9; if (gx > 1.5 && gz > 1.5) t = (fx + fz) % 2 ? T.soil : T.paddy; }
+      if (rd < 4 && span(x, z)) t = T.wood;
+    } else {
+      const s = -sea(x, z), n = noise(x * .09 + 5, z * .09); if (t === T.grass) { if (c === 'giants' || c === 'oldroot') t = T.forest; else if (c === 'coast' && (s < 13 + n * 14 || n > .72)) t = T.sand; else if (c === 'isles' && s < 5.5 + n * 5) t = T.sand; else if (c === 'copper' && n > .47) t = T.sand; }
+      for (const [a, b, e, f] of FIELDS) if (x > a && x < e && z > b && z < f && ((x - a) % 5) < 3.6) t = T.soil;
+      const wt = S.wet(x, z, k) || d > 1; if (wt) t = T.water; else if (rd < 1.8) t = T.road; if (d < 1.4 && Math.abs(x) < 72 && z > 60 && z < 118 && d > 1) t = T.water; if (rd < 4 && span(x, z)) t = T.wood; else if (Math.hypot(x - 172, z - 14) < 8.4) t = T.paving; else if (Math.abs(x + 14) < 7 && Math.abs(z + 206) < 6) t = T.paving;
+    }
+    for (const [a, b, e, f] of DOCKS) if (x > a && x < e && z > b && z < f) t = T.wood;
+    tile[j * N + i] = t;
+  }
+  const slope = (x, z) => { const a = hAt(x + .5, z) - hAt(x - .5, z), b = hAt(x, z + .5) - hAt(x, z - .5); return Math.sqrt(a * a + b * b); };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const t = tile[j * N + i]; if (t !== T.water && t !== T.wood && t !== T.road && t !== T.paving) { const k = (j * 2 + 1) * HN + i * 2 + 1, a = HG[k + 1] - HG[k - 1], b = HG[k + HN] - HG[k - HN]; if (a * a + b * b > .7225) solid[j * N + i] = 1; } }
+  /* the land itself is always clear */
+  return { tile, solid, HG, hAt, slope, roads, sea, coast, home, span, landAt: (x, z) => KINDS[place[Math.min(N - 1, Math.max(0, Math.floor(z + H))) * N + Math.min(N - 1, Math.max(0, Math.floor(x + H)))]] };
+}
