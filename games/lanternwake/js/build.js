@@ -10,9 +10,9 @@ export function roof(m, w, d, h, over, col, o = {}) {
   const prof = s => h * (.42 * s + .58 * Math.pow(s, 1.7)), hw = s => o.pyr ? lerp(a, rg, s) : a - (a - rg) * Math.min(1, s / s0), lift = (t, s) => (o.thatch ? .05 : .30) * Math.pow(Math.abs(t), 5) * (1 - s) * (1 - s), rib = x => o.thatch ? 0 : .07 * Math.pow(Math.abs(Math.cos(Math.PI * x / per)), .7), slope = Math.hypot(b, h);
   const rows = 9;
   for (const sg of [1, -1]) { const nu = Math.round(2 * a / per * 4);
-    m.grid(nu, rows, (u, v) => { const x = (u * 2 - 1) * hw(v); return [x * sg, prof(v) + rib(x) + lift(x / a, v), b * (1 - v) * sg, x, v * slope]; }, c, lay); }
+    m.grid(nu, rows, (u, v) => { const x = (u * 2 - 1) * hw(v); return [x * sg, prof(v) + rib(x) + lift(x / a, v) + .06, b * (1 - v) * sg, x, v * slope]; }, c, lay); }
   const sEnd = o.pyr ? 1 : s0, nz = Math.round(2 * b / per * 4);
-  for (const sg of [1, -1]) m.grid(nz, 6, (u, v) => { const s = v * sEnd, z = (u * 2 - 1) * b * (1 - s); return [hw(s) * sg, prof(s) + rib(z) + lift(z / b, s), -z * sg, z, s * slope]; }, c, lay);
+  for (const sg of [1, -1]) m.grid(nz, 6, (u, v) => { const s = v * sEnd, z = (u * 2 - 1) * b * (1 - s); return [hw(s) * sg, prof(s) + rib(z) + lift(z / b, s) + .06, -z * sg, z, s * slope]; }, c, lay);
   const edge = tint(c, .75), rid = tint(c, .62);
   if (!o.pyr) {
     for (const sg of [1, -1]) { const x = (rg - .06) * sg, zt = b * (1 - s0), y0 = prof(s0), y1 = prof(1); const id = [[x, y0, zt * sg], [x, y0, -zt * sg], [x, y1, 0]].map(p => m.vert(...p, sg, 0, 0, p[2], p[1], C(CREAM, .8), L.plaster)); m.ix.push(id[0], id[1], id[2]);
@@ -25,7 +25,7 @@ export function roof(m, w, d, h, over, col, o = {}) {
   /* round end tiles, fascia, rafters */
   if (!o.thatch) for (const sg of [1, -1]) { for (let x = -a + per * .5; x < a; x += per) { const t = Math.round(x / per) * per; m.lathe(t, .04 + lift(t / a, 0), b * sg - .05 * sg, [[.0001, 0], [.085, .01], [.085, .1], [.0001, .11]], 6, edge, L.tile, { rx: sg * Math.PI / 2 }); } for (let z = -b + per * .5; z < b; z += per) { const t = Math.round(z / per) * per; m.lathe(a * sg - .05 * sg, .04 + lift(t / b, 0), t, [[.0001, 0], [.085, .01], [.085, .1], [.0001, .11]], 6, edge, L.tile, { rz: -sg * Math.PI / 2 }); } }
   for (const sg of [1, -1]) { m.box(0, -.07, (b - .06) * sg, a * 2 - .2, .12, .08, DARK); m.box((a - .06) * sg, -.07, 0, .08, .12, b * 2 - .2, DARK); }
-  m.box(0, -.02, 0, a * 2 - .25, .05, b * 2 - .25, tint(C(WOOD), .6)); for (let x = -a + .3; x < a; x += .55) m.box(x, -.1, 0, .09, .1, b * 2 - .22, WOOD);
+  m.box(0, -.13, 0, a * 2 - .25, .05, b * 2 - .25, tint(C(WOOD), .6)); for (let x = -a + .3; x < a; x += .55) m.box(x, -.2, 0, .09, .1, b * 2 - .22, WOOD);
 }
 /* paper lantern, hanging point at y */
 export function chochin(m, x, y, z, s = .26, c = PAPER, e = 4.2, cord = .18) {

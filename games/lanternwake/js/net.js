@@ -128,7 +128,9 @@ export function initNet(G) {
 
   /* ---- each frame ---- */
   function tick(dt, clock) {
-    const r = performance.now() / 1000, gap = r - real; real = r; now += Math.min(gap, 1); share.level(now); if (!room) { pose(dt, clock); return; }
+    const r = performance.now() / 1000, gap = r - real; real = r; now += Math.min(gap, 1); share.level(now);
+    if (told === 1 && !G.paused() && now > 5) { told = 2; if (!S.solo) toast('You are playing on your own. See Friends to play together'); }
+    if (!room) { pose(dt, clock); return; }
     if (S.solo) { pose(dt, clock); return; }
     const some = live().length > 0; if (gap > STALE && gap < 1e5 && some) { joined = Math.max(joined, ...live().map(p => p.j < 1e14 ? p.j : 0)) + 1; put('j', joined); if (G.level) arrived(); }
     for (let i = wait.length - 1; i >= 0; i--) { const q = wait[i], b = pals.get(q.t)?.blobs[q.k]; if (b?.v || now > q.end || !pals.has(q.t)) { wait.splice(i, 1); if (!b?.v) unask(q.t, q.k); q.ok(b?.v || null); } }
@@ -149,7 +151,7 @@ export function initNet(G) {
   form.onsubmit = e => { e.preventDefault(); const t = clean(field.value, 120); if (t && now - chatAt > .4) { chatAt = now; act('c', t); mySay(t); line(S.name, t, '#fff2d6'); } chat(false); }; field.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') chat(false); }; field.onblur = () => setTimeout(() => { if (document.activeElement !== field) chat(false); }, 120);
   const badge = () => { const n = live().length; $('bMenu').dataset.n = n ? n + 1 : ''; $('say').classList.toggle('on', n > 0); }; $('say').innerHTML = ic('book'); $('say').onclick = () => chat();
   function roster() {
-    badge(); const el = $('who'); if (!el) return; const ps = live().sort(first), html = ps.map(p => `<div class="row"><div class="i"><b class="pd" style="background:${p.hue}"></b></div><div class="m">${p.name}<small>${where(p)}</small></div><button data-go="${p.tag}">Go to</button>${share.byId(p.l[0]) ? '' : `<button data-land="${p.tag}">${view === p.tag ? 'Leave land' : 'See land'}</button>`}<button data-share="${p.tag}">Share</button></div>`).join('') || `<p>${S.solo ? 'You are playing on your own.' : room ? (linked ? 'Nobody else is here right now. Invite people from this page\'s Share menu. They need to be signed in to Claude, and you will see each other as soon as they open it.' : 'The connection dropped. It will come back by itself.') : why === 'looking' ? 'Looking for friends.' : 'You are playing on your own. To play together, open the game from its Claude link while signed in.'}</p>`;
+    badge(); const el = $('who'); if (!el) return; const ps = live().sort(first), html = ps.map(p => `<div class="row"><div class="i"><b class="pd" style="background:${p.hue}"></b></div><div class="m">${p.name}<small>${where(p)}</small></div><button data-go="${p.tag}">Go to</button>${share.byId(p.l[0]) ? '' : `<button data-land="${p.tag}">${view === p.tag ? 'Leave land' : 'See land'}</button>`}<button data-share="${p.tag}">Share</button></div>`).join('') || `<p>${S.solo ? 'You are playing on your own.' : room ? (linked ? 'Nobody else is here right now. Open this page\'s Share menu and add your friend by email. They open the link signed in to that Claude account, and you will see each other. Someone who only has the public link can play, but on their own.' : 'The connection dropped. It will come back by itself.') : why === 'looking' ? 'Looking for friends.' : 'You are playing on your own. To play together, ask the owner to add you by email in the Share menu, then open the link signed in to that Claude account.'}</p>`;
     const own = $('ours'), oh = share.list(); if (own && own.dataset.h !== oh) { own.dataset.h = oh; own.innerHTML = oh; }
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
@@ -178,9 +180,10 @@ export function initNet(G) {
   const share = initShare(G, { tag, act, live, ask, unask, get on() { return !!room && !S.solo; } });
 
   /* ---- connecting ---- */
+  let told = 0; const alone = () => { if (!told) told = 1; };
   async function connect() {
-    const C = window.claude; if (!C?.use) { why = 'none'; return; } let r = null; try { r = await C.use('room'); } catch { /* not offered here */ } if (!r) { why = 'none'; return; }
-    room = r; why = 'on'; r.onPeers(v => onPeers(list(v?.peers)), () => { room = null; why = 'none'; for (const p of pals.values()) drop(p); pals.clear(); G.inner.feed([]); if (G.level) G.level.slave = false; badge(); }); r.onConnection?.(v => { const was = linked; linked = typeof v === 'boolean' ? v : v?.connected !== false; if (linked && !was) for (const k of Object.keys(sent)) delete sent[k]; }); try { onPeers(list(r.peers())); } catch { /* the first list arrives by itself */ }
+    const C = window.claude; if (!C?.use) { why = 'none'; return; } let r = null; try { r = await C.use('room'); } catch { /* not offered here */ } if (!r) { why = 'none'; alone(); return; }
+    room = r; why = 'on'; r.onPeers(v => onPeers(list(v?.peers)), () => { room = null; why = 'none'; alone(); for (const p of pals.values()) drop(p); pals.clear(); G.inner.feed([]); if (G.level) G.level.slave = false; badge(); }); r.onConnection?.(v => { const was = linked; linked = typeof v === 'boolean' ? v : v?.connected !== false; if (linked && !was) for (const k of Object.keys(sent)) delete sent[k]; }); try { onPeers(list(r.peers())); } catch { /* the first list arrives by itself */ }
   }
   connect().then(() => { if ($('who')) roster(); });
   return { share, landNow, mayor, chief, partners, tag, act, tick, live, mates, seedFor, arrived, host, slept, chat, panel, hall, visit, prompt, seeLand, pals, get view() { return view; }, get viewed() { return view ? pals.get(view) : null; }, get on() { return !!room && !S.solo; }, name: t => pals.get(t)?.name || 'A friend', palIn: t => live().some(p => p.tag === t), unask, info: t => pals.get(t)?.o, fetch, where, ic };

@@ -158,7 +158,7 @@ export class Batcher {
   build(parent) {
     const col = new THREE.Color();
     for (const list of this.items.values()) {
-      const { meshes, o } = this.kinds[list[0].name];
+      const { meshes, o } = this.kinds[list[0].name]; if (o.shuffle) { let s = list.length * 7 + 3; for (let i = list.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [list[i], list[j]] = [list[j], list[i]]; } list.forEach((h, i) => h.i = i); }
       const out = meshes.map(([geo, mat]) => {
         const im = new THREE.InstancedMesh(geo, mat, list.length);
         list.forEach((h, i) => { im.setMatrixAt(i, h.m); if (h.color) im.setColorAt(i, col.setRGB(...h.color)); });

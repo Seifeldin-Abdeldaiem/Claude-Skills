@@ -1,7 +1,8 @@
 /* Everyone in the game: sculpted people, animals-in-robes, ghosts and the dead. aux.z marks the animated part (see CROWD_FN in gfx.js). */
 import * as THREE from 'three';
+import { lods, CROWDS, detailK } from './speed.js';
 import { MB, C, L, tint, mixc, noise, smooth, clamp } from './mb.js';
-import { surf } from './gfx.js';
+import { surf, U } from './gfx.js';
 import { ell, cone, line, un, cut, wrap, mirror, blob, front, detail, smax } from './sculpt.js';
 
 export const PATS = { plain: L.cloth, wave: L.wave, star: L.star, blossom: L.blossom, stripe: L.stripe, check: L.check, arrow: L.arrow };
@@ -211,11 +212,15 @@ const D = new THREE.Object3D(); let crowdMat;
 export class Crowd {
   constructor(geo, max, parent) {
     crowdMat ??= surf('crowd'); this.max = max; const mk = () => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); a.setUsage(THREE.DynamicDrawUsage); return a; }; this.a = mk(); this.p = mk(); this.d = mk();
-    this.m = new THREE.InstancedMesh(this.dress(geo), crowdMat, max); this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; this.m.count = 0; parent?.add(this.m);
+    this.m = new THREE.InstancedMesh(this.dress(geo), crowdMat, max); this.m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.m.frustumCulled = false; this.m.castShadow = this.m.receiveShadow = true; this.m.count = 0; this.m.userData.crowd = this; this.base = geo; this.lod = null; parent?.add(this.m);
   }
-  dress(geo) { const g = geo.clone(); g.setAttribute('aAnim', this.a); g.setAttribute('aPose', this.p); g.setAttribute('aDye', this.d); return g; }
-  swap(geo) { this.m.geometry.dispose(); this.m.geometry = this.dress(geo); }
-  begin() { this.n = 0; }
-  put(x, y, z, ry, s, phase = 0, stride = 0, swing = 0, flash = 0, lean = 0, o = null) { const i = this.n++; if (i >= this.max) return; D.position.set(x, y, z); D.rotation.set(lean, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); this.m.setMatrixAt(i, D.matrix); this.a.setXYZW(i, phase, stride, swing, flash); if (o) { this.p.setXYZW(i, o.yaw || 0, o.pitch || 0, o.left || 0, o.mouth || 0); const c = o.dye; c ? this.d.setXYZW(i, c[0], c[1], c[2], 1) : this.d.setXYZW(i, phase * .1 % 1, 0, 0, 0); } else { this.p.setXYZW(i, 0, 0, 0, 0); this.d.setXYZW(i, 0, 0, 0, 0); } }
-  end() { this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0; this.m.instanceMatrix.needsUpdate = this.a.needsUpdate = this.p.needsUpdate = this.d.needsUpdate = true; }
+  dress(geo) { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aAnim', this.a); g.setAttribute('aPose', this.p); g.setAttribute('aDye', this.d); return g; }
+  swap(geo) { this.back(); this.lod?.forEach(g => g.dispose()); this.m.geometry.dispose(); this.m.geometry = this.dress(geo); this.base = geo; this.lod = null; }
+  /* a light copy with the same moving parts, for shadows and reflections, and for the crowd itself when far off */
+  copies() { return this.lod ??= [this.m.geometry, ...lods(this.base, true).slice(1).map(g => g === this.base ? this.m.geometry : this.dress(g))]; }
+  light() { if (!this.held) { this.held = this.m.geometry; this.m.geometry = this.copies()[2]; } }
+  back() { if (this.held) { this.m.geometry = this.held; this.held = null; } }
+  begin() { this.n = 0; this.near = 1e9; CROWDS.add(this); }
+  put(x, y, z, ry, s, phase = 0, stride = 0, swing = 0, flash = 0, lean = 0, o = null) { const i = this.n++; if (i >= this.max) return; const c0 = U.uCamP.value, dq = (x - c0.x) ** 2 + (y - c0.y) ** 2 + (z - c0.z) ** 2; if (dq < this.near) this.near = dq; D.position.set(x, y, z); D.rotation.set(lean, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); this.m.setMatrixAt(i, D.matrix); this.a.setXYZW(i, phase, stride, swing, flash); if (o) { this.p.setXYZW(i, o.yaw || 0, o.pitch || 0, o.left || 0, o.mouth || 0); const c = o.dye; c ? this.d.setXYZW(i, c[0], c[1], c[2], 1) : this.d.setXYZW(i, phase * .1 % 1, 0, 0, 0); } else { this.p.setXYZW(i, 0, 0, 0, 0); this.d.setXYZW(i, 0, 0, 0, 0); } }
+  end() { this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0; if (this.n && this.base.index?.count > 9000) { const d = Math.sqrt(this.near) / detailK.v, k = d < 18.5 ? 0 : d < 38 ? 1 : 2, g = k ? this.copies()[k] : this.lod ? this.lod[0] : this.m.geometry; if (this.m.geometry !== g) this.m.geometry = g; } this.m.instanceMatrix.needsUpdate = this.a.needsUpdate = this.p.needsUpdate = this.d.needsUpdate = true; }
 }

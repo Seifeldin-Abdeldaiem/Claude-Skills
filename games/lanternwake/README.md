@@ -9,7 +9,7 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 
 | Where | Keys |
 |---|---|
-| Outside | WASD move, drag or Q/R look, scroll zoom, E use, Space swing, Shift dash, B build on your land, O wardrobe, 1 to 6 gestures, Tab menu, I bag, G eggs, T trades, J journal, M map, P friends, Enter chat |
+| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use, Space swing, Shift dash, B build on your land, O wardrobe, 1 to 6 gestures, Tab menu, I bag, G eggs, T trades, J journal, M map, P friends, Enter chat |
 | The Hollow | Space or click swing (three-hit chain), 1 to 4 abilities, Shift dash, Tab next target |
 | Indoors (first person) | WASD move, click for free look (Esc releases the mouse) or drag, E use, F open the doors, B decorate |
 | Hotcakes | E pour, E flip each one, E stack, hold E to pour syrup |
@@ -17,7 +17,7 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 
 ## Playing together
 
-Works only as a Claude artifact that declares the `room` capability; anywhere else the game runs single-player. Friends must be signed in to Claude and invited from the artifact's Share menu.
+Works only as a Claude artifact that declares the `room` capability; anywhere else the game runs single-player. Friends must be signed in to Claude and invited from the artifact's Share menu by name; the platform does not connect visitors who only have the public link, signed in or not, so they play alone.
 Each player publishes one small state object (4 KiB limit) and nothing is stored on a server. Saves stay local. Coins and bag belong to each player.
 
 - Sharing: a player can share their land, a house and the restaurant with friends. Everyone who shares a place owns it, can edit it at the same time, and keeps a copy in their own save. Restaurant takings are split.
@@ -33,6 +33,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 - `main.js` rules, input, HUD, camera, frame loop. `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
 - `world.js`, `build.js`, `flora.js`, `spots.js`, `sky.js` the island, buildings, plants, scenic places, weather.
+- `speed.js` lighter model copies for distance, shadows and reflections, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
 - `chars.js`, `sculpt.js`, `look.js` sculpted characters and the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.

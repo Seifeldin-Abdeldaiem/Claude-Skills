@@ -61,7 +61,9 @@ export function makeFlora() {
   }
   /* grass tuft, blades with curved tips */
   const blade = (mb, x, z, a, h, w, bend, c0, c1) => { const dx = Math.cos(a), dz = Math.sin(a); let p = null; for (let k = 0; k <= 3; k++) { const f = k / 3, ww = w * (1 - f * f), y = h * f * (1 - f * .15), o = bend * f * f, cl = mixc(c0, c1, f); const id = [-1, 1].map(q => mb.vert(x + dx * o - dz * ww * q, y, z + dz * o + dx * ww * q, dx * .25, 1, dz * .25, 0, 0, cl, 0, 0, f * f * 1.1, lerp(.55, 1.08, f))); if (p) mb.ix.push(p[0], p[1], id[0], p[1], id[1], id[0]); p = id; } };
-  const tuft = (seed, n, h, sp, c0, c1, w = .022) => { const m = new MB(seed), R = rng(seed); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * sp; blade(m, Math.cos(a) * d, Math.sin(a) * d, a + (R() - .5), h * (.6 + R() * .6), w * (.8 + R() * .5), .1 + R() * .22, c0, mixc(c1, tint(c1, 1.5), R() * .5)); } return m.geo(); };
+  const tuft = (seed, n, h, sp, c0, c1, w = .022) => { const m = new MB(seed), R = rng(seed); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * sp; blade(m, Math.cos(a) * d, Math.sin(a) * d, a + (R() - .5), h * (.6 + R() * .6), w * (.8 + R() * .5), .1 + R() * .22, c0, mixc(c1, tint(c1, 1.5), R() * .5)); } const g = m.geo();
+    /* the same blades with fewer bends, for further off: three triangles each, then one */
+    g.userData.blades = [[0, 1, 4, 1, 5, 4, 4, 5, 6], [0, 1, 6]].map(t => { const f = new THREE.BufferGeometry(); for (const k in g.attributes) f.setAttribute(k, g.attributes[k]); const ix = []; for (let b = 0; b < n; b++) for (const i of t) ix.push(b * 8 + i); f.setIndex(ix); f.boundingSphere = g.boundingSphere; return f; }); return g; };
   out.grass = [[[tuft(1, 15, .34, .34, C(0x1a2c0d), C(0x6e8a2e)), grassM]], [[tuft(2, 13, .48, .32, C(0x1a2c0d), C(0x86973a)), grassM]]];
   out.reed = [[[tuft(3, 12, 1.5, .3, C(0x24351a), C(0x8f9c4c), .028), grassM]]];
   const rice = new MB(4), RR = rng(4); for (let i = 0; i < 26; i++) { const a = RR() * 6.28, d = Math.sqrt(RR()) * .42; blade(rice, Math.cos(a) * d, Math.sin(a) * d, a, .7 + RR() * .25, .026, .22, C(0x4a5a1c), C(0xe0bb4e)); }

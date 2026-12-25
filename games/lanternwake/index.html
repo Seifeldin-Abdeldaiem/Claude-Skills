@@ -82,6 +82,7 @@ kbd{font:800 15px/28px Nunito,sans-serif;min-width:30px;text-align:center;border
 .row{display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .row .i{width:38px;flex:none}.row .i .ic{width:38px;height:38px;margin:0}
 .row .m{flex:1;min-width:0}
+.row select{font:800 15px Nunito,sans-serif;color:#ffeccb;background:rgba(255,226,170,.12);border:0;border-radius:10px;padding:9px 12px}.row select option{color:#2a1712}.row input[type=range]{width:min(190px,42vw)}
 .row small{display:block;color:var(--dim);font-size:13px}
 .row button,.box .big{padding:10px 16px;background:#4f8a45;color:#fff}.row button:hover:not(:disabled),.box .big:hover:not(:disabled){background:#5c9d50}
 .box .big{display:block;width:100%;margin-top:12px;font-size:17px;min-height:46px}
@@ -173,7 +174,7 @@ kbd{font:800 15px/28px Nunito,sans-serif;min-width:30px;text-align:center;border
 <div id="bigmap" class="modal"><canvas id="bigC" width="1200" height="1200"></canvas></div>
 <div id="intro" class="modal on"><div class="box chip">
 <h1>Lanternwake</h1>
-<p>Run a night market for wandering spirits, befriend the neighbours, build a home on your own land, and find the island's quiet places. Eggs lie hidden in the woods, five shrines have gone dark, and something walks under the hills. Friends who open this page while signed in to Claude walk the same island with you.</p>
+<p>Run a night market for wandering spirits, befriend the neighbours, build a home on your own land, and find the island's quiet places. Eggs lie hidden in the woods, five shrines have gone dark, and something walks under the hills. Friends you invite by email from the Share menu walk the same island with you.</p>
 <p><b>Move</b> WASD. <b>Look</b> drag, or Q and R. <b>Use</b> E. <b>Swing</b> click or Space. <b>Dash</b> Shift. <b>Menu</b> Tab: everything else is in there. On touch, drag left to move and right to look.</p>
 <label class="who" for="nick">Your name<input id="nick" maxlength="16" autocomplete="off"></label>
 <button class="big" id="start">Light your lantern</button>
