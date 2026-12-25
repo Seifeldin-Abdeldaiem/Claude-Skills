@@ -26,12 +26,12 @@ void main(){
     if(x<i+J(i)) i-=1.; else if(x>i+1.+J(i+1.)) i+=1.; float x0=i+J(i),x1=i+1.+J(i+1.); vec2 id=vec2(mod(i,K),r); float k1=h1(id+21.),k2=h1(id+43.),k3=h1(id+67.);
     vec2 hs=vec2((x1-x0)/K,1./R)*.5, p=vec2(x-(x0+x1)*.5,0.)/vec2(K,1.); p.y=(fract(y)-.5)/R; hs-=(sl?.0022:.0034)+k3*.0014; float rr=sl?.010:.016; vec2 dq=abs(p)-hs+rr; float d=length(max(dq,0.))+min(max(dq.x,dq.y),0.)-rr; d+=(f-.5)*(sl?.004:.007);
     float e=smoothstep(.0016,-.0022,d),dm=smoothstep(.0,sl?-.016:-.024,d); float wear=fbm(u*3.+5.,vec2(3.)); h=e*(.50+.16*k1+.24*dm)+f*.10+(1.-e)*.10*n;
-    vec3 s=mix(vec3(.40,.35,.31),vec3(.50,.42,.34),k1); s=mix(s,vec3(.33,.35,.36),step(.72,k2)*.75); s=mix(s,vec3(.47,.35,.28),step(k2,.14)*.6); s*=.78+.30*f+.16*dm+.10*k3; s=mix(s,vec3(.27,.31,.17),smoothstep(.56,.74,n+f*.25-dm*.12)*.55);
-    vec3 j=mix(vec3(.21,.17,.12),vec3(.19,.24,.10),smoothstep(.35,.65,wear)); c=mix(j*(.7+.6*f),s,e); }
-  else if(uL==2){ vec4 v=voro(u*20.,vec2(20.)); float p=step(.80,v.z)*smoothstep(.40,.26,v.x); vec4 g=voro(u*7.+w*1.2,vec2(7.)); float trod=smoothstep(.30,.72,n); h=n*.55+f*.25+p*.35;
-    c=mix(vec3(.23,.108,.046),vec3(.50,.275,.118),n*.75+f*.35)*(.80+.34*f); c=mix(c,vec3(.60,.36,.17),trod*.30); c*=.90+.16*smoothstep(0.,.2,g.y); c=mix(c,mix(vec3(.38,.33,.30),vec3(.58,.47,.36),v.w)*(.8+.4*f)*(1.-.35*smoothstep(.18,.34,v.x)),p); }
+    vec3 s=mix(vec3(.42,.34,.29),vec3(.56,.44,.33),k1); s=mix(s,vec3(.33,.35,.40),step(.74,k2)*.8); s=mix(s,vec3(.56,.35,.26),step(k2,.20)*.7); s*=.78+.30*f+.16*dm+.10*k3; s=mix(s,vec3(.27,.31,.17),smoothstep(.62,.78,n+f*.25-dm*.12)*.45);
+    vec3 j=mix(vec3(.20,.145,.10),vec3(.15,.20,.08),smoothstep(.50,.72,wear)); c=mix(j*(.7+.6*f),s,e); }
+  else if(uL==2){ vec4 v=voro(u*20.,vec2(20.)); float p=step(.90,v.z)*smoothstep(.40,.26,v.x); vec4 g=voro(u*7.+w*1.2,vec2(7.)); float trod=smoothstep(.30,.72,n); h=n*.55+f*.25+p*.35;
+    c=mix(vec3(.20,.085,.034),vec3(.46,.235,.092),n*.75+f*.35)*(.80+.34*f); c=mix(c,vec3(.56,.315,.13),trod*.30); c*=.90+.16*smoothstep(0.,.2,g.y); c=mix(c,mix(vec3(.30,.24,.20),vec3(.50,.38,.27),v.w)*(.8+.4*f)*(1.-.35*smoothstep(.18,.34,v.x)),p); }
   else if(uL==3){ c=mix(vec3(.018,.052,.018),vec3(.050,.115,.026),n); h=.1; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.010,17.+fk*6.,1.10,.105,fk*41.,2.6); vec3 g=mix(vec3(.030,.090,.022),mix(vec3(.105,.255,.040),vec3(.205,.300,.045),s.z),s.x); g*=.72+.42*s.y; c=mix(c,g,s.w); h=mix(h,.25+.2*fk+.25*s.x,s.w); } c*=.80+.40*n; }
-  else if(uL==4){ c=mix(vec3(.030,.040,.018),vec3(.070,.080,.030),n)*(.7+.6*f); h=n*.2; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.02,11.+fk*5.,.72-.08*fk,.17,fk*57.+7.,6.28); bool dry=s.z>.80-.10*fk; vec3 g=dry?mix(vec3(.105,.050,.018),vec3(.30,.150,.045),s.x):mix(vec3(.018,.060,.026),mix(vec3(.070,.185,.045),vec3(.140,.225,.040),s.z),s.x); g*=.70+.45*s.y; c=mix(c,g,s.w*step(.28,s.y)); h=mix(h,.2+.2*fk+.2*s.x,s.w); } c*=.72+.5*n; }
+  else if(uL==4){ c=mix(vec3(.030,.052,.018),vec3(.070,.110,.030),n)*(.7+.6*f); h=n*.2; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.02,11.+fk*5.,.72-.08*fk,.17,fk*57.+7.,6.28); bool dry=s.z>.80-.10*fk; vec3 g=dry?mix(vec3(.105,.050,.018),vec3(.30,.150,.045),s.x):mix(vec3(.022,.080,.032),mix(vec3(.080,.235,.055),vec3(.165,.275,.045),s.z),s.x); g*=.70+.45*s.y; c=mix(c,g,s.w*step(.28,s.y)); h=mix(h,.2+.2*fk+.2*s.x,s.w); } c*=.72+.5*n; }
   else if(uL==5){ float r=sin((u.y*22.+w.x*3.2+w.y*1.4)*6.2832)*.5+.5; vec4 v=voro(u*26.,vec2(26.)); float sh=step(.965,v.z)*smoothstep(.34,.2,v.x); h=r*.22+f*.2+n*.2+sh*.4; c=mix(vec3(.52,.315,.135),vec3(.80,.545,.275),r*.30+n*.62)*(.86+.22*f); c=mix(c,mix(vec3(.80,.70,.58),vec3(.62,.36,.26),v.w),sh); }
   else if(uL==6){ vec4 a=voro(u*4.+w*1.4,vec2(4.)),b=voro(u*11.+w*2.,vec2(11.)); float cr=smoothstep(.0,.10,a.y)*smoothstep(-.03,.05,b.y+a.z*.12);
     h=a.z*.45+b.z*.2+f*.25; h*=.4+.6*cr; c=mix(vec3(.55,.56,.60),vec3(.80,.77,.72),a.z)*(.62+.55*f)*(.45+.55*cr)*(.8+.35*b.z); }
@@ -94,10 +94,10 @@ export function buildLayers(renderer, size = 512) {
   });
 }
 
-/* Leaf atlas, 4x2 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily */
-export const CELL = { broad: 0, small: 1, pine: 2, bamboo: 3, fern: 4, blossom: 5, ginkgo: 6, lily: 7 };
+/* Leaf atlas, 4x3 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily / one large leaf, one flower head, ivy, flower spike */
+export const CELL = { broad: 0, small: 1, pine: 2, bamboo: 3, fern: 4, blossom: 5, ginkgo: 6, lily: 7, single: 8, head: 9, ivy: 10, spire: 11 };
 export function leafAtlas() {
-  const S = 384, W = S * 4, H = S * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const S = 384, W = S * 4, H = S * 3, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d', { willReadFrequently: true }), R = rng(5);
   const grey = (v, warm = 0) => `rgb(${Math.min(255, v + warm) | 0},${v | 0},${Math.max(0, v - 18 - warm) | 0})`;
   const leaf = (x, y, a, len, wd, v, rib = true) => {
@@ -129,12 +129,16 @@ export function leafAtlas() {
     for (let j = 0; j < 5; j++) { g.beginPath(); g.ellipse(x + Math.cos(j * 1.257) * 9, y + Math.sin(j * 1.257) * 9, 9.5, 7, j * 1.257, 0, 7); g.fill(); } g.fillStyle = 'rgba(170,80,90,.8)'; g.beginPath(); g.arc(x, y, 3.4, 0, 7); g.fill(); } });
   cell(6, () => { for (let k = 0; k < 95; k++) { const t = k / 95, a = R() * 6.28, r = Math.sqrt(R()) * S * .38, v = 105 + t * 130 + R() * 20; g.save(); g.translate(c + Math.cos(a) * r, c + Math.sin(a) * r); g.rotate(R() * 6.28); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 30); gr.addColorStop(0, grey(v * .55)); gr.addColorStop(1, grey(v, 8)); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 25 + R() * 7, -.85, .85); g.closePath(); g.fill(); g.restore(); } });
   cell(7, () => { g.fillStyle = grey(170); g.beginPath(); g.moveTo(c, c); g.arc(c, c, S * .43, .22, 6.06); g.closePath(); g.fill(); g.strokeStyle = 'rgba(230,240,170,.45)'; g.lineWidth = 3; for (let a = .3; a < 6; a += .42) { g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * S * .4, c + Math.sin(a) * S * .4); g.stroke(); } });
+  cell(8, () => { bold(S * .03, c, 0, S * .92, S * .34, 176, .40); g.lineCap = 'round'; for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const x = S * (.08 + k * .095), e = Math.sin(Math.min(1, (k + 1.6) / 8.6) * Math.PI) * S * .27; g.strokeStyle = 'rgba(40,52,20,.30)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, c); g.quadraticCurveTo(x + S * .10, c + s * e * .4, x + S * .20, c + s * e); g.stroke(); g.strokeStyle = 'rgba(236,250,190,.38)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x + 4, c); g.quadraticCurveTo(x + S * .10 + 5, c + s * e * .4, x + S * .20 + 5, c + s * e); g.stroke(); } });
+  cell(9, () => { for (const [n, r, v, o] of [[9, .43, 190, 0], [8, .37, 246, .35]]) for (let k = 0; k < n; k++) { const a = (k + o) / n * 6.283; g.save(); g.translate(c, c); g.rotate(a); const q = g.createLinearGradient(0, 0, S * r, 0); q.addColorStop(0, `rgb(${v * .62 | 0},${v * .62 | 0},${v * .60 | 0})`); q.addColorStop(1, `rgb(${v},${v},${v})`); g.fillStyle = q; g.beginPath(); g.ellipse(S * r * .56, 0, S * r * .46, S * .098, 0, 0, 7); g.fill(); g.restore(); } g.fillStyle = 'rgb(168,96,20)'; g.beginPath(); g.arc(c, c, S * .115, 0, 7); g.fill(); g.fillStyle = 'rgb(255,206,66)'; g.beginPath(); g.arc(c - 4, c - 5, S * .092, 0, 7); g.fill(); });
+  cell(10, () => { for (let k = 0; k < 40; k++) { const t = k / 40, a = R() * 6.28, r = Math.sqrt(R()) * S * (.38 - .10 * t), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, v = 74 + t * 150 + R() * 22, b = R() * 6.28; for (let j = 0; j < 3; j++) { const q = b + j * 2.094, px = x + Math.cos(q) * 15, py = y + Math.sin(q) * 15; g.fillStyle = grey(v * .34); g.beginPath(); g.arc(px, py, 19, 0, 7); g.fill(); const w = g.createRadialGradient(x, y, 2, px, py, 24); w.addColorStop(0, grey(v * .55)); w.addColorStop(1, grey(v * 1.05)); g.fillStyle = w; g.beginPath(); g.arc(px, py, 16.5, 0, 7); g.fill(); } } });
+  cell(11, () => { g.strokeStyle = 'rgb(70,104,52)'; g.lineWidth = 9; g.beginPath(); g.moveTo(c, S); g.lineTo(c, S * .1); g.stroke(); for (let k = 0; k < 46; k++) { const t = k / 46, y = S * (.80 - t * .72), w = S * (.17 * (1 - t) + .022), x = c + (k % 3 - 1) * w * .62 + (R() - .5) * 9, r = S * (.062 * (1 - t * .62)), v = 150 + R() * 100 | 0; g.fillStyle = `rgb(${v * .42 | 0},${v * .40 | 0},${v * .44 | 0})`; g.beginPath(); g.arc(x, y + 2, r + 2.5, 0, 7); g.fill(); g.fillStyle = `rgb(${v},${v * .97 | 0},${v})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } });
   const im = g.getImageData(0, 0, W, H), d = im.data, out = new Uint8Array(d.length);
   for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; out[i] = a > 8 ? d[i] : 120; out[i + 1] = a > 8 ? d[i + 1] : 125; out[i + 2] = a > 8 ? d[i + 2] : 100; out[i + 3] = a; }
   const t = new THREE.DataTexture(out, W, H); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
-export const cellUV = (i, u, v) => [((i % 4) + .02 + u * .96) / 4, ((i / 4 | 0) + .02 + v * .96) / 2];
+export const cellUV = (i, u, v) => [((i % 4) + .02 + u * .96) / 4, ((i / 4 | 0) + .02 + v * .96) / 3];
 
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);

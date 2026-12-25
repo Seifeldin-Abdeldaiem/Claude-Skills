@@ -10,7 +10,7 @@ export const NIGHT = 960;
 /* hours on the clock, 0 to 24 */
 export const clockOf = h => (8 + h * 2) % 24;
 /* day: daylight. lit: lanterns burning. li: strength of the one shadow light, which is the sun by day and the moon at night (they change over at 6.5 and 11.0, when it is all but out) */
-const DAY = { top: [.10, .30, .74], hor: [.50, .72, .90], sun: [1, .90, .74], li: 4.9, amb: [.17, .22, .29], sky: [.60, .78, 1], gnd: [.42, .40, .24], hemi: 1.15, star: 0, day: 1, lit: 0 }, DARK = { top: [.005, .013, .032], hor: [.014, .040, .056], sun: [.46, .76, .84], li: .95, amb: [.024, .046, .054], sky: [.373, .651, .706], gnd: [.110, .165, .133], hemi: .42, star: 1, day: 0, lit: 1 };
+const DAY = { top: [.10, .30, .74], hor: [.50, .72, .90], sun: [1, .90, .74], li: 4.9, amb: [.17, .22, .29], sky: [.56, .78, 1], gnd: [.44, .46, .30], hemi: 1.35, star: 0, day: 1, lit: 0 }, DARK = { top: [.005, .013, .032], hor: [.014, .040, .056], sun: [.46, .76, .84], li: .95, amb: [.024, .046, .054], sky: [.373, .651, .706], gnd: [.110, .165, .133], hemi: .42, star: 1, day: 0, lit: 1 };
 const PHASE = [
   [0, { ...DAY, top: [.13, .32, .70], hor: [.70, .72, .70], sun: [1, .80, .54], li: 4.5, amb: [.18, .21, .27], hemi: 1.05 }],
   [.9, DAY], [4.2, DAY],
@@ -107,6 +107,7 @@ export class Sky {
     const sk = mix(a.sky, b.sky), gn = mix(a.gnd, b.gnd); w.moon.color.setRGB(...sun.map((v, i) => lerp(v, [.80, .92, 1][i], ov * .8))); w.moon.intensity = lerp(a.li, b.li, t) * lerp(L, .16 + .10 * (1 - p.rain), ov) + fl * 9; w.hemi.color.setRGB(...sk.map((v, i) => lerp(v, [.72, .84, 1][i], ov * .7))); w.hemi.groundColor.setRGB(...gn); w.hemi.intensity = lerp(a.hemi, b.hemi, t) * lerp(1, lerp(.85, 1.02, day), p.cloud) + fl * 2 + sn * lerp(.25, .7, day);
     const am = mix(a.amb, b.amb); w.amb.setRGB(am[0] + au * .01, am[1] + au * .045, am[2] + au * .03).multiplyScalar((1 + sn * .3) * lerp(1, .92, ov)); w.fog.copy(this.u.uHor.value).multiplyScalar((this.kind === 'mist' ? 1.25 : 1) * lerp(1, .72, day)); w.range[0] = p.near * lerp(1, 1.35, day); w.range[1] = p.far * lerp(1, 1.5, day);
     { U.uAmb.value.copy(w.amb); U.uWet.value = this.wet; U.uSnow.value = sn; U.uWind.value = p.wind; U.uRain.value = p.rain; U.uHaze.value = p.haze; U.uDay.value = day; U.uLit.value = clamp(Math.max(this.lit, ov * .0)); U.uCld.value = day * clamp(1 - veil * 1.6) * smooth(.02, .2, p.cloud) * .62; }
+    for (const s of w.shrines || []) if (!s.lit) s.orb.material.color.setRGB(lerp(.0035, .30, day), lerp(.006, .36, day), lerp(.008, .38, day));
     lightDir(h, this.u.uSun.value); this.u.uSunC.value.set(...sun); this.aim(dt); if (w.water) { const q = w.water.uniforms; q.uMoon.value.copy(this.n); q.uSunC?.value.set(...sun).multiplyScalar(w.moon.intensity * .16); q.uSky?.value.set(lerp(hor[0], top[0], .45), lerp(hor[1], top[1], .45), lerp(hor[2], top[2], .45)); }
     const lit = V3(...am).multiplyScalar(lerp(9, 2.2, day)).addScalar(.18 + fl * 3); for (const [n, v] of [['rain', p.rain], ['splash', p.rain], ['snow', p.snow], ['leaf', p.leaf]]) { const m = this.fx[n]; m.visible = v > .02; m.material.uniforms.uAmt.value = v; m.material.uniforms.uLit.value.copy(lit); }
     this.audio.setRain(surface ? p.rain : 0, surface ? clamp((p.wind - .8) / 2.6) : 0);
