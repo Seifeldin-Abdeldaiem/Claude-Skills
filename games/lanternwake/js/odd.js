@@ -109,7 +109,7 @@ export function initOdd(G) {
     if (stones.visible) drawStones(dt);
   }
   /* the page in the journal */
-  const page = () => `<p>Things nobody else seems to have noticed. ${count() === IDS.length ? 'You found every one of them.' : ''}</p>` + IDS.map(id => { const [n, was, hint] = ODD[id]; return `<div class="row"${has(id) ? '' : ' style="opacity:.62"'}><div>${has(id) ? `<b>${n}</b><br><span style="color:var(--soft)">${was}</span>` : `<span style="color:var(--soft)">${hint}</span>`}</div>${has(id) ? `<span class="done" style="white-space:nowrap">night ${S.odd[id]}</span>` : ''}</div>`; }).join('');
+  const page = () => `<p>Things nobody else seems to have noticed. ${count() === IDS.length ? 'You found every one of them.' : ''}</p>` + IDS.map(id => { const [n, was, hint] = ODD[id]; return `<div class="row"${has(id) ? '' : ' style="opacity:.82"'}><div>${has(id) ? `<b>${n}</b><br><span style="color:var(--soft)">${was}</span>` : `<span style="color:var(--soft)">${hint}</span>`}</div>${has(id) ? `<span class="done" style="white-space:nowrap">night ${S.odd[id]}</span>` : ''}</div>`; }).join('');
   drawBoots(0); drawStones(0); crow.begin(); crow.end();
   return { find, count, has, total: IDS.length, page, prompt, update, thump, take, get hits() { return hits; }, get pair() { return pair.visible; }, get stack() { return st; }, get whale() { return pass; }, bottle, shore, whaleMesh: whale };
 }

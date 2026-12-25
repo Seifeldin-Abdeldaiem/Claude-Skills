@@ -21,6 +21,7 @@ export const I = {
   sound: svg(`<path d="M4 12h6l8-7v22l-8-7H4z" fill="#e6cf9e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 11q4 5 0 10M25.5 7.5q7 8.500 0 17" stroke="#e6cf9e" stroke-width="2.2" fill="none" stroke-linecap="round"/>`),
   mute: svg(`<path d="M4 12h6l8-7v22l-8-7H4z" fill="#e6cf9e" stroke="${K}" stroke-width="1.4" stroke-linejoin="round"/><path d="m22 12 7 8m0-8-7 8" stroke="#e0695a" stroke-width="2.4" stroke-linecap="round"/>`),
   done: svg(`<path d="m5 17 7 8L27 7" stroke="#4b7f3f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+  say: svg(`<path d="M5 6h22q2 0 2 2v12q0 2-2 2H15l-7 6v-6H5q-2 0-2-2V8q0-2 2-2z" fill="#f7ebd0" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h14M9 16.500h9" stroke="#8a5a38" stroke-width="2.200" stroke-linecap="round"/>`),
   help: svg(`<path d="M10 11q0-7 6.500-7T23 10.500q0 3.500-4 5.500-2.500 1.300-2.500 4.500" stroke="#e6cf9e" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="16.500" cy="26.500" r="2.300" fill="#e6cf9e"/>`),
   dash: svg(`<path d="M13 5q12 2 14 13-6-3-9 0 0 5-5 8 2-6-1-9-5-1-9 2Q5 10 13 5z" fill="#cfe9ee" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),
   bite: svg(`<path d="M13 3h6l-1 16h-4zM13.500 23h5v5h-5z" fill="#ffd060" stroke="${K}" stroke-width="1.6" stroke-linejoin="round"/>`),

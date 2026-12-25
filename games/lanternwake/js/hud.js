@@ -11,6 +11,7 @@ const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v 
 
 export function initHud(G) {
   const { S, ITEMS, camera, world, player, sfx, W } = G, body = document.body.classList, touch = body.contains('touch');
+  let W0 = innerWidth, H0 = innerHeight; addEventListener('resize', () => { W0 = innerWidth; H0 = innerHeight; });
   S.bar = mendBar(S.bar); if (!TOOLS.some(t => t[0] === S.tool)) S.tool = 'staff';
   $('bMenu').innerHTML = I.book + (touch ? '' : '<kbd>Tab</kbd>'); $('hpI').innerHTML = I.heart; $('coinI').innerHTML = I.coin;
 
@@ -67,7 +68,7 @@ export function initHud(G) {
     if (!cur) { if (label !== null) { label = null; use.style.display = 'none'; pip.style.display = 'none'; } return; }
     const text = cur[0]; if (label !== text) { const show = label === null; label = text; use.innerHTML = `<kbd>E</kbd><span>${text}</span>${cur[2] && taught < 3 ? '<span class="hold">hold</span>' : ''}`; use.classList.toggle('ring', !!cur[2]); if (show) use.style.display = 'flex'; w0 = use.offsetWidth; h0 = use.offsetHeight; seekT = 0; }
     if (cur[2]) { if (ring > 0 && !use.dataset.p) taught++; use.style.setProperty('--p', ring.toFixed(2)); use.dataset.p = ring > 0 ? 1 : ''; }
-    const H = innerHeight, WW = innerWidth; if (G.mode === 'inside') { use.style.transform = `translate(${(WW - w0) / 2 | 0}px,${(body.contains('lean') ? H * .76 + 30 : H * .5 + 76) | 0}px)`; pip.style.display = 'none'; return; }
+    const H = H0, WW = W0; if (G.mode === 'inside') { use.style.transform = `translate(${(WW - w0) / 2 | 0}px,${(body.contains('lean') ? H * .76 + 30 : H * .5 + 76) | 0}px)`; pip.style.display = 'none'; return; }
     if ((seekT -= dt) < 0) { seekT = .15; seek(text.replace(/^<i.*?<\/i>/s, '')); }
     const hx = player.x, hz = player.z; if (at.on) v.set(at.x, at.y + at.h, at.z); else v.set(hx, player.y + 2.5, hz); v.project(camera); let x = (v.x * .5 + .5) * WW, y = (.5 - v.y * .5) * H;
     if (touch) { pip.style.display = at.on && !folk ? 'block' : 'none'; pip.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(45deg)`; use.style.transform = ''; return; }
@@ -81,7 +82,7 @@ export function initHud(G) {
   function lead(dt, live) {
     if ((goalT -= dt) < 0) { goalT = .3; goal = live && S.mark !== false && G.mode === 'surface' ? G.goal() : null; }
     const d = goal ? Math.hypot(goal[0] - player.x, goal[1] - player.z) : 0, on = !!goal && live && d > 3.6; if (on !== shown) { shown = on; mark.style.display = on ? 'block' : 'none'; } if (!on) return;
-    const H = innerHeight, WW = innerWidth, tall = H > WW; v.set(goal[0], world.groundY(goal[0], goal[1]) + (goal[2] || 3), goal[1]).project(camera); let x = (v.x * .5 + .5) * WW, y = (.5 - v.y * .5) * H; const cx = WW / 2, cy = H * (tall ? .53 : .5), rx = WW / 2 - 40, ry = H * (tall ? .24 : .5) - (tall ? 0 : 92);
+    const H = H0, WW = W0, tall = H > WW; v.set(goal[0], world.groundY(goal[0], goal[1]) + (goal[2] || 3), goal[1]).project(camera); let x = (v.x * .5 + .5) * WW, y = (.5 - v.y * .5) * H; const cx = WW / 2, cy = H * (tall ? .53 : .5), rx = WW / 2 - 40, ry = H * (tall ? .24 : .5) - (tall ? 0 : 92);
     const out = v.z > 1 || ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1; if (out) { const yaw = G.view.sy, dx = goal[0] - player.x, dz = goal[1] - player.z, sx = dx * Math.cos(yaw) - dz * Math.sin(yaw), sy = dx * Math.sin(yaw) + dz * Math.cos(yaw), a = Math.atan2(sy, sx); x = cx + Math.cos(a) * rx; y = cy + Math.sin(a) * ry; arrow.style.setProperty('--a', (a + Math.PI / 2).toFixed(3) + 'rad'); }
     if (x > zl - 14 && y < zb + 14) { y = zb + 14; if (H < 500 && y > H * .6) y = H * .6; }
     if (out !== off) { off = out; mark.classList.toggle('off', out); } const t = Math.round(d) + ' m'; if (t !== said) { said = t; far.textContent = t; } mark.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
