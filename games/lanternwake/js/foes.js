@@ -1,4 +1,4 @@
-/* What lives in the Hollow: how each foe fights, and the shape its attack covers. Two of them are sculpted here. */
+/* What lives in the Hollow: how each foe fights, and the shape its attack covers. Three of them are sculpted here; the rest, who were people once, in spirits.js. */
 import { MB, C, L, tint, mixc, clamp, noise } from './mb.js';
 import { blob, ell, un, cone } from './sculpt.js';
 
@@ -55,20 +55,7 @@ export function puff() {
   for (const s of [-1, 1]) { m.ball(s * .085, .50, .205, .034, .046, .02, 0x1a1420, L.plain, { n: 5, seg: 9 }); m.ball(s * .078, .515, .222, .011, .012, .008, 0xffffff, L.plain, { n: 3, seg: 6, e: 1 }); m.tube([[s * .045, .575, .215], [s * .13, .550, .195]], .010, 0x5a4a58, L.plain, 4); m.ball(s * .15, .425, .175, .036, .022, .012, 0xe08a9a, L.plain, { n: 4, seg: 7 }); } m.tube([[-.03, .405, .222], [0, .418, .228], [.03, .405, .222]], .007, 0x3a2a38, L.plain, 5); m.fk = 0;
   for (const s of [-1, 1]) m.ball(s * .13, .06, .07, .10, .07, .14, tint(pale, .6), L.plain, { n: 5, seg: 10, k: s < 0 ? 1 : 2 }); return m.geo();
 }
-/* old armour that still thinks there is a gate to guard. The door is its shield: hit it from behind, or hit it hard */
-export function warden() {
-  const m = new MB(44), iron = C(0x55606e), red = C(0x9c3a2c), gold = C(0xd9a441), dark = C(0x20222a);
-  for (const s of [-1, 1]) { const k = s < 0 ? 1 : 2; blob(m, un(.04, cone(s * .15, .50, 0, s * .16, .16, 0, .10, .085), ell(s * .16, .07, .05, .10, .07, .15)), { lo: [s * .16 - .16, -.01, -.14], hi: [s * .16 + .16, .60, .24], res: .036, c: (x, y) => tint(y > .2 ? red : iron, .6 + y * .5), l: L.plain, k }); m.lathe(s * .16, .26, 0, [[.11, 0], [.125, .03], [.11, .06]], 12, gold, L.plain, { k }); }
-  const body = un(.06, ell(0, .80, 0, .31, .30, .24), ell(0, .62, 0, .30, .16, .24)); blob(m, body, { lo: [-.36, .44, -.30], hi: [.36, 1.12, .30], res: .036, c: (x, y) => tint(iron, .7 + Math.abs(Math.sin(y * 34)) * .5), l: L.plain }); for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + .22; m.push(Math.sin(a) * .27, .42, Math.cos(a) * .22, a, 1, -.16); m.box(0, 0, 0, .19, .24, .035, tint(red, i % 2 ? 1 : .8), L.plain); m.box(0, -.10, .02, .19, .025, .02, gold, L.plain); m.pop(); } m.lathe(0, .60, 0, [[.31, 0], [.33, .035], [.31, .07]], 20, gold, L.cloth, { sz: .8 });
-  for (const s of [-1, 1]) { m.push(s * .36, .98, 0, 0, 1, 0, -s * .5); for (let i = 0; i < 3; i++) m.box(0, -i * .085, 0, .24 - i * .02, .075, .30 - i * .03, tint(red, 1 - i * .15), L.plain); m.pop(); }
-  /* left arm: the shield, a small round gate */
-  blob(m, cone(-.33, .92, .02, -.24, .74, .30, .075, .065), { lo: [-.46, .60, -.10], hi: [-.12, 1.04, .40], res: .036, c: iron, l: L.plain, k: 3 }); m.push(-.17, .69, .42, -.12, .84); m.lathe(0, 0, 0, [[.545, -.03], [.545, .02], [.50, .035], [0, .035]], 32, 0x7a4a2c, L.plain, { rx: 1.57, k: 3 }); m.lathe(0, 0, .03, [[.56, -.04], [.565, .01], [.54, .035], [.47, .035], [.46, 0]], 32, gold, L.plain, { rx: 1.57, k: 3 }); for (const x of [-.18, .18]) m.box(x, 0, .042, .055, .90, .02, dark, L.plain, { k: 3 }); m.lathe(0, 0, .045, [[.14, 0], [.09, .05], [0, .07]], 16, gold, L.plain, { rx: 1.57, k: 3 }); m.ball(0, 0, .115, .045, .045, .025, 0xffa84a, L.plain, { e: 3.4, k: 3, n: 5, seg: 10 }); m.pop();
-  /* right arm: a short spear */
-  blob(m, cone(.33, .92, 0, .42, .66, .16, .075, .065), { lo: [.22, .54, -.12], hi: [.54, 1.04, .28], res: .036, c: iron, l: L.plain, k: 4 }); m.tube([[.43, .56, -.42], [.43, .68, .20], [.43, .80, .78]], .024, 0x5a3a28, L.wood, 6, { k: 4 }); m.lathe(.43, .82, .80, [[.055, -.03], [.075, .05], [0, .30]], 6, 0xc9d2dc, L.plain, { rx: 1.38, k: 4 }); m.ball(.43, .79, .74, .045, .045, .045, red, L.plain, { k: 4, n: 5, seg: 8 });
-  /* helmet with two horns and nobody inside */
-  m.fk = 5; m.ball(0, 1.24, .0, .20, .20, .19, dark, L.plain); for (const s of [-1, 1]) m.ball(s * .075, 1.25, .175, .036, .022, .02, 0xff9a3c, L.plain, { e: 5.5, n: 5, seg: 8 }); m.lathe(0, 1.27, -.01, [[.27, .0], [.285, .03], [.255, .14], [.15, .245], [0, .28]], 24, iron, L.plain, { cf: (q, c, a) => tint(c, .8 + .35 * Math.abs(Math.sin(a * 6))) }); m.lathe(0, 1.27, -.01, [[.27, .0], [.35, -.07], [.41, -.15], [.40, -.165], [.26, -.03]], 24, red, L.plain, { cf: (q, c, a) => tint(c, Math.sin(a) > .55 ? .0001 : 1) });
-  for (const s of [-1, 1]) m.tube([[s * .07, 1.43, .21], [s * .19, 1.55, .22], [s * .23, 1.74, .16]], t => .030 - t * .025, gold, L.plain, 8); m.lathe(0, 1.42, .24, [[0, .02], [.05, .015], [.06, 0]], 12, gold, L.plain, { rx: 1.57 }); m.tube([[-.17, 1.13, .10], [0, 1.06, .185], [.17, 1.13, .10]], .045, tint(red, .7), L.plain, 8); m.fk = 0; return m.geo();
-}
+export { warden } from './spirits.js';
 export function wisp() {
   const m = new MB(42), hot = C(0xffa03c), red = C(0xc2301a), f0 = un(.10, ell(0, 1.12, 0, .27, .26, .25), ell(0, .84, -.02, .19, .24, .17), cone(0, .62, -.06, .02, .18, -.16, .13, .015), cone(-.10, 1.3, -.02, -.20, 1.62, -.10, .10, .012), cone(.08, 1.32, -.04, .16, 1.72, -.12, .11, .012), cone(0, 1.34, -.05, -.01, 1.86, -.14, .12, .012));
   blob(m, (x, y, z) => { const e = Math.min(ell(-.10, 1.12, .24, .068, .085, .10)(x, y, z), ell(.10, 1.12, .24, .068, .085, .10)(x, y, z), ell(0, .96, .22, .075, .035, .10)(x, y, z)); return Math.max(f0(x, y, z) + (noise(x * 10, y * 6) - .5) * .02, -e); }, { lo: [-.36, .14, -.34], hi: [.36, 1.92, .34], res: .03, c: (x, y) => mixc(red, hot, clamp(1 - Math.abs(y - 1.0) * 1.7)), l: L.plain, e: 1.15 });

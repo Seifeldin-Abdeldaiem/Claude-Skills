@@ -2,12 +2,13 @@
    ambient occlusion, volumetric haze, bloom, depth of field and film grade. */
 import * as THREE from 'three';
 import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
+import { RIG_FN, poses, portrait } from './rig.js';
 
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 14, ao: 10, dof: 22, grass: 1, lf: 8, scale: 1, tex: 768 }, self.__lwQ || {});
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const DYN = 6;
 export const U = {
-  uTime: { value: 0 }, uA: { value: null }, uN: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
+  uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uN: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
   uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uCutR: { value: 1.5 },
   uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
 };
@@ -44,13 +45,13 @@ void cutout(){ nearfade(); vec3 d=uHero-uCamP; float t=dot(vW-uCamP,d)/dot(d,d);
 `;
 /* Characters are posed in the vertex shader. aAnim = walk phase, stride, right arm, flash. aPose = head yaw, head pitch, left arm, mouth.
    Parts: 1,2 feet · 3 left arm · 4 right arm · 5 head · 6 eyes · 7 ears · 8 tail · 9 loose cloth · 10 mouth */
-const CROWD_FN = /* glsl */`attribute vec4 aAnim,aPose,aDye;
+const CROWD_FN = /* glsl */`attribute vec4 aAnim,aPose,aDye; ${RIG_FN}
   vec3 rotX(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x,p.y*c+p.z*s,p.z*c-p.y*s); }
   vec3 rotY(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s); }
   float armA(float part){ float sw=sin(aAnim.x)*aAnim.y; return part==3.?-sw*.7+aPose.z:sw*.7+aAnim.z; }
   bool isHead(float p){ return p==5.||p==6.||p==7.||p==10.; }
-  vec3 turnN(vec3 n,float part){ if(part==3.||part==4.) return rotX(n,armA(part)); if(isHead(part)) return rotY(rotX(n,aPose.y),aPose.x); return n; }
-  void crowdPose(inout vec3 p){ float part=floor(aux.z+.5),sw=sin(aAnim.x)*aAnim.y,seed=instanceMatrix[3].x*.37+instanceMatrix[3].z*.21; float s0=float(gl_InstanceID)*2.17+aDye.r*9.;
+  vec3 turnN(vec3 n,float part){ if(part>19.5) return rig(part,position,n); if(part==3.||part==4.) return rotX(n,armA(part)); if(isHead(part)) return rotY(rotX(n,aPose.y),aPose.x); return n; }
+  void crowdPose(inout vec3 p){ float part=floor(aux.z+.5); if(part>19.5){ p=rigP; return; } float sw=sin(aAnim.x)*aAnim.y,seed=instanceMatrix[3].x*.37+instanceMatrix[3].z*.21; float s0=float(gl_InstanceID)*2.17+aDye.r*9.;
     if(part==1.||part==2.){ float a=(part==1.?1.:-1.)*sw*.75; float py=p.y-.34,cz=p.z; p.y=.34+py*cos(a)-cz*sin(a)*.3; p.z=cz-py*sin(a); return; }
     if(part==3.||part==4.){ float a=armA(part); p=rotX(p-vec3(0.,.86,0.),a)+vec3(0.,.86,0.); float wv=smoothstep(1.9,2.3,a); p.x+=wv*sin(uTime*9.+s0)*(p.y-.86)*.32; }
     float br=sin(uTime*1.9+s0); if(part==0.||part==9.) p.xz*=1.+.012*br*smoothstep(.4,.8,p.y);
@@ -62,6 +63,8 @@ const CROWD_FN = /* glsl */`attribute vec4 aAnim,aPose,aDye;
     if(part==8.){ float d=clamp(-p.z-.18,0.,.6); p.x+=sin(uTime*2.6+s0-d*3.)*d*.34; p.y+=sin(uTime*1.7+s0)*d*.08; }
     if(part==9.){ float d=clamp(.98-p.y,0.,1.)*smoothstep(.0,-.12,p.z); p.z-=d*(aAnim.y*.42+.05*sin(uTime*2.1+p.x*4.+s0)); p.x+=d*.09*sin(uTime*1.8+p.y*5.+s0); p.y+=d*aAnim.y*.10; }
     p.y+=abs(cos(aAnim.x))*aAnim.y*.05; p.x+=sw*.03*p.y; }`;
+/* shadows of people, posed like the people themselves */
+let shade; export const crowdShade = () => { if (shade) return shade; shade = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); shade.customProgramCacheKey = () => 'crowdshade'; shade.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.uniforms.uPose = U.uPose; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aux; uniform float uTime;\n' + CROWD_FN).replace('#include <begin_vertex>', '#include <begin_vertex>\n turnN(vec3(0.,1.,0.),floor(aux.z+.5)); crowdPose(transformed);'); }; return shade; };
 const DEFAULT_N = 'vec3 wN=inverseTransformDirection(normal,viewMatrix);';
 
 /* someone at home: now and then a shape goes slowly past behind the paper */
@@ -260,10 +263,11 @@ export class Gfx {
   }
   /* Studio shot of a model for the build menu. */
   thumb(parts, size = 160, face = false, yaw = 0) { const tall = face === 'full'; if (tall) face = false;
+    const folk = parts[0][0].userData.rig; if (folk) parts = parts.map(([g, m]) => [portrait(g), m]);
     const sc = this.ts ??= (() => { const q = new THREE.Scene(), k = new THREE.DirectionalLight(0xffe2b8, 3.4), f = new THREE.DirectionalLight(0x86b8d8, 1.3); k.position.set(-3, 5, 4); f.position.set(4, 2, -2); q.add(k, f, new THREE.HemisphereLight(0xcfe0ea, 0x6a5440, 1.7)); return q; })(), g = new THREE.Group(), bb = new THREE.Box3();
     parts.forEach(([geo, mat]) => { const m = new THREE.Mesh(geo, mat); geo.computeBoundingBox(); bb.union(geo.boundingBox); g.add(m); }); bb.min.y = Math.max(bb.min.y, -.2);
-    const c = bb.getCenter(new THREE.Vector3()), r = bb.getSize(new THREE.Vector3()).length() * (face ? .30 : tall ? .47 : .43), at = new THREE.Vector3(-900, 40, -900); g.position.copy(at).sub(c); sc.add(g);
-    if (yaw) { g.position.sub(at); g.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at); g.rotation.y = yaw; } if (face) { g.position.y = at.y - 1.24; g.rotation.y = -.25; } const cam = new THREE.OrthographicCamera(-r, r, r, -r, .1, 80); cam.layers.enable(1); cam.position.copy(at).add(new THREE.Vector3(...(face ? [0, .12, 1] : tall ? [-.18, .16, 1] : [.5, .62, 1])).normalize().multiplyScalar(30)); cam.lookAt(at);
+    if (folk) { bb.min.set(-.42, 0, -.4); bb.max.set(.42, Math.min(bb.max.y, 1.9), .4); } const c = bb.getCenter(new THREE.Vector3()), r = folk && face ? .30 : bb.getSize(new THREE.Vector3()).length() * (face ? .30 : tall ? .47 : .43), at = new THREE.Vector3(-900, 40, -900); g.position.copy(at).sub(c); sc.add(g);
+    if (yaw) { g.position.sub(at); g.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(at); g.rotation.y = yaw; } if (face) { g.position.y = at.y - (folk ? 1.36 : 1.24); g.rotation.y = -.25; } const cam = new THREE.OrthographicCamera(-r, r, r, -r, .1, 80); cam.layers.enable(1); cam.position.copy(at).add(new THREE.Vector3(...(face ? [0, .12, 1] : tall ? [-.18, .16, 1] : [.5, .62, 1])).normalize().multiplyScalar(30)); cam.lookAt(at);
     const S2 = size * 2, rt = this.trt ??= new THREE.WebGLRenderTarget(S2, S2, { samples: 4 }), px = (rt.setSize(S2, S2), new Uint8Array(S2 * S2 * 4)), cut = U.uCut.value, cp = U.uCamP.value.clone(), am = U.uAmb.value.clone(), cv = U.uCave.value, cc = this.r.getClearColor(new THREE.Color()), ca = this.r.getClearAlpha();
     U.uCut.value = 0; U.uCave.value = 0; U.uAmb.value.setScalar(.25); this.r.setClearColor(0, 0); this.r.setRenderTarget(rt); this.r.clear(); this.r.render(sc, cam); this.r.readRenderTargetPixels(rt, 0, 0, S2, S2, px); this.r.setRenderTarget(null); this.r.setClearColor(cc, ca); U.uCut.value = cut; U.uAmb.value.copy(am); U.uCave.value = cv; U.uCamP.value.copy(cp); sc.remove(g);
     const big = document.createElement('canvas'), out = document.createElement('canvas'); big.width = big.height = S2; out.width = out.height = size; const x = big.getContext('2d'), im = x.createImageData(S2, S2); for (let j = 0; j < S2; j++) for (let i = 0; i < S2; i++) { const a = ((S2 - 1 - j) * S2 + i) * 4, b = (j * S2 + i) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = Math.pow(px[a + k] / 255, 1 / 2.2) * 255; im.data[b + 3] = px[a + 3] > 40 ? 255 : 0; } x.putImageData(im, 0, 0); out.getContext('2d').drawImage(big, 0, 0, size, size); return out;

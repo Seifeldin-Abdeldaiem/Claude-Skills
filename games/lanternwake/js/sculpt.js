@@ -12,7 +12,7 @@ export const cut = (f, g, k = .02) => (x, y, z) => smax(f(x, y, z), g(x, y, z), 
 export const wrap = (f, t, g, k = .012) => (x, y, z) => smax(f(x, y, z) - t, g(x, y, z), k);
 export const mirror = f => (x, y, z) => f(Math.abs(x), y, z);
 
-/* m: mesh builder. o: { lo, hi, res, c: colour or (x,y,z)=>colour, l: layer, k: animation part, e: glow, ur: pattern repeats, inside: hide faces buried in this field } */
+/* m: mesh builder. o: { lo, hi, res, c: colour or (x,y,z)=>colour, l: layer, k: animation part, e: glow, ur: pattern repeats, ax: [x, z] the line it is wound round, occ: how far to look for shade, inside: hide faces buried in this field } */
 /* detail.k: 1 for close-ups, larger for figures far away */
 export const detail = { k: 1 };
 export function blob(m, f, o) {
@@ -21,15 +21,15 @@ export function blob(m, f, o) {
     const d = f(x0 + (I + 1.5) * h, y0 + (J + 1.5) * h, z0 + (K + 1.5) * h), all = Math.abs(d) > R;
     for (let k = K; k < Math.min(K + B, nz); k++) for (let j = J; j < Math.min(J + B, ny); j++) for (let i = I; i < Math.min(I + B, nx); i++) V[k * sx + j * nx + i] = all ? d : f(x0 + i * h, y0 + j * h, z0 + k * h);
   }
-  const id = new Int32Array(nx * ny * nz).fill(-1), col = typeof o.c === 'function' ? o.c : null, base = col ? null : Array.isArray(o.c) ? o.c : C(o.c), ls = o.l ?? L.plain, ur = o.ur || 1;
+  const id = new Int32Array(nx * ny * nz).fill(-1), col = typeof o.c === 'function' ? o.c : null, base = col ? null : Array.isArray(o.c) ? o.c : C(o.c), ls = o.l ?? L.plain, ur = o.ur || 1, [ax, az] = o.ax || [0, 0], far = o.occ || .09;
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], v = new Float32Array(8), e = h * .35;
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const q = k * sx + j * nx + i; let s = 0; for (let a = 0; a < 8; a++) { v[a] = V[q + (a & 1) + (a >> 1 & 1) * nx + (a >> 2) * sx]; if (v[a] < 0) s++; } if (!s || s === 8) continue;
     let px = 0, py = 0, pz = 0, n = 0; for (const [a, b] of E) { if (v[a] < 0 === v[b] < 0) continue; const t = v[a] / (v[a] - v[b]); px += (a & 1) + ((b & 1) - (a & 1)) * t; py += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; pz += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++; }
     let x = x0 + (i + px / n) * h, y = y0 + (j + py / n) * h, z = z0 + (k + pz / n) * h, d = f(x, y, z), gx = f(x + e, y, z) - f(x - e, y, z), gy = f(x, y + e, z) - f(x, y - e, z), gz = f(x, y, z + e) - f(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
     d = clamp(d, -h * .5, h * .5); x -= gx * d; y -= gy * d; z -= gz * d;
-    const oc = f(x + gx * .09, y + gy * .09, z + gz * .09) / .09, ao = .5 + .5 * clamp(oc * 1.1), c = col ? col(x, y, z, gx, gy, gz) : base;
-    id[q] = m.vert(x, y, z, gx, gy, gz, Math.abs(Math.atan2(x, z)) / Math.PI * ur, y * (o.vr || 1.1), c, ls, o.e || 0, o.k || 0, ao * (o.shade ? clamp(.45 + (y - o.shade[0]) / o.shade[1]) : 1));
+    const oc = f(x + gx * far, y + gy * far, z + gz * far) / far, ao = .5 + .5 * clamp(oc * 1.1), c = col ? col(x, y, z, gx, gy, gz) : base;
+    id[q] = m.vert(x, y, z, gx, gy, gz, Math.abs(Math.atan2(x - ax, z - az)) / Math.PI * ur, y * (o.vr || 1.1), c, ls, o.e || 0, o.k || 0, ao * (o.shade ? clamp(.45 + (y - o.shade[0]) / o.shade[1]) : 1));
   }
   const buried = o.inside, P = m.p, quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (buried) { let n = 0; for (const t of [a, b, c, d]) if (buried(P[t * 3], P[t * 3 + 1], P[t * 3 + 2]) < -.012) n++; if (n === 4) return; } flip ? m.ix.push(a, c, b, a, d, c) : m.ix.push(a, b, c, a, c, d); };
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
