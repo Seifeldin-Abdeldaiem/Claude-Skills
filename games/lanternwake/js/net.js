@@ -1,7 +1,7 @@
 /* Playing together. Everyone who has the game open is in one lobby and shares only their own small state object;
    each player's save stays on their own machine. Nothing a friend sends is trusted: it is checked and clipped here. */
 import * as THREE from 'three';
-import { Crowd, emote, EMOTES, swingTurn } from './chars.js';
+import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { heroGeo, packLook, openLook } from './look.js';
 import { levelName } from './gloam.js';
 import { nameOf } from './rare.js';
@@ -119,8 +119,9 @@ export function initNet(G) {
       const on = !S.solo && now - p.at < STALE && near(p, w); if (!on || ins) G.pets.friend(p, dt, clock, scene, false); if (!on) { if (p.crowd) p.crowd.m.visible = false; if (p.dish) p.dish.visible = false; if (p.el) p.el.style.display = 'none'; if (p.say) p.say.style.display = 'none'; p.off = true; continue; }
       if (p.dirty && (!p.worn || now > (p.madeAt || 0) + 1.5)) { p.madeAt = now; for (const g of Object.values(p.geo)) g.dispose(); p.geo = {}; p.worn = null; p.dirty = false; } const kind = ins ? 'bare' : 'out'; if (!p.geo[kind]) { if (made) continue; made = true; p.geo[kind] = heroGeo(p.look, .03, ins); } if (!p.crowd) p.crowd = new Crowd(p.geo[kind], 1); else if (p.worn !== p.geo[kind]) p.crowd.swap(p.geo[kind]); p.worn = p.geo[kind]; if (p.crowd.m.parent !== scene) scene.add(p.crowd.m);
       const dx = p.tx - p.x, dz = p.tz - p.z, far = p.off || Math.hypot(dx, dz) > 7, k = far ? 1 : 1 - Math.exp(-dt * 11); p.off = false; p.x += dx * k; p.z += dz * k; p.y += (p.ty - p.y) * k; const mv = far ? 0 : Math.hypot(dx, dz) * k; p.step += mv * 2.1; p.go += (Math.min(1, mv / Math.max(dt, .001) / 4) - p.go) * Math.min(1, dt * 9); let a = p.try - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); p.ry += a * (far ? 1 : Math.min(1, dt * 12)); p.swing = Math.max(0, p.swing - dt);
-      let em = null; if (p.emT > 0) { p.emT -= dt; if (p.go > .5) p.emT = 0; else em = emote(p.em, p.emD - p.emT); } const sw = p.swing > 0 ? p.swing / (p.swingD || .25) : 0, dash = p.flag & 1, sit = p.flag & 2, fish = p.flag & 4, idle = Math.sin(clock * 1.6 + p.step) * .05, up = p.held ? 1.2 : 0, base = up || (sit ? .4 : fish ? 1 : dash ? -1 : .08 + idle);
-      p.crowd.begin(); p.crowd.put(p.x, p.y + (em?.[3] || 0), p.z, p.ry + (em?.[4] || 0) + (sw > 0 ? swingTurn(p.swingK || 0, 1 - sw) : 0), ins ? 1 : 1.12, p.step, p.go, sw > 0 ? 1.5 : em ? em[0] : base, p.flag & 8 ? .8 : 0, (em?.[2] || 0) + (dash ? .4 : p.go * .08), { yaw: (em?.[5] || 0), pitch: em?.[6] || 0, mouth: em && p.em !== 'bow' ? .6 : p.sayT > 0 ? Math.abs(Math.sin(clock * 11)) * .5 : 0, left: em ? em[1] : up || (sit ? .4 : fish ? .7 : dash ? -1 : .05 + idle) }); p.crowd.end();
+      let em = null; if (p.emT > 0) { p.emT -= dt; if (p.go > .5) p.emT = 0; else em = emote(p.em, p.emD - p.emT); } const sw = p.swing > 0 ? p.swing / (p.swingD || .25) : 0, dash = p.flag & 1, sit = p.flag & 2, fish = p.flag & 4, up = p.held ? 1.2 : 0, base = up || 0;
+      Crowd.act = busy(p.swing, p.swingD, p.swingK, dash, fish ? 1 : 0);
+      p.crowd.begin(); p.crowd.put(p.x, p.y + (em?.[3] || 0), p.z, p.ry + (em?.[4] || 0) + (sw > 0 ? swingTurn(p.swingK || 0, 1 - sw) : 0), ins ? 1 : 1.12, p.step, p.go, em ? em[0] : base, p.flag & 8 ? .8 : 0, em?.[2] || 0, { sit: !!sit, yaw: (em?.[5] || 0), pitch: em?.[6] || 0, mouth: em && p.em !== 'bow' ? .6 : p.sayT > 0 ? Math.abs(Math.sin(clock * 11)) * .5 : 0, left: em ? em[1] : up || 0 }); p.crowd.end();
       if (ins && p.held) { if (p.dishN !== p.held || !p.dish) { p.dish?.removeFromParent(); p.dish = G.inner.plate(p.held - 1); p.dishN = p.held; } if (p.dish.parent !== scene) scene.add(p.dish); p.dish.visible = true; p.dish.position.set(p.x + Math.sin(p.ry) * .42, .92, p.z + Math.cos(p.ry) * .42); } else if (p.dish) p.dish.visible = false;
       if (!ins) G.pets.friend(p, dt, clock, scene, true); if (!ins && slot < slots) G.lamp(slot++, p);
       if (!p.el) { p.el = document.createElement('div'); p.el.className = 'tag pal'; box.append(p.el); } if (p.shown !== p.name) { p.shown = p.name; p.el.textContent = p.name; p.el.style.setProperty('--c', p.hue); }

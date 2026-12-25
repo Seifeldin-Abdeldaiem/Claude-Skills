@@ -46,8 +46,10 @@ export function emote(k, t) {
   return { wave: [2.55, .1, 0, 0, 0, s(t * 5) * .12, .08], bow: [.25, .25, Math.min(1, t * 3, Math.max(0, 1.9 - t) * 3) * .75, 0, 0, 0, -.15], dance: [1.6 + s(t * 7) * .9, 1.6 - s(t * 7) * .9, s(t * 7) * .06, Math.abs(s(t * 7)) * .14, s(t * 3.5) * .9, s(t * 7) * .25, 0], cheer: [2.6, 2.6, 0, Math.abs(s(t * 8)) * .30, 0, 0, .2], clap: [1.15 + s(t * 16) * .14, 1.15 + s(t * 16) * .14, .05, 0, 0, 0, .1], laugh: [.5, .5, .10 + s(t * 14) * .05, Math.abs(s(t * 14)) * .03, 0, 0, .22 + s(t * 14) * .06] }[k];
 }
 
-/* the body turn while a staff swings: k 0 right to left, 1 left to right, 2 a full turn, 3 two turns; e runs 0 to 1 */
-export const swingTurn = (k, e) => { const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? q * 6.283 : k === 3 ? q * 12.566 : (k ? -1 : 1) * (1.05 - q * 2.1) * (1 - Math.max(0, e - .7) / .3); };
+/* the whole body only turns for the big swings (k 2 a full turn, 3 two turns; e runs 0 to 1). The small ones come from hips, shoulders and arms: rig.js */
+export const busy = (swing, d, k, dash, fish) => { if (swing > 0) { DO.act = 'swing'; DO.e = 1 - swing / (d || .25); DO.n = k || 0; } else if (dash) { DO.act = 'dash'; DO.e = .5; } else if (fish) { DO.act = 'fish'; DO.e = fish; DO.n = 0; } else return null; return DO; };
+const DO = { act: '', e: 0, n: 0 };
+export const swingTurn = (k, e) => { if (k < 2) return 0; const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? q * 6.283 : q * 12.566; };
 /* Instanced actors: one draw call per look, each instance with its own pose and dye. A model with a skeleton (userData.rig) keeps a body per person, so that
    everyone walks at their own rhythm; the rest are posed by the four plain numbers of aAnim and aPose. */
 /* the lighter copies keep twice the detail in the face and the hands: they are blown up before the mesh is thinned, and set back afterwards */
@@ -82,12 +84,12 @@ export class Crowd {
     const i = this.n++, act = Crowd.act; Crowd.act = null; if (i >= this.max) { Crowd.who = null; return; } const c0 = U.uCamP.value, dq = (x - c0.x) ** 2 + (y - c0.y) ** 2 + (z - c0.z) ** 2; if (dq < this.near) this.near = dq; const v = this.v, k = i * 28; let pitch = lean, r = 0;
     if (this.rig) {
       const u = this.rig, b = this.b0 = this.body(x, z); r = b.row || 0; if (!r || !owns(r, b)) r = b.row = row(b); const G = GAIT[u.rig] || GAIT.plain, tip = Math.abs(lean) > .95; pitch = tip ? lean : 0;
-      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ga = o?.ga; P.gb = o?.gb; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); if (P.sit && y === SEAT) y = STOOL;
+      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); if (P.sit && y === SEAT) y = STOOL;
     }
     D.position.set(x, y, z); D.rotation.set(pitch, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); if (!this.wet && Crowd.wet(x, z)) this.wet = true; const e = D.matrix.elements; for (let j = 0; j < 16; j++) v[k + j] = e[j]; v[k + 16] = phase; v[k + 17] = stride; v[k + 18] = swing; v[k + 19] = flash;
     if (o) { v[k + 20] = o.yaw || 0; v[k + 21] = o.pitch || 0; v[k + 22] = o.left || 0; v[k + 23] = o.mouth || 0; const c = o.dye; if (c) { v[k + 24] = c[0]; v[k + 25] = c[1]; v[k + 26] = c[2]; v[k + 27] = 1; } else { v[k + 24] = phase * .1 % 1; v[k + 25] = v[k + 26] = v[k + 27] = 0; } } else for (let j = 20; j < 28; j++) v[k + j] = 0; if (r) v[k + 20] = r;
   }
-  end() { this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0; if (this.n && this.base.index?.count > 9000) { const d = Math.sqrt(this.near) / detailK.v, k = d < 12.5 ? 0 : d < 32 ? 1 : 2, g = k ? this.copies()[k] : this.lod ? this.lod[0] : this.m.geometry; if (this.m.geometry !== g) this.m.geometry = g; } if (this.n) { const b = this.b; b.clearUpdateRanges(); b.addUpdateRange(0, this.m.count * 28); b.needsUpdate = true; } }
+  end() { Crowd.who = null; this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0; if (this.n && this.base.index?.count > 9000) { const d = Math.sqrt(this.near) / detailK.v, k = d < 12.5 ? 0 : d < 32 ? 1 : 2, g = k ? this.copies()[k] : this.lod ? this.lod[0] : this.m.geometry; if (this.m.geometry !== g) this.m.geometry = g; } if (this.n) { const b = this.b; b.clearUpdateRanges(); b.addUpdateRange(0, this.m.count * 28); b.needsUpdate = true; } }
 }
 /* one object for every pose, filled anew each time. inside.js seats its guests by putting them at SEAT; STOOL is how high they really sit */
 const P = {}, SEAT = -.27, STOOL = .47;

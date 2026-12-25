@@ -47,7 +47,7 @@ function towards(b, k) { const i = b * 4, f = Q[i] * t4[0] + Q[i + 1] * t4[1] + 
 
 /* ---- what the hands do ---- all in resting coordinates, carried along by the chest */
 /* an old-style arm angle (0 hanging, 1.2 held out, 2.6 overhead) as a path for the hand; x is mirrored for the A side */
-const PATH = [[-1.2, .30, .84, -.30], [-.5, .27, .72, -.16], [0, .235, .655, .02], [.35, .215, .74, .20], [.7, .18, .87, .30], [1.05, .155, .98, .345], [1.4, .15, 1.08, .35], [1.75, .20, 1.24, .30], [2.1, .33, 1.44, .17], [2.65, .30, 1.545, .05], [3.4, .20, 1.56, -.02]];
+const PATH = [[-1.2, .30, .84, -.30], [-.5, .27, .72, -.16], [0, .235, .655, .02], [.35, .215, .74, .20], [.7, .18, .87, .30], [1.0, .155, .90, .345], [1.25, .145, .895, .365], [1.45, .15, 1.06, .36], [1.75, .20, 1.24, .30], [2.1, .38, 1.40, .17], [2.65, .37, 1.475, .06], [3.4, .24, 1.55, -.02]];
 let hx = 0, hy = 0, hz = 0;
 function path(a) { let i = 0; while (i < PATH.length - 2 && a > PATH[i + 1][0]) i++; const p = PATH[i], q = PATH[i + 1], t = clamp((a - p[0]) / (q[0] - p[0]), 0, 1); hx = mix(p[1], q[1], t); hy = mix(p[2], q[2], t); hz = mix(p[3], q[3], t); }
 /* how each thing is carried: h hand at rest, r hand at a run, d and e which way it points (at rest, at a run), k how firmly the arm is given to it, two: the other hand helps, up: stays upright */
@@ -67,7 +67,7 @@ export const GAIT = { plain: PLAIN, old: { ...PLAIN, stoop: .20, bounce: .55, sw
   dead: { ...PLAIN, stoop: .34, bounce: .7, sway: 2.4, arm: .25, pace: .8, foul: 1 }, rush: { ...PLAIN, stoop: .46, bounce: 1.3, sway: 1.6, arm: .5, foul: 1 }, hulk: { ...PLAIN, stoop: .30, bounce: 1, sway: 2, arm: .9, pace: 1.0, foul: .8, wide: .04 }, king: { ...PLAIN, stoop: .10, bounce: .6, sway: 1.1, arm: .5, foul: .55, wide: .03 }, float: { ...PLAIN, float: 1 }, guard: { ...PLAIN, shield: 1, stoop: .10, sway: 1.1, arm: .5, pace: .85, wide: .03 } };
 
 let seeds = 0;
-export const body = () => ({ t: -1, x: 0, y: 0, z: 0, ry: 0, v: 0, lx: 0, lz: 1, m: 0, ph: 0, ac: 0, tu: 0, tx: 0, tz: 0, wx: 0, wz: 0, px: 0, pz: 0, qx: 0, qz: 0, la: 0, ra: 0, le: 0, land: 0, k: 0, act: null, live: false, hit: 0, e: 0, n: 0, sit: 0, slope: 0, seed: (++seeds * .61803) % 1 * 100, foot: 0, lift: 0 });
+export const body = () => ({ t: -1, x: 0, y: 0, z: 0, ry: 0, v: 0, lx: 0, lz: 1, m: 0, ph: 0, ac: 0, tu: 0, tx: 0, tz: 0, wx: 0, wz: 0, px: 0, pz: 0, qx: 0, qz: 0, la: 0, ra: 0, le: 0, land: 0, k: 0, ga: 0, gb: 0, act: null, live: false, hit: 0, e: 0, n: 0, sit: 0, slope: 0, seed: (++seeds * .61803) % 1 * 100, foot: 0, lift: 0 });
 /* foot path. ph: 0 at landing. d: share of the time it is down. Results: fz along the way, fy height of the ankle, fp pitch (toes down is positive) */
 let fz = 0, fy = 0, fp = 0;
 const H0 = .092;
@@ -78,7 +78,7 @@ function step(ph, d, A, run, lift, reachF) {
   const w = (ph - d) / (1 - d); down(1); const y1 = fy, z1 = fz, p1 = fp; down(0); const e = w * w * (3 - 2 * w), hump = S(Math.PI * Math.pow(w, mix(.80, .72, run)));
   fz = mix(z1, fz, e); fy = mix(y1, fy, e) + lift * hump; fp = mix(p1, fp, sst(.35, 1, w)) + mix(.12, .55, run) * S(Math.PI * Math.min(1, w * 1.5)) * (1 - w);
 }
-const REACTS = { swing: 1, pick: 1, chop: 1, fish: 1, dash: 1, reel: 1 };
+const REACTS = { swing: 1, pick: 1, chop: 1, fish: 1, dash: 1, reel: 1, skid: 1 };
 /* o: { yaw, pitch, left, mouth, act, e, n, sit, slope, ga, gb } */
 /* piv: where the lantern hangs, if the thing in the hand has one */
 export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean, flash, o, hold, G) {
@@ -118,7 +118,7 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   step(ph, D, A, run, lift, rf); ax = -narrow + fz * cx; ay = fy; az = fz * cz; ap = fp; aw = -.10 - st.tu * .03; step((ph + .5) % 1, D, A * (1 - limp * .5), run, lift * (1 - limp), rf); bx = narrow + fz * cx; by = fy; bz = fz * cz; bp = fp + limp * .3; bw = .10 - st.tu * .03;
   { const j = 1 - m, q = m * j, w = G.wide || 0; const X = -.094 - w + Math.max(0, sw) * -.012, Y = .098 + w + Math.min(0, sw) * -.012; const da = Math.abs(az - .028) + Math.abs(ax - X), db = Math.abs(bz + .020) + Math.abs(bx - Y); ax = mix(X, ax, m); az = mix(.028 + Math.max(0, sw) * .02, az, m); ay = mix(H0, ay, m) + q * Math.min(.5, da) * .5; ap = mix(0, ap, m); aw = mix(-.24, aw, m); bx = mix(Y, bx, m); bz = mix(-.020 + Math.max(0, -sw) * .03, bz, m); by = mix(H0, by, m) + q * Math.min(.5, db) * .5; bp = mix(0, bp, m); bw = mix(.30, bw, m); }
   /* ground that is not flat: each foot finds its own height, and the hips come down to the lower one */
-  if (o?.ga !== undefined) { const ga = o.ga / s, gb = o.gb / s; ay += ga; by += gb; py += Math.min(0, Math.min(ga, gb)) * .8 + Math.max(0, Math.min(ga, gb)) * .6; }
+  if (o?.ground) { const c = K(ry), q = S(ry), w = 1 - Math.exp(-dt * 26); let a = o.ground(x + (c * ax + q * az) * s, z + (c * az - q * ax) * s) - y, b = o.ground(x + (c * bx + q * bz) * s, z + (c * bz - q * bx) * s) - y; a = clamp(a, -.34, .34); b = clamp(b, -.34, .34); st.ga += (a - st.ga) * w; st.gb += (b - st.gb) * w; const ga = st.ga / s, gb = st.gb / s; ay += ga; by += gb; py += Math.min(0, Math.min(ga, gb)) * .8 + Math.max(0, Math.min(ga, gb)) * .6; }
   /* ---- things done with the whole body ---- */
   let ik = 0, ikx = 0, iky = 0, ikz = 0, il = 0, ilx = 0, ily = 0, ilz = 0, dx = 0, dy = 1, dz = 0, dk = 0;
   if (ak > .002 && REACTS[act]) {
@@ -137,9 +137,10 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
       ik = ak; ikx = .13; iky = .92 + back * .34; ikz = .27 - back * .20; il = ak; ilx = .03; ily = .80 + back * .34; ilz = .25 - back * .16; dx = -.05; dy = mix(.62, 1, back) + nod; dz = mix(.80, -.35, back); dk = ak;
     } else if (act === 'reel') { sPit = mix(sPit, -.28, ak); fa = .20; fb = -.16; low = .10; ik = ak; ikx = .12; iky = 1.16; ikz = .24; il = ak; ilx = .02; ily = 1.0; ilz = .26; dy = .95; dz = .05; dk = ak; }
     else if (act === 'dash') { const g = ak; pPit = mix(pPit, .30, g); sPit = mix(sPit, .34, g); sYaw = mix(sYaw, -.30, g); hPit -= .42 * g; ax = mix(ax, -.06, g); ay = mix(ay, .30, g); az = mix(az, .30, g); ap = mix(ap, .15, g); bx = mix(bx, .06, g); by = mix(by, .22, g); bz = mix(bz, -.50, g); bp = mix(bp, 1.0, g); ik = g; ikx = .28; iky = .86; ikz = -.20; il = g * .9; ilx = -.17; ily = .98; ilz = .30; dx = .10; dy = .42; dz = -.90; dk = g; }
+    else if (act === 'skid') { const g = ak; sPit = mix(sPit, sPit - cz * .30, g); sRoll += cx * .24 * g; py -= .10 * g; ax = mix(ax, -.10 + cx * .28, g); ay = mix(ay, H0 + .01, g); az = mix(az, cz * .32 + .03, g); ap = mix(ap, -cz * .16, g); bx = mix(bx, .11 + cx * .10, g); by = mix(by, H0, g); bz = mix(bz, -.12 + cz * .02, g); bp = mix(bp, .20, g); il = g * .85; ilx = -.36; ily = 1.0; ilz = .10; hPit += .10 * g * cz; }
     py -= low * ak; if (plant > 0) { az = mix(az, fa, plant); bz = mix(bz, fb, plant); bw = mix(bw, .5, plant); aw = mix(aw, -.05, plant); }
   }
-  if (seat > .01) { const g = seat; py = mix(py, -.695 + br * .003, g); pz = mix(pz, -.03, g); pxx *= 1 - g; pPit = mix(pPit, -.06, g); const kick = o?.kick ? S(now * 2.2 + sd) * .05 : 0; ax = mix(ax, -.085, g); bx = mix(bx, .088, g); ay = mix(ay, -.215 + kick, g); by = mix(by, -.215 - kick, g); az = mix(az, .37 + kick, g); bz = mix(bz, .345 - kick, g); ap *= 1 - g; bp *= 1 - g; }
+  if (seat > .01) { const g = seat; py = mix(py, -.695 + br * .003, g); pz = mix(pz, -.03, g); pxx *= 1 - g; pPit = mix(pPit, -.06, g); const kick = o?.kick ? S(now * 2.2 + sd) * .05 : 0; ax = mix(ax, -.085, g); bx = mix(bx, .088, g); const fl = clamp((o?.floor ?? .5) / s - H0 - .01, .02, .215), far = .37 + (.215 - fl) * .85; ay = mix(ay, -fl + kick, g); by = mix(by, -fl - kick, g); az = mix(az, far + kick, g); bz = mix(bz, far - .025 - kick, g); ap *= 1 - g; bp *= 1 - g; }
   if (foul) { const lurch = S(now * 1.3 + sd) * foul; sRoll += lurch * .10; hRoll += S(now * .9 + sd * 2) * .22 * foul; sPit += S(now * 1.9 + sd) * .04 * foul; hPit -= G.stoop * .8; }
   /* ---- bones ---- */
   eul(PEL, -1, pYaw, pPit, pRoll); P[0] = R0[0] + pxx; P[1] = R0[1] + py; P[2] = R0[2] + pz; hang(CHE, PEL); eul(CHE, PEL, sYaw, sPit, sRoll); hang(HEA, CHE);
@@ -150,7 +151,7 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   /* arms: first the swing of a walk, then whatever they are really for */
   hang(UPA, CHE); hang(UPB, CHE); const sa = mix(.40, .82, run) * G.arm * m, el = mix(.20, 1.32, run) * m + .20 * (1 - m), ea = mix(.20, .42, run) * G.arm * m;
   arm(UPA, -1, -pl * sa - .02 + mix(0, -.06, run) * m + .03 * drift * still, mix(.055, .13, run) * m + .02 + br * .012, mix(.10, .42, run) * m + .1, el - K(w2 * (ph - .10)) * ea); arm(UPB, 1, pl * sa - .02 + mix(0, -.06, run) * m - .03 * drift * still, mix(.055, .13, run) * m + .02 + br * .012, mix(.10, .42, run) * m + .1, el + K(w2 * (ph - .10)) * ea);
-  const la = st.la, ra = st.ra; let wa = sst(.12, .5, Math.abs(la)), wb = sst(.16, .55, Math.abs(ra)), wave = 0;
+  let la = st.la, ra = st.ra; if (C0?.up === 1 && !C0.two && ra > 1.7 && la < 1) { la = ra; ra = .1; } let wa = sst(.12, .5, Math.abs(la)), wb = sst(.16, .55, Math.abs(ra)), wave = 0;
   if (foul) { const u = clamp(la / 1.1, -.2, 1), q = 1 - m * .15; hand(UPA, .17 + u * .06, mix(.93, 1.40, u) + S(now * 1.7 + sd) * .03, mix(.35, .16, u), q, -1); hand(UPB, .15 + u * .06, mix(.86, 1.36, u) + S(now * 1.4 + sd * 2) * .04, mix(.31, .16, u), q, 1); wa = wb = 0; }
   if (G.shield) { const c = clamp(-la, 0, .7) / .7; hand(UPA, mix(.05, .34, c), mix(.90, .74, c), mix(.30, .10, c), 1, -1); wa = 0; }
   if (C0 && !foul) {
@@ -158,8 +159,8 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
     if (C0.two && la < 1.9 && !(C0.face && wb < .5 && ra > -.5 && ra < .6 && m > .3)) hand(UPA, -C0.two[0], C0.two[1] + br * .003, C0.two[2], (1 - g * .8) * (1 - il), -1); if (C0.two) wa *= C0.face ? 0 : .3;
     if (C0.up === 1 && (hold === 'tray' || C0.face || hold === 'abacus')) wb = 0;
   }
-  if (wb > .01) { path(ra); if (ra > 1.95) { wave = sst(1.95, 2.3, ra) * S(now * 9.5 + sd); hx += wave * .055; } hand(UPB, hx, hy, hz, wb * (1 - ik), 1); }
-  if (wa > .01) { path(la); if (la > 1.95) hx += sst(1.95, 2.3, la) * S(now * 9.5 + sd + 1) * .04; hand(UPA, hx, hy, hz, wa * (1 - il), -1); }
+  if (wb > .01) { path(ra); if (ra > 1.95) { wave = sst(1.95, 2.3, ra) * S(now * 9.5 + sd); hx += wave * .10; hy -= Math.abs(wave) * .03; } hand(UPB, hx, hy, hz, wb * (1 - ik), 1); }
+  if (wa > .01) { path(la); if (la > 1.95) { wave = sst(1.95, 2.3, la) * S(now * 9.5 + sd + 1); hx += wave * .09; hy -= Math.abs(wave) * .03; } hand(UPA, hx, hy, hz, wa * (1 - il), -1); }
   if (seat > .01 && !C0?.two) { if (wa < .3) hand(UPA, .115, .78, .22, seat * (1 - wa), -1); if (wb < .3 && !C0) hand(UPB, .115, .78, .22, seat * (1 - wb), 1); }
   if (ik > .01) hand(UPB, ikx, iky, ikz, ik, 1); if (il > .01) hand(UPA, -ilx, ily, ilz, il, -1);
   /* ---- the thing in the hand, and whatever dangles from it ---- */
@@ -173,7 +174,7 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   const O = r * TW * 4; for (let b = 0; b < NB; b++) { const i = b * 4, j = b * 3, k = O + b * 8; rot(b, R0[j], R0[j + 1], R0[j + 2]); data[k] = Q[i]; data[k + 1] = Q[i + 1]; data[k + 2] = Q[i + 2]; data[k + 3] = Q[i + 3]; data[k + 4] = P[j] - vx; data[k + 5] = P[j + 1] - vy; data[k + 6] = P[j + 2] - vz; }
   const E = O + NB * 8; data[E] = st.tx; data[E + 1] = st.tz; data[E + 2] = m * mix(.35, 1, run); data[E + 3] = sd; data[E + 4] = o?.mouth || 0; data[E + 5] = br; data[E + 6] = seat; data[E + 7] = 0;
   /* a foot has just come down: whoever asked gets told (dust, splashes, sounds) */
-  const side = ph < .5 ? 0 : 1; if (side !== st.foot) { st.foot = side; st.hit = m > .5 && act !== 'dash' ? side + 1 : 0; } poses.needsUpdate = true;
+  const side = ph < .5 ? 0 : 1; st.hit = 0; if (side !== st.foot) { st.foot = side; st.hit = m > .5 && act !== 'dash' ? side + 1 : 0; } poses.needsUpdate = true;
 }
 function leg(b, x, y, z, pitch, yaw) {
   /* knees point where the toes do */
