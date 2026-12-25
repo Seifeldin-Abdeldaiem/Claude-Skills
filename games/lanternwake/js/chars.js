@@ -5,7 +5,7 @@ import { C, L, tint } from './mb.js';
 import { surf, crowdShade, U } from './gfx.js';
 import { front } from './sculpt.js';
 import { figure, farFigure, FUR, PATS } from './body.js';
-import { GAIT, body, pose, row, owns } from './rig.js';
+import { GAIT, body, pose, row, owns, kept } from './rig.js';
 
 export { figure, farFigure, PATS };
 export { ghost, zombie } from './spirits.js';
@@ -25,12 +25,12 @@ export function eyes(m, f, o) {
     if (o.blush !== 0) { const bx = s * (x0 + .068), byy = y - .062; m.push(bx, byy, front(f, bx, byy) - .004, s * .62, 1, .12); m.ball(0, 0, 0, .040, .023, .008, o.blush || 0xf0907c, L.plain, { n: 5, seg: 10 }); m.pop(); }
     if (o.freckles) for (let i = 0; i < 4; i++) { const X = s * (x0 - .02 + i * .022), Y = y - .055 + (i % 2) * .016; m.ball(X, Y, front(f, X, Y), .0062, .0062, .004, 0xb5673c, L.plain, { n: 3, seg: 6 }); } }
 }
+const at = (m, k, f) => { const o = m.fk; m.fk = k; f(); m.fk = o; };
 export function mouth(m, f, y, o) {
   const P = (x, dy) => [x, y + dy, front(f, x, y + dy) + .002], c = C(0x7a3428), M = o.mouth || 'smile';
   at(m, 5, () => { if (M === 'smile') m.tube([P(-.034, .008), P(-.016, -.004), P(0, -.007), P(.016, -.004), P(.034, .008)], .0075, c, L.plain, 5); if (M === 'cat') m.tube([P(-.044, .004), P(-.022, -.010), P(0, .004), P(.022, -.010), P(.044, .004)], .0075, c, L.plain, 5); if (M === 'flat') m.tube([P(-.026, 0), P(0, .001), P(.026, 0)], .0075, c, L.plain, 5); if (M === 'smirk') m.tube([P(-.030, -.004), P(0, -.004), P(.036, .014)], .0075, c, L.plain, 5); if (M === 'wide') m.tube([P(-.13, .022), P(-.06, -.004), P(0, -.010), P(.06, -.004), P(.13, .022)], .009, c, L.plain, 5); });
   m.fk = 10; m.fu = y - .012; m.ball(0, y - .012, front(f, 0, y - .012) - .004, .026, .0062, .012, 0x5a1c1c, L.plain, { n: 6, seg: 10 }); m.fu = undefined; m.fk = 5;
 }
-/* hair is sculpted from fat, tapering locks */
 
 /* ---- the town crowd: one sculpt per look, and every passer-by dyed their own colour ---- */
 export const DYES = [0xc2453a, 0x2f6f9e, 0x4f8f56, 0x8a5bb0, 0xd98f2e, 0x2f8f8a, 0xd0607e, 0x3f4f9a, 0xa8b43c, 0xe0703a, 0x6f4a8c, 0x3a7a5c, 0xb23a5a, 0x4aa0b8].map(c => C(c));
@@ -59,7 +59,7 @@ function small(geo, cell) {
   const scale = (g, k) => { const P = g.attributes.position.array, X = g.attributes.aux.array; for (let i = 0, n = P.length / 3; i < n; i++) { const c = FINE[X[i * 4 + 2]]; if (c) { P[i * 3] *= k; P[i * 3 + 1] = c + (P[i * 3 + 1] - c) * k; P[i * 3 + 2] *= k; } } };
   scale(geo, 2.1); const g = lite(geo, cell); scale(geo, 1 / 2.1); if (g !== geo) scale(g, 1 / 2.1); return g;
 }
-const D = new THREE.Object3D(); let crowdMat; const BODIES = new WeakMap(), slim = new WeakMap();
+const D = new THREE.Object3D(); let crowdMat, lastT = -1, turnN = 0; const BODIES = new WeakMap(), slim = new WeakMap();
 export class Crowd {
   /* set by the island: true where someone could be mirrored in water */
   static wet = null;
@@ -85,7 +85,11 @@ export class Crowd {
     const i = this.n++, act = Crowd.act; Crowd.act = null; if (i >= this.max) { Crowd.who = null; return; } const c0 = U.uCamP.value, dq = (x - c0.x) ** 2 + (y - c0.y) ** 2 + (z - c0.z) ** 2; if (dq < this.near) this.near = dq; const v = this.v, k = i * 28; let pitch = lean, r = 0;
     if (this.rig) {
       const u = this.rig, b = this.b0 = this.body(x, z); r = b.row || 0; if (!r || !owns(r, b)) r = b.row = row(b); const G = GAIT[u.rig] || GAIT.plain, tip = Math.abs(lean) > .95; pitch = tip ? lean : 0;
-      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); if (P.sit && y === SEAT) y = STOOL;
+      /* far off, a pose is worked out every second or third frame, in turn; nobody can tell */
+      const now = U.uTime.value, nth = dq > 1100 ? 3 : dq > 330 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
+      if (nth > 1 && b.t >= 0 && now - b.t < .1 && now >= b.t && (turnN + r) % nth) kept(r); else {
+      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); }
+      if (y === SEAT) y = STOOL;
     }
     D.position.set(x, y, z); D.rotation.set(pitch, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); if (!this.wet && Crowd.wet(x, z)) this.wet = true; const e = D.matrix.elements; for (let j = 0; j < 16; j++) v[k + j] = e[j]; v[k + 16] = phase; v[k + 17] = stride; v[k + 18] = swing; v[k + 19] = flash;
     if (o) { v[k + 20] = o.yaw || 0; v[k + 21] = o.pitch || 0; v[k + 22] = o.left || 0; v[k + 23] = o.mouth || 0; const c = o.dye; if (c) { v[k + 24] = c[0]; v[k + 25] = c[1]; v[k + 26] = c[2]; v[k + 27] = 1; } else { v[k + 24] = phase * .1 % 1; v[k + 25] = v[k + 26] = v[k + 27] = 0; } } else for (let j = 20; j < 28; j++) v[k + j] = 0; if (r) v[k + 20] = r;

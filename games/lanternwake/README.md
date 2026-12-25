@@ -56,12 +56,12 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `world.js`, `build.js`, `flora.js`, `spots.js`, `sky.js` the island, buildings, plants, scenic places, weather.
 - `herd.js` every still thing on the island in one shared draw list per kind: distance copies, view and shadow picking, kept shadows. `mood.js` air, light and mist per place, and `world.mood.eerie(amount, x, z, radius)`. `life.js` petals, steam, moths, fireflies, fish and birds. `guide.js` the words of How to play.
 - `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
-- `chars.js`, `sculpt.js`, `look.js` sculpted characters and the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
+- `body.js` sculpts people and animal folk (figure, clothes, hair, faces, hats, things in the hand), `spirits.js` the ghost, the dead and the wardens, `sculpt.js` the shapes underneath. `rig.js` seventeen bones, the gaits and every pose, worked out per body each frame and written to one small texture that the crowd shader reads. `chars.js` the town's looks, gestures and the crowds that draw them, `look.js` the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
 - `hounds.js`, `dogs.js` the three dogs: models and movement; timetable, friendship, small scenes.
 - `story.js` every word and step of the long story, `tale.js` runs it. `eerie.js` the small wrong things. `evening.js` what townspeople do together, rain, going home, what they remember of last night, placed sounds.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
-- `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` acceleration, dash, which prompt wins, holding E to gather.
+- `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` walk, run, arcs, skids and dash, which prompt wins, holding E to gather.
 - `map.js` the small and large map. `gloam.js` the wood: gate, foraging, losses. `wood.js` its models and theme. `rare.js` the three ingredients. `witch.js` Nettle's story.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.
 - `share.js` places owned together and how two edits are merged.

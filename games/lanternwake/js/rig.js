@@ -16,6 +16,8 @@ function grow() { const d = new Float32Array(TW * 4 * (size *= 2)); d.set(data);
 /* a row for each body on show; rows nobody has used for a while are handed on */
 export function row(who) { if (top > 8) for (let i = 1; i < top; i++) if (stamp - used[i] > 3000) { owner[i] = who; used[i] = stamp; return i; } if (top < ROWS) { if (top >= size) grow(); owner[top] = who; used[top] = stamp; return top++; } for (let i = 1; i < ROWS; i++) if (stamp - used[i] > 400) { owner[i] = who; return i; } return 0; }
 export const owns = (r, who) => owner[r] === who;
+/* still on show, though not posed anew this time */
+export const kept = r => { used[r] = ++stamp; };
 
 const S = Math.sin, K = Math.cos, clamp = (x, a, b) => x < a ? a : x > b ? b : x, sst = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 /* ---- small quaternion kit, all in place ---- */
