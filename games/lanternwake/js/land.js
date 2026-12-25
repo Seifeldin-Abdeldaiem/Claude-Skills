@@ -1,4 +1,4 @@
-/* Build mode for the player's own land: a 22 x 22 metre plot saved as a list of placed pieces plus painted ground. */
+/* Build mode for the player's own land: a 52 x 30 metre plot saved as a list of placed pieces plus painted ground. */
 import * as THREE from 'three';
 import { U } from './gfx.js';
 import { LAND } from './world.js';
@@ -42,9 +42,20 @@ export const CAT = {
 };
 const TABS = ['Homes', 'Garden', 'Lights', 'Decor', 'Ground'], SW = ['#6f8a3a', '#b08c66', '#a8a096', '#d8b684', '#6a452e'];
 export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0]], g: '0'.repeat(LAND.w * LAND.d), rent: 0 });
+/* The plot used to be 22 x 22 from the same corner. Its ground is one long row of digits, so an old row has to be laid out again on the wider plot. */
+export function fitGround(g) {
+  const n = LAND.w * LAND.d; g = String(g ?? ''); if (!/^[0-4]*$/.test(g)) return '0'.repeat(n); if (g.length === n) return g; if (g.length !== 484) return g.padEnd(n, '0').slice(0, n);
+  let s = ''; for (let j = 0; j < LAND.d; j++) s += (j < 22 ? g.slice(j * 22, j * 22 + 22) : '').padEnd(LAND.w, '0'); return s;
+}
+/* shared land names each painted square; the old names counted along the old rows */
+export const fitKey = k => /^g\d+$/.test(k) && +k.slice(1) < 484 ? `g${k.slice(1) % 22},${Math.floor(k.slice(1) / 22)}` : k;
+export function mendLand(S) {
+  if (!S.land || typeof S.land !== 'object') S.land = freshLand(); if (!Array.isArray(S.land.items)) S.land.items = []; S.land.g = fitGround(S.land.g);
+  for (const s of Array.isArray(S.shares) ? S.shares : []) { if (s?.kind !== 'land') continue; if (s.doc?.land) s.doc.land.g = fitGround(s.doc.land.g); for (const k of Object.keys(s.M || {})) { const q = fitKey(k); if (q !== k) { if (!(q in s.M)) s.M[q] = s.M[k]; delete s.M[k]; } } s.dig = null; }
+}
 export const homes = land => land.items.filter(i => CAT[i[0]]?.folk).length;
 
-export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, toast, save, hud, sparks }) {
+export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, toast, save, hud, sparks, at }) {
   const $ = id => document.getElementById(id), scene = world.scene, LW = LAND.w, LD = LAND.d, apply = () => world.setLand(land, CAT), show = other => { guest = other; world.setLand(other || land, CAT); }; let home = S, land = S.land, guest = null, share = 1;
   let on = false, tab = 'Homes', sel = null, rot = 0, moving = null, tool = null, cell = null, down = false, ok = false, thumbs = null;
   const cam = { x: LAND.x + LW / 2, z: LAND.z + LD / 2, zoom: 1.35 };
@@ -94,11 +105,11 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   canvas.addEventListener('pointermove', e => { if (!on) return; if (e.pointerType === 'mouse' || down) aim(e); if (down && sel && CAT[sel].g !== undefined) place(); refresh(); });
   canvas.addEventListener('pointerdown', e => { if (!on) return; e.stopImmediatePropagation(); aim(e); refresh(); if (e.button === 2) return pick(null); if (sel) { if (CAT[sel].g !== undefined) { place(); down = true; } else if (e.pointerType === 'mouse') place(); else down = true; } else { const i = under(cell.x, cell.z); if (i >= 0) tool === 'clear' ? remove(i) : lift(i); } }, true);
   addEventListener('pointerup', () => { if (down && sel && CAT[sel].g !== undefined) save(); down = false; });
-  addEventListener('wheel', e => { if (on) cam.zoom = Math.max(.75, Math.min(1.7, cam.zoom + Math.sign(e.deltaY) * .12)); }, { passive: true });
-  function toggle(v = !on) { if (v === on) return; if (!v) pick(null); on = v; grid.visible = v; document.body.classList.toggle('building', v); cell = null; U.uCut.value = v ? 0 : 1; if (v) { cam.x = LAND.x + LW / 2; cam.z = LAND.z + LD / 2 + 3; draw(); } else { refresh(); save(); hud(); } }
+  addEventListener('wheel', e => { if (on) cam.zoom = Math.max(.75, Math.min(2.5, cam.zoom + Math.sign(e.deltaY) * .12)); }, { passive: true });
+  function toggle(v = !on) { if (v === on) return; if (!v) pick(null); on = v; grid.visible = v; document.body.classList.toggle('building', v); cell = null; U.uCut.value = v ? 0 : 1; if (v) { const p = at?.(); cam.x = p ? Math.max(LAND.x + 9, Math.min(LAND.x + LW - 9, p.x)) : LAND.x + LW / 2; cam.z = p ? Math.max(LAND.z + 7, Math.min(LAND.z + LD - 3, p.z)) : LAND.z + LD / 2 + 3; draw(); } else { refresh(); save(); hud(); } }
   function key(k) { if (k === 'escape') { sel || tool ? pick(null) : toggle(false); return true; } if (k === 'b') toggle(false); if (k === 'r') turn(); if (k === 'x') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); refresh(); } return true; }
   const rate = () => land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0) / share, use = (h, n = 1) => { if (h !== home && on) toggle(false); home = h; land = h.land; share = n; if (!guest) apply(); if (on) { draw(); refresh(); } };
   apply();
-  return { show, use, CAT, get busy() { return !!moving; }, get land() { return land; }, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15)); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15)); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); if (home !== S) { const q = S.land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0); S.land.rent = Math.min(q * 90, (S.land.rent || 0) + q * dt / 60); } } };
+  return { show, use, CAT, get busy() { return !!moving; }, get land() { return land; }, get on() { return on; }, cam, toggle, key, place, pick, lift, remove, aim, rate, set cell(c) { cell = c; refresh(); }, set rot(r) { rot = r; refresh(); }, pan(x, z, dt) { cam.x = Math.max(LAND.x, Math.min(LAND.x + LW, cam.x + x * dt * 15 * Math.max(1, cam.zoom))); cam.z = Math.max(LAND.z, Math.min(LAND.z + LD + 3, cam.z + z * dt * 15 * Math.max(1, cam.zoom))); }, tick(dt) { const r = rate(); land.rent = Math.min(r * 90, (land.rent || 0) + r * dt / 60); if (home !== S) { const q = S.land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0); S.land.rent = Math.min(q * 90, (S.land.rent || 0) + q * dt / 60); } } };
 }
 export { I };

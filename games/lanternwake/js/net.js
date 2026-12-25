@@ -5,7 +5,7 @@ import { Crowd, emote, EMOTES, swingTurn } from './chars.js';
 import { heroGeo, packLook, openLook } from './look.js';
 import { levelName } from './gloam.js';
 import { nameOf } from './rare.js';
-import { CAT } from './land.js';
+import { CAT, fitGround } from './land.js';
 import { LAND, PLACES } from './world.js';
 import { FURN, WALLS, FLOORS } from './decor.js';
 import { ic } from './icons.js';
@@ -17,9 +17,9 @@ const HUES = ['#ffb050', '#7fd6ff', '#ff8fb4', '#a6e86a', '#c9a2ff', '#ffe066', 
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d, clean = (s, n) => String(s ?? '').replace(/[<>&"'`\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, n);
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 const list = v => Array.isArray(v) ? v : [];
-const packG = g => g.replace(/(\d)\1{2,}/g, (m, c) => `${c}x${m.length.toString(36)}.`), openG = s => { const n = LAND.w * LAND.d, g = String(s ?? '').slice(0, 2000).replace(/(\d)x([0-9a-z]{1,3})\./g, (m, c, k) => c.repeat(Math.min(n, parseInt(k, 36)))); return /^[0-4]+$/.test(g) && g.length === n ? g : '0'.repeat(n); };
+const packG = g => g.replace(/(\d)\1{2,}/g, (m, c) => `${c}x${m.length.toString(36)}.`), openG = s => { const n = LAND.w * LAND.d, g = String(s ?? '').slice(0, 2000).replace(/(\d)x([0-9a-z]{1,3})\./g, (m, c, k) => c.repeat(Math.min(n, parseInt(k, 36)))); return fitGround(g); };
 const roomOf = d => ({ items: list(d?.items).slice(0, 260).filter(i => Array.isArray(i) && Object.hasOwn(FURN, i[0])).map(i => [i[0], num(i[1], 0, 14), num(i[2], 0, 14), num(i[3], 0, 3) | 0]), wall: num(d?.wall, 0, WALLS.length - 1) | 0, floor: num(d?.floor, 0, FLOORS.length - 1) | 0 });
-const landOf = d => ({ items: list(d?.items).slice(0, 400).filter(i => Array.isArray(i) && Object.hasOwn(CAT, i[0]) && CAT[i[0]].m).map(i => { const r = num(i[3], 0, 3) | 0, c = CAT[i[0]], w = r % 2 ? c.d : c.w, h = r % 2 ? c.w : c.d; return [i[0], num(i[1], 0, LAND.w - w) | 0, num(i[2], 0, LAND.d - h) | 0, r, ...(i[4] ? [num(i[4], 1, 1e6) | 0] : [])]; }), g: openG(d?.g), rent: 0 });
+const landOf = d => ({ items: list(d?.items).slice(0, 900).filter(i => Array.isArray(i) && Object.hasOwn(CAT, i[0]) && CAT[i[0]].m).map(i => { const r = num(i[3], 0, 3) | 0, c = CAT[i[0]], w = r % 2 ? c.d : c.w, h = r % 2 ? c.w : c.d; return [i[0], num(i[1], 0, LAND.w - w) | 0, num(i[2], 0, LAND.d - h) | 0, r, ...(i[4] ? [num(i[4], 1, 1e6) | 0] : [])]; }), g: openG(d?.g), rent: 0 });
 export const freshName = () => ['Pip', 'Fern', 'Moss', 'Juniper', 'Sorrel', 'Wren', 'Clover', 'Bramble', 'Tansy', 'Rook'][Math.random() * 10 | 0];
 
 export function initNet(G) {
@@ -45,7 +45,7 @@ export function initNet(G) {
     p.dog = num(d.a, 0, 3) | 0;
     const o = list(d.o); p.o = [clean(o[0], 28) || 'The Lantern Kitchen', !!o[1], num(o[2], 0, 100), num(o[3], 0, 9999), num(o[4], 0, 9999), num(o[5], 0, 9999)];
     const w = list(d.w); p.w = w[0] === 'c' ? ['c', num(w[1], 1, 999, 1) | 0, num(w[2], 0, 4e9) | 0, num(w[3], 0, 1e9)] : w[0] === 'i' ? ['i', String(w[1]).slice(0, 6), String(w[2]).slice(0, 12), num(w[3], 0, 1e9), w[4] ? 1 : 0] : ['o'];
-    const m = list(d.m); p.tx = num(m[0], -20000, 20000) / 100; p.tz = num(m[1], -20000, 20000) / 100; p.ty = num(m[2], -1000, 4000) / 100; p.try = num(m[3], -700, 700) / 100; p.flag = num(m[4], 0, 255) | 0; p.held = num(m[5], 0, 5) | 0; p.talk = num(m[6], 0, 60) | 0; if (isNew) { p.x = p.tx; p.z = p.tz; p.y = p.ty; p.ry = p.try; }
+    const m = list(d.m); p.tx = num(m[0], -24000, 24000) / 100; p.tz = num(m[1], -24000, 24000) / 100; p.ty = num(m[2], -1000, 4000) / 100; p.try = num(m[3], -700, 700) / 100; p.flag = num(m[4], 0, 255) | 0; p.held = num(m[5], 0, 5) | 0; p.talk = num(m[6], 0, 60) | 0; if (isNew) { p.x = p.tx; p.z = p.tz; p.y = p.ty; p.ry = p.try; }
     const lk = JSON.stringify(d.k); if (lk !== p.lk) { p.lk = lk; p.look = openLook(d.k); p.dirty = true; }
     blob(p, list(d.d)); const xs = list(d.x).filter(a => Array.isArray(a) && Number.isInteger(a[0])).slice(-10); if (p.seq === null) p.seq = xs.length ? xs[xs.length - 1][0] : 0; else for (const a of xs) if (a[0] > p.seq) { p.seq = a[0]; if (!S.solo) did(p, a); } return p;
   }
@@ -73,7 +73,7 @@ export function initNet(G) {
   /* ---- sending larger things (land, rooms) a piece at a time, only while a friend is asking ---- */
   let want = []; const wait = [];
   const blobOf = (key, p) => { if (key[0] === 's') return share.mayRead(p, key) ? share.blob(key) : null; const H = share.home(); if (key === 'land') return { items: H.land.items, g: packG(H.land.g) }; if (key === 'eat') { const E = share.eatery(); return { at: share.eatId(), pk: 'eat', menu: E.menu, price: E.price, room: { items: E.room.items, wall: E.room.wall, floor: E.room.floor } }; } const it = H.land.items.find(i => i[4] && String(i[4]) === key), r = it && share.room(it[0], it[4]); return r ? { at: r.id, pk: r.key, kind: it[0], items: r.data.items, wall: r.data.wall, floor: r.data.floor } : null; };
-  function blob(p, d) { const [key, h, i, n, s] = d; if (typeof key !== 'string' || typeof s !== 'string' || !want.some(w => w[0] === p.tag && w[1] === key)) return; const c = num(n, 1, 90, 1) | 0; let b = p.blobs[key]; if (b?.done === h) return; if (!b || b.h !== h) b = p.blobs[key] = { ...b, h, parts: Array(c).fill(null) }; if (i >= 0 && i < b.parts.length) b.parts[i | 0] = s; if (b.parts.some(x => x === null)) return; if (hash(b.parts.join('')) !== h) { delete p.blobs[key]; return; } let v; try { v = JSON.parse(b.parts.join('')); } catch { return; } b.done = h; b.v = key[0] === 's' ? { v: unpacked(v?.v) } : key === 'land' ? landOf(v) : key === 'eat' ? { at: String(v.at).slice(0, 6), pk: 'eat', menu: list(v.menu).filter(x => typeof x === 'string').slice(0, 5), price: num(v.price, 0, 2, 1) | 0, room: roomOf(v.room) } : { at: String(v.at).slice(0, 6), pk: String(v.pk).slice(0, 12), kind: String(v.kind), ...roomOf(v) }; b.n = (b.n || 0) + 1; asks(); }
+  function blob(p, d) { const [key, h, i, n, s] = d; if (typeof key !== 'string' || typeof s !== 'string' || !want.some(w => w[0] === p.tag && w[1] === key)) return; const c = num(n, 1, 160, 1) | 0; let b = p.blobs[key]; if (b?.done === h) return; if (!b || b.h !== h) b = p.blobs[key] = { ...b, h, parts: Array(c).fill(null) }; if (i >= 0 && i < b.parts.length) b.parts[i | 0] = s; if (b.parts.some(x => x === null)) return; if (hash(b.parts.join('')) !== h) { delete p.blobs[key]; return; } let v; try { v = JSON.parse(b.parts.join('')); } catch { return; } b.done = h; b.v = key[0] === 's' ? { v: unpacked(v?.v) } : key === 'land' ? landOf(v) : key === 'eat' ? { at: String(v.at).slice(0, 6), pk: 'eat', menu: list(v.menu).filter(x => typeof x === 'string').slice(0, 5), price: num(v.price, 0, 2, 1) | 0, room: roomOf(v.room) } : { at: String(v.at).slice(0, 6), pk: String(v.pk).slice(0, 12), kind: String(v.kind), ...roomOf(v) }; b.n = (b.n || 0) + 1; asks(); }
   const asks = () => put('u', want.length ? want.map(([t, k]) => [t, k, pals.get(t)?.blobs[k]?.done || 0]) : null);
   const ask = (t, k) => { if (!want.some(w => w[0] === t && w[1] === k)) want.push([t, k]); asks(); }, unask = (t, k) => { want = want.filter(w => !(w[0] === t && w[1] === k)); asks(); };
   function fetch(t, k) { ask(t, k); return new Promise(ok => wait.push({ t, k, ok, end: now + 14 })); }
@@ -166,7 +166,7 @@ export function initNet(G) {
       $('who').onclick = e => { const b = e.target.closest('button'), p = pals.get(b?.dataset.go || b?.dataset.land || b?.dataset.share); if (!p) return; if (b.dataset.share) return share.offer(p); closePanel(); b.dataset.go ? go(p) : land(p); };
     });
   }
-  async function land(p) { if (view === p.tag) { seeLand(null); return toast('Your own land is back'); } toast(`Asking ${p.name} for the way`); const v = await fetch(p.tag, 'land'); if (!v || !pals.has(p.tag)) return toast(`${p.name} did not answer`); seeLand(p.tag); G.hop(LAND.x - 1.5, LAND.z + LAND.d / 2, `${p.name}'s land`); }
+  async function land(p) { if (view === p.tag) { seeLand(null); return toast('Your own land is back'); } toast(`Asking ${p.name} for the way`); const v = await fetch(p.tag, 'land'); if (!v || !pals.has(p.tag)) return toast(`${p.name} did not answer`); seeLand(p.tag); G.hop(LAND.x - 1.5, LAND.z + 11, `${p.name}'s land`); }
   async function go(p) {
     if (p.w[0] === 'c') return G.goDown(p.w[1]); if (p.w[0] === 'i') { const id = p.w[1], key = p.w[2]; if (share.byId(id)) return share.go(id, key); const o = pals.get(id) || live().find(q => q.w[1] === id && q.w[4]) || live().find(q => q.l.includes(id)) || p; if (key === 'home') return toast('Only its owners have the key to that house'); return visit(id === tag ? tag : o.tag, key); }
     if (onLand(p.tx, p.tz) && p.g !== landNow()) { const s = share.byId(p.g); if (s || p.g === tag) { seeLand(null); S.landAt = !s || s.mine ? null : s.id; G.moved(); } else { const o = live().find(q => q.l[0] === p.g); if (!o || !await fetch(o.tag, 'land')) return toast('The way there is hidden for now'); seeLand(o.tag); } } G.hop(p.tx, p.tz, null, true);

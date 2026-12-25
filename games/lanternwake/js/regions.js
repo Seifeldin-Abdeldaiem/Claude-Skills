@@ -12,7 +12,7 @@ import { flowM, SPOTS, clearFar } from './spots.js';
 export const FAR_PLACES = [
   { name: 'Long White Fall', x: -46, z: -172, r: 21 }, { name: 'Tansy Mill', x: 174, z: 14, r: 30 }, { name: 'Lamp Point', x: 193, z: 190, r: 22 }, { name: 'Beck Gorge', x: -134, z: -152, r: 26 }, { name: 'Reedwater', x: -186, z: 118, r: 28 },
   { name: 'Pearl String Isles', x: 0, z: 182, r: 58 }, { name: 'Snowbell Heights', x: -6, z: -206, r: 46 }, { name: 'Copper Steps', x: 158, z: -132, r: 62 }, { name: 'Stillmere', x: -178, z: 10, r: 42 }, { name: 'Meltwater Vale', x: 8, z: -142, r: 52 }, { name: 'The Elder Grove', x: -206, z: -76, r: 34 },
-  { name: 'Saltglass Coast', x: 160, z: 146, r: 46 }, { name: 'Reedwater Marsh', x: -160, z: 134, r: 58 }, { name: 'Oldroot Forest', x: -142, z: -44, r: 70 }, { name: 'Windrow Plain', x: 172, z: 34, r: 82 }, { name: 'Snowbell Heights', x: 0, z: -205, r: 120, far: 1 },
+  { name: 'Saltglass Coast', x: 160, z: 146, r: 46 }, { name: 'Reedwater Marsh', x: -148, z: 142, r: 58 }, { name: 'Oldroot Forest', x: -142, z: -44, r: 70 }, { name: 'Windrow Plain', x: 178, z: 56, r: 86 }, { name: 'Snowbell Heights', x: 0, z: -205, r: 120, far: 1 },
 ];
 /* stones that remember who touched them */
 export const WAYS = [
