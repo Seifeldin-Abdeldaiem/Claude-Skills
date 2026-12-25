@@ -365,7 +365,7 @@ function interaction() {
       toast(`${COIN} +${got}${tip ? ' with a tip' : ''}`); sfx.coin(); sparks.burst(best.x, player.y + 1.6, best.z, 0xffd070, 26, 2.6, .9, .22, 2); net.act('q', best.id); dismiss(best); hud(); save();
     }];
   }
-  const who = people.prompt(player); if (who && !feel.nodeFirst(people.V, world.nodes)) return who; const find = eggs.prompt() || odd.prompt(); if (find) return find;
+  const who = people.prompt(player); if (who && !feel.nodeFirst(people.V, world.nodes) && !(/^Pet /.test(who[0]) && odd.prompt())) return who; const find = eggs.prompt() || odd.prompt(); if (find) return find;
   if (near(HALL, 2)) return [`${net.share.eatery().nights ? 'Step into' : 'Open up'} ${net.share.eatery().name}`, () => net.hall()]; const hd = homeDoor(); if (hd) return hd;
   const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
   if (near(W.RENT, 2.2)) { const r = Math.floor(build.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; build.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
@@ -408,8 +408,7 @@ function interaction() {
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
     }, true];
   }
-  const hi = feel.calm && people.passer(player); if (hi) return hi;
-  const pal = net.prompt(player.x, player.z); if (pal) return pal; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
+  const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
   if (atHome) return ['Build on your land', () => build.toggle(true)];
   return eggs.idlePrompt();
 }

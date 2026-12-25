@@ -54,7 +54,7 @@ const FLAME = '<svg viewBox="0 0 32 32"><path d="M16 3c1 6 8 9 8 17a8 8 0 0 1-16
 
 export function initNight(G) {
   const { S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN } = G; css(CSS);
-  S.wish = S.wish && typeof S.wish === 'object' ? S.wish : {}; S.stamps ||= 0;
+  S.wish = S.wish && typeof S.wish === 'object' ? S.wish : {}; S.stamps = Math.max(0, S.stamps | 0);
   const card = document.createElement('div'); card.id = 'stampc'; document.body.append(card);
   let n = 0, list = [], news = false, tick = 0, wasCur = null, wasEm = null, wasRest = null, land = -1, cats = new Set(), html = '', trip = 0, queue = [];
   const rec = () => S.wish[n] ||= { g: list.map(() => 0), d: 0, who: [] };

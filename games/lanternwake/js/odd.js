@@ -33,7 +33,7 @@ export function initOdd(G) {
   const count = () => IDS.filter(has).length;
 
   /* ---- 1. two boots, taller than you ---- */
-  const rack = mesh(K.rackGeo(), RACK, .12), boots = new THREE.InstancedMesh(K.giantBoot(), surf('solid'), 2), pair = mesh(K.pairGeo(), UGG, .5, 1.12); boots.castShadow = boots.receiveShadow = true; boots.frustumCulled = false; boots.userData.on = !S.uggs; scene.add(boots); far.push([boots, 52]); pair.userData.on = false; pair.visible = false;
+  const rack = mesh(K.rackGeo(), RACK, .12), boots = new THREE.InstancedMesh(K.giantBoot(), surf('solid'), 2), pair = mesh(K.pairGeo(), UGG, .5, 1.12); boots.castShadow = boots.receiveShadow = true; boots.frustumCulled = false; boots.userData.on = !S.uggs; scene.add(boots); far.push([boots, 42]); pair.userData.on = false; pair.visible = false;
   const B = [-1, 1].map((s, i) => ({ x: UGG.x + s * 1.02, z: UGG.z + s * .16, ry: .30 + s * .16, r: .95, sx: 0, sz: 0, vx: 0, vz: 0, q: 0, i, s: 1, burst: false })), uy = gy(UGG.x, UGG.z); let hits = 0, gone = S.uggs ? 9 : 0, fluff = 0;
   /* real tufts of wool: they pop out, slow down in the air and sail to the ground */
   const TN = 130, tufts = new THREE.InstancedMesh(K.tuftGeo(), solid, TN), W = Array.from({ length: TN }, () => ({ t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, r: 0 })); tufts.frustumCulled = false; tufts.castShadow = false; tufts.visible = false; scene.add(tufts); let tn = 0, wt = 0;
