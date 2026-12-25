@@ -20,8 +20,8 @@ function flock(n, fill, vs, fs, uniforms, o = {}) {
 }
 
 export class Life {
-  /* things: everything that stands on the island (name and matrix), shore: metres to water, water: true where a fish can swim */
-  constructor(scene, things, shore, water, H, spring) {
+  /* things: everything that stands on the island (name and matrix), shore: metres to water, water: true where a fish can swim, pools: small ponds that always have carp */
+  constructor(scene, things, shore, water, H, spring, pools = []) {
     const R = rng(909), of = rx => things.filter(t => rx.test(t.name)).map(t => t.m.elements), pick = (l, n) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l.slice(0, n); }; this.all = []; this.t = 14; const add = m => { scene.add(m); this.all.push(m); return m; };
 
     /* petals and leaves: each lies still for a while, hops on with the wind, and jumps aside when someone walks through */
@@ -51,13 +51,13 @@ export class Life {
       'void main(){ float d=dot(q,q); if(d>1.) discard; float g=exp(-d*7.)*(1.-d); gl_FragColor=vec4(v.rgb*(g*1.3+exp(-d*90.)*4.),0.); }', {}, { order: 4 }));
 
     /* under and on the water: 0 a fish, 1 a ring where one came up, 2 the light of a boat far out */
-    const wet = []; for (let n = 0; n < 24000 && wet.length < 120; n++) { const x = (R() * 2 - 1) * (H - 3), z = (R() * 2 - 1) * (H - 3); if (!water(x, z)) continue; const k = wet.length % 5 < 3 ? 0 : 1; if (k === 0 && !(water(x + 1.7, z) && water(x - 1.7, z) && water(x, z + 1.7) && water(x, z - 1.7))) continue; if (wet.some(w => Math.hypot(w[0] - x, w[1] - z) < 4)) continue; wet.push([x, z, k]); } for (let i = 0; i < 26; i++) { const w = i / 26 * 6.28 + R() * .2, r = H * 1.12 + 10 + R() * 34; wet.push([Math.cos(w) * r, Math.sin(w) * r, 2]); }
+    const wet = pools.map(([x, z]) => [x, z, 0]); for (let n = 0; n < 24000 && wet.length < 120; n++) { const x = (R() * 2 - 1) * (H - 3), z = (R() * 2 - 1) * (H - 3); if (!water(x, z)) continue; const k = wet.length % 5 < 3 ? 0 : 1; if (k === 0 && !(water(x + 1.7, z) && water(x - 1.7, z) && water(x, z + 1.7) && water(x, z - 1.7))) continue; if (wet.some(w => Math.hypot(w[0] - x, w[1] - z) < 4)) continue; wet.push([x, z, k]); } for (let i = 0; i < 26; i++) { const w = i / 26 * 6.28 + R() * .2, r = H * 1.12 + 10 + R() * 34; wet.push([Math.cos(w) * r, Math.sin(w) * r, 2]); }
     this.pond = add(flock(wet.length, i => [[wet[i][0], wet[i][1], wet[i][2], R()], [R(), R(), R(), R()]], `void main(){ q=position.xz*2.; vec3 p; float k=0.;
         if(a.z<.5){ float s=b.x<.5?1.:-1.,w=uTime*(.22+.25*b.y)*s+a.w*40.; float r=.8+.8*b.z+.25*sin(uTime*.31+b.w*9.); vec2 c=a.xy+vec2(cos(w),sin(w))*r,h=vec2(-sin(w),cos(w))*s; float l=.42+.30*b.w; p=vec3(c.x,.03,c.y)+vec3(h.x,0.,h.y)*position.x*l*2.+vec3(-h.y,0.,h.x)*position.z*l*(1.+.0*q.y); k=1.; }
         else if(a.z<1.5){ float T=5.+9.*b.x,n=uTime/T+b.y; float f=fract(n)*T/2.2; vec2 c=a.xy+(vec2(hh(floor(n)+a.w*9.),hh(floor(n)*1.7+b.w*5.))-.5)*1.6; k=f<1.?1.-f:0.; p=vec3(c.x,.035,c.y)+vec3(position.x,0.,position.z)*(.3+f*2.2)*step(.001,k); }
         else { vec2 d=normalize(a.xy-cameraPosition.xz); p=vec3(a.x,.05,a.y)+vec3(-d.y,0.,d.x)*position.x*1.5+vec3(d.x,0.,d.y)*(position.z-.5)*11.; k=.75+.25*sin(uTime*.7+b.x*20.); }
         v=vec4(glow(a.xy),k*step(distance(a.xy,uHero.xz),a.z<1.5?40.:999.)); w0=a.z; sd=b.x*6.+a.w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`.replace('void main(){', 'varying float w0,sd; void main(){'),
-      `varying float w0,sd; void main(){ if(v.w<.003) discard; if(w0<.5){ float wag=sin(uTime*5.+sd-q.x*2.2)*.16*(.4-q.x*.6); float y=q.y-wag,x=q.x; float body=length(vec2((x-.18)/.72,y/.30)),tail=max(abs(y)-(-x-.42)*.62,abs(x+.70)-.28); float d=min(smoothstep(1.,.75,body),1.)+smoothstep(.05,-.05,tail); d=min(d,1.)*.42; gl_FragColor=vec4(vec3(.10,.05,.02)*v.rgb*d*.5,d); }
+      `varying float w0,sd; void main(){ if(v.w<.003) discard; if(w0<.5){ float wag=sin(uTime*5.+sd-q.x*2.2)*.16*(.4-q.x*.6); float y=q.y-wag,x=q.x; float body=length(vec2((x-.18)/.72,y/.30)),tail=max(abs(y)-(-x-.40)*.44,abs(x+.64)-.22); float d=min(smoothstep(1.,.75,body),1.)+smoothstep(.05,-.05,tail); d=min(d,1.)*.62; float koi=step(.35,fract(sd*3.7)),pat=smoothstep(.60,.70,vt(vec2(x*1.1+sd*5.,y*.9))); vec3 c=mix(vec3(.05,.04,.03),mix(vec3(.95,.22,.03),vec3(.75,.66,.52),pat),koi); c*=.55+.45*smoothstep(.9,.0,length(vec2((x-.18)/.72,y/.30))); gl_FragColor=vec4(c*(v.rgb*.42+uAmb*.6)*d,d); }
         else if(w0<1.5){ float r=length(q); float k=(smoothstep(.12,.0,abs(r-.88))+.5*smoothstep(.10,.0,abs(r-.60)))*v.w*.5; gl_FragColor=vec4((vec3(.10,.16,.19)+v.rgb*.22)*k,k*.15); }
         else { float y=(1.-q.y)*.5; float rip=.55+.45*vt(vec2(q.x*2.+sd,y*16.-uTime*1.3)); float k=exp(-abs(q.x)*(7.-4.*y))*exp(-y*2.6)*rip*smoothstep(1.,.9,abs(q.y))+exp(-(q.x*q.x*60.+(1.-q.y)*(1.-q.y)*900.))*3.; gl_FragColor=vec4(vec3(1.,.52,.18)*k*v.w*.9,0.); } }`, {}, { order: 3 }));
 
