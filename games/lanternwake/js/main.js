@@ -621,7 +621,7 @@ function camGoal(dt = 1) {
     /* in a tight lane it rises a little to see over the roof, never sideways */
     else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = Math.max(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), mode === 'cave' || people.cur || rest || eggs?.show ? 0 : d * .9);
-  view.d += (lim - view.d) * glide(lim < view.d ? 9 : 5); if (snap) view.d = lim; look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
+  if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
 }
 function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); }
 player.y = world.groundY(player.x, player.z); snapCamera();
@@ -655,6 +655,12 @@ function stepInside(dt, ix, iz) {
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
 function prompt() { const use = $('use'); if (current) { if (use.dataset.k !== current[0]) { use.dataset.k = current[0]; use.innerHTML = `<kbd>E</kbd><span>${current[0]}</span>`; } use.style.display = 'flex'; } else use.style.display = 'none'; }
+/* the height the body walks at: steps and kerbs become a slope, and a narrow gap (the edge of a bridge) is stepped over. The feet still find the real ground */
+function tread() {
+  const g = world.groundY, x = player.x, z = player.z, a = g(x, z); if (player.go < .05) return a; const sx = Math.sin(feel.way) * .35, sz = Math.cos(feel.way) * .35, f = g(x + sx, z + sz), F = g(x + sx * 2, z + sz * 2), b = g(x - sx, z - sz), B = g(x - sx * 2, z - sz * 2);
+  const c = Math.max(a, Math.min(Math.max(f, F), Math.max(b, B))), e = Math.max(f, Math.min(F, Math.max(a, b))), h = Math.max(b, Math.min(B, Math.max(a, f))); return a + ((c * 2 + e + h) / 4 - a) * player.go;
+}
+const sole = (x, z) => { if (mode === 'cave') return 0; const y = world.groundY(x, z); return y < player.y - .30 ? player.y : y; };
 function step(dt) {
   const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
   if (!paused) {
@@ -697,8 +703,7 @@ function step(dt) {
     build.tick(dt);
   }
   if (mode === 'inside') return stepInside(dt, 0, 0);
-  const gy = (mode === 'cave' ? level : world).groundY(player.x, player.z);
-  player.y += (gy - player.y) * Math.min(1, dt * 14); player.y = Math.max(gy - .10, Math.min(gy + .30, player.y));
+  const gy = mode === 'cave' ? 0 : tread(); player.y += (gy - player.y) * (1 - Math.exp(-dt * 20)); player.y = Math.max(gy - .16, Math.min(gy + .30, player.y));
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + seatAt(rest);
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
   world.mood.off = S.spook === false;
@@ -720,7 +725,7 @@ function step(dt) {
   const sw = player.swing > 0 ? player.swing / (player.swingD || .25) : 0;
   let em = null; if (player.emT > 0) { player.emT -= dt; if (player.go > .4) player.emT = 0; else em = emote(player.em, player.emD - player.emT); }
   const talkTo = people.cur, pose = HP; pose.yaw = (em?.[5] || 0) + (player.go < .1 && !talkTo ? Math.sin(clock * .5) * Math.max(0, Math.sin(clock * .23)) * .6 : 0); pose.pitch = (em?.[6] || 0) + (rest ? .18 : 0); pose.mouth = em && player.em !== 'bow' ? .6 : 0; pose.left = em ? em[1] : rest ? (rest.s.id === 'swing' ? 1.5 : 0) : 0; pose.dye = null;
-  pose.sit = !!rest; pose.kick = rest?.s.id === 'swing'; pose.floor = rest ? seatAt(rest) : 0; pose.slope = player.go > .1 ? player.grade || 0 : 0; pose.ground = rest || em?.[3] ? null : (mode === 'cave' ? level : world).groundY; Crowd.act = deed(paused ? 0 : dt);
+  pose.sit = !!rest; pose.kick = rest?.s.id === 'swing'; pose.floor = rest ? seatAt(rest) : 0; pose.slope = player.go > .1 ? player.grade || 0 : 0; pose.ground = rest || em?.[3] ? null : sole; Crowd.act = deed(paused ? 0 : dt);
   hero.begin(); hero.put(player.x, player.y + (em?.[3] || 0), player.z, player.face + (em?.[4] || 0) + (sw > 0 ? swingTurn(player.swingK || 0, 1 - sw) : 0), 1.12, player.step, player.go, em ? em[0] : rest ? (rest.s.id === 'swing' ? 1.5 : 0) : 0, player.inv > 0 && hurtK > .05 ? .8 : 0, em?.[2] || 0, pose); hero.end();
   U.uHero.value.set(player.x, player.y + .9, player.z);
   const fl = 1 + Math.sin(clock * 9) * .04 + Math.sin(clock * 23) * .025, lx = player.x + Math.sin(player.face - .8) * .55, lz = player.z + Math.cos(player.face - .8) * .55;
