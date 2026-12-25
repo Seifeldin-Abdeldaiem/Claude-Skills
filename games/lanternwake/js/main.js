@@ -284,8 +284,8 @@ function seeTown() { const ps = net.live(), t = { stalls: Math.max(S.stalls, ...
 /* ---------- cave travel ---------- */
 let mode = 'surface', level = null, travelling = false;
 function fadeSwap(fn) {
-  if (travelling) return; travelling = true; paused = true; $('fade').style.opacity = 1;
-  setTimeout(() => { fn(); $('fade').style.opacity = 0; paused = !started || book.on; travelling = false; }, 380);
+  if (travelling) return; if (book.on) closePanel(); travelling = true; paused = true; $('fade').style.opacity = 1;
+  setTimeout(() => { try { fn(); } finally { $('fade').style.opacity = 0; paused = !started || book.on; travelling = false; } }, 380);
 }
 inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net: () => net, rest: () => restPanel(), swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
