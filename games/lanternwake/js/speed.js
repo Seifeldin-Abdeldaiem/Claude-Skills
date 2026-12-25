@@ -34,31 +34,6 @@ export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { con
 /* every crowd, so that shadows can use their light copies */
 export const CROWDS = new Set();
 export const detailK = { v: 1, grass: 1 };
-/* Swaps in the lighter copies, and the plain material on anything that cannot stand between the camera and the hero:
-   a shader that never discards lets the graphics chip skip whatever is hidden. */
-export class Lod {
-  constructor(scene, cut, plain) {
-    this.list = []; this.cuts = []; this.grass = []; this.t = 0; this.cut = cut; this.plain = plain; const v = new THREE.Vector3(); scene.updateMatrixWorld();
-    scene.traverse(o => {
-      if (!o.isMesh || !o.geometry.attributes.aux || o.userData.crowd || !o.geometry.index) return; const n = o.geometry.index.count / 3; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (!b) return;
-      const c = v.copy(b.center).applyMatrix4(o.matrixWorld).clone(), r = b.radius; if (o.isInstancedMesh) { o.matrixAutoUpdate = false; } if (o.geometry.userData.blades) { this.grass.push({ o, c, n: o.count, l: [o.geometry, ...o.geometry.userData.blades] }); return; } if (o.material === cut) this.cuts.push({ o, c, r });
-      if (n < 260) return; const l = lods(o.geometry); if (l[2] !== l[0]) {
-        /* distance to the closest single house or tree, not to the edge of the whole group */
-        const pts = [], one = o.geometry.boundingSphere, m = new THREE.Matrix4(); if (o.isInstancedMesh && o.count <= 48) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); const s = m.getMaxScaleOnAxis(); if (s > .01) { const p = new THREE.Vector3().copy(one.center).applyMatrix4(m); pts.push(p.x, p.y, p.z, Math.min(9, one.radius * s)); } } if (!pts.length) pts.push(c.x, c.y, c.z, Math.min(r, 17)); this.list.push({ o, l, pts, now: l[0] }); }
-    });
-  }
-  update(cam, hero, dt, all) {
-    if ((this.t -= dt) > 0 && !all) return; this.t = .2; const k = detailK.v;
-    for (const e of this.list) { let d = 1e9; for (let i = 0, q = e.pts; i < q.length; i += 4) { const a = Math.hypot(q[i] - cam.x, q[i + 1] - cam.y, q[i + 2] - cam.z) - q[i + 3]; if (a < d) d = a; } const g = d < 22 * k ? e.l[0] : d < 44 * k ? e.l[1] : e.l[2]; if (g !== e.now) e.o.geometry = e.now = g; }
-    /* grass thins out little by little, so nothing is seen to vanish */
-    for (const e of this.grass) { if (!e.o.visible) continue; const d = Math.max(0, Math.hypot(e.c.x - cam.x, e.c.z - cam.z) - 14); e.o.geometry = e.l[d < 11 * k ? 0 : d < 26 * k ? 1 : 2]; e.o.count = Math.ceil(e.n * detailK.grass * Math.max(.4, Math.min(1, 1.2 - d / 45))); }
-    const dx = hero.x - cam.x, dy = hero.y - cam.y, dz = hero.z - cam.z, q = dx * dx + dy * dy + dz * dz || 1;
-    for (const e of this.cuts) { const x = e.c.x - cam.x, y = e.c.y - cam.y, z = e.c.z - cam.z, t = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / q)); e.o.material = Math.hypot(x - dx * t, y - dy * t, z - dz * t) < e.r + 6 ? this.cut : this.plain; }
-  }
-  light() { for (const e of this.list) e.o.geometry = e.l[2]; for (const c of CROWDS) if (c.m.visible && c.m.parent) c.light(); }
-  back() { for (const e of this.list) e.o.geometry = e.now; for (const c of CROWDS) c.back(); }
-}
-
 /* underground only the crowds need light copies */
 export const caveLod = { light() { for (const c of CROWDS) if (c.m.visible && c.m.parent && c.n) c.light(); }, back() { for (const c of CROWDS) c.back(); } };
 

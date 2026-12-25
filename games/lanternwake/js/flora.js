@@ -32,8 +32,8 @@ function trunk(mb, h, r, lean, R, col = 0x6b4a34, limbs = []) {
   const e = pts[5]; for (const b of limbs) mb.tube([e, [lerp(e[0], b[0], .5), lerp(e[1], b[1], .35), lerp(e[2], b[2], .5)], [b[0], b[1], b[2]]], t => r * (.6 - .42 * t), C(col), L.bark, 6);
 }
 const S = {};
-export function makeFlora() {
-  const leafM = surf('leaf'), wood = surf('solid'), grassM = surf('grass'), cover = surf('leaf', { nocut: true });
+export function makeFlora(wood, stone) {
+  const leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true });
   const out = {}, tree = (name, seed, f) => { const R = rng(seed), a = new MB(seed), b = new MB(seed); f(a, b, R); (out[name] ??= []).push([[a.geo(), wood], [b.geo(), leafM]]); };
   const round = (name, seed, cell, dark, light, o = {}) => tree(name, seed, (a, b, R) => {
     const H = (o.h || 3.4) + R(), n = 5 + (R() * 3 | 0), bl = [[0, H + .7, 0, 1.55 * (o.w || 1)]];
@@ -74,11 +74,11 @@ export function makeFlora() {
   out.lily = [[[lily.geo(), cover]]];
   /* glowing herb: moon-bell */
   const hb = new MB(12), hw = new MB(12), HR = rng(12); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + HR(), d = .16 + HR() * .16, h = .4 + HR() * .3, x = Math.cos(a) * d, z = Math.sin(a) * d; blade(hb, x * .4, z * .4, a, .34, .06, .25, C(0x1d4030), C(0x4e9a5c)); hw.tube([[x * .3, 0, z * .3], [x * .7, h * .7, z * .7], [x, h, z], [x * 1.3, h - .05, z * 1.3]], .012, C(0x4e8a5c), L.plain, 4); hw.lathe(x * 1.3, h - .2, z * 1.3, [[.075, 0], [.06, .05], [.035, .12], [.0, .15]], 7, C(0x9dffe0), L.plain, { e: 2.6 }); }
-  out.herb = [[[hw.geo(), surf('solid', { nocut: true })], [hb.geo(), grassM]]];
+  const herbM = stone; out.herb = [[[hw.geo(), herbM], [hb.geo(), grassM]]];
   /* chiselled rocks */
-  const rockM = surf('solid', { nocut: true }); out.rock = [];
+  const rockM = stone; out.rock = [];
   for (let s = 0; s < 5; s++) out.rock.push([[rockGeo(200 + s), rockM]]);
-  out.mats = { leafM, wood, grassM, rockM };
+  out.mats = { leafM, wood, grassM, rockM, herbM, cover };
   return out;
 }
 export function rockGeo(seed, o = {}) {

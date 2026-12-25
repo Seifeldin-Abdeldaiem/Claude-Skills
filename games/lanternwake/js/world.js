@@ -6,7 +6,7 @@ import { makeFlora } from './flora.js';
 import * as A from './build.js';
 import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, emote } from './chars.js';
 import { makeWater, beam } from './fx.js';
-import { Lod } from './speed.js';
+import { Stage } from './herd.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, DOCKS2, flatten, clearOf, bare } from './spots.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
@@ -109,12 +109,12 @@ export function buildWorld(gfx, extraLights) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const t = tile[j * N + i], x = i - H + .5, z = j - H + .5; if (t !== T.water && t !== T.wood && t !== T.road && t !== T.paving && slope(x, z) > .85) solid[j * N + i] = 1; }
 
   /* ---- ground mesh in chunks ---- */
-  const groundM = surf('ground'), CH = 48;
+  const groundM = surf('ground'), CH = 80, statics = [];
   for (let cj = 0; cj < HN - 1; cj += CH) for (let ci = 0; ci < HN - 1; ci += CH) {
     const n = CH + 1, p = new Float32Array(n * n * 3), nn = new Float32Array(n * n * 3), ix = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = ci + i, b = cj + j, k = (j * n + i) * 3, g = (u, v) => HG[clamp(v, 0, HN - 1) * HN + clamp(u, 0, HN - 1)]; p.set([a / 2 - H, g(a, b), b / 2 - H], k); const nx = g(a - 1, b) - g(a + 1, b), nz = g(a, b - 1) - g(a, b + 1), l = Math.hypot(nx, 2 * .5, nz) || 1; nn.set([nx / l, 1 / l, nz / l], k); if (i < CH && j < CH) { const q = j * n + i; ix.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * n * 2), 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, groundM); m.receiveShadow = m.castShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g, groundM); m.receiveShadow = m.castShadow = true; scene.add(m); statics.push(m);
   }
   /* splat weights */
   const SN = N * 2, sa = new Uint8Array(SN * SN * 4), sb = new Uint8Array(SN * SN * 4), acc = new Float32Array(8);
@@ -126,9 +126,11 @@ export function buildWorld(gfx, extraLights) {
   }
 
   /* ---- scatter helpers ---- */
-  const B = new Batcher(24), F = makeFlora(), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), farM = surf('solid', { far: true });
+  const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), F = makeFlora(solidM, noCut), farM = surf('solid', { far: true });
+  /* how far off a thing is still drawn, by kind */
+  const FAR = { flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
   const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb']);
-  for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: ['grass', 'fern', 'flower'].includes(k) ? 1 : 0 }));
+  for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: k === 'grass' ? 1 : 0, vary: VARY[k], tinted: k !== 'rock' }));
   const kind = (n, geo, m = solidM, o) => B.kind(n, [[geo, m]], o);
   const lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   const occ = new Float32Array(SN * SN);
@@ -163,7 +165,7 @@ export function buildWorld(gfx, extraLights) {
   const toro = (x, z) => { B.add('toro', x, hAt(x, z), z, 1, R() * .3); light(x, 1.4, z, A.AMBER, 1.5, 6.5, true); block(x, z, .7, .7); };
   const andon = (x, z, y = hAt(x, z)) => { B.add('andon', x, y, z, 1, 0); light(x, 1.2, z, A.WARM, 1.5, 6.5, true); block(x, z, .5, .5); };
   const lamp = (x, z, y = hAt(x, z), ry = 0) => { B.add('lamp', x, y, z, 1, ry); light(x, 2.6, z, A.WARM, 2.6, 10, true); block(x, z, .5, .5, .2); };
-  const geoAt = (geo, x, y, z, ry = 0, m = solidM) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
+  const geoAt = (geo, x, y, z, ry = 0, m = solidM) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; scene.add(o); statics.push(o); return o; };
   const cords = new MB(21), poles = new MB(22);
   const string = (ax, az, bx, bz, y = 3.7, pole = true) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(3, Math.round(len / 2.3)), ya = hAt(ax, az) + y, yb = hAt(bx, bz) + y, pt = t => [lerp(ax, bx, t), lerp(ya, yb, t) - Math.sin(t * Math.PI) * len * .055, lerp(az, bz, t)]; cords.tube(Array.from({ length: 13 }, (_, i) => pt(i / 12)), .018, C(0x2a1c16), L.plain, 4); if (pole) for (const [x, z] of [[ax, az], [bx, bz]]) { poles.cyl(x, hAt(x, z), z, .09, .07, y + .15, 0x4a3022, L.wood, { seg: 7 }); block(x, z, .3, .3); } for (let i = 1; i < n; i++) { const p = pt(i / n); lant(p[0], p[1], p[2], i % 4 === 0 ? 1 : i % 4 === 2 ? 2 : 0, .8 + (i % 3) * .14); if (i % 2 === 1) light(p[0], y - .5, p[2], i % 4 === 0 ? A.RED : A.WARM, .9, 6.5, true); } };
 
@@ -281,7 +283,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- ground cover ---- */
   const landGrass = [], cellOf = (x, z) => Math.floor(z - LAND.z) * LAND.w + Math.floor(x - LAND.x);
-  const dens = 5.2 * Q.grass; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest, n = t === T.sand ? .12 : (fo ? .55 : 1) * dens * (.35 + noise(i * .16, j * .16) * 1.2); for (let k = R(); k < n; k++) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) > .7 || hAt(x, z) < .3 || bare(x, z)) continue; const v = .7 + noise(x * .2, z * .2) * .7; const gh = B.add('grass' + (R() < .6 ? 0 : 1), x, hAt(x, z) - .02, z, .75 + R() * .7, R() * 6.28, [v * (.8 + R() * .35), v, v * .8]); if (onLand(x, z, 0)) (landGrass[cellOf(x, z)] ??= []).push(gh); }
+  const dens = 5.2 * Q.grass; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest, n = t === T.sand ? .12 : (fo ? .55 : 1) * dens * (.35 + noise(i * .16, j * .16) * 1.2); for (let k = R(); k < n; k++) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) > .7 || hAt(x, z) < .3 || bare(x, z)) continue; const v = .7 + noise(x * .2, z * .2) * .7; const tall = R() < .6 ? 1 : 1.42, gs = .75 + R() * .7, gh = B.add('grass0', x, hAt(x, z) - .02, z, [gs, gs * tall, gs], R() * 6.28, [v * (.8 + R() * .35), v, v * .8]); if (onLand(x, z, 0)) (landGrass[cellOf(x, z)] ??= []).push(gh); }
     if (onLand(i - H + .5, j - H + .5, 0)) continue;
     if (R() < (fo ? .20 : .045)) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .07 && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
 
@@ -296,10 +298,10 @@ export function buildWorld(gfx, extraLights) {
   const boatG = A.boat(), boats = [[-34, 114, 10, 6, .09], [34, 116, 12, 7, -.07], [0, 124, 40, 6, .04], [-64, 76, 9, 5, .12], [118, 10, 6, 40, .03], [-116, -20, 5, 44, -.025]].map(([cx, cz, rx, rz, sp]) => ({ m: geoAt(boatG, cx, 0, cz, 0, noCut), cx, cz, rx, rz, sp, a: R() * 6 }));
   for (const [x, z, ry] of [[-4, 98, .1], [4, 101, -.1], [-17, 112, 0], [16.8, 110, .1]]) { geoAt(boatG, x, .0, z, ry, noCut); light(x, 1.4, z + 1, A.WARM, 1.6, 6, true); }
 
-  B.build(scene); geoAt(cords.geo(), 0, 0, 0, 0, noCut).castShadow = false; geoAt(poles.geo(), 0, 0, 0);
-  const detail = new Lod(scene, solidM, farM);
+  geoAt(cords.geo(), 0, 0, 0, 0, noCut).castShadow = false; geoAt(poles.geo(), 0, 0, 0);
 
   /* ---- light field ---- */
+
   const h16 = new Float32Array(SN * SN); for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) h16[j * SN + i] = hAt((i + .5) / 2 - H, (j + .5) / 2 - H);
   const occT = dataTex(Uint8Array.from(occ, v => v * 255), SN, SN, THREE.RedFormat, THREE.UnsignedByteType), hgtT = dataTex(toHalf(h16), SN, SN, THREE.RedFormat, THREE.HalfFloatType), sA = dataTex(sa, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType), sB = dataTex(sb, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType);
   let landLights = [];
@@ -308,7 +310,16 @@ export function buildWorld(gfx, extraLights) {
   const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = occT; U.uHgt.value = hgtT; U.uSplA.value = sA; U.uSplB.value = sB; U.uSize.value = N; U.uCave.value = 0; U.uAmb.value.copy(amb); };
 
   /* ---- moon ---- */
-  const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
+  const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
+
+  /* metres to the nearest open water, for deciding what the mirror has to show */
+  const dry = new Float32Array(N * N).fill(99); { for (let i = 0; i < N * N; i++) if (tile[i] === T.water || (tile[i] === T.wood && HG[(i / N | 0) * 2 * HN + (i % N) * 2] < -.1)) dry[i] = 0; const go = (i, j, a, b, w) => { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N) dry[j * N + i] = Math.min(dry[j * N + i], dry[v * N + u] + w); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { go(i, j, -1, 0, 1); go(i, j, 0, -1, 1); go(i, j, -1, -1, 1.41); go(i, j, 1, -1, 1.41); } for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { go(i, j, 1, 0, 1); go(i, j, 0, 1, 1); go(i, j, 1, 1, 1.41); go(i, j, -1, 1, 1.41); } }
+  const shore = (x, z) => inside(x, z) ? dry[idx(x, z)] : 0; Crowd.wet = (x, z) => shore(x, z) < 7;
+  /* ---- everything that stands still, in as few draw calls as possible ---- */
+  B.build(scene, n => n === 'grass0'); const plain = new Map([[solidM, farM], [noCut, farM], [F.mats.leafM, F.mats.cover]]), detail = new Stage(scene, gfx, moon, MOON, plain, shore), things = [];
+  for (const [k, list] of B.items) if (k.startsWith('grass0|')) detail.blades(list[0].meshes[0]); else for (const h of list) things.push(h);
+  for (const k in B.kinds) { const s = k.replace(/\d+$/, ''), o = B.kinds[k].o ||= {}; o.far = FAR[s] || 142; o.mirror = !DRY.has(s); }
+  detail.add(things, B.kinds); const moving = new Set([...boats.map(b => b.m), spots.bell, spots.log, spots.drum, spots.swing]); for (const o of statics) if (!moving.has(o)) detail.still(o);
 
   /* ---- fishing ---- */
   const under = (x, z) => ['water', 'sand', 'grass', 'grass', 'stone', 'stone', 'grass', 'wood', 'water'][get(x, z)] || 'grass';
@@ -348,34 +359,31 @@ export function buildWorld(gfx, extraLights) {
   for (const [hx, hz, hr, count] of [[0, 8, 17, 30], [0, -10, 26, 22], [0, 24, 28, 26], [28, 0, 14, 12], [-28, -4, 14, 12], [30, 24, 14, 8], [-28, 24, 14, 8], [0, -36, 16, 9], [0, 52, 16, 9], [0, 96, 24, 32], [68, -5, 16, 13], [80, 14, 14, 9], [-70, -4, 16, 9], [0, -74, 10, 9], [-64, 60, 12, 10]]) for (let i = 0; i < count; i++) for (let k = 0; k < 90; k++) { const x = hx + (R() - .5) * 2 * hr, z = hz + (R() - .5) * 2 * hr; if (walkable(x, z) && PATH.has(get(x, z)) && reach[idx(x, z)] && (k > 60 || !npcs.some(o => Math.hypot(o.x - x, o.z - z) < 2.6))) { npcs.push({ x, z, tx: x, tz: z, hx, hz, hr, sp: .9 + R() * 1.2, wait: R() * 3, ry: R() * 6, g: R() * looks.length | 0, ph: R() * 6, s: .92 + R() * .16, dye: DYES[R() * DYES.length | 0] }); break; } }
 
   /* ---- the player's buildings ---- */
-  let landObjs = []; const splatT = { get a() { return sA; }, get b() { return sB; } }, GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
+  let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
   const models = id => B.kinds[id].meshes, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] };
   function setLand(land, CAT, now) {
-    landObjs.forEach(o => scene.remove(o)); landObjs = []; landLights = []; const grown = {}, covered = new Set(), { x: X, z: Z, w: LW, d: LD } = LAND;
+    const built = [], put = (m, x, y, z, ry, s) => { const h = { name: m, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), lq.setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s)), color: null }; built.push(h); return h; }; if (landHerd) detail.drop(landHerd); landHerd = null; landLights = []; const grown = {}, covered = new Set(), { x: X, z: Z, w: LW, d: LD } = LAND;
     for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].land) { grown[nodes[i].x + ',' + nodes[i].z] = nodes[i].until; nodes.splice(i, 1); } for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].land) npcs.splice(i, 1);
     for (let i = 0; i < LW; i++) for (let j = 0; j < LD; j++) solid[idx(X + i + .5, Z + j + .5)] = own[idx(X + i + .5, Z + j + .5)] = 0; for (let i = 0; i < LW * 2; i++) for (let j = 0; j < LD * 2; j++) occ[((Z + H) * 2 + j) * SN + (X + H) * 2 + i] = 0;
     for (const [id, x, z, r] of land.items) {
-      const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = BASE, ry = r * Math.PI / 2, g = new THREE.Group(); g.position.set(cx, y - .02, cz); g.rotation.y = ry; g.scale.setScalar(c.s || 1);
-      for (const [geo, mat] of models(c.m)) { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; g.add(o); } scene.add(g); landObjs.push(g);
+      const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = BASE, ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
       const co = Math.cos(ry), si = Math.sin(ry); for (const l of [...(SPEC[c.m]?.li || []), ...(c.li || [])]) landLights.push({ x: cx + l.x * co + l.z * si, y: l.y, z: cz - l.x * si + l.z * co, c: l.c, i: l.i, r: l.r, free: !!c.li });
       const pad = c.pad ?? 0; if (c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!c.core || (i >= pad && j >= pad && i < w - pad && j < d - pad)) solid[idx(X + x + i + .5, Z + z + j + .5)] = own[idx(X + x + i + .5, Z + z + j + .5)] = 1;
       if (c.shade) shade(cx, cz, w * c.shade, d * c.shade, c.rent ? 1 : .5); if (c.w * c.d > 1 || c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) covered.add((z + j) * LW + x + i);
-      if (c.crop) { const cg = new THREE.Group(); cg.position.set(cx, y + .12, cz); for (const [q, e] of c.crop === 'rice' ? [[-.5, -.5], [0, -.5], [.5, -.5], [-.5, 0], [0, 0], [.5, 0], [-.5, .5], [0, .5], [.5, .5]] : [[-.4, -.4], [.4, -.4], [0, 0], [-.4, .4], [.4, .4]]) for (const [geo, mat] of models(c.crop + '0')) { const o = new THREE.Mesh(geo, mat); o.position.set(q, 0, e); o.rotation.y = q * 9 + e * 5; o.castShadow = true; cg.add(o); } scene.add(cg); landObjs.push(cg); const until = grown[cx + ',' + cz] || 0; cg.visible = !until; nodes.push({ type: c.crop, x: cx, z: cz, handles: [], obj: cg, r: 2, until, land: true, n: 3 }); }
+      if (c.crop) { const cg = []; for (const [q, e] of c.crop === 'rice' ? [[-.5, -.5], [0, -.5], [.5, -.5], [-.5, 0], [0, 0], [.5, 0], [-.5, .5], [0, .5], [.5, .5]] : [[-.4, -.4], [.4, -.4], [0, 0], [-.4, .4], [.4, .4]]) cg.push(put(c.crop + '0', cx + q, y + .12, cz + e, q * 9 + e * 5, 1)); const until = grown[cx + ',' + cz] || 0; nodes.push({ type: c.crop, x: cx, z: cz, handles: cg, r: 2, until, land: true, n: 3 }); }
       for (let k = 0; k < (c.folk || 0); k++) npcs.push({ x: cx, z: cz + d / 2 * co + .8, tx: cx, tz: cz + d / 2 + .8, hx: X + LW / 2, hz: Z + LD / 2, hr: LW / 2, sp: .9, wait: k, ry: 0, g: (cx * 7 + cz * 3 + k * 5 | 0) % looks.length, ph: k, s: 1, land: true, free: true });
     }
+    if (built.length) { landHerd = detail.add(built, B.kinds); for (const n of nodes) if (n.land && n.until) n.handles.forEach(h => Batcher.show(h, false)); }
     for (const n of npcs) if (n.land && !walkable(n.x, n.z)) for (let r = 1, a = 0; r < 14; a += 1.1, r += .15) { const x = n.hx + Math.cos(a) * r, z = n.hz + Math.sin(a) * r; if (walkable(x, z)) { n.x = n.tx = x; n.z = n.tz = z; break; } }
     for (let i = 0; i < LW; i++) for (let j = 0; j < LD; j++) { const k = j * LW + i, g = +(land.g[k] || 0); (landGrass[k] || []).forEach(h => Batcher.show(h, !g && !covered.has(k))); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { const q = (((Z + j + H) * 2 + b) * SN + (X + i + H) * 2 + a) * 4; for (let c = 0; c < 4; c++) sa[q + c] = sb[q + c] = 0; const [t, c] = GROUND[g]; (t ? sb : sa)[q + c] = 250; } }
-    sA.needsUpdate = sB.needsUpdate = true; occT.image.data.set(Uint8Array.from(occ, v => v * 255)); occT.needsUpdate = true; void splatT; void now; relight();
+    sA.needsUpdate = sB.needsUpdate = true; occT.image.data.set(Uint8Array.from(occ, v => v * 255)); occT.needsUpdate = true; void now; relight();
   }
 
   /* ---- frame ---- */
-  const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); let fwT = 8, waterNear = true, wt = 0, lodT = 0;
-  const FAR = { grass: 40, flower: 56, fern: 46, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 84, azalea: 84, redbush: 84, fence: 100 };
-  const lod = [...B.items.entries()].map(([k, list]) => { const [n, cx, cz] = k.split('|'); return { ms: list[0].meshes, x: (+cx + .5) * 24, z: (+cz + .5) * 24, f: (FAR[n.replace(/\d+$/, '')] || 142) + 12 }; });
+  const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
   let cheer = 0; const CP = {};
   /* view: camera x, z and its forward direction. rain: 0..1, opens umbrellas */
   function update(dt, t, px, pz, fx, view, rain = 0) {
-    if ((lodT -= dt) < 0) { lodT = .25; for (const l of lod) { const v = Math.hypot(l.x - view.x, l.z - view.z) < l.f; for (const m of l.ms) m.visible = v; } }
     cheer = Math.max(0, cheer - dt * .35); brolly.begin();
     for (const c of crowds) c.begin(); for (const c of distant) c.begin();
     for (const n of npcs) { const cx0 = n.x - view.x, cz0 = n.z - view.z, cd = Math.hypot(cx0, cz0), far = (view.hush && Math.hypot(n.x - px, n.z - pz) < 4.2) || cd > 58 || cd < 1.9 || (cd > 16 && cx0 * view.fx + cz0 * view.fz < 0); const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz); let mv = 0;
@@ -394,7 +402,7 @@ export function buildWorld(gfx, extraLights) {
     if ((fwT -= dt) < 0) { fwT = 6 + Math.random() * 8; const c = [0xffb050, 0xff6a8a, 0x8fe8ff, 0xc8ff70][Math.random() * 4 | 0]; if (rain < .1) { const a = Math.atan2(view.fx, view.fz) + (Math.random() - .5) * .9, r = 34 + Math.random() * 14; firework(fx, view.x + Math.sin(a) * r, view.z + Math.cos(a) * r, c); } }
     for (const s of shrines) { s.orb.position.y = s.y + 2.5 + Math.sin(t * 1.5 + s.n) * .12; }
     for (const n of nodes) if (n.until && t > n.until) { n.until = 0; n.handles.forEach(h => Batcher.show(h, true)); if (n.obj) n.obj.visible = true; }
-    const tx = 72 / Q.shadow, cx = Math.round((px + view.fx * 14) / tx) * tx, cz = Math.round((pz + view.fz * 14) / tx) * tx; moon.target.position.set(cx, 0, cz); moon.position.set(cx + MOON.x * 70, MOON.y * 70, cz + MOON.z * 70);
+    detail.frame(px + view.fx * 14, pz + view.fz * 14, Q.shadow);
     if ((wt -= dt) < 0) { wt = .3; waterNear = false; for (let a = -48; a <= 48 && !waterNear; a += 3) for (let b = -48; b <= 48; b += 3) if (get(px + a, pz + b) === T.water) { waterNear = true; break; } }
   }
   /* is any water inside the picture? if not, the mirror pass is skipped */
@@ -419,7 +427,7 @@ export function buildWorld(gfx, extraLights) {
 
   const plotG = (() => { const m = new MB(95); for (const x of [-1.3, 1.3]) for (const z of [-1.5, .2]) m.cyl(x, 0, z, .05, .05, .75, 0x6a4630); m.tube([[-1.3, .62, .2], [-1.3, .55, -.6], [-1.3, .62, -1.5], [0, .5, -1.5], [1.3, .62, -1.5], [1.3, .55, -.6], [1.3, .62, .2]], .025, C(0xc9b07a), L.thatch, 5); m.cyl(0, 0, .25, .05, .05, 1.0, 0x6a4630); m.box(0, 1.05, .28, 1.1, .5, .06, 0x8a5a3c); m.box(0, 1.05, .32, .3, .3, .02, C(0xffd08a), L.plain, { e: 1.4 }); A.crate(m, .5); return m.geo(); })();
   const stallMeshes = STALLS.map((s, n) => { const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
-  const setStalls = n => stallMeshes.forEach((s, i) => { s.a.visible = i < n; s.b.visible = i >= n; });
+  stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
   return { scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }

@@ -155,9 +155,10 @@ export class Batcher {
       typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s));
     const h = { name, m, color, meshes: null, i: list.length }; list.push(h); return h;
   }
-  build(parent) {
+  build(parent, only) {
     const col = new THREE.Color();
     for (const list of this.items.values()) {
+      if (only && !only(list[0].name)) continue;
       const { meshes, o } = this.kinds[list[0].name]; if (o.shuffle) { let s = list.length * 7 + 3; for (let i = list.length - 1; i > 0; i--) { s = (s * 1103515245 + 12345) & 0x7fffffff; const j = s % (i + 1); [list[i], list[j]] = [list[j], list[i]]; } list.forEach((h, i) => h.i = i); }
       const out = meshes.map(([geo, mat]) => {
         const im = new THREE.InstancedMesh(geo, mat, list.length);
@@ -170,5 +171,5 @@ export class Batcher {
       list.forEach(h => h.meshes = out);
     }
   }
-  static show(h, on) { h.meshes?.forEach(m => { m.setMatrixAt(h.i, on ? h.m : ZERO); m.instanceMatrix.needsUpdate = true; }); }
+  static show(h, on) { if (h.herd) return h.herd.show(h.i, on); h.meshes?.forEach(m => { m.setMatrixAt(h.i, on ? h.m : ZERO); m.instanceMatrix.needsUpdate = true; }); }
 }

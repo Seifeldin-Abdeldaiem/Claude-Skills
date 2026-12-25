@@ -63,6 +63,11 @@ void main(){ float e=uE,g=1./512.; float h=texture2D(tA,vUv).a;
   float cav=clamp(1.+(h-av/8.)*2.2,.35,1.15);
   float r=uL==1||uL==22?.74-.22*h:uL==9?.5:uL==7?.72:uL==6?.8:.92; gl_FragColor=vec4(n.xy*.5+.5,r,cav/1.15); }`;
 
+/* 256 x 256 random values. vt() in gfx.js reads smooth noise from it with a single texture read. */
+export function noiseTex() {
+  const R = rng(4242), n = 256, d = new Uint8Array(n * n); for (let i = 0; i < d.length; i++) d[i] = R() * 256;
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
 export function buildLayers(renderer, size = 512) {
   const S = size, n = 23, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
@@ -83,7 +88,7 @@ export function buildLayers(renderer, size = 512) {
   return [A, B].map(d => {
     const t = new THREE.DataArrayTexture(d, S, S, n);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
+    t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
   });
 }
 

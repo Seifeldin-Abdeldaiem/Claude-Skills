@@ -1,0 +1,134 @@
+/* Everything that stands still on the island, drawn with as few calls as possible.
+   Each kind of thing (a tree, a house, a kerb stone) has a few lanes: close and see-through, close, middle, far, mirrored, and shadow.
+   When the camera has moved a little, one quick sweep decides which thing goes into which lane. Nothing is drawn that cannot be seen,
+   and each single tree has its own level of detail. Shadows of things that stand still are kept in a picture of their own and only
+   drawn again when the player has walked on; people and animals are added on top. */
+import * as THREE from 'three';
+import { lods, CROWDS, detailK } from './speed.js';
+
+const CELL = 16, NONE = 1e9;
+/* leaves for far off: every other card, drawn larger */
+const thin = new WeakMap();
+function fewer(geo, every, grow) {
+  let g = thin.get(geo)?.[every]; if (g) return g; const P = geo.attributes.position, n = P.count / 4; if (n < 40 || geo.index.count !== n * 6) return geo;
+  const m = Math.ceil(n / every); g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(geo.attributes)) { const w = a.itemSize, to = new Float32Array(m * 4 * w); for (let q = 0; q < m; q++) to.set(a.array.subarray(q * every * 4 * w, (q * every * 4 + 4) * w), q * 4 * w); g.setAttribute(k, new THREE.BufferAttribute(to, w)); }
+  const p = g.attributes.position.array; for (let q = 0; q < m; q++) for (let c = 0; c < 3; c++) { let s = 0; for (let v = 0; v < 4; v++) s += p[(q * 4 + v) * 3 + c]; s /= 4; for (let v = 0; v < 4; v++) p[(q * 4 + v) * 3 + c] = s + (p[(q * 4 + v) * 3 + c] - s) * grow; }
+  const ix = new Uint16Array(m * 6); for (let q = 0; q < m; q++) ix.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = geo.boundingSphere; const l = thin.get(geo) || {}; l[every] = g; thin.set(geo, l); return g;
+}
+const copies = (geo, leaf) => leaf ? [geo, geo, fewer(geo, 2, 1.36)] : lods(geo);
+const shell = geo => { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; return g; };
+
+/* one list of things that share a model, a level of detail and a material */
+class Lane {
+  constructor(parent, parts, cap, o) {
+    this.ids = new Int32Array(cap).fill(-1); this.n = 0; this.was = 0; this.from = NONE; this.on = false;
+    this.im = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16); this.im.setUsage(THREE.DynamicDrawUsage);
+    this.ic = o.color ? new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3) : null; this.ic?.setUsage(THREE.DynamicDrawUsage);
+    this.meshes = parts.map(([geo, mat]) => { const m = new THREE.InstancedMesh(shell(geo), mat, 1); m.instanceMatrix = this.im; m.instanceColor = this.ic; m.count = 0; m.visible = false; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = !!o.cast; m.receiveShadow = !o.cast; m.layers.set(o.layer || 0); m.renderOrder = (o.order || 0) + (mat.alphaTest > 0 ? .5 : 0); parent.add(m); return m; });
+  }
+  push(i) { const n = this.n++; if (this.ids[n] !== i) { if (n < this.from) this.from = n; this.ids[n] = i; } }
+  end(M, C) {
+    const n = this.n; if (this.from < n) { const a = this.from, im = this.im.array; for (let k = a; k < n; k++) { const s = this.ids[k] * 16, t = k * 16; for (let j = 0; j < 16; j++) im[t + j] = M[s + j]; } this.im.addUpdateRange(a * 16, (n - a) * 16); this.im.needsUpdate = true;
+      if (this.ic) { const ic = this.ic.array; for (let k = a; k < n; k++) { const s = this.ids[k] * 3, t = k * 3; ic[t] = C[s]; ic[t + 1] = C[s + 1]; ic[t + 2] = C[s + 2]; } this.ic.addUpdateRange(a * 3, (n - a) * 3); this.ic.needsUpdate = true; } }
+    this.from = NONE; if (n !== this.was) { this.was = n; for (const m of this.meshes) { m.count = n; m.visible = n > 0; } }
+  }
+}
+
+const F = new Float64Array(24), PM = new THREE.Matrix4();
+/* the six sides of what a camera sees. For the mirror the last one means nothing. */
+function planes(cam) { const e = PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements; let k = 0; for (const [r, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const a = e[3] + s * e[r], b = e[7] + s * e[4 + r], c = e[11] + s * e[8 + r], d = e[15] + s * e[12 + r], l = Math.hypot(a, b, c) || 1; F[k++] = a / l; F[k++] = b / l; F[k++] = c / l; F[k++] = d / l; } }
+
+export class Herd {
+  /* list: handles { name, m, color }, kinds: name -> { meshes: [[geo, mat]...], o: { cast, far, vary, mirror } } */
+  constructor(scene, shade, list, kinds, swap, wetAt) {
+    const n = this.count = list.length, v = new THREE.Vector3(); this.scene = scene; this.lanes = []; this.kinds = []; const at = new Map(), names = [...new Set(list.map(h => h.name))].sort(), num = new Map(), tally = {}, stem = s => s.replace(/\d+$/, '');
+    for (const h of list) { tally[h.name] = (tally[h.name] || 0) + 1; }
+    const total = {}; for (const k of names) if (kinds[k].o.vary) total[stem(k)] = (total[stem(k)] || 0) + tally[k];
+    const lane = (key, parent, parts, cap, o) => { let l = at.get(key); if (!l) { l = new Lane(parent, parts, cap, o); l.set = o.set; at.set(key, l); this.lanes.push(l); } return l; };
+    for (const k of names) {
+      const { meshes, o } = kinds[k], vary = !!o.vary, st = vary ? stem(k) : k, first = vary ? kinds[st + '0'] ? st + '0' : k : k, cap = tally[k], all = vary ? total[st] : cap, leafy = m => m.alphaTest > 0, L = meshes.map(([g, m]) => copies(g, leafy(m))), Z = kinds[first].meshes.map(([g, m]) => copies(g, leafy(m))), color = o.tinted || list.some(h => h.name === k && h.color), far = m => swap.get(m) || m;
+      const same1 = L.every(l => l[1] === l[0]), same2 = !vary && L.every(l => l[2] === l[1]), odd = o.vary > 1 ? st + (+k.slice(st.length) % 2) : k, main = scene;
+      const near = meshes.some(([, m]) => swap.has(m)) ? lane(k + '|cut', main, meshes, cap, { color, layer: 1, order: -6, set: 0 }) : null;
+      const a = lane(k + '|0', main, meshes.map(([g, m]) => [g, far(m)]), cap, { color, layer: 1, order: -5, set: 0 }), b = same1 ? a : lane(odd + '|1', main, (odd === k ? L : kinds[odd].meshes.map(([g, m]) => copies(g, leafy(m)))).map((l, i) => [l[1], far(meshes[i][1])]), odd === k ? cap : all, { color, layer: 1, order: -4, set: 0 }), c = same2 ? b : lane(st + '|2', main, Z.map((l, i) => [l[2], far(meshes[i][1])]), all, { color, layer: 1, order: -3, set: 0 });
+      const mirror = o.mirror === false ? null : lane(st + '|m', main, Z.map((l, i) => [l[2], far(meshes[i][1])]), all, { color, layer: 2, order: -3, set: 1 }), cast = o.cast === false ? null : lane(st + '|s', shade, Z.map((l, i) => [l[2], meshes[i][1]]), all, { cast: true, set: 2 });
+      const sph = new THREE.Sphere(); meshes.forEach(([g], i) => { g.boundingSphere || g.computeBoundingSphere(); i ? sph.union(g.boundingSphere) : sph.copy(g.boundingSphere); }); num.set(k, this.kinds.length); this.kinds.push({ near: near || a, a, b, c, mirror, cast, far: o.far || 142, sph });
+    }
+    /* sort everything into squares of ground */
+    const box = h => { const e = h.m.elements; return Math.floor(e[12] / CELL) * 1000 + Math.floor(e[14] / CELL); }; list.forEach(h => h.sq = box(h)); const L = list.slice().sort((a, b) => a.sq - b.sq || num.get(a.name) - num.get(b.name));
+    const M = this.M = new Float32Array(n * 16), C = this.C = new Float32Array(n * 3).fill(1); this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.r = new Float32Array(n); this.k = new Uint16Array(n); this.off = new Uint8Array(n); this.lod = new Uint8Array(n); this.wet = new Float32Array(n); this.top = new Float32Array(n); this.cells = []; let cell = null;
+    L.forEach((h, i) => { h.herd = this; h.i = i; M.set(h.m.elements, i * 16); if (h.color) C.set(h.color, i * 3); const k = this.k[i] = num.get(h.name), s = this.kinds[k].sph; v.copy(s.center).applyMatrix4(h.m); this.x[i] = v.x; this.y[i] = v.y; this.z[i] = v.z; const r = this.r[i] = s.radius * h.m.getMaxScaleOnAxis(); this.wet[i] = wetAt(v.x, v.z); this.top[i] = Math.max(.5, v.y + r);
+      if (!cell || cell.sq !== h.sq) this.cells.push(cell = { sq: h.sq, x: (Math.floor(h.m.elements[12] / CELL) + .5) * CELL, z: (Math.floor(h.m.elements[14] / CELL) + .5) * CELL, y0: 1e9, y1: -1e9, a: i, b: i, grow: 0, y: 0, r: 0 }); cell.b = i + 1; cell.y0 = Math.min(cell.y0, v.y - r); cell.y1 = Math.max(cell.y1, v.y + r); cell.grow = Math.max(cell.grow, Math.abs(v.x - cell.x) + r - CELL / 2, Math.abs(v.z - cell.z) + r - CELL / 2); });
+    for (const c of this.cells) { const e = CELL / 2 + Math.max(0, c.grow); c.y = (c.y0 + c.y1) / 2; c.r = Math.hypot(e, e, (c.y1 - c.y0) / 2); c.d = 0; }
+    this.byD = this.cells.slice(); this.sets = [0, 1, 2].map(s => this.lanes.filter(l => l.set === s));
+  }
+  show(i, on) { const v = on ? 0 : 1; if (this.off[i] === v) return; this.off[i] = v; this.dirty = this.castDirty = true; }
+  open(s) { for (const l of this.sets[s]) l.n = 0; }
+  close(s) { for (const l of this.sets[s]) l.end(this.M, this.C); }
+  /* what the camera sees, near things first so that they hide the rest */
+  look(cam, hero) {
+    planes(cam); const p = cam.position, cx = p.x, cy = p.y, cz = p.z, { x, y, z, r, k, off, lod, kinds } = this, t1 = 22 * detailK.v, t2 = 44 * detailK.v, hx = hero.x - cx, hy = hero.y - cy, hz = hero.z - cz, hq = hx * hx + hy * hy + hz * hz || 1; this.open(0); this.seen = 0;
+    for (const c of this.cells) c.d = Math.round((Math.hypot(c.x - cx, c.z - cz)) / 9); this.byD.sort((a, b) => a.d - b.d || a.a - b.a);
+    for (const c of this.byD) { if (c.d * 9 > 165) break; const dc = Math.hypot(c.x - cx, c.y - cy, c.z - cz), pc = .8 + dc * .05 + c.r; let whole = true, out = false; for (let q = 0; q < 20; q += 4) { const s = F[q] * c.x + F[q + 1] * c.y + F[q + 2] * c.z + F[q + 3]; if (s < -pc) { out = true; break; } if (s < pc) whole = false; } if (out) continue;
+      for (let i = c.a; i < c.b; i++) { if (off[i]) continue; const K = kinds[k[i]], dx = x[i] - cx, dy = y[i] - cy, dz = z[i] - cz, d0 = Math.sqrt(dx * dx + dy * dy + dz * dz), R = r[i]; if (d0 - R > K.far) continue;
+        if (!whole) { const pad = -(R + .8 + d0 * .05); if (F[0] * x[i] + F[1] * y[i] + F[2] * z[i] + F[3] < pad || F[4] * x[i] + F[5] * y[i] + F[6] * z[i] + F[7] < pad || F[8] * x[i] + F[9] * y[i] + F[10] * z[i] + F[11] < pad || F[12] * x[i] + F[13] * y[i] + F[14] * z[i] + F[15] < pad) continue; }
+        this.seen++; const d = d0 - Math.min(R, 9); let g = lod[i]; if (g === 0) { if (d > t1 + 1.2) g = d > t2 ? 2 : 1; } else if (g === 1) { if (d < t1 - 1.2) g = 0; else if (d > t2 + 1.2) g = 2; } else if (d < t2 - 1.2) g = d < t1 ? 0 : 1; lod[i] = g;
+        if (d < 30 && K.near !== K.a) { const t = Math.max(0, Math.min(1, (dx * hx + dy * hy + dz * hz) / hq)); const ex = dx - hx * t, ey = dy - hy * t, ez = dz - hz * t, e = R + 3; if (ex * ex + ey * ey + ez * ez < e * e) { K.near.push(i); continue; } }
+        (g === 0 ? K.a : g === 1 ? K.b : K.c).push(i); } }
+    this.close(0);
+  }
+  /* what shows up in the water: only things whose mirror image can fall on some */
+  mirror(cam, real) {
+    planes(cam); const cx = real.x, cz = real.z, h = Math.max(.5, real.y), { x, y, z, r, k, off, kinds, wet, top } = this; this.open(1);
+    for (const c of this.byD) { const dc = Math.hypot(c.x - cx, c.z - cz); if (dc > 100) continue; const pc = 1 + dc * .05 + c.r; let out = false; for (let q = 0; q < 16; q += 4) if (F[q] * c.x + F[q + 1] * c.y + F[q + 2] * c.z + F[q + 3] < -pc) { out = true; break; } if (out) continue;
+      for (let i = c.a; i < c.b; i++) { const K = kinds[k[i]]; if (!K.mirror || off[i]) continue; const d = Math.hypot(x[i] - cx, z[i] - cz); if (d > 88 || wet[i] > d * top[i] / (h + top[i]) + 2.5) continue; const pad = -(r[i] + 1 + d * .05); if (F[0] * x[i] + F[1] * y[i] + F[2] * z[i] + F[3] < pad || F[4] * x[i] + F[5] * y[i] + F[6] * z[i] + F[7] < pad || F[8] * x[i] + F[9] * y[i] + F[10] * z[i] + F[11] < pad || F[12] * x[i] + F[13] * y[i] + F[14] * z[i] + F[15] < pad) continue; K.mirror.push(i); } }
+    this.close(1);
+  }
+  /* what can throw a shadow into the square around the player */
+  cast(X, Y, at, half) {
+    const { x, y, z, r, k, off, kinds } = this; this.open(2); const a0 = at.dot(X), b0 = at.dot(Y);
+    for (const c of this.cells) { if (Math.abs(c.x * X.x + c.y * X.y + c.z * X.z - a0) > half + c.r || Math.abs(c.x * Y.x + c.y * Y.y + c.z * Y.z - b0) > half + c.r) continue; for (let i = c.a; i < c.b; i++) { const K = kinds[k[i]]; if (!K.cast || off[i]) continue; const e = half + r[i]; if (Math.abs(x[i] * X.x + y[i] * X.y + z[i] * X.z - a0) > e || Math.abs(x[i] * Y.x + y[i] * Y.y + z[i] * Y.z - b0) > e) continue; K.cast.push(i); } }
+    this.close(2); this.castDirty = false;
+  }
+  dispose() { for (const l of this.lanes) for (const m of l.meshes) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } }
+}
+
+const PAD = 5, HALF = 36, D3 = new THREE.Vector3();
+export class Stage {
+  constructor(scene, gfx, moon, dir, swap, wetAt) {
+    this.scene = scene; this.gfx = gfx; this.cam = gfx.cam; this.moon = moon; this.swap = swap; this.wetAt = wetAt; this.herds = []; this.grass = []; this.one = []; this.t = 0; this.spun = new THREE.Vector3(); this.at = new THREE.Vector3(1e6, 0, 0); this.fov = 0; this.mAt = new THREE.Vector3(1e6, 0, 0); this.mSpun = new THREE.Vector3();
+    /* still things throw their shadows from here */
+    this.shade = new THREE.Group(); this.stale = true; this.n = dir.clone().normalize(); this.X = new THREE.Vector3(0, 1, 0).cross(this.n).normalize(); this.Y = new THREE.Vector3().crossVectors(this.n, this.X); this.half = HALF; this.a = this.b = 1e9; this.spot = new THREE.Vector3();
+  }
+  add(list, kinds) { const h = new Herd(this.scene, this.shade, list, kinds, this.swap, this.wetAt); this.herds.push(h); this.stale = this.dirty = true; return h; }
+  drop(h) { h.dispose(); this.herds.splice(this.herds.indexOf(h), 1); this.stale = this.dirty = true; }
+  /* single models that never move: a lighter copy when far off, and a stand-in that throws the shadow */
+  still(o) {
+    o.updateMatrixWorld(true); o.matrixAutoUpdate = false; const cast = o.castShadow; o.castShadow = false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const l = g.attributes.aux && g.index && g.index.count > 780 ? lods(g) : [g, g, g], c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), e = { o, l, c, r: g.boundingSphere.radius, mat: o.material, plain: this.swap.get(o.material), s: null };
+    if (cast) { const s = e.s = new THREE.Mesh(l[2], o.material); s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.matrixWorld.copy(o.matrixWorld); s.castShadow = true; this.shade.add(s); } this.one.push(e); return o;
+  }
+  /* grass stays in patches; far patches have simpler blades and fewer of them */
+  blades(o) { const g = o.geometry; this.grass.push({ o, c: o.boundingSphere.center, n: o.count, l: [g, ...g.userData.blades] }); o.matrixAutoUpdate = false; o.renderOrder = 1; }
+  show(o, on) { if (o.visible === on) return; o.visible = on; const e = this.one.find(q => q.o === o); if (e?.s) e.s.visible = on; this.stale = true; }
+  update(at, hero, dt, all) {
+    const cam = this.cam; cam.getWorldDirection(D3); for (const h of this.herds) if (h.dirty) { h.dirty = false; this.dirty = true; } if (this.herds.some(h => h.castDirty)) this.stale = true; this.t -= dt;
+    if (!all && !this.dirty && this.fov === cam.projectionMatrix.elements[5] && this.at.distanceToSquared(at) < .36 && this.spun.dot(D3) > .9993) return; this.dirty = false; this.fov = cam.projectionMatrix.elements[5]; this.at.copy(at); this.spun.copy(D3); for (const h of this.herds) h.look(cam, hero); if (this.t > 0 && !all) return; this.t = .15; const k = detailK.v;
+    for (const e of this.one) { const d = Math.hypot(e.c.x - at.x, e.c.y - at.y, e.c.z - at.z) - Math.min(e.r, 17), g = d < 22 * k ? e.l[0] : d < 44 * k ? e.l[1] : e.l[2]; if (e.o.geometry !== g) e.o.geometry = g; e.now = g; if (e.plain) { const m = d < 26 && this.between(e.c, at, hero) < e.r + 4 ? e.mat : e.plain; if (e.o.material !== m) e.o.material = m; } }
+    for (const e of this.grass) { if (!e.o.visible) continue; const d = Math.max(0, Math.hypot(e.c.x - at.x, e.c.z - at.z) - 14), g = e.l[d < 8 * k ? 0 : d < 22 * k ? 1 : 2]; if (e.o.geometry !== g) e.o.geometry = g; e.o.count = Math.ceil(e.n * detailK.grass * Math.max(.34, Math.min(1, 1.16 - d / 42))); }
+  }
+  between(c, a, h) { const dx = h.x - a.x, dy = h.y - a.y, dz = h.z - a.z, q = dx * dx + dy * dy + dz * dz || 1, x = c.x - a.x, y = c.y - a.y, z = c.z - a.z, t = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / q)); return Math.hypot(x - dx * t, y - dy * t, z - dz * t); }
+  /* the mirror gets its own lists, the lightest models, and only people who stand near water */
+  mirrorOn(cam) {
+    const p = this.cam.position; cam.getWorldDirection(D3); if (this.mAt.distanceToSquared(p) > .3 || this.mSpun.dot(D3) < .9993) { this.mAt.copy(p); this.mSpun.copy(D3); for (const h of this.herds) h.mirror(cam, p); }
+    for (const e of this.one) if (e.o.visible) { e.o.geometry = e.l[2]; if (e.plain) { e.m = e.o.material; e.o.material = e.plain; } } for (const c of CROWDS) if (c.m.visible && c.m.parent) { if (c.wet) c.light(); else { c.dry = true; c.m.visible = false; } }
+  }
+  mirrorOff() { for (const e of this.one) if (e.o.visible) { e.o.geometry = e.now || e.l[0]; if (e.plain) e.o.material = e.m; } for (const c of CROWDS) { if (c.dry) { c.dry = false; c.m.visible = true; } c.back(); } }
+  light() { for (const c of CROWDS) if (c.m.visible && c.m.parent) c.light(); }
+  back() { for (const c of CROWDS) c.back(); }
+  /* keep the shadow square around the player, moving in whole steps so that edges never crawl */
+  frame(x, z, size) {
+    const tx = HALF * 2 / size, st = Math.round(PAD / tx) * tx, n = this.n, a = Math.round((x * this.X.x + z * this.X.z) / st) * st, b = Math.round((x * this.Y.x + z * this.Y.z) / st) * st; if (a === this.a && b === this.b) return; this.a = a; this.b = b; this.stale = true;
+    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); this.moon.target.position.copy(this.spot); this.moon.position.copy(this.spot).addScaledVector(n, 70); this.moon.updateMatrixWorld(); this.moon.target.updateMatrixWorld();
+  }
+  refill() { this.stale = false; for (const h of this.herds) h.cast(this.X, this.Y, this.spot, HALF); }
+}
