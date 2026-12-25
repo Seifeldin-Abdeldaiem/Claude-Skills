@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { C, L, MB, rng, noise, clamp, smooth, lerp } from './mb.js';
 import { surf } from './gfx.js';
 import * as A from './build.js';
-import * as W from './wares.js';
+import * as W from './farwares.js';
 import { T, H, N, BASE, FIELDS } from './ground.js';
 import { PATHS, POOLS, white } from './lands.js';
 import { flowM, SPOTS, clearFar } from './spots.js';

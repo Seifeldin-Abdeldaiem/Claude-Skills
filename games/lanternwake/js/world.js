@@ -383,7 +383,9 @@ export function buildWorld(gfx, extraLights) {
   const stallMeshes = STALLS.map((s, n) => { const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
-  return { far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => things.filter(h => h.name === name), base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
+  /* how far the camera may stand back before a hillside comes between it and the hero */
+  const hill = (x, y, z, dx, dy, dz, d) => { for (let t = 2; t <= d; t += .6) if (hAt(x + dx * t, z + dz * t) > y + dy * t + .15) return Math.max(3.2, t - .9); return d; };
+  return { hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => things.filter(h => h.name === name), base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };
