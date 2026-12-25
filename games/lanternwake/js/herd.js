@@ -63,6 +63,8 @@ export class Herd {
     this.byD = this.cells.slice(); this.sets = [0, 1, 2].map(s => this.lanes.filter(l => l.set === s));
   }
   show(i, on) { const v = on ? 0 : 1; if (this.off[i] === v) return; this.off[i] = v; this.dirty = this.castDirty = true; }
+  /* recolour one thing, for instance a street lamp that has gone out. Its kind must be `tinted`. */
+  tint(i, r, g, b) { this.C[i * 3] = r; this.C[i * 3 + 1] = g; this.C[i * 3 + 2] = b; for (const l of this.lanes) if (l.ic) l.ids.fill(-1); this.dirty = this.castDirty = true; }
   open(s) { for (const l of this.sets[s]) l.n = 0; }
   close(s) { for (const l of this.sets[s]) l.end(this.M, this.C); }
   /* what the camera sees, near things first so that they hide the rest */

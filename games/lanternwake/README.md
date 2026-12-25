@@ -15,6 +15,12 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 | Hotcakes | E pour, E flip each one, E stack, hold E to pour syrup |
 | Touch | left thumb moves, right thumb looks, buttons for the rest |
 
+## The dogs and the long story
+
+- Heidi (dachshund), Ketchup and Murphy (black labradors) keep a daily timetable worked out from the shared night clock, so friends see them in the same places. Let one sniff your hand to meet it, feed and pet it, and once it is close it walks with you, one dog at a time.
+- "The Two Hundred and Seventh Lamp" is one story in ten short chapters. It starts at Shio's lighthouse after three customers served and three neighbours met. Progress is each player's own and is kept in the journal under Story.
+- A few nights have something slightly wrong in them, at most two small events a night. `S.spook = false` turns all of them off and the story still works from start to end.
+
 ## Playing together
 
 Works only as a Claude artifact that declares the `room` capability; anywhere else the game runs single-player. Friends must be signed in to Claude and invited from the artifact's Share menu by name; the platform does not connect visitors who only have the public link, signed in or not, so they play alone.
@@ -44,6 +50,8 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `herd.js` every still thing on the island in one shared draw list per kind: distance copies, view and shadow picking, kept shadows. `mood.js` air, light and mist per place, and `world.mood.eerie(amount, x, z, radius)`. `life.js` petals, steam, moths, fireflies, fish and birds. `guide.js` the words of How to play.
 - `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
 - `chars.js`, `sculpt.js`, `look.js` sculpted characters and the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
+- `hounds.js`, `dogs.js` the three dogs: models and movement; timetable, friendship, small scenes.
+- `story.js` every word and step of the long story, `tale.js` runs it. `eerie.js` the small wrong things. `evening.js` what townspeople do together, rain, going home, what they remember of last night, placed sounds.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
 - `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` acceleration, dash, which prompt wins, holding E to gather.
