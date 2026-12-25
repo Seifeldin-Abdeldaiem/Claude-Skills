@@ -73,7 +73,7 @@ export function settle(K) {
   { const s = spot('paint'); seat(s); }
   { const s = spot('camp'); put('brazier', s.x, s.z, 1, 0); block(s.x, s.z, 1, 1); glow(s.x, s.z, [1, .45, .15], 4, 11); for (const [a, b, r] of [[2.2, .6, 1.5], [-1.9, 1.3, -.9], [.2, -2.3, 0]]) { put('log', s.x + a, s.z + b, .8, r); block(s.x + a, s.z + b, 1, 1, .5); } }
   /* one of the giants: its own trunk, and the crown of an oak grown large */
-  function big(x, z, k = R() * 2 | 0, s = .9 + R() * .3) { const y = hAt(x, z), c = jit(.3); B.add('giant' + k, x, y, z, s, R() * 6.283); const o = [2.5 * s, 1.9 * s, 2.5 * s], q = 'oak' + (R() * 3 | 0); B.add(q + 'top', x, y + (5.6 + k) * s, z, o, R() * 6.283, c); B.add(q + 'top', x + 2.4 * s, y + (3.4 + k) * s, z + 1.8 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); B.add(q + 'top', x - 2.2 * s, y + (3.9 + k) * s, z - 1.6 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); block(x, z, 3.6, 3.6, 1.65 * s); shade(x, z, 2.4, 2.4, .7); }
+  function big(x, z, k = R() * 2 | 0, s = .9 + R() * .3) { const y = hAt(x, z), c = jit(.3); B.add('giant' + k, x, y, z, s, R() * 6.283); const o = [2.5 * s, 1.9 * s, 2.5 * s], q = 'oak' + (R() * 3 | 0); B.add(q + 'top', x, y + (7.6 + k) * s, z, o, R() * 6.283, c); B.add(q + 'top', x + 2.4 * s, y + (5.6 + k) * s, z + 1.8 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); B.add(q + 'top', x - 2.2 * s, y + (6.1 + k) * s, z - 1.6 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); block(x, z, 3.6, 3.6, 1.65 * s); shade(x, z, 2.4, 2.4, .7); }
 
   /* ---- waystones, signposts, stairs, lamps by the road ---- */
   const nook = (x, z, r0 = 0) => { for (let r = r0, a = 0; r < 12; a += 1.1, r += .16) { const u = Math.floor(x + Math.cos(a) * r) + .5, v = Math.floor(z + Math.sin(a) * r) + .5; let ok = inside(u, v) && slope(u, v) < .3 && hAt(u, v) > .5; for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) if (solid[idx(u + i, v + j)] || get(u + i, v + j) === T.water || get(u + i, v + j) === T.wood) ok = false; if (ok && (get(u, v) === T.paving ? Math.abs(u) > 3 && Math.abs(v) > 3.4 : roadDist(u, v) > 2.6)) return [u, v]; } return null; };
@@ -88,8 +88,8 @@ export function settle(K) {
 
   /* ---- everything that grows ---- one walk over every square metre outside the old island */
   const GREEN = {
-    oldroot: { t: .046, k: ['oak', 'oak', 'oak', 'pine', 'gold', 'maple'], s: [.95, 1.5], fern: .20, bush: .03, flower: .03, log: .0035, shroom: .012, rock: .009, giant: .0011 },
-    giants: { t: .036, k: ['pine', 'pine', 'oak', 'oak'], s: [1.2, 1.9], fern: .24, bush: .02, flower: .015, log: .006, shroom: .03, rock: .012, giant: .0022 },
+    oldroot: { t: .030, k: ['oak', 'oak', 'oak', 'pine', 'gold', 'maple'], s: [.95, 1.5], fern: .20, bush: .03, flower: .03, log: .0035, shroom: .012, rock: .009, giant: .0011 },
+    giants: { t: .015, k: ['pine', 'pine', 'oak'], s: [1.3, 2.0], fern: .24, bush: .02, flower: .015, log: .006, shroom: .03, rock: .012, giant: .0022 },
     vale: { t: .024, k: ['gold', 'gold', 'oak', 'sakura', 'pine'], s: [.8, 1.3], patch: 1, fern: .035, bush: .022, flower: .13, log: .0008, shroom: .002, rock: .010 },
     plain: { t: .010, k: ['oak', 'gold', 'sakura'], s: [.9, 1.35], patch: 1, fern: .01, bush: .012, azalea: .008, flower: .17, rock: .005 },
     copper: { t: .020, k: ['maple', 'maple', 'gold', 'pine'], s: [.7, 1.25], patch: 1, fern: .02, redbush: .032, flower: .03, rock: .004, crag: .013, stump: .002 },
@@ -99,6 +99,8 @@ export function settle(K) {
     snow: { t: .030, k: ['pine', 'pine', 'pine', 'pine', 'gold'], s: [.8, 1.7], patch: 1, bush: .006, flower: .012, rock: .018, stump: .002 },
   };
   const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]], foot = (x, z) => { const h = hAt(x, z); return hAt(x + 1.6, z) > h + 1.7 || hAt(x - 1.6, z) > h + 1.7 || hAt(x, z + 1.6) > h + 1.7 || hAt(x, z - 1.6) > h + 1.7; };
+  /* no trunk stands in the clearing of a quiet place, so that one can look about there */
+  const CLEAR = SPOTS.filter(s => s.far), open = (x, z) => { for (const s of CLEAR) { const a = x - s.x, b = z - s.z; if (a * a + b * b < 110) return false; } return true; };
   let trees = 0, stones = 0; const near = (x, z) => { const i = idx(x, z); return tile[i - 1] === T.water || tile[i + 1] === T.water || tile[i - N] === T.water || tile[i + N] === T.water; };
   for (let j = 3; j < N - 3; j++) for (let i = 3; i < N - 3; i++) {
     const x = i - H + R(), z = j - H + R(), g = landAt(x, z); if (g === 'old') continue; const q = j * N + i, t = tile[q], G = GREEN[g], rim = Math.min(i, N - i, j) < 9; if (t === T.road || t === T.wood || t === T.paving || t === T.soil) continue;
@@ -111,7 +113,7 @@ export function settle(K) {
     if (!clearFar(x, z)) { if (r < .10) plant('flower', x, z, .8 + R() * .5); continue; }
     if (rd > 3.3 && free(x, z, 1)) {
       if (G.giant && r < G.giant && rd > 6 && free(x, z, 2)) { big(x, z); continue; }
-      if (R() < G.t * wood) { const s = lerp(G.s[0], G.s[1], R()), h = tree(pick(G.k), x, z, s, g === 'plain' ? [1.05, 1.05, .8] : undefined); if (++trees % 9 === 0 && !rim) node('wood', x, z, [h], 2.0); continue; }
+      if (R() < G.t * wood && rd > 4.6 && open(x, z)) { const s = lerp(G.s[0], G.s[1], R()), h = tree(pick(G.k), x, z, s, g === 'plain' ? [1.05, 1.05, .8] : undefined); if (++trees % 9 === 0 && !rim) node('wood', x, z, [h], 2.0); continue; }
       if (G.palm && r < G.palm) { put('palm' + (R() * 3 | 0), x, z, .9 + R() * .4, R() * 6, jit(.2)); block(x, z, .8, .8, .26); shade(x, z, .8, .8, .4); continue; }
       if (G.crag && R() < G.crag) { const s = .9 + R() * .9; const h = put('crag' + (R() * 2 | 0), x, z, s, R() * 6, jit(.3)); block(x, z, 1.4, 1.4, s * .8); if (++stones % 3 === 0) node('stone', x, z, [h], 2.2); continue; }
       if (R() < G.rock) { const s = .6 + R() * .9, h = rock(x, z, s); if (s > .75 && ++stones % 2 === 0 && !rim) node('stone', x, z, [h], 1.4 + s); continue; }
