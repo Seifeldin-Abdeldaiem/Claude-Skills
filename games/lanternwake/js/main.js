@@ -163,6 +163,7 @@ function hud() {
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the island's quiet places (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
+  q = tale.now() || q;
   if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) questT = performance.now() + 9000; questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', mode === 'inside' || performance.now() < questT);
   const m = 1080 + (S.time % NIGHT) * .75, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind) { $('day').dataset.k = sky.kind; $('day').innerHTML = ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
 }

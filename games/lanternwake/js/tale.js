@@ -119,5 +119,12 @@ export function initTale(G) {
   lampsNow();
   /* the lane empties before anybody is seen at the end of it */
   const LANE = { x: 0, z: -31, r: 17 }, EMPTY = ['lane', 'end', 'ring', 'name'];
-  return { get empty() { return !Z.done && (EMPTY.includes(Z.at) || (T.lead && Z.at === 'round')) && S.spook !== false ? LANE : null; }, posts, lamps, light, setDead, update, prompt, quest, goal, T, M, step: () => T.step?.id, next, ring: () => { if (T.step?.rung) T.rang = 1; }, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#ffd070']] : []; }, get done() { return !!Z.done; }, lampsNow };
+  /* once the story is taken up it has the objective line, in the Hollow too, on the floors where it has something to say */
+  function now() {
+    if (!Z.at || Z.at === 'count' || Z.done) return null; const q = quest(), l = G.level; if (!q || G.mode === 'inside') return null; if (!l) return q;
+    if (Z.at === 'below') return [q[0], l.depth < 3 ? 'Somebody is counting, further down. Follow the green stairs to the third floor.' : 'Somebody is counting on this floor, not far from the stairs.'];
+    if (Z.at === 'king' && king()) return [q[0], 'He knows the song. Go close and hum it to him, three times. Or fight.'];
+    return Z.at === 'come' ? q : null;
+  }
+  return { now, get empty() { return !Z.done && (EMPTY.includes(Z.at) || (T.lead && Z.at === 'round')) && S.spook !== false ? LANE : null; }, posts, lamps, light, setDead, update, prompt, quest, goal, T, M, step: () => T.step?.id, next, ring: () => { if (T.step?.rung) T.rang = 1; }, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#ffd070']] : []; }, get done() { return !!Z.done; }, lampsNow };
 }
