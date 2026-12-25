@@ -9,11 +9,13 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 
 | Where | Keys |
 |---|---|
-| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), Space swing, Shift dash, B build on your land, O wardrobe, 1 to 6 gestures, Tab menu, I bag, G eggs, T trades, J journal, M map, P friends, Enter chat |
-| The Hollow | Space or click swing (three-hit chain), 1 to 4 abilities, Shift dash, Tab next target |
+| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), Space swing, Shift dash, B build on your land, 1 to 4 tools, 5 to 9 the five quick things, V gestures, Tab the book, Enter chat |
+| The book | I bag, J journal, M map, N people, T skills, G companions, P friends, L worlds, K settings, O wardrobe, H how to play; the same key or Esc shuts it, arrows move |
+| The Hollow | Space or click swing (three-hit chain), 1 to 4 abilities, 5 to 9 quick things, Shift dash, Tab next target, Esc the book |
 | Indoors (first person) | WASD move, click for free look (Esc releases the mouse) or drag, E use, F open the doors, B decorate |
 | Hotcakes | E pour, E flip each one, E stack, hold E to pour syrup |
-| Touch | left thumb moves, right thumb looks, buttons for the rest |
+| Touch | left thumb moves, right thumb looks, buttons for the rest; tap the tool to change it |
+| Game controller | sticks move and look, A use, X swing, B dash, Y map, Start book, shoulder buttons change tool |
 
 ## The dogs and the long story
 
@@ -51,15 +53,24 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 ## Wishes, festivals, the Hollow
 
-- Every day has three small wishes, taken from the shared day number, shown in the objective text and under Journal, Today. A finished list earns a stamp; 2, 5, 9, 14 and 20 stamps give something lasting.
+- Every day has three small wishes, taken from the shared day number, shown under Journal, Today, where any one of them can be followed. A finished list earns a stamp; 2, 5, 9, 14 and 20 stamps give something lasting.
 - Festivals come every third evening, starting on the second: goldfish scooping, lantern boats, ring toss, drums. Each is a game of about a minute at the booth in the square or on the pier.
 - The Hollow: foes walk in packs and only two or three swing at once. Wardens block from the front (finish the chain, or get behind them), puffcaps burst. An elder guards each chest from floor 3 on. Most floors from 3 on have a mood read from the floor's seed (`MODS` in `foes.js`); every third has a spring.
 - The purse grows with every kill, faster the more floors one trip has seen. Climbing out pays it; falling loses it.
 - Saved fields added for this: `wish, stamps, fest, odd, uggs, purse`, and `look.uggs` as the last entry of the look data.
 
+## The interface
+
+- Two materials. Paper is for reading (the book, letters, shops, talking), indigo cloth lies over the world (clock, bar, objective, prompt, news). Vermilion is the one thing to press, brass is what is chosen. All styles are in `index.html` under THE KIT; the variables at the top hold colours, type and spacing. Text is never under 14 px and moves take under 180 ms.
+- `openPanel(title, html, wire)` opens a page. The title decides whether it is a page of the book (see `TABS` in `book.js`) or a single sheet.
+- One objective at a time: `quests.js` holds everything there is to do and which one is followed. Give a new story step a goal position and it gets its marker in the world, at the edge of the screen and on the small map.
+- A prompt is `[words, action, true when it can be held]`. `hud.js` finds the thing the words are about and puts them beside it.
+- `titled`, `early`, `talking`, `reading`, `building`, `scenic`, `festive`, `fight`, `inside` on `body` decide what is out of the way.
+- Saved fields: `bar, tool, intro, track, who, mark`.
+
 ## Files in `js/`
 
-- `main.js` rules, input, HUD, camera, frame loop. `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
+- `main.js` rules, input, camera, frame loop. `hud.js` news, bar, prompts, marker. `book.js` the book and its keys, `pages.js` bag, people and worlds, `wares.js` what things are for. `quests.js` what to do next, `first.js` the first minutes, `title.js` the first screen, `pad.js` game controllers, `type.js` the two typefaces (SIL Open Font License). `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
 - `world.js`, `build.js`, `flora.js`, `spots.js`, `sky.js` the island, buildings, plants, scenic places, weather.
 - `herd.js` every still thing on the island in one shared draw list per kind: distance copies, view and shadow picking, kept shadows. `mood.js` air, light and mist per place, and `world.mood.eerie(amount, x, z, radius)`. `life.js` petals, steam, moths, fireflies, fish and birds. `guide.js` the words of How to play.
 - `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.

@@ -41,6 +41,15 @@ import { mendLand } from './land.js';
 import { initGloam, kindOf, depthOf } from './gloam.js';
 import { initWitch, mendWitch } from './witch.js';
 import { RK, nameOf } from './rare.js';
+import './type.js';
+import { TOOL_OF } from './wares.js';
+import { initHud } from './hud.js';
+import { initBook, TABS } from './book.js';
+import { initPages } from './pages.js';
+import { initQuests } from './quests.js';
+import { initFirst } from './first.js';
+import { initTitle } from './title.js';
+import { initPad } from './pad.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -107,7 +116,7 @@ function updateMarket(dt) {
     const free = [...Array(townNow.stalls).keys()].filter(i => !spirits.some(s => s.stall === i && s.state !== 'leave'));
     if (free.length) {
       const stall = free[Math.random() * free.length | 0];
-      const pool = S.deepest || S.inv.lantern ? ['rice', 'herb', 'fish', 'lantern'] : ['rice', 'herb', 'fish'];
+      const pool = first.wants(S.deepest || S.inv.lantern ? ['rice', 'herb', 'fish', 'lantern'] : ['rice', 'herb', 'fish']);
       spirits.push({ id: ++spiritId, stall, good: pool[Math.random() * pool.length | 0], look: spiritN++ % spiritLooks.length, x: W.STALLS[stall].x, z: 23, ry: Math.PI, ph: 0, go: 0, state: 'come', patience: 90 });
     }
   }
@@ -142,52 +151,38 @@ function drawSpirits() {
 function dismiss(s) { s.state = 'leave'; s.bub?.remove(); s.bub = null; }
 
 /* ---------- UI ---------- */
-/* the same sort of news arriving twice in a row adds up in one line */
-let lastToast = null;
-function toast(msg) {
-  const m = /^(<i class="ic">.*<\/i>) \+(\d+)(.*)$/s.exec(msg), key = m && m[1] + m[3]; if (key && lastToast?.key === key && lastToast.el.isConnected) { lastToast.n += +m[2]; lastToast.el.innerHTML = `${m[1]} +${lastToast.n}${m[3]}`; clearTimeout(lastToast.t); const l = lastToast; l.t = setTimeout(() => l.el.remove(), 2600); return; }
-  const d = document.createElement('div'); d.className = 'toast chip'; d.innerHTML = msg;
-  $('toasts').append(d); lastToast = { key, el: d, n: m ? +m[2] : 0, t: setTimeout(() => d.remove(), 2600) };
-  while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
-}
-let bannerT;
-function banner(msg) { $('banner').textContent = msg; $('banner').style.opacity = 1; clearTimeout(bannerT); bannerT = setTimeout(() => $('banner').style.opacity = 0, 2400); }
+/* what lies over the world is in hud.js, the book in book.js and pages.js, the list of things to do in quests.js, the first minutes in first.js */
+function toast(msg) { ui.toast(msg); }
+function banner(msg) { ui.banner(msg); }
 function give(item, n) { S.inv[item] += n; toast(`${ITEMS[item]} +${n} ${nameOf(item)}`); sfx.get(); hud(); save(); }
 const has = cost => Object.entries(cost).every(([k, v]) => (k === 'coins' ? S.coins : S.inv[k]) >= v);
 const pay = cost => { for (const [k, v] of Object.entries(cost)) k === 'coins' ? S.coins -= v : S.inv[k] -= v; };
-const costText = cost => Object.entries(cost).map(([k, v]) => `${v} ${k === 'coins' ? COIN : ITEMS[k]}`).join('  ');
+const costText = cost => Object.entries(cost).map(([k, v]) => `<span class="nb${(k === 'coins' ? S.coins : S.inv[k]) < v ? ' lack' : ''}">${v} ${k === 'coins' ? COIN : ITEMS[k]}</span>`).join('  ');
 
-let questHtml = '', questT = 0, bagWas = null, bagT = 0;
-const slot = (k, n, up) => `<div class="slot ${n ? '' : 'zero'}${up ? ' up' : ''}" title="${nameOf(k)}">${ITEMS[k]}<span>${n}</span></div>`;
-/* the bag stays out of sight until something in it changes; in the kitchen it is the pantry and stays open */
-function showBag() {
-  const pan = mode === 'inside' && inner.room.eat, src = pan ? { ...inner.E.stock, ...Object.fromEntries(RK.filter(k => S.inv[k]).map(k => [k, S.inv[k]])) } : S.inv, keys = Object.keys(ITEMS).filter(k => k in src), sig = keys.map(k => src[k]).join(), el = $('bag'); if (!bagWas || bagWas.pan !== pan || bagWas.sig !== sig) {
-    const ch = bagWas && bagWas.pan === pan ? keys.filter(k => src[k] !== bagWas.src[k]) : []; el.innerHTML = keys.filter(k => pan || src[k] || ch.includes(k)).map(k => slot(k, src[k], ch.includes(k))).join(''); if (ch.length) bagT = performance.now() + 3200; bagWas = { pan, sig, src: { ...src } }; }
-  el.classList.toggle('show', !!pan || performance.now() < bagT);
-}
+let questHtml = '', questT = 0;
 function hud() {
-  $('coins').textContent = S.coins; showBag();
+  $('coins').textContent = S.coins; ui.bar();
   const hpw = Math.max(0, S.hp / maxHp() * 100) + '%'; if ($('hpfill').style.width !== hpw) $('hpfill').style.width = $('hpghost').style.width = hpw;
   document.body.classList.toggle('hurt', S.hp < maxHp() - .5);
   const lit = S.lit.filter(Boolean).length;
-  let q;
-  if (level?.wild) q = gloam.quest();
-  else if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : (level.mod ? level.mod.d : 'Find the green stairs to go deeper.') + trip.line()];
-  else if (mode === 'inside') q = inner.status();
-  else if (S.served < 3 && !net.share.eatery().nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). Gather what their bubble shows.`];
-  else if (!Object.keys(S.eggs.got).length) q = ['Something in the leaves', 'There is a nest in the woods west of the city. The white dot on your map shows the way.'];
+  let q, here = null;
+  if (level?.wild) here = gloam.quest();
+  else if (mode === 'cave') here = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : (level.mod ? level.mod.d : 'Find the green stairs to go deeper.') + trip.line()];
+  else if (mode === 'inside') here = inner.status();
+  if (S.served < 3 && !net.share.eatery().nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). The bubble shows what each one would like.`];
+  else if (!Object.keys(S.eggs.got).length) q = ['Something in the leaves', 'There is a nest in the woods west of the city. The marker shows the way.'];
   else if (S.eggs.bag.length && !S.eggs.fire && !Object.keys(S.eggs.pals).length) q = ['Keep it warm', 'Bring the egg to the blue hearth in the city square.'];
   else if (!net.share.eatery().nights) q = ['A kitchen of your own', `The long hall on the north side of the square is yours to run. Go inside, cook, and open the doors.`];
-  else if (people.met() < 3) q = ['Meet the neighbours', `Say hello to three people with a name above their head (${people.met()}/3). Press J for your journal.`];
+  else if (people.met() < 3) q = ['Meet the neighbours', `Say hello to three people with a name above their head (${people.met()}/3).`];
   else if (tale.quest()) q = tale.quest();
-  else if (!homes(build.land)) q = ['A place of your own', `Your land lies past the east gate. Go there and press B to build a cottage (10 ${ITEMS.wood} 4 ${ITEMS.stone}).`];
+  else if (!homes(build.land)) q = ['A place of your own', `Your land lies past the east gate. Go there and build a cottage (10 ${ITEMS.wood} 4 ${ITEMS.stone}).`];
   else if (lit < 5) { const i = S.lit.indexOf(false), s = W.SHRINES[i]; q = [`Relight the shrines ${lit}/5`, `${s.name}: bring ${costText(s.cost)}`]; }
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the quiet places of the land (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
-  q = tale.now() || (mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest()) || q;
-  if (night && mode === 'surface') { q = [q[0], q[1] + night.lines()]; if (night.news()) questT = performance.now() + 9000; }
-  if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) questT = performance.now() + 9000; questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', mode === 'inside' || performance.now() < questT);
+  q = quests.pick({ main: q, first: first.quest(), here, story: tale.now(), nettle: mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest() }); night?.news(); $('quest').classList.toggle('first', !!first.quest());
+  if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) { questT = performance.now() + 14000; $('qi').innerHTML = quests.icon(); $('qi').classList.toggle('pic', !!quests.now?.pic); } questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', first.on || (mode === 'inside' && !coarse) || performance.now() < questT);
+  $('dayn').textContent = `Day ${sky.night}`;
   const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind + sky.dark) { $('day').dataset.k = sky.kind + sky.dark; $('day').innerHTML = sky.kind === 'clear' && !sky.dark ? `<i class="ic">${SUN}</i>` : ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
 }
 
@@ -197,42 +192,23 @@ const feel = initFeel({ player });
 const trip = initTrip({ S, sfx, sparks, COIN: ic('coin'), toast: t => toast(t), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), maxHp: () => maxHp(), get level() { return level; }, get player() { return player; }, decals: (...a) => decals.play(...a) });
 const trades = initTrades({ S, toast, banner, sfx, save });
 trades.on = (k, sub) => night?.did(sub || k);
-function openPanel(title, html, wire) {
-  const panel = $('panel');
-  if (!panel.classList.contains('on')) { panel.style.pointerEvents = 'none'; setTimeout(() => panel.style.pointerEvents = '', 350); } // swallow the tap that opened it
-  paused = true; stick.x = stick.y = 0; keys.clear();
-  $('panelBox').innerHTML = `<button id="close" aria-label="Close" title="Close (Esc)">✕</button><h2>${title}</h2>${html}`;
-  $('panel').classList.add('on'); if (panel.dataset.t !== title) { panel.dataset.t = title; sfx.open(); }
-  $('panelBox').classList.remove('wide'); $('close').onclick = closePanel;
-  wire?.();
-}
-function closePanel() { if ($('panel').classList.contains('on')) sfx.close(); $('panel').dataset.t = ''; $('panel').classList.remove('on'); paused = false; eggs?.closed(); hud(); save(); }
-
-/* everything that used to sit on screen as buttons */
-const ago = t => { const s = (Date.now() - t) / 1000; return !t ? 'not yet' : s < 50 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
-function worldPanel() {
-  const w = keep.state(), said = { account: 'It is kept with your Claude account, so it is there on any computer or phone you sign in on.', browser: 'It is kept in this browser only. Copy the save code below to be safe.', none: 'This browser will not keep it. Copy the save code below before you leave.' }[w.where];
-  openPanel('Your worlds', `<p id="wsaid">${said} The game also saves by itself while you play.</p><button class="big" id="wsave">Save now</button>${keep.slots().map(({ n, on, w }) => `<div class="row"><div class="m">${on ? '<b>' : ''}World ${n}${on ? ', you are here</b>' : ''}<small>${w ? `${w.name || 'Traveller'}, day ${w.night}, level ${w.lv}, ${w.coins} coins. Saved ${ago(w.at)}` : 'Empty'}</small></div>${on ? '' : `<button data-go="${n}">${w ? 'Play' : 'Start new'}</button>`}</div>`).join('')}<h3>Save code</h3><p class="dim">A copy of this world as text. Keep it anywhere, and paste it here to bring the world back.</p><textarea id="wcode" rows="3" spellcheck="false" aria-label="Save code"></textarea><button id="wcopy">Copy my code</button> <button id="wuse">Load this code</button>`, () => {
-    $('wsave').onclick = async () => { $('wsave').textContent = 'Saving'; await keep.save(true); const s = keep.state(); if ($('wsave')) $('wsave').textContent = s.where === 'none' ? 'Could not save here. Copy the code' : 'Saved'; sfx.coin(); };
-    $('panelBox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.textContent = 'Opening'; keep.pick(+b.dataset.go); });
-    $('wcopy').onclick = async () => { const t = $('wcode'); t.value = keep.code(); t.select(); try { await navigator.clipboard.writeText(t.value); $('wcopy').textContent = 'Copied'; } catch { $('wcopy').textContent = 'Select it and copy'; } };
-    $('wuse').onclick = () => { if ($('wuse').dataset.sure) { if (!keep.use($('wcode').value)) { $('wuse').textContent = 'That code does not work'; delete $('wuse').dataset.sure; } } else { $('wuse').dataset.sure = 1; $('wuse').textContent = `Tap again to replace world ${keep.slot}`; } };
-  });
-}
-const MENU = [['save', 'save', 'Save', '', () => worldPanel()], ['bag', 'bag', 'Bag', 'I', () => bagPanel()], ['eggs', 'egg', 'Eggs', 'G', () => eggs.book()], ['trades', 'trade', 'Trades', 'T', () => tradePanel()], ['map', 'map', 'Map', 'M', () => { closePanel(); toggleMap(); }], ['journal', 'book', 'Journal', 'J', () => journal()], ['look', 'look', 'Wardrobe', 'O', () => dressUp()], ['pals', 'pals', 'Friends', 'P', () => net.panel()], ['set', 'gear', 'Settings', '', () => settings()], ['help', 'help', 'How to play', '', () => helpPanel()]];
-function menu() { if ($('panel').classList.contains('on')) return closePanel(); if (paused || people.cur) return; openPanel('Menu', `<div class="menu">${MENU.map(([id, i, n, k]) => `<button id="m_${id}">${ic(i)}${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('')}</div>`, () => MENU.forEach(([id, , , , f]) => $('m_' + id).onclick = f)); }
-const bagPanel = () => openPanel('Bag', `<div class="bagrow">${Object.keys(ITEMS).map(k => slot(k, S.inv[k])).join('')}</div><p>${COIN} ${S.coins} coins. Day ${sky.night}, ${WEATHER[sky.kind].n.toLowerCase()}.</p>`);
-const tradePanel = () => openPanel('Trades', trades.html());
+function openPanel(title, html, wire) { book.open(title, html, wire); }
+function closePanel() { book.close(); }
+const ui = initHud({ S, ITEMS, camera, world, player, sfx, W, SPOTS, spirits, maxHp, toastless: false, goal: () => quests.goal(), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), get mode() { return mode; }, get level() { return level; }, get inner() { return inner; }, get paused() { return paused; }, get people() { return people; }, get eggs() { return eggs; }, get dogs() { return dogs; }, get view() { return view; }, get scene() { return rest || build.on || eggs.show || fest.on; } });
+const pages = initPages({ S, keep, sfx, COIN, maxHp, open: openPanel, close: closePanel, hud: () => hud(), begin: () => $('start').click(), act: k => act(k), folk: () => people.page(S.track === 'who' && S.who), find: id => { S.who = id; quests.follow('who'); hud(); }, gestures: () => mode === 'surface' ? `<div class="gest">${EM.map((k, i) => `<button class="btn alt" data-e="${k}">${EMOTES[k]}</button>`).join('')}</div><p class="dim">Wave, and whoever is near will answer.${coarse ? '' : ' V does it without the book.'}</p>` : '', get started() { return started; } });
+const book = initBook({ sfx, get started() { return started; }, free: () => started && !paused && !people.cur && !build.on && !travelling && !inner.decor?.on, still: () => { paused = true; stick.x = stick.y = 0; keys.clear(); document.exitPointerLock?.(); }, closed: () => { paused = !started; eggs?.closed(); hud(); save(); }, drawMap: () => drawMap($('bigC'), true), pages: { bag: pages.bag, journal: () => journal(), people: pages.people, trades: () => openPanel('Skills', trades.html()), eggs: () => eggs.book(), pals: () => net.panel(), save: pages.worlds, set: () => settings(), look: () => dressUp(), help: () => helpPanel() } });
+const menu = () => book.menu();
 function settings() {
-  const row = (n, c) => `<div class="row"><div class="m">${n}</div>${c}</div>`, sw = (id, on) => `<button id="${id}" class="alt" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, bar = (id, a, b, st, v, n) => `<input type="range" id="${id}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${n}">`;
+  const row = (n, c) => `<div class="row"><div class="m">${n}</div>${c}</div>`, sw = (id, on) => `<button id="${id}" class="sw2" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, bar = (id, a, b, st, v, n) => `<input type="range" id="${id}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${n}">`;
   openPanel('Settings', `<h3>Picture</h3>${row(`Quality<small id="s_fps"></small>`, `<select id="s_q" aria-label="Picture quality"><option value="auto">Automatic</option>${LEVELS.map((l, i) => `<option value="${i}">${l.n}</option>`).join('')}</select>`)}
 <h3>Camera</h3>${row('Look speed', bar('s_speed', .3, 2.5, .1, S.cam.speed, 'Look speed'))}${row('Distance', bar('s_dist', 6, 24, .5, dist, 'Camera distance'))}${row('Turn with me as I walk', sw('s_follow', S.cam.follow))}${row('Flip up and down', sw('s_flip', S.cam.flip))}
 <h3>Story</h3>${row('Spooky moments<small>Strange things that happen late at night</small>', sw('s_spook', S.spook))}
+<h3>Help</h3>${row('Marker to the next thing<small>Shows the way in the world and at the edge of the screen</small>', sw('s_mark', S.mark !== false))}${started ? row('How to play', '<button class="alt" id="s_help">Read</button>') + row('Wardrobe<small>How you look</small>', '<button class="alt" id="s_look">Open</button>') : ''}${started && mode === 'surface' ? row('The first steps, once more', '<button class="alt" id="s_first">Start</button>') : ''}
 <h3>Sound</h3>${row('Sound', sw('s_mute', !mute))}${row('Music', bar('s_music', 0, 1, .05, S.vol.music, 'Music volume'))}${row('Effects', bar('s_fx', 0, 1, .05, S.vol.fx, 'Effects volume'))}`, () => {
     const flip = (id, fn) => $(id).onclick = () => { const on = fn(); $(id).textContent = on ? 'On' : 'Off'; $(id).setAttribute('aria-pressed', on); save(); };
     $('s_q').value = String(pace.pick); $('s_q').onchange = e => { pace.set(e.target.value === 'auto' ? 'auto' : +e.target.value); label(); }; const label = () => $('s_fps').textContent = pace.pick === 'auto' ? ` now ${pace.level.n.toLowerCase()}` : ''; label();
     $('s_speed').oninput = e => { S.cam.speed = +e.target.value; }; $('s_dist').oninput = e => { S.cam.dist = dist = +e.target.value; }; flip('s_follow', () => S.cam.follow = !S.cam.follow); flip('s_flip', () => S.cam.flip = !S.cam.flip);
-    flip('s_spook', () => S.spook = !S.spook);
+    flip('s_spook', () => S.spook = !S.spook); flip('s_mark', () => S.mark = S.mark === false); if ($('s_help')) { $('s_help').onclick = helpPanel; $('s_look').onclick = dressUp; } if ($('s_first')) $('s_first').onclick = () => { first.again(); closePanel(); };
     flip('s_mute', () => { mute = !mute; setMuted(mute); return !mute; }); for (const k of ['music', 'fx']) $('s_' + k).oninput = e => { S.vol[k] = +e.target.value; audio.setVolume(S.vol); if (k === 'fx') sfx.tick(); };
   });
 }
@@ -240,9 +216,9 @@ function settings() {
 function smithPanel() {
   const rows = Object.entries(UP).map(([k, u]) => {
     const lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [u.mat]: [4, 9, 16, 26][lv] };
-    return `<div class="row"><div class="i">${u.e}</div><div class="m">${u.n} <span class="pips">${'◆'.repeat(lv)}${'◇'.repeat(4 - lv)}</span><small>${u.d}${lv < 4 ? ' · ' + costText(cost) : ''}</small></div>${lv < 4 ? `<button data-k="${k}" ${has(cost) ? '' : 'disabled'}>Upgrade</button>` : 'MAX'}</div>`;
+    return `<div class="row"><div class="i">${u.e}</div><div class="m">${u.n} <span class="pips" aria-label="level ${lv} of 4">${[0, 1, 2, 3].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span><small>${u.d}</small>${lv < 4 ? `<span class="cost">${costText(cost)}</span>` : ''}</div>${lv < 4 ? `<button data-k="${k}" ${has(cost) ? '' : 'disabled'}>Upgrade</button>` : '<b>Finished</b>'}</div>`;
   }).join('');
-  openPanel('Upgrade tools', `<p>You have ${S.coins} ${COIN}</p>${rows}`, () => {
+  openPanel('The smithy', `<p class="purse">You have ${S.coins} ${COIN}</p>${rows}`, () => {
     $('panelBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k, lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [UP[k].mat]: [4, 9, 16, 26][lv] };
       if (!has(cost)) return;
@@ -252,7 +228,7 @@ function smithPanel() {
 }
 function benchPanel() {
   const cost = { wood: S.flags.together ? 2 : 3, herb: 1 };
-  openPanel('Lantern workshop', `<div class="row"><div class="i">${ITEMS.lantern}</div><div class="m">Paper lantern (you have ${S.inv.lantern})<small>${costText(cost)} · spirits pay 34 ${COIN}</small></div><button id="craft" ${has(cost) ? '' : 'disabled'}>Craft</button></div>`, () => {
+  openPanel('Lantern workshop', `<div class="row"><div class="i">${ITEMS.lantern}</div><div class="m">Paper lantern <small>You have ${S.inv.lantern}. Spirits pay 34 ${COIN} for one</small><span class="cost">${costText(cost)}</span></div><button id="craft" ${has(cost) ? '' : 'disabled'}>Craft</button></div>`, () => {
     $('craft').onclick = () => { pay(cost); give('lantern', 1); benchPanel(); };
   });
 }
@@ -262,18 +238,16 @@ function cavePanel() {
     $('panelBox').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { closePanel(); goDown(+b.dataset.f); });
   });
 }
-const helpPanel = () => openPanel('How to play', `${guide(document.body.classList.contains('touch'))}<button class="big alt" id="reset">Start a new game</button>`, () => {
-  $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => keep.wipe(keep.slot); };
-});
+const helpPanel = () => openPanel('How to play', guide(coarse));
 
 /* ---------- neighbours ---------- */
 function shopPanel() {
   const rows = [['wood', 5, 2], ['stone', 6, 3], ['herb', 14, 6], ['rice', 12, 5], ['fish', 20, 9], ['ember', 26, 11]];
-  openPanel('Nori\'s crates', `<p>You have ${S.coins} ${COIN}</p>${rows.map(([k, b, v]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${k} <small>You have ${S.inv[k]}</small></div><button data-b="${k}" ${S.coins >= b ? '' : 'disabled'}>Buy ${b}</button><button data-s="${k}" ${S.inv[k] ? '' : 'disabled'}>Sell ${v}</button></div>`).join('')}`, () => $('panelBox').querySelectorAll('[data-b],[data-s]').forEach(el => el.onclick = () => { const k = el.dataset.b || el.dataset.s, r = rows.find(q => q[0] === k); if (el.dataset.b) { if (S.coins < r[1]) return; S.coins -= r[1]; S.inv[k]++; } else { if (!S.inv[k]) return; S.inv[k]--; S.coins += r[2]; } sfx.coin(); save(); hud(); const at = $('panelBox').scrollTop; shopPanel(); $('panelBox').scrollTop = at; }));
+  openPanel('Nori\'s crates', `<p class="purse">You have ${S.coins} ${COIN}</p>${rows.map(([k, b, v]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${k} <small>You have ${S.inv[k]}</small></div><button data-b="${k}" ${S.coins >= b ? '' : 'disabled'}>Buy ${b}</button><button class="alt" data-s="${k}" ${S.inv[k] ? '' : 'disabled'}>Sell ${v}</button></div>`).join('')}`, () => $('panelBox').querySelectorAll('[data-b],[data-s]').forEach(el => el.onclick = () => { const k = el.dataset.b || el.dataset.s, r = rows.find(q => q[0] === k); if (el.dataset.b) { if (S.coins < r[1]) return; S.coins -= r[1]; S.inv[k]++; } else { if (!S.inv[k]) return; S.inv[k]--; S.coins += r[2]; } sfx.coin(); save(); hud(); const at = $('panelBox').scrollTop; shopPanel(); $('panelBox').scrollTop = at; }));
 }
 function restPanel() { openPanel('Nine rooms', '<p>Resting heals you. Time moves on, and so do the neighbours.</p>' + restRows(sky), () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); const h = +b.dataset.h; fadeSwap(() => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Day ${sky.night}`); sfx.get(); hud(); save(); }); })); }
 const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: p => audio.chirp(p), homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
-const journal = () => night.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))));
+const journal = () => night.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))), () => [quests.page(), el => el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { quests.follow(b.dataset.f); sfx.tick(); hud(); questT = performance.now() + 9000; journal(); })]);
 
 /* ---------- things to do at the quiet places ---------- */
 let rest = null, drumN = 0, drumT = 0; const buff = { luck: 0 }, fxT = { steam: 0, fire: 0, note: 0 };
@@ -316,8 +290,8 @@ function seeTown() { const ps = net.live(), t = { stalls: Math.max(S.stalls, ...
 /* ---------- cave travel ---------- */
 let mode = 'surface', level = null, travelling = false;
 function fadeSwap(fn) {
-  if (travelling) return; travelling = true; paused = true; $('fade').style.opacity = 1;
-  setTimeout(() => { fn(); $('fade').style.opacity = 0; paused = false; travelling = false; }, 380);
+  if (travelling) return; if (book.on) closePanel(); travelling = true; paused = true; $('fade').style.opacity = 1;
+  setTimeout(() => { try { fn(); } finally { $('fade').style.opacity = 0; paused = !started || book.on; travelling = false; } }, 380);
 }
 inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net: () => net, rest: () => restPanel(), swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
@@ -433,7 +407,7 @@ function interaction() {
     }];
   }
   const spot = world.fishing.find(f => near(f, 2.6));
-  if (spot) return ['Cast your line', () => { fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1), bite: 0 }; sfx.splash(); }];
+  if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1), bite: 0 }; sfx.splash(); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
   let node = null, nd = 1e9;
   for (const n of world.nodes) {
@@ -445,7 +419,7 @@ function interaction() {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
       const tk = { wood: 'wood', stone: 'mine', herb: 'garden', rice: 'garden' }[node.type], bonus = (node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0) + trades.extra(tk) + (perk({ wood: 'nut', stone: 'stone', herb: 'moss' }[node.type]) ? 1 : 0); trades.did(tk, 1, node.type);
-      feel.face(node.x, node.z);
+      feel.face(node.x, node.z); ui.hold(TOOL_OF[node.type]);
       pluck(node); net.act('r', nodeKey(node));
       player.swing = player.swingD = .25; player.swingK = 0; node.type === 'wood' ? sfx.chop() : node.type === 'stone' ? sfx.mine() : sfx.pick();
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
@@ -481,7 +455,7 @@ const tale = initTale(teller);
 const eerie = initEerie(Object.assign(Object.create(teller, {}), { tale }));
 const gloam = initGloam(Object.assign(Object.create(teller, {}), { W, net, decals: (...a) => decals.play(...a), goDown, goSurface, openChest, blessed: () => witch.blessed() }));
 const witch = initWitch(Object.assign(Object.create(teller, {}), { W, gloam, goDown, goSurface }));
-const maps = initMap({ W, world, S, player, HALL, SPOTS, people, eggs, get view() { return view; }, spirits, get level() { return level; }, get mode() { return mode; }, get fest() { return fest; }, get net() { return net; }, town: () => townNow, goals: () => [...(level ? [] : tale.dots()), ...witch.dots()] });
+const maps = initMap({ W, world, S, player, HALL, SPOTS, people, eggs, get view() { return view; }, spirits, get level() { return level; }, get mode() { return mode; }, get fest() { return fest; }, get net() { return net; }, town: () => townNow, goals: () => level ? witch.dots() : quests.dots() });
 $('mapkey').innerHTML = maps.key();
 const onPlot = () => player.x > W.LAND.x - 7 && player.x < W.LAND.x + W.LAND.w + 5 && player.z > W.LAND.z - 5 && player.z < W.LAND.z + W.LAND.d + 5;
 const travel = initTravel({ world, S, player, sfx, audio, sparks, toast, banner, hop, sit, openPanel, save, hud, near, night: () => sky.night, heal: () => { S.hp = maxHp(); }, openMap: () => $('mini').click() });
@@ -490,11 +464,14 @@ const evening = initEvening(Object.assign(Object.create(teller, {}), { tale, net
 const vault = initVault({ decals, sparks, sfx, toast, banner, player, hurt, from: audio.from, loot: v => { const c = Math.round((70 + v.deep * 25) * (1 + trades.lv('hunt') * .1) * (perk('coral') ? 1.5 : 1)); S.coins += c; toast(`${COIN} +${c} from the old chest`); fight.gain(20 + v.deep * 8); give('ember', 2 + (v.deep / 2 | 0)); trades.did('hunt', 5); } });
 /* ---------- tonight's list and the festivals ---------- */
 fest = initFest({ S, world, player, sparks, decals, sfx, audio, camera, toast, banner, save, hud, COIN, mode: () => mode, did: k => night.did(k), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), still: () => { keys.clear(); stick.x = stick.y = 0; stick.id = null; $('joy').style.display = 'none'; document.exitPointerLock?.(); } });
-night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN, maxHp, mode: () => mode, night: () => net.night, rest: () => rest, land: () => build.land.items.length, fest: () => fest, odd: () => odd });
+night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN, maxHp, mode: () => mode, night: () => net.night, rest: () => rest, land: () => build.land.items.length, fest: () => fest, odd: () => odd, spots: SPOTS.length });
+const quests = initQuests({ S, W, world, player, spirits, tale, witch, get people() { return people; }, get eggs() { return eggs; }, get night() { return night; }, get fest() { return fest; }, get first() { return first; }, face: id => people.face(id), person: () => S.track === 'who' && people.by[S.who] });
+const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on), wear: () => hero.swap(heroGeo(S.look)), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
-  if (fishing) return reel();
+  if (fishing) return reel(); if (mode === 'cave') ui.hold('staff');
+  if (mode === 'surface' && S.tool !== 'staff' && current && (current[2] || /^Cast/.test(current[0]))) return useNow();
   if (mode === 'surface' && feel.beside(people.V, world.npcs)) return player.emT > 0 ? null : act('wave');
   fight.swing();
 }
@@ -527,17 +504,20 @@ function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && pl
 /* ---------- input ---------- */
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
-  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Enter' && !paused && !people.cur && !build.on && !inner.decor.on) { e.preventDefault(); return net.chat(); }
-  if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { if (q === 'm') { mute = !mute; setMuted(mute); } else if (q === 'tab') { e.preventDefault(); document.exitPointerLock?.(); menu(); } else inner.key(q); } return; }
+  if (/INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.key !== 'Escape') return; if (book.key(e, e.key.toLowerCase()) || !started) return; if (e.key === 'Enter' && !paused && !people.cur && !build.on && !inner.decor.on) { e.preventDefault(); return net.chat(); }
+  if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { const t = TABS.find(t => t[3].toLowerCase() === q); if (q === 'tab' || q === 'escape') { e.preventDefault(); inner.decor.on ? inner.key(q) : menu(); } else if (t && !inner.decor.on) book.toggle(t[0]); else inner.key(q); } return; }
   if (people.cur) { const q = e.key.toLowerCase(); e.preventDefault(); if (e.repeat) return; if (q === 'escape') people.stop(); else if (q === 'e' || q === 'enter' || q === ' ') people.enter(); else if (q === 'w' || q === 'arrowup' || q === 'a' || q === 'arrowleft') people.move(-1); else if (q === 's' || q === 'arrowdown' || q === 'd' || q === 'arrowright') people.move(1); else if (+q > 0) people.choose(+q - 1); return; }
   if (build.on) { const q = e.key.toLowerCase(); if (q.startsWith('arrow')) e.preventDefault(); keys.add(q); if (!e.repeat) build.key(q); return; }
-  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (e.repeat || $('intro').classList.contains('on')) return; if ($('bigmap').classList.contains('on')) toggleMap(); else if (e.key === 'Tab' && mode === 'cave' && !paused) fight.cycle(); else menu(); return; }
+  if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (e.repeat) return; if (e.key === 'Tab' && mode === 'cave' && !paused) fight.cycle(); else if (!stopGestures()) menu(); return; }
   const k = e.key.toLowerCase();
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === ' ') attack(); if (k === 'e') useNow(); if (+k > 0) { if (mode === 'cave') fight.use(k - 1); else if (EM[k - 1]) act(EM[k - 1]); } if (k === 'c') lookAhead(); if (k === 'o') $('panel').classList.contains('on') ? closePanel() : !paused && dressUp(); if (k === 'shift') dash(); if (k === 'm') toggleMap(); if (k === 'j') $('panel').classList.contains('on') ? closePanel() : !paused && journal(); if (k === 'g' || k === 't') $('panel').classList.contains('on') ? closePanel() : !paused && (k === 'g' ? eggs.book() : tradePanel()); if (k === 'i') $('panel').classList.contains('on') ? closePanel() : !paused && bagPanel(); if (k === 'p') $('panel').classList.contains('on') ? closePanel() : !paused && net.panel(); if (k === 'b' && !paused && mode === 'surface') net.view && onPlot() ? toast(`This is ${net.viewed.name}'s land`) : onPlot() ? build.toggle(true) : toast('Your land is past the east gate. Build there.');
+  if (k === ' ') attack(); if (k === 'e') useNow(); if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
+  if (+k > 0 && !paused) { if ($('emotes').classList.contains('on') && EM[k - 1]) { act(EM[k - 1]); stopGestures(); } else if (mode === 'cave' && k < 5) fight.use(k - 1); else ui.key(+k); }
+  { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is past the east gate. Build there.'); }
 });
+const stopGestures = () => { const on = $('emotes').classList.contains('on'); $('emotes').classList.remove('on'); return on; };
 addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') inner.release(); });
 addEventListener('blur', () => keys.clear());
@@ -563,7 +543,7 @@ const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.prevent
 press('atk', attack); press('dash', dash); press('use', () => { useNow(); feel.grab(); });
 addEventListener('contextmenu', e => e.preventDefault());
 
-$('bMenu').innerHTML = I.menu; $('bMenu').onclick = menu; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
+$('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
 let clock = performance.now() / 1000; const LENS = 1.5; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .74, d: 15, idle: 9, sy: .55, sp: .74, lx: 0, lz: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
 const LOW = () => mode === 'cave' ? .78 : rest ? .03 : .16;
@@ -576,21 +556,17 @@ addEventListener('wheel', e => {
   if (t - swipe.at > 220) swipe.way = ''; swipe.at = t; if (!swipe.way && ax + ay > 3) swipe.way = ax > ay * 1.3 ? 'x' : 'y'; /* one swipe does one thing */
   if (swipe.way === 'x') turnView(e.deltaX * .0032 * S.cam.speed, 0); else zoomBy(1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022);
 }, { passive: false });
-$('emote').innerHTML = I.wave;
 function dressUp() { wardrobe({ S, gfx, openPanel, sfx, wear: () => { hero.swap(heroGeo(S.look)); save(); } }); }
 const EM = Object.keys(EMOTES);
 function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
-$('emote').onclick = () => $('emotes').classList.toggle('on'); $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
+$('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
 $('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { act(b.dataset.e); $('emotes').classList.remove('on'); } };
 let mute = false;
-function toggleMap() {
-  if (mode === 'inside') return;
-  const on = $('bigmap').classList.toggle('on'); paused = on;
-  if (on) drawMap($('bigC'), true);
-}
-$('mini').onclick = toggleMap; $('bigmap').onclick = toggleMap;
+$('mini').onclick = () => book.toggle('map');
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
-$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); paused = false; started = true; startAudio(); banner('Lantern City'); pending?.(); };
+$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner('Lantern City'); hud(); pending?.(); };
+initTitle({ S, keep, fresh: !data, worlds: pages.worlds, settings: () => settings() });
+const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => ui.cycle(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
 
 const drawMap = (c, full) => maps.draw(c, full);
 
@@ -647,10 +623,9 @@ function soundscape(dt) {
 function stepInside(dt, ix, iz) {
   world.mood.place('cave'); world.mood.update(dt, 0, 0, sky.hour, null);
   inner.step(dt, ix, iz, clock, paused); soundscape(dt); net.tick(dt, clock); sky.changed = false; sky.update(paused ? 0 : dt, camera, false, () => {}); sparks.update(dt); shake = hurtK = 0;
-  current = paused || inner.decor.on ? null : interaction(); prompt();
+  current = paused || inner.decor.on ? null : interaction(); ui.update(dt, current, 0); first.update(dt);
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
-function prompt() { const use = $('use'); if (current) { if (use.dataset.k !== current[0]) { use.dataset.k = current[0]; use.innerHTML = `<kbd>E</kbd><span>${current[0]}</span>`; } use.style.display = 'flex'; } else use.style.display = 'none'; }
 function step(dt) {
   const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
   if (!paused) {
@@ -726,9 +701,9 @@ function step(dt) {
   soundscape(paused ? 0 : dt); net.tick(dt, clock);
   drawSpirits();
 
-  current = paused || build.on || people.cur ? null : interaction();
+  current = paused || build.on || people.cur ? null : interaction() || (mode === 'surface' ? people.cat(player) : null);
   feel.hold(dt, keys.has('e'), current, useNow);
-  prompt();
+  ui.update(dt, current, feel.ring); first.update(dt);
 
   /* the arrow turns with you, so the small map keeps up while you move */
   if ((mapT -= dt) < 0 && !$('bigmap').classList.contains('on')) { mapT = player.go > .05 || Math.abs(view.sy - mapY) > .02 ? .07 : .25; mapY = view.sy; drawMap($('miniC'), false); }
@@ -751,16 +726,16 @@ function draw() {
 }
 function loop(now) {
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);
-  const t = now / 1000, raw = Math.max(0, t - last); last = t; step(even(raw)); draw(); pace.tick(raw);
+  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw);
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
-$('coinI').innerHTML = I.coin;
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && canStand(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 setInterval(() => started && save(), 8000);
 window.__lw = {
+  panels: { smith: smithPanel, bench: benchPanel, shop: shopPanel, rest: restPanel, cave: cavePanel },
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
-  travel, maps, onPlot,
-  keep, dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+  travel, onPlot,
+  pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };

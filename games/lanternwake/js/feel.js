@@ -23,6 +23,7 @@ export function initFeel(G) {
     /* passers-by only count when you stop and look at them */
     still(dt) { shyT = player.go < .3 ? shyT + dt : 0; }, get calm() { return shyT > .35; },
     grab() { held = true; },
+    get ring() { return wait < .42 ? 1 - Math.max(0, wait) / .36 : 0; },
     /* keep E (or the button) down to go on gathering */
     hold(dt, down, now, use) { const same = now?.[2] && (down || held); if (!same) { wait = .42; last = ''; return; } if ((wait -= dt) > 0) return; wait = .36; use(); },
     face(x, z) { if (Math.hypot(x - player.x, z - player.z) > .25) player.ry = Math.atan2(x - player.x, z - player.z); },
