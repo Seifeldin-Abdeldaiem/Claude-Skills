@@ -41,7 +41,7 @@ export function initFight(G) {
   /* ---- dealing damage ---- */
   let told = [];
   function hit(z, mul, kx, kz, heavy = false, c = 0xffb040) {
-    const l = L(); if (!l || !l.zombies.includes(z)) return; const sure = edge > 0, crit = sure || Math.random() < .08 + (G.pet('gold') ? .05 : 0); if (sure) edge = 0; const n = Math.max(1, Math.round(power() * mul * (.92 + Math.random() * .16) * (crit ? 1.9 : 1))), h = z.t.scale * 1.1 + (z.type === 'wisp' ? .4 : 0);
+    const l = L(); if (!l || !l.zombies.includes(z)) return; const sure = edge > 0, crit = sure || Math.random() < .08 + (G.pet('gold') ? .05 : 0); if (sure) edge = 0; const n = Math.max(1, Math.round(power() * mul * (G.pet('ember') ? 1.12 : 1) * (.92 + Math.random() * .16) * (crit ? 1.9 : 1))), h = z.t.scale * 1.1 + (z.type === 'wisp' ? .4 : 0);
     say(z.x, h + .5, z.z, n, crit ? 'crit' : heavy ? 'big' : ''); decals.play(D.star, z.x, h * .85, z.z, crit ? 1.25 : heavy ? 1 : .72, crit ? 0xffe27a : c, crit ? .26 : .19, Math.random() * 1.57); if (crit || heavy) decals.play(D.ring, z.x, .15, z.z, 1.5 * z.t.scale, crit ? 0xffd860 : c, .32); sparks.burst(z.x, h * .85, z.z, c, crit ? 16 : 9, crit ? 7 : 5, .32, .15, 9);
     sfx.hit(heavy || crit ? 1 : .55, crit); G.shake(crit ? .20 : heavy ? .15 : .07); stop = Math.max(stop, crit || heavy ? .075 : .035); lastFoe = z; foeT = 5; z.flash = .1; if (z.state === 'idle') z.state = 'chase'; if (G.pet('frost')) z.slowT = 1.6;
     if (l.slave) told.push([z.id, n, +kx.toFixed(1), +kz.toFixed(1), heavy ? 1 : 0]); else land(z, n, kx, kz, heavy);
@@ -123,7 +123,9 @@ export function initFight(G) {
   }
   function leave() { bolts.length = wells.length = stars.length = later.length = 0; target = null; locked = false; want = null; for (const b of bars.values()) b.remove(); bars.clear(); for (const n of pool) { n.t = 0; n.e.style.display = 'none'; } }
   draw();
-  return { swing, use, cycle, dodge, land, friend, gain, update, leave, struck, say, draw, cds, get target() { return target; }, set target(z) { target = z; locked = !!z; }, get combo() { return combo; }, get edge() { return edge; },
+  /* a companion's bite: small, never critical, and it does not steal the moment */
+  function nip(z, mul, kx, kz, c) { const l = L(); if (!l || !l.zombies.includes(z)) return; const n = Math.max(1, Math.round(power() * mul)); say(z.x, z.t.scale * 1.1 + .3, z.z, n, 'pal'); decals.play(D.star, z.x, z.t.scale * .8, z.z, .6, c, .18); if (l.slave) G.act('h', [[z.id, n, +kx.toFixed(1), +kz.toFixed(1), 0]]); else land(z, n, kx, kz, false); }
+  return { nip, swing, use, cycle, dodge, land, friend, gain, update, leave, struck, say, draw, cds, get target() { return target; }, set target(z) { target = z; locked = !!z; }, get combo() { return combo; }, get edge() { return edge; },
     /* the short freeze when a blow lands */
     slow(dt) { if (stop > 0) { stop -= dt; return dt * .08; } return dt; } };
 }

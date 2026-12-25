@@ -16,7 +16,7 @@ export const freshRoom = () => ({ items: [['lampF', .5, .5, 0], ['duo', 2, 2, 0]
 const UNLOCK = { soup: 60, fish: 110 }, PRICE = [['Modest', .8, 9], ['Fair', 1, 0], ['Premium', 1.3, -12]], SHIFT = 150;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ease = t => t * t * (3 - 2 * t);
 
-export function initInside({ S, world, gfx, camera, canvas, sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net, rest, swap }) {
+export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net, rest, swap }) {
   /* own: the friend whose room this is, or null in a room you own or share. boss: the co-owner whose game runs the floor just now, or null if that is you.
      at, pkey: the id of this place, the same for everyone in it */
   let E = S.eat, own = null, boss = null, at_ = null, pkey = 'eat'; const fol = () => own || boss;
@@ -158,7 +158,7 @@ export function initInside({ S, world, gfx, camera, canvas, sparks, ITEMS, COIN,
   }
   function depart(g, st) { if (g.st === 'out') return; const back = g.st === 'in'; g.st = 'out'; g.s.who = null; g.path = route(back ? g.x : g.s.x, back ? g.z : g.s.z, 0, room.d / 2 - .5) || [[0, room.d / 2 - .5]]; clearGuest(g); if (st === 4) { sfx.coin(); sparks.burst(g.s.tx, .6, g.s.tz, 0xffd070, 14, 1.2, .8, .05, 2); if (own) { if (g.by === me()) { const c = Math.round(g.tip) + 2; S.coins += c; toast(`${COIN} +${c} in tips`); save(); hud(); } } else cut(g); } }
   /* takings are split between the owners at work; the tip goes to whoever carried the plate */
-  function cut(g) { const n = 1 + net().partners(), mine = !g.by && !boss || g.by === me(), c = Math.round(((g.pay || 0) - (g.tip || 0)) / n) + (mine ? Math.round(g.tip || 0) : 0); S.coins += c; S.served++; toast(`${COIN} +${c}${n > 1 ? ', your share' : ''}${g.tip ? mine ? ` with a ${Math.round(g.tip)} tip` : g.by && !boss ? `, ${net().name(g.by)} keeps the tip` : '' : ''}`); save(); hud(); }
+  function cut(g) { const n = 1 + net().partners(), mine = !g.by && !boss || g.by === me(), c = Math.round(((g.pay || 0) - (g.tip || 0)) / n * (1 + trades.did('cook') * .04)) + (mine ? Math.round(g.tip || 0) : 0); S.coins += c; S.served++; toast(`${COIN} +${c}${n > 1 ? ', your share' : ''}${g.tip ? mine ? ` with a ${Math.round(g.tip)} tip` : g.by && !boss ? `, ${net().name(g.by)} keeps the tip` : '' : ''}`); save(); hud(); }
   /* the co-owner who ran the floor has gone: carry on with the same guests */
   function takeOver() { if (shift) { shift = { next: 3, top: .7, rep: E.rep, sat: 0, ...shift }; toast('You have the floor now'); } gid = Math.max(gid, 0, ...guests.map(g => g.id || 0)); for (const g of guests) { g.max = 58; g.pat = clamp(g.pat / 100, .3) * 58; g.sat ??= .7; g.pay ||= DISHES[g.want]?.price || 5; if (g.st === 'wait' && !g.b) bubble(g, `<i>${I[DICON[g.want]]}</i>`, 'ring'); } if (helper) { if (helper.d) props.remove(helper.d); Object.assign(helper, { d: null, st: 'idle', path: null }); } }
   /* a co-owner moved something: show it without disturbing anyone */

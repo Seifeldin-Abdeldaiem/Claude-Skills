@@ -46,6 +46,7 @@ const CROWD_FN = /* glsl */`attribute vec4 aAnim,aPose,aDye;
     if(part==6.){ float bl=smoothstep(.97,1.,sin(uTime*.83+s0*1.7))+smoothstep(.985,1.,sin(uTime*1.31+s0)); p.y=mix(p.y,uv.x,min(bl,1.)*.92); }
     if(part==10.) p.y=uv.x+(p.y-uv.x)*(1.+aPose.w*4.6);
     if(part==7.){ float tw=smoothstep(.93,.97,sin(uTime*.7+s0*3.)); p.x+=tw*sin(uTime*26.)*.05*max(0.,p.y-1.42)*3.; }
+    if(part==11.){ float w=max(0.,abs(p.x)-.10); p.y+=w*sin(uTime*11.+s0)*.85; p.z-=w*cos(uTime*11.+s0)*.18; }
     if(isHead(part)){ p=rotY(rotX(p-vec3(0.,1.02,0.),aPose.y),aPose.x)+vec3(0.,1.02,0.); p.y+=br*.006; }
     if(part==8.){ float d=clamp(-p.z-.18,0.,.6); p.x+=sin(uTime*2.6+s0-d*3.)*d*.34; p.y+=sin(uTime*1.7+s0)*d*.08; }
     if(part==9.){ float d=clamp(.98-p.y,0.,1.)*smoothstep(.0,-.12,p.z); p.z-=d*(aAnim.y*.42+.05*sin(uTime*2.1+p.x*4.+s0)); p.x+=d*.09*sin(uTime*1.8+p.y*5.+s0); p.y+=d*aAnim.y*.10; }

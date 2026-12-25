@@ -7,6 +7,7 @@ import * as A from './build.js';
 import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, emote } from './chars.js';
 import { makeWater, beam } from './fx.js';
 import { buildSpots, SPOTS, DOCKS2, flatten, clearOf, bare } from './spots.js';
+import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
 export { SPOTS };
 
 export const N = 240, H = N / 2;
@@ -177,6 +178,7 @@ export function buildWorld(gfx, extraLights) {
   B.add('anvil', SMITH.x, hAt(SMITH.x, SMITH.z), SMITH.z, 1); light(SMITH.x - 1.4, 1, SMITH.z, [1, .32, .08], 2.4, 7, true); B.add('workbench', BENCH.x, hAt(BENCH.x, BENCH.z), BENCH.z, 1); light(BENCH.x, 1.6, BENCH.z, A.WARM, 1.8, 7, true);
   /* temple quarter: path, pond garden and pagoda on the river side */
   place('pagoda', SP.pagoda, -31, -22.4); B.add('torii', -31, hAt(-31, -4), -4, .8); for (const z of [-7, -11, -15]) for (const s of [-1, 1]) toro(-31 + s * 2, z);
+  kind('hearth', hearthGeo()); B.add('hearth', HEARTH.x, hAt(HEARTH.x, HEARTH.z), HEARTH.z, 1, 0); block(HEARTH.x, HEARTH.z, 2.2, 2.2); shade(HEARTH.x, HEARTH.z, 1.6, 1.6, .5); light(HEARTH.x, 1.9, HEARTH.z, [.30, .72, 1], 3.0, 9, true);
   const spots = buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, rockAt, plant, R, lant, DECK, mergedCords: cords });
   /* market square and the rows that frame it */
   row('E', 3.2, 18.2, -13.5, SHOPS); row('W', 3.2, 18.2, 13.5, SHOPS);
@@ -198,7 +200,7 @@ export function buildWorld(gfx, extraLights) {
   for (const s of [-1, 1]) { string(s * 12.6, -2.9, 0, 5.4, 5, false); string(s * 12.6, 9.5, 0, 5.4, 5, false); } string(-12.6, 16.4, 12.6, 16.4, 5.6, false);
   for (const [x, z] of [[-11.8, 0.6], [11.8, .6], [-11.8, 7], [11.8, 7], [-11.8, 13.4], [11.8, 13.4]]) lamp(x, z);
   [[-11, 3.8, 0, 1], [-11, 10.2, 2, 1], [11, 3.8, 4, -1], [11, 10.2, 1, -1], [-11, 16.4, 3, 1], [11, 16.4, 0, -1]].forEach(([x, z, k, f]) => { B.add('stall' + k, x, hAt(x, z), z, .92, f * Math.PI / 2); block(x - f * .8, z, .9, 2.6); light(x + f * .6, 2, z, A.WARM, 1.9, 7, true); });
-  [[-8, 14.6, 0], [8, 14.6, 1], [-4.4, 6.6, 2], [4.4, 6.6, 0]].forEach(([x, z, k]) => { B.add('para' + k, x, hAt(x, z), z, 1, R() * 1.2 - .6); block(x, z + .5, 1.2, 1.2); light(x + .6, 1.7, z + .6, A.WARM, 1.1, 5, true); });
+  [[-4.3, 15.2, 0], [8, 14.6, 1], [-4.4, 6.6, 2], [4.4, 6.6, 0]].forEach(([x, z, k]) => { B.add('para' + k, x, hAt(x, z), z, 1, R() * 1.2 - .6); block(x, z + .5, 1.2, 1.2); light(x + .6, 1.7, z + .6, A.WARM, 1.1, 5, true); });
   /* street furniture at an even spacing, like a town would lay it */
   const along = (ax, az, bx, bz, gap, off, f) => { const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len; for (let d = gap / 2, n = 0; d < len; d += gap, n++) for (const s of [-1, 1]) { const x = ax + dx * d - dz * off * s, z = az + dz * d + dx * off * s; if (free2(x, z) && get(x, z) === T.paving) f(x, z, n, s); } };
   for (const [a, b] of [[-29, -4], [22, 34]]) { along(0, a, 0, b, 7.2, 2.6, (x, z, n) => lamp(x, z)); for (let z = a + 6; z < b - 1; z += 14.4) string(-2.9, z, 2.9, z, 4.2); }

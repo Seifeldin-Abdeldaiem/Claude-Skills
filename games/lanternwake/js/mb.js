@@ -116,7 +116,7 @@ export class MB {
   }
   /* parametric patch: f(u,v) -> [x,y,z,U,V,shade]; normals from differences */
   grid(nu, nv, f, c, l, o = {}) {
-    if (!Array.isArray(c)) c = C(c);
+    if (typeof c !== 'function' && !Array.isArray(c)) c = C(c);
     const P = [], base = this.p.length / 3, sg = o.flip ? -1 : 1;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv));
     const at = (i, j) => P[clamp(j, 0, nv) * (nu + 1) + clamp(i, 0, nu)];
@@ -124,7 +124,7 @@ export class MB {
       const p = at(i, j), a = at(i - 1, j), b = at(i + 1, j), d = at(i, j - 1), e = at(i, j + 1);
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = e[0] - d[0], vy = e[1] - d[1], vz = e[2] - d[2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = (Math.hypot(nx, ny, nz) || 1) * sg;
-      this.vert(p[0], p[1], p[2], nx / nl, ny / nl, nz / nl, p[3], p[4], p[5] === undefined ? c : tint(c, p[5]), l, o.e || 0, o.k || 0, 1);
+      this.vert(p[0], p[1], p[2], nx / nl, ny / nl, nz / nl, p[3], p[4], typeof c === 'function' ? c(i / nu, j / nv) : p[5] === undefined ? c : tint(c, p[5]), l, o.e || 0, o.k || 0, 1);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
       const a = base + j * (nu + 1) + i, b = a + 1, d = a + nu + 1, e = d + 1;

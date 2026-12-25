@@ -58,7 +58,7 @@ function pack(m, kind) {
 }
 
 /* ---- faces ---- */
-function eyes(m, f, o) {
+export function eyes(m, f, o) {
   const x0 = o.ex ?? .118, y = o.ey ?? 1.165, r = o.er ?? 1, st = o.eyes || 'dot';
   for (const s of [-1, 1]) { const x = s * x0, z = front(f, x, y), ry = s * .28; m.push(x, y, z, ry);
     if (st === 'happy') at(m, 5, () => m.tube([[-.050, -.016, .004], [-.028, .014, .013], [0, .026, .016], [.028, .014, .013], [.050, -.016, .004]], .0125, C(0x2a1614), L.plain, 6));
@@ -69,7 +69,7 @@ function eyes(m, f, o) {
     if (o.blush !== 0) { const bx = s * (x0 + .068), byy = y - .062; m.push(bx, byy, front(f, bx, byy) - .004, s * .62, 1, .12); m.ball(0, 0, 0, .040, .023, .008, o.blush || 0xf0907c, L.plain, { n: 5, seg: 10 }); m.pop(); }
     if (o.freckles) for (let i = 0; i < 4; i++) { const X = s * (x0 - .02 + i * .022), Y = y - .055 + (i % 2) * .016; m.ball(X, Y, front(f, X, Y), .0062, .0062, .004, 0xb5673c, L.plain, { n: 3, seg: 6 }); } }
 }
-function mouth(m, f, y, o) {
+export function mouth(m, f, y, o) {
   const P = (x, dy) => [x, y + dy, front(f, x, y + dy) + .002], c = C(0x7a3428), M = o.mouth || 'smile';
   at(m, 5, () => { if (M === 'smile') m.tube([P(-.034, .008), P(-.016, -.004), P(0, -.007), P(.016, -.004), P(.034, .008)], .0075, c, L.plain, 5); if (M === 'cat') m.tube([P(-.044, .004), P(-.022, -.010), P(0, .004), P(.022, -.010), P(.044, .004)], .0075, c, L.plain, 5); if (M === 'flat') m.tube([P(-.026, 0), P(0, .001), P(.026, 0)], .0075, c, L.plain, 5); if (M === 'smirk') m.tube([P(-.030, -.004), P(0, -.004), P(.036, .014)], .0075, c, L.plain, 5); if (M === 'wide') m.tube([P(-.13, .022), P(-.06, -.004), P(0, -.010), P(.06, -.004), P(.13, .022)], .009, c, L.plain, 5); });
   m.fk = 10; m.fu = y - .012; m.ball(0, y - .012, front(f, 0, y - .012) - .004, .026, .0062, .012, 0x5a1c1c, L.plain, { n: 6, seg: 10 }); m.fu = undefined; m.fk = 5;
