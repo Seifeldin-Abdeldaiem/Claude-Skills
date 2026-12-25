@@ -1,4 +1,5 @@
 /* Indoors, in first person: the eatery you run and the homes you furnish. */
+import { RoomDay } from './roomday.js';
 import * as THREE from 'three';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { Crowd } from './chars.js';
@@ -25,6 +26,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
   const $ = id => document.getElementById(id), scene = new THREE.Scene(), mat = surf('solid', { nocut: true, double: true }), v = new THREE.Vector3(), v2 = new THREE.Vector3(), fog = new THREE.Color(.012, .008, .006); scene.background = fog;
   const sun = new THREE.DirectionalLight(0xffe2c0, 1.0); sun.castShadow = true; sun.position.set(2.2, 9, 3.4); sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 1, far: 18 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 5; scene.add(sun, sun.target, new THREE.HemisphereLight(0xffd9a8, 0x50301c, .30));
   const P = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, go: 0, eye: 1.5 }, room = { on: false }, g0 = new THREE.Group(), furn = new THREE.Group(), kit = new THREE.Group(), props = new THREE.Group(); scene.add(g0, furn, kit, props);
+  const dayIn = new RoomDay(scene, sun);
   const mesh = (geo, x = 0, y = 0, z = 0, cast = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m; };
 
   /* ---- the room: shell, furniture, light field, walking grid ---- */
@@ -289,6 +291,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
     target = null; if (!decor.on && !paused) { const d = camera.getWorldDirection(v2); let best = 1e9; for (const p of prompts) { v.set(p.x, p.y, p.z).sub(camera.position); const l = v.length(), flat = Math.hypot(p.x - P.x, p.z - P.z); if (flat > (p.d || 2.05) + p.r * .5) continue; const a = Math.acos(clamp(v.dot(d) / l, -1, 1)) - Math.atan(p.r / l), w = a + flat * .03; if (a < .16 && w < best) { best = w; target = p; } } if (lean > .6) target = prompts.find(p => p.hold) || target; }
     const bar = target?.bar?.(), el = $('meter'); el.style.display = bar ? 'block' : 'none'; if (bar) { el.style.setProperty('--v', clamp(bar[0]) * 100 + '%'); el.style.setProperty('--a', bar[1] * 100 + '%'); el.style.setProperty('--b', bar[2] * 100 + '%'); el.style.top = lean > .5 ? '76%' : ''; document.body.classList.toggle('lean', lean > .5); el.classList.toggle('hot', bar[0] >= bar[1] && bar[0] <= bar[2]); }
     U.uHero.value.set(P.x, 1, P.z);
+    dayIn.update(sky, room);
   }
   function lens() { camera.near = decor.on ? .3 : .045; camera.far = decor.on ? 60 : 40; camera.fov = decor.on ? 34 : innerWidth < innerHeight ? 74 : 60; camera.updateProjectionMatrix(); }
   const toDoor = () => { P.x = 0; P.z = room.d / 2 - .9; P.yaw = 0; P.pitch = .12; };

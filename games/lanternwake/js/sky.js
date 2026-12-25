@@ -1,4 +1,5 @@
 /* Sky dome, the dusk-night-dawn cycle, and weather that wets streets, whitens roofs, bends trees and lights the clouds. */
+import { DayLife } from './daylife.js';
 import * as THREE from 'three';
 import { U } from './gfx.js';
 import { NOISE } from './tex.js';
@@ -73,6 +74,7 @@ export class Sky {
           if(uAur>.01){ float ax=atan(r.x,-r.z)*3.; for(int i=0;i<3;i++){ float fi=float(i); float w=vn(vec2(ax*1.3+uTime*.05+fi*7.,fi*3.+uTime*.03),B); float b=.14+.13*fi+w*.20; float k=smoothstep(b-.02,b+.01,y)*exp(-max(0.,y-b)*9.); float ry=.55+.45*vn(vec2(ax*26.+fi*9.,uTime*.4),B); c+=mix(vec3(.10,.95,.50),vec3(.55,.20,.85),smoothstep(0.,.20,y-b))*k*ry*.55*uAur; } }
           if(uShoot.w>0.){ vec3 s0=normalize(uShoot.xyz); vec3 dir=normalize(vec3(.7,-.38,0.)); vec3 hd=normalize(s0+dir*(1.-uShoot.w)*.8); vec3 o=r-hd; float al=-dot(o,dir); float ds=length(o+dir*al); c+=vec3(.9,.95,1.)*smoothstep(.0035,.0,ds)*step(0.,al)*smoothstep(.22,0.,al)*3.*smoothstep(0.,.2,uShoot.w); }
           gl_FragColor=vec4(c,1.); }` }));
+    this.small = new DayLife(world);
     this.dome.renderOrder = 2.5; /* last, so that only sky that is really seen gets painted */ this.dome.frustumCulled = false; world.scene.add(this.dome); world.scene.background = null; this.n = V3(); this.dirT = 0; this.was = V3(); world.scene.traverse(o => { for (const m of [].concat(o.material || [])) dimmable(m); });
     this.fx = Object.fromEntries([['rain', 2600], ['splash', 420], ['snow', 1700], ['leaf', 260]].map(([k, n]) => { const m = falling(k, n, U.uHero.value); world.scene.add(m); return [k, m]; }));
   }
@@ -104,12 +106,13 @@ export class Sky {
     this.u.uTop.value.setRGB(...top); this.u.uHor.value.setRGB(hor[0], hor[1] + au * .02, hor[2] + au * .01); this.u.uCloud.value = p.cloud; this.u.uStar.value = lerp(a.star, b.star, t); this.u.uAur.value = au * this.u.uStar.value; this.u.uFlash.value = fl;
     this.dome.position.copy(cam.position); const w = this.w, sn = this.snow, sun = mix(a.sun, b.sun), veil = Math.max(0, (p.cloud - .3) / .7) * day, ov = Math.min(1, veil * 1.25);
     /* under full cloud the sun is only a brighter patch: what it loses the whole sky gives back, softer and bluer */
-    const sk = mix(a.sky, b.sky), gn = mix(a.gnd, b.gnd); w.moon.color.setRGB(...sun.map((v, i) => lerp(v, [.80, .92, 1][i], ov * .8))); w.moon.intensity = lerp(a.li, b.li, t) * lerp(L, .16 + .10 * (1 - p.rain), ov) + fl * 9; w.hemi.color.setRGB(...sk.map((v, i) => lerp(v, [.72, .84, 1][i], ov * .7))); w.hemi.groundColor.setRGB(...gn); w.hemi.intensity = lerp(a.hemi, b.hemi, t) * lerp(1, lerp(.85, 1.02, day), p.cloud) + fl * 2 + sn * lerp(.25, .7, day);
-    const am = mix(a.amb, b.amb); w.amb.setRGB(am[0] + au * .01, am[1] + au * .045, am[2] + au * .03).multiplyScalar((1 + sn * .3) * lerp(1, .92, ov)); w.fog.copy(this.u.uHor.value).multiplyScalar((this.kind === 'mist' ? 1.25 : 1) * lerp(1, .72, day)); w.range[0] = p.near * lerp(1, 1.35, day); w.range[1] = p.far * lerp(1, 1.5, day);
+    const sk = mix(a.sky, b.sky), gn = mix(a.gnd, b.gnd); w.moon.color.setRGB(...sun.map((v, i) => lerp(v, [.80, .92, 1][i], ov * .8))); w.moon.intensity = lerp(a.li, b.li, t) * lerp(L, .20 + .16 * (1 - p.rain), ov) * (1 - sn * .22 * day) + fl * 9; w.hemi.color.setRGB(...sk.map((v, i) => lerp(v, [.72, .84, 1][i], ov * .7))); w.hemi.groundColor.setRGB(...gn); w.hemi.intensity = lerp(a.hemi, b.hemi, t) * lerp(1, .85, p.cloud * (1 - day)) * (1 + ov * .70) + fl * 2 + sn * .25 * (1 - day);
+    const am = mix(a.amb, b.amb); w.amb.setRGB(am[0] + au * .01, am[1] + au * .045, am[2] + au * .03).multiplyScalar((1 + sn * .3) * lerp(1, 1.42, ov)); w.fog.copy(this.u.uHor.value).multiplyScalar((this.kind === 'mist' ? 1.25 : 1) * lerp(1, .72, day)); w.range[0] = p.near * lerp(1, 1.35, day); w.range[1] = p.far * lerp(1, 1.5, day);
     { U.uAmb.value.copy(w.amb); U.uWet.value = this.wet; U.uSnow.value = sn; U.uWind.value = p.wind; U.uRain.value = p.rain; U.uHaze.value = p.haze; U.uDay.value = day; U.uLit.value = clamp(Math.max(this.lit, ov * .0)); U.uCld.value = day * clamp(1 - veil * 1.6) * smooth(.02, .2, p.cloud) * .62; }
     for (const s of w.shrines || []) if (!s.lit) s.orb.material.color.setRGB(lerp(.0035, .30, day), lerp(.006, .36, day), lerp(.008, .38, day));
+    this.small.update(this);
     lightDir(h, this.u.uSun.value); this.u.uSunC.value.set(...sun); this.aim(dt); if (w.water) { const q = w.water.uniforms; q.uMoon.value.copy(this.n); q.uSunC?.value.set(...sun).multiplyScalar(w.moon.intensity * .16); q.uSky?.value.set(lerp(hor[0], top[0], .45), lerp(hor[1], top[1], .45), lerp(hor[2], top[2], .45)); }
-    const lit = V3(...am).multiplyScalar(lerp(9, 2.2, day)).addScalar(.18 + fl * 3); for (const [n, v] of [['rain', p.rain], ['splash', p.rain], ['snow', p.snow], ['leaf', p.leaf]]) { const m = this.fx[n]; m.visible = v > .02; m.material.uniforms.uAmt.value = v; m.material.uniforms.uLit.value.copy(lit); }
+    const lit = V3(...am).multiplyScalar(lerp(9, 5.5, day)).addScalar(.18 + fl * 3); for (const [n, v] of [['rain', p.rain], ['splash', p.rain], ['snow', p.snow], ['leaf', p.leaf]]) { const m = this.fx[n]; m.visible = v > .02; m.material.uniforms.uAmt.value = v; m.material.uniforms.uLit.value.copy(lit); }
     this.audio.setRain(surface ? p.rain : 0, surface ? clamp((p.wind - .8) / 2.6) : 0);
   }
 }

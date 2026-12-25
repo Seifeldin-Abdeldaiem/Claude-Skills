@@ -14,6 +14,7 @@ import { ic, I } from './icons.js';
 import { initBuild, freshLand, homes } from './land.js';
 import { initPeople, freshFolk } from './people.js';
 import { Sky, WEATHER, NIGHT } from './sky.js';
+import { restRows, SUN } from './day.js';
 import { SPOTS } from './spots.js';
 import * as audio from './audio.js';
 import { initInside, freshEat, HALL, freshRoom } from './inside.js';
@@ -59,7 +60,7 @@ S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up
 S.from = +S.at || 0; /* when the loaded copy was made */
 const keep = keeper(S, {
   before: s => { if (mode === 'surface' && !travelling && started) s.where = [+player.x.toFixed(1), +player.z.toFixed(1)]; },
-  found: (w, yes, no) => { const ask = () => { openPanel('A newer world was found', `<p>${w.name || 'Your world'}, night ${w.night}, ${w.coins} coins, level ${w.lv}. It was saved with your account.</p><button class="big" id="wyes">Play that one</button> <button id="wno">Stay in this one</button>`, () => { $('wyes').onclick = yes; $('wno').onclick = () => { no(); closePanel(); }; }); }; if (started) ask(); else pending = ask; },
+  found: (w, yes, no) => { const ask = () => { openPanel('A newer world was found', `<p>${w.name || 'Your world'}, day ${w.night}, ${w.coins} coins, level ${w.lv}. It was saved with your account.</p><button class="big" id="wyes">Play that one</button> <button id="wno">Stay in this one</button>`, () => { $('wyes').onclick = yes; $('wno').onclick = () => { no(); closePanel(); }; }); }; if (started) ask(); else pending = ask; },
 });
 let started = false, pending = null; const save = now => keep.save(now);
 const maxHp = () => 100 + S.up.heart * 25 + ((S.lv || 1) - 1) * 5 + giftHp(S);
@@ -183,7 +184,7 @@ function hud() {
   q = tale.now() || (mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest()) || q;
   if (night && mode === 'surface') { q = [q[0], q[1] + night.lines()]; if (night.news()) questT = performance.now() + 9000; }
   if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) questT = performance.now() + 9000; questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', mode === 'inside' || performance.now() < questT);
-  const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind) { $('day').dataset.k = sky.kind; $('day').innerHTML = ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
+  const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind + sky.dark) { $('day').dataset.k = sky.kind + sky.dark; $('day').innerHTML = sky.kind === 'clear' && !sky.dark ? `<i class="ic">${SUN}</i>` : ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
 }
 
 let paused = true, eggs = null;
@@ -207,7 +208,7 @@ function closePanel() { if ($('panel').classList.contains('on')) sfx.close(); $(
 const ago = t => { const s = (Date.now() - t) / 1000; return !t ? 'not yet' : s < 50 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
 function worldPanel() {
   const w = keep.state(), said = { account: 'It is kept with your Claude account, so it is there on any computer or phone you sign in on.', browser: 'It is kept in this browser only. Copy the save code below to be safe.', none: 'This browser will not keep it. Copy the save code below before you leave.' }[w.where];
-  openPanel('Your worlds', `<p id="wsaid">${said} The game also saves by itself while you play.</p><button class="big" id="wsave">Save now</button>${keep.slots().map(({ n, on, w }) => `<div class="row"><div class="m">${on ? '<b>' : ''}World ${n}${on ? ', you are here</b>' : ''}<small>${w ? `${w.name || 'Traveller'}, night ${w.night}, level ${w.lv}, ${w.coins} coins. Saved ${ago(w.at)}` : 'Empty'}</small></div>${on ? '' : `<button data-go="${n}">${w ? 'Play' : 'Start new'}</button>`}</div>`).join('')}<h3>Save code</h3><p class="dim">A copy of this world as text. Keep it anywhere, and paste it here to bring the world back.</p><textarea id="wcode" rows="3" spellcheck="false" aria-label="Save code"></textarea><button id="wcopy">Copy my code</button> <button id="wuse">Load this code</button>`, () => {
+  openPanel('Your worlds', `<p id="wsaid">${said} The game also saves by itself while you play.</p><button class="big" id="wsave">Save now</button>${keep.slots().map(({ n, on, w }) => `<div class="row"><div class="m">${on ? '<b>' : ''}World ${n}${on ? ', you are here</b>' : ''}<small>${w ? `${w.name || 'Traveller'}, day ${w.night}, level ${w.lv}, ${w.coins} coins. Saved ${ago(w.at)}` : 'Empty'}</small></div>${on ? '' : `<button data-go="${n}">${w ? 'Play' : 'Start new'}</button>`}</div>`).join('')}<h3>Save code</h3><p class="dim">A copy of this world as text. Keep it anywhere, and paste it here to bring the world back.</p><textarea id="wcode" rows="3" spellcheck="false" aria-label="Save code"></textarea><button id="wcopy">Copy my code</button> <button id="wuse">Load this code</button>`, () => {
     $('wsave').onclick = async () => { $('wsave').textContent = 'Saving'; await keep.save(true); const s = keep.state(); if ($('wsave')) $('wsave').textContent = s.where === 'none' ? 'Could not save here. Copy the code' : 'Saved'; sfx.coin(); };
     $('panelBox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.textContent = 'Opening'; keep.pick(+b.dataset.go); });
     $('wcopy').onclick = async () => { const t = $('wcode'); t.value = keep.code(); t.select(); try { await navigator.clipboard.writeText(t.value); $('wcopy').textContent = 'Copied'; } catch { $('wcopy').textContent = 'Select it and copy'; } };
@@ -216,7 +217,7 @@ function worldPanel() {
 }
 const MENU = [['save', 'save', 'Save', '', () => worldPanel()], ['bag', 'bag', 'Bag', 'I', () => bagPanel()], ['eggs', 'egg', 'Eggs', 'G', () => eggs.book()], ['trades', 'trade', 'Trades', 'T', () => tradePanel()], ['map', 'map', 'Map', 'M', () => { closePanel(); toggleMap(); }], ['journal', 'book', 'Journal', 'J', () => journal()], ['look', 'look', 'Wardrobe', 'O', () => dressUp()], ['pals', 'pals', 'Friends', 'P', () => net.panel()], ['set', 'gear', 'Settings', '', () => settings()], ['help', 'help', 'How to play', '', () => helpPanel()]];
 function menu() { if ($('panel').classList.contains('on')) return closePanel(); if (paused || people.cur) return; openPanel('Menu', `<div class="menu">${MENU.map(([id, i, n, k]) => `<button id="m_${id}">${ic(i)}${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('')}</div>`, () => MENU.forEach(([id, , , , f]) => $('m_' + id).onclick = f)); }
-const bagPanel = () => openPanel('Bag', `<div class="bagrow">${Object.keys(ITEMS).map(k => slot(k, S.inv[k])).join('')}</div><p>${COIN} ${S.coins} coins. Night ${sky.night}, ${WEATHER[sky.kind].n.toLowerCase()}.</p>`);
+const bagPanel = () => openPanel('Bag', `<div class="bagrow">${Object.keys(ITEMS).map(k => slot(k, S.inv[k])).join('')}</div><p>${COIN} ${S.coins} coins. Day ${sky.night}, ${WEATHER[sky.kind].n.toLowerCase()}.</p>`);
 const tradePanel = () => openPanel('Trades', trades.html());
 function settings() {
   const row = (n, c) => `<div class="row"><div class="m">${n}</div>${c}</div>`, sw = (id, on) => `<button id="${id}" class="alt" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, bar = (id, a, b, st, v, n) => `<input type="range" id="${id}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${n}">`;
@@ -266,7 +267,7 @@ function shopPanel() {
   const rows = [['wood', 5, 2], ['stone', 6, 3], ['herb', 14, 6], ['rice', 12, 5], ['fish', 20, 9], ['ember', 26, 11]];
   openPanel('Nori\'s crates', `<p>You have ${S.coins} ${COIN}</p>${rows.map(([k, b, v]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${k} <small>You have ${S.inv[k]}</small></div><button data-b="${k}" ${S.coins >= b ? '' : 'disabled'}>Buy ${b}</button><button data-s="${k}" ${S.inv[k] ? '' : 'disabled'}>Sell ${v}</button></div>`).join('')}`, () => $('panelBox').querySelectorAll('[data-b],[data-s]').forEach(el => el.onclick = () => { const k = el.dataset.b || el.dataset.s, r = rows.find(q => q[0] === k); if (el.dataset.b) { if (S.coins < r[1]) return; S.coins -= r[1]; S.inv[k]++; } else { if (!S.inv[k]) return; S.inv[k]--; S.coins += r[2]; } sfx.coin(); save(); hud(); const at = $('panelBox').scrollTop; shopPanel(); $('panelBox').scrollTop = at; }));
 }
-function restPanel() { openPanel('Nine rooms', '<p>Resting heals you. The night moves on, and so do the neighbours.</p><button class="big" data-h="1">Rest one hour</button><button class="big" data-h="3">Rest three hours</button><button class="big" data-h="0">Sleep until the next evening</button>', () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); const h = +b.dataset.h; fadeSwap(() => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Night ${sky.night}`); sfx.get(); hud(); save(); }); })); }
+function restPanel() { openPanel('Nine rooms', '<p>Resting heals you. Time moves on, and so do the neighbours.</p>' + restRows(sky), () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); const h = +b.dataset.h; fadeSwap(() => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Day ${sky.night}`); sfx.get(); hud(); save(); }); })); }
 const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: p => audio.chirp(p), homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
 const journal = () => night.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))));
 
@@ -686,7 +687,7 @@ function step(dt) {
   world.mood.off = S.spook === false;
   if (mode !== 'surface') world.mood.place(level?.wild ? 'gloam' : 'cave');
   world.mood.update(real, player.x, player.z, sky.hour, mode === 'surface' ? sky.p : null);
-  if (mode === 'surface') world.life.update(paused ? 0 : dt, player.x, player.z, sky.hour, sky.p, world.mood.at, world.hasWater());
+  if (mode === 'surface') world.life.update(paused ? 0 : dt, player.x, player.z, sky.late, sky.p, world.mood.at, world.hasWater());
   if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null, hide: fest.hides }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
     if (!paused) for (const s of SPOTS) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });

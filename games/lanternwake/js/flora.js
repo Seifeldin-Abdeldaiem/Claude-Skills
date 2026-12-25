@@ -44,13 +44,13 @@ export function makeFlora(wood, stone) {
   });
   for (let s = 0; s < 3; s++) {
     round('oak', 11 + s, CELL.broad, 0x0d3a2c, 0x8db42c, { size: 1.42, dens: 25 });
-    round('maple', 31 + s, CELL.small, 0x6a1420, 0xff6426, { size: 1.12, h: 2.9, dens: 32 });
+    round('maple', 31 + s, CELL.small, 0x8a1a22, 0xff6e30, { size: 1.12, h: 2.9, dens: 32 });
     round('gold', 51 + s, CELL.broad, 0x14402a, 0xc2c630, { size: 1.24, h: 3.6, dens: 28 });
     round('sakura', 71 + s, CELL.blossom, 0x8a2f58, 0xffb2c0, { size: 1.0, h: 2.7, w: 1.12, bark: 0x4a3230 });
     tree('pine', 91 + s, (a, b, R) => {
       const H = 6.2 + R() * 1.6; trunk(a, H * .8, .22, .1, R, 0x5a4032);
       for (let t = 0; t < 8; t++) { const f = t / 8, y = 1.5 + f * (H - 1.3), r = 2.15 * (1 - f) + .25, n = Math.round(11 - f * 6); for (let i = 0; i < n; i++) { const g = i / n * 6.28 + t * 1.1 + R() * .3, w = 1.15 * (1 - f * .35), nx = Math.cos(g), nz = Math.sin(g), v = clamp(f * .7 + R() * .4);
-        card(b, [nx * r * .62, y - .25, nz * r * .62], [nx * .75, 1, nz * .75], [-nx, .5, -nz], 0, w * 1.15, r * .9 + .65, CELL.pine, [nx * .7, .75, nz * .7], mixc(C(0x125263), C(0x4fb59c), v), .3 + f * .5, lerp(.74, 1.1, v)); } }
+        card(b, [nx * r * .62, y - .25, nz * r * .62], [nx * .75, 1, nz * .75], [-nx, .5, -nz], 0, w * 1.15, r * .9 + .65, CELL.pine, [nx * .7, .75, nz * .7], mixc(C(0x1a6a74), C(0x66c8a0), v), .3 + f * .5, lerp(.92, 1.22, v)); } }
       card(b, [0, H + .1, 0], [1, .2, 0], [0, 1, 0], 0, .7, 1.2, CELL.pine, [0, 1, 0], C(0x4f8f78), .8); card(b, [0, H + .1, 0], [0, .2, 1], [0, 1, 0], 0, .7, 1.2, CELL.pine, [0, 1, 0], C(0x4f8f78), .8);
     });
     tree('bamboo', 111 + s, (a, b, R) => { for (let i = 0; i < 5; i++) { const x = (R() - .5) * 1.5, z = (R() - .5) * 1.5, h = 6 + R() * 3, lx = (R() - .5) * 1.6, lz = (R() - .5) * 1.6, pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([x + lx * t * t, t * h - .2, z + lz * t * t]); }

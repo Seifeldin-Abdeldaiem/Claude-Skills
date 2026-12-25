@@ -103,17 +103,28 @@ function murmur() {
 }
 const lev = (k, v, slow = .7, side) => { const l = E.loops[k]; if (!l) return; if (side !== undefined) l.pan.pan.setTargetAtTime(Math.max(-.8, Math.min(.8, side)), now(), .3); if (v > .0004) { if (!l.on) { l.begin(); if (!l.on) return; } l.idle = 0; } else if (l.on && ++l.idle > 14) { l.end(); return; } if (Math.abs(v - l.v) > .0008 || v === 0 && l.v) { l.v = v; l.g.gain.setTargetAtTime(v, now(), slow); } };
 export const setRain = (r, w) => { rainV = r; windV = w; };
-let tCrick = 0, tOwl = 9, tDrip = 0, tTick = 0, tMur = 0, still = 0;
+let sunny = 0, tBird = 2, tCic = 5, tCrick = 0, tOwl = 9, tDrip = 0, tTick = 0, tMur = 0, still = 0;
 /* everything small that sings or croaks stops at once, for a while */
 export const hush = secs => { still = Math.max(still, secs); }; export const isHushed = () => still > 0;
 /* a: 0..1 for crowd, trees, sea, brook, fire, plus indoors and cave flags. Called a few times a second. */
 export function air(a, dt) {
   if (!live()) return; still = Math.max(0, still - dt); const inn = a.inside ? .25 : 1, open = a.cave ? 0 : inn; lev('wind', (.10 + windV * .5) * open); lev('leaves', (.006 + windV * .05) * (a.trees || 0) * open); lev('rain', rainV * .17 * open); lev('drum', rainV * (a.inside ? .5 : .22) * (a.cave ? 0 : 1)); lev('sea', (a.sea || 0) * .40 * open); lev('brook', (a.brook || 0) * .10 * open); lev('talk', (a.crowd || 0) * (late ? .10 : .20) * open * (still > 0 ? .35 : 1)); lev('fire', (a.fire || 0) * .5); lev('deep', a.cave ? .45 : 0);
-  if (!a.cave && !a.inside && rainV < .3 && still <= 0 && (tCrick -= dt) < 0) { tCrick = rnd(.5, 2.2) / (.4 + (a.trees || 0)); const p = rnd(-.8, .8), f = rnd(3900, 4700), v = rnd(.004, .011) * (1 + (a.trees || 0)); for (let i = 0; i < 3; i++) osc(f, .028, v, { w: i * .052, pan: p, bus: E.air, a: .008 }); }
-  if (!a.cave && !a.inside && (a.trees || 0) > .4 && still <= 0 && (tOwl -= dt) < 0) { tOwl = rnd(14, 34); const p = rnd(-.8, .8); for (const [w, d] of [[0, .22], [.42, .16], [.62, .5]]) osc(392, d, .025, { w, f2: 360, a: .05, pan: p, wet: .9, bus: E.air }); }
+  if (!a.cave && !a.inside && rainV < .3 && still <= 0 && sunny < .5 && (tCrick -= dt) < 0) { tCrick = rnd(.5, 2.2) / (.4 + (a.trees || 0)); const p = rnd(-.8, .8), f = rnd(3900, 4700), v = rnd(.004, .011) * (1 + (a.trees || 0)); for (let i = 0; i < 3; i++) osc(f, .028, v, { w: i * .052, pan: p, bus: E.air, a: .008 }); }
+  if (!a.cave && !a.inside && sunny > .5) daySong(a, dt);
+  if (!a.cave && !a.inside && (a.trees || 0) > .4 && still <= 0 && sunny < .3 && (tOwl -= dt) < 0) { tOwl = rnd(14, 34); const p = rnd(-.8, .8); for (const [w, d] of [[0, .22], [.42, .16], [.62, .5]]) osc(392, d, .025, { w, f2: 360, a: .05, pan: p, wet: .9, bus: E.air }); }
   if (a.cave && (tDrip -= dt) < 0) { tDrip = rnd(.7, 4); const f = rnd(900, 1900); osc(f, .09, .028, { f2: f * 1.5, pan: rnd(-.9, .9), wet: 1, bus: E.air }); }
   if ((a.fire || 0) > .05 && (tTick -= dt) < 0) { tTick = rnd(.04, .4); hiss(.012, rnd(.02, .10) * a.fire, { f: rnd(1500, 5000), q: 2, bus: E.air, pan: rnd(-.3, .3) }); }
   if ((a.crowd || 0) > .3 && !a.inside && !late && still <= 0 && (tMur -= dt) < 0) { tMur = rnd(9, 26); laugh(rnd(.8, 1.5), .5, rnd(-.8, .8)); }
+}
+/* by day: small birds in every tree, and cicadas in the woods when it is warm and dry */
+function daySong(a, dt) {
+  const t = a.trees || 0; if (still > 0 || rainV > .3) return;
+  if ((tBird -= dt) < 0) { tBird = rnd(1.2, 5) / (.5 + t); const p = rnd(-.85, .85), f = rnd(2300, 3700), v = rnd(.006, .014), k = Math.random() * 4 | 0;
+    if (k === 0) for (let i = 0; i < 3; i++) osc(f, .09, v, { w: i * .17, f2: f * 1.35, sl: .06, pan: p, bus: E.air, a: .012, wet: .5 });
+    else if (k === 1) { osc(f * .8, .22, v, { f2: f * 1.05, pan: p, bus: E.air, a: .03, wet: .6 }); osc(f, .26, v, { w: .30, f2: f * .7, pan: p, bus: E.air, a: .03, wet: .6 }); }
+    else if (k === 2) for (let i = 0; i < 7; i++) osc(f * (1 + (i % 2) * .14), .035, v * .8, { w: i * .062, pan: p, bus: E.air, a: .006, wet: .4 });
+    else { osc(f * .62, .34, v, { vib: 21, vibD: .05, pan: p, bus: E.air, a: .06, wet: .6 }); osc(f * .9, .12, v * .8, { w: .44, f2: f * 1.2, pan: p, bus: E.air, a: .01, wet: .5 }); } }
+  if (t > .3 && windV < 2 && (tCic -= dt) < 0) { tCic = rnd(7, 16); const p = rnd(-.8, .8), n = 5 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) hiss(.16, .010 * t * Math.sin((i + .7) / n * 3.1), { w: i * .24, f: 5200, q: 9, a: .07, pan: p, bus: E.air }); }
 }
 export const hear = (x, z, yaw) => { ear.x = x; ear.z = z; ear.yaw = yaw; };
 /* run f with its sounds placed at x, z in the world */
@@ -145,7 +156,7 @@ export const amb = {
 for (const [k, q] of Object.entries({ frog: 1.7, knock: 2.6, tip: 1.3, creak: 2.4, hull: 2, buoy: 1.8, glass: 2.4, kettle: 2.2, bowls: 3, saw: 3, brush: 2, shutter: 1.2, far: 1.7, gull: 2.4 })) { const f = amb[k]; amb[k] = (...a) => { lift = q; try { f(...a); } finally { lift = 1; } }; }
 /* faders that move by themselves: talk pulls the band back, dread takes it away and leaves a floor of air */
 let talkK = 0, dreadK = 0;
-export function mix({ talk = 0, uneasy = 0, hour = 0, done = false }, dt) { late = hour > 8.4; whole = done; if (!live()) return; if (talk !== talkK || Math.abs(uneasy - dreadK) > .01) { talkK = talk; dreadK = uneasy; E.duckM.gain.setTargetAtTime((talk ? .55 : 1) * (1 - uneasy * .92), now(), uneasy ? 1.4 : .5); E.duckA.gain.setTargetAtTime((talk ? .6 : 1) * (1 - uneasy * .35), now(), .8); } lev('dread', uneasy * .8, 1.6); void dt; }
+export function mix({ talk = 0, uneasy = 0, hour = 0, day = 0, done = false }, dt) { late = hour > 8.4; sunny = day; whole = done; if (!live()) return; if (talk !== talkK || Math.abs(uneasy - dreadK) > .01) { talkK = talk; dreadK = uneasy; E.duckM.gain.setTargetAtTime((talk ? .55 : 1) * (1 - uneasy * .92), now(), uneasy ? 1.4 : .5); E.duckA.gain.setTargetAtTime((talk ? .6 : 1) * (1 - uneasy * .35), now(), .8); } lev('dread', uneasy * .8, 1.6); void dt; }
 /* water close by, on the side it lies */
 export const lap = (v, dx = 0, dz = 0) => { if (live()) lev('lap', v * .055, .6, (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (Math.hypot(dx, dz) || 1) * .6); };
 /* the band goes out of tune for a moment and finds its way back */
