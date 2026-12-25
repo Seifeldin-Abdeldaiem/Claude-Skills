@@ -23,7 +23,7 @@ function rune(R, w, h, want) { let best = []; for (let t = 0; t < 60 && best.len
 export function initVault(G) {
   const { decals, sparks, sfx, toast, banner, player } = G; let L0 = null, V = null, vents = [], meshes = [];
   const mesh = (geo, x, y, z) => { const m = new THREE.Mesh(geo, KIT.mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; L0.scene.add(m); meshes.push(m); return m; };
-  const area = (x, z, a, b) => { for (let i = -a; i <= a; i += 1) for (let j = -b; j <= b; j += 1) if (!L0.walkable(x + i, z + j)) return false; return true; }, busy = (x, z, r) => [L0.up, L0.down, L0.chest, ...L0.crystals].some(o => o && Math.hypot(o.x - x, o.z - z) < r);
+  const area = (x, z, a, b) => { for (let i = -a; i <= a; i += 1) for (let j = -b; j <= b; j += 1) if (!L0.walkable(x + i, z + j)) return false; return true; }, busy = (x, z, r) => [L0.up, L0.down, L0.chest, L0.tea, L0.font, ...L0.crystals].some(o => o && Math.hypot(o.x - x, o.z - z) < r);
   function enter(level) {
     leave(); L0 = level; const K = kit(), R = rng(level.seed + 77), depth = level.depth; V = null;
     if (depth >= 2 && !level.boss && (depth === 2 || R() < .7)) { const w = depth < 4 ? 3 : 4, h = depth < 7 ? 3 : 4, hw = Math.ceil(w * P / 2 + .6), hd = Math.ceil(h * P / 2 + 1.7);

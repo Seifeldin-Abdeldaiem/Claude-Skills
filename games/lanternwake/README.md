@@ -9,7 +9,7 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 
 | Where | Keys |
 |---|---|
-| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use, Space swing, Shift dash, B build on your land, O wardrobe, 1 to 6 gestures, Tab menu, I bag, G eggs, T trades, J journal, M map, P friends, Enter chat |
+| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), Space swing, Shift dash, B build on your land, O wardrobe, 1 to 6 gestures, Tab menu, I bag, G eggs, T trades, J journal, M map, P friends, Enter chat |
 | The Hollow | Space or click swing (three-hit chain), 1 to 4 abilities, Shift dash, Tab next target |
 | Indoors (first person) | WASD move, click for free look (Esc releases the mouse) or drag, E use, F open the doors, B decorate |
 | Hotcakes | E pour, E flip each one, E stack, hold E to pour syrup |
@@ -29,6 +29,14 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - Neighbours, market spirits, stalls, shrines and gathering are shared while friends are together.
 - Eggs, companions, treasure, rune chests and trades are per player. Friends see each other's companions.
 
+## Nights, festivals, the Hollow
+
+- Every night has three small wishes, taken from the shared night number, shown in the objective text and under Journal, Tonight. A finished list earns a stamp; 2, 5, 9, 14 and 20 stamps give something lasting.
+- Festivals come every third night, starting on the second: goldfish scooping, lantern boats, ring toss, drums. Each is a game of about a minute at the booth in the square or on the pier.
+- The Hollow: foes walk in packs and only two or three swing at once. Wardens block from the front (finish the chain, or get behind them), puffcaps burst. An elder guards each chest from floor 3 on. Most floors from 3 on have a mood read from the floor's seed (`MODS` in `foes.js`); every third has a spring.
+- The purse grows with every kill, faster the more floors one trip has seen. Climbing out pays it; falling loses it.
+- Saved fields added for this: `wish, stamps, fest, odd, uggs, purse`, and `look.uggs` as the last entry of the look data.
+
 ## Files in `js/`
 
 - `main.js` rules, input, HUD, camera, frame loop. `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
@@ -37,6 +45,8 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
 - `chars.js`, `sculpt.js`, `look.js` sculpted characters and the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
+- `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
+- `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` acceleration, dash, which prompt wins, holding E to gather.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.
 - `share.js` places owned together and how two edits are merged.
 - `fight.js` swings, abilities, targets, levels. `foes.js` enemy types and attack shapes. `decals.js` every combat shape in one draw call.

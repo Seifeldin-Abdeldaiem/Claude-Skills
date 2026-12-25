@@ -12,6 +12,7 @@ import { Life } from './life.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, DOCKS2, flatten, clearOf, bare } from './spots.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
+import { SOLID } from './places.js';
 export { SPOTS };
 
 export const N = 240, H = N / 2;
@@ -204,6 +205,7 @@ export function buildWorld(gfx, extraLights) {
   B.add('planter', 0, hAt(0, 3.4), 3.4, 1); B.add('sakura0', 0, hAt(0, 3.4) + .3, 3.4, 1.15, 1); block(0, 3.4, 3, 3); shade(0, 3.4, .9, .9, .6); for (const [x, z] of [[-2, 4.6], [2, 4.6], [0, 1.2]]) light(x, .8, z, A.AMBER, 1.3, 5.5, true);
   B.add('sign', -5, hAt(-5, 18.2), 18.2, 1); block(-5, 18.2, 3.2, .5); light(-5, 1.5, 19.1, A.AMBER, .9, 6, true); B.add('well', 5, hAt(5, 18), 18, 1); block(5, 18, 2, 2);
   STALLS.forEach(s => block(s.x, s.z - .9, 2.6, .8));
+  for (const q of SOLID) block(...q);
   /* planted corners round the square: a tree in a ring of stones with azaleas at its feet */
   for (const [x, z, k] of [[-12.3, 21.2, 'gold'], [12.3, 21.2, 'maple'], [-12.6, -2.3, 'maple'], [12.6, -2.3, 'gold'], [-6.6, 20.9, 'sakura'], [6.6, 20.9, 'gold']]) { tree(k, x, z, .62 + R() * .12); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; rockAt(x + Math.cos(a) * 1.15, z + Math.sin(a) * 1.15, .22 + R() * .1, .8, 0); if (i % 2) plant(R() < .6 ? 'azalea' : 'redbush', x + Math.cos(a) * .72, z + Math.sin(a) * .72, .42 + R() * .15); } }
   for (const s of [-1, 1]) { string(s * 12.6, -2.9, 0, 5.4, 5, false); string(s * 12.6, 9.5, 0, 5.4, 5, false); } string(-12.6, 16.4, 12.6, 16.4, 5.6, false);

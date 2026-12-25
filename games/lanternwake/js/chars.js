@@ -4,6 +4,7 @@ import { lods, CROWDS, detailK } from './speed.js';
 import { MB, C, L, tint, mixc, noise, smooth, clamp } from './mb.js';
 import { surf, U } from './gfx.js';
 import { ell, cone, line, un, cut, wrap, mirror, blob, front, detail, smax } from './sculpt.js';
+import { boot } from './uggs.js';
 
 export const PATS = { plain: L.cloth, wave: L.wave, star: L.star, blossom: L.blossom, stripe: L.stripe, check: L.check, arrow: L.arrow };
 const FUR = { fox: [0xe07a30, 0xfff0dc, 0x4a2a20], cat: [0xefe7da, 0xffffff, 0xe39a4c], bunny: [0xf5ead8, 0xffffff, 0xffb9b4], tanuki: [0x8d6a4a, 0xe8d4b2, 0x3c2c24], frog: [0x6fa548, 0xe2edb0, 0x4c7c34], bear: [0x7a5138, 0xd9b48c, 0x4a3022], mouse: [0xa79c98, 0xf0e6e0, 0xffb9b4] };
@@ -13,15 +14,16 @@ const at = (m, k, f) => { const o = m.fk; m.fk = k; f(); m.fk = o; };
 /* ---- the body: one soft pear-shaped robe, with everything worn on it wrapped to the same form ---- */
 function torso(o) {
   const w = o.fat || 1, base = un(.13, ell(0, .33, 0, .315 * w, .25, .285 * w), ell(0, .60, 0, .245 * w, .30, .222 * w), cone(-.10, .80, 0, .10, .80, 0, .125));
-  return (x, y, z) => { const a = Math.atan2(x, z), fold = Math.sin(a * 7 + 1) * .5 + Math.sin(a * 11) * .3; return Math.max(base(x, y, z) + fold * .013 * clamp((.52 - y) * 3), .165 - y); };
+  return (x, y, z) => { const a = Math.atan2(x, z), fold = Math.sin(a * 7 + 1) * .5 + Math.sin(a * 11) * .3; return Math.max(base(x, y, z) + fold * .013 * clamp((.52 - y) * 3), (o.uggs ? .322 : .165) - y); };
 }
 function dress(m, o, res) {
   const w = o.fat || 1, f = torso(o), P = PATS[o.pat] ?? L.cloth, robe = C(o.robe), trim = C(o.trim || 0xf3e6cd), B = .37 * w, box = { lo: [-B, .13, -B], hi: [B, .97, B], res }, skinF = o.foot ?? 0xf3ead8;
   /* feet: soft toes in sandals */
-  for (const s of [-1, 1]) { const k = s < 0 ? 1 : 2; blob(m, un(.05, ell(s * .125, .085, .06, .092, .062, .125), cone(s * .12, .12, 0, s * .12, .30, 0, .07)), { lo: [s * .125 - .13, 0, -.12], hi: [s * .125 + .13, .32, .23], res: Math.max(.032, res), c: skinF, l: o.kind === 'person' ? L.cloth : L.fur, k }); if (!o.bare) m.lathe(s * .125, 0, .05, [[0, 0], [.1, 0], [.105, .02], [.1, .038], [0, .04]], 12, 0x8a5a3a, L.wood, { sz: 1.42, k }); if (!o.bare) for (const q of [-1, 1]) m.tube([[s * .125 + q * .085, .05, .05], [s * .125 + q * .055, .135, .10], [s * .125, .115, .165]], .013, C(o.strap || 0xb5402c), L.cloth, 5, { k }); }
-  m.lathe(0, .145, 0, [[.0, .06], [.225 * w, 0], [.25 * w, .035], [.2 * w, .12]], 18, C(o.inner || 0xfbf3e2), L.cloth, { sz: .9 });
+  if (o.uggs) for (const s of [-1, 1]) { m.push(s * .142, 0, .035, s * .12, .88); boot(m, s, s < 0 ? 1 : 2); m.pop(); }
+  else for (const s of [-1, 1]) { const k = s < 0 ? 1 : 2; blob(m, un(.05, ell(s * .125, .085, .06, .092, .062, .125), cone(s * .12, .12, 0, s * .12, .30, 0, .07)), { lo: [s * .125 - .13, 0, -.12], hi: [s * .125 + .13, .32, .23], res: Math.max(.032, res), c: skinF, l: o.kind === 'person' ? L.cloth : L.fur, k }); if (!o.bare) m.lathe(s * .125, 0, .05, [[0, 0], [.1, 0], [.105, .02], [.1, .038], [0, .04]], 12, 0x8a5a3a, L.wood, { sz: 1.42, k }); if (!o.bare) for (const q of [-1, 1]) m.tube([[s * .125 + q * .085, .05, .05], [s * .125 + q * .055, .135, .10], [s * .125, .115, .165]], .013, C(o.strap || 0xb5402c), L.cloth, 5, { k }); }
+  m.lathe(0, o.uggs ? .302 : .145, 0, [[.0, .06], [.225 * w, 0], [.25 * w, .035], [.2 * w, .12]], 18, C(o.inner || 0xfbf3e2), L.cloth, { sz: .9 });
   blob(m, f, { ...box, c: (x, y, z) => tint(robe, .74 + clamp((y - .16) * 1.1) * .32), l: P, ur: 2, vr: 1.25 });
-  if (o.hem !== false) blob(m, (x, y, z) => Math.hypot(f(x, y, z), (y - .185) * .62) - .021, { ...box, lo: [-B, .12, -B], hi: [B, .25, B], c: trim, l: L.cloth });
+  if (o.hem !== false) blob(m, (x, y, z) => Math.hypot(f(x, y, z), (y - (o.uggs ? .342 : .185)) * .62) - .021, { ...box, lo: [-B, .12, -B], hi: [B, .41, B], c: trim, l: L.cloth });
   /* crossed collar */
   const col = (off, r) => (x, y, z) => z > -.02 ? Math.max(Math.min(Math.abs(x - (y - .60) * .50 - off) , y > .70 ? Math.abs(x + (y - .60) * .50 + off) : 9) - r, .60 - y) : Math.abs(y - .875) - r * 1.3;
   if (!o.noCollar) { const roll = (off, r) => { const q = col(off, 0); return (x, y, z) => smax(Math.hypot(f(x, y, z) * 1.5, q(x, y, z)) - r, .59 - y, .02); }; blob(m, roll(-.030, .030), { ...box, lo: [-B, .56, -B], res: Math.min(res, .026), c: C(o.inner || 0xfbf3e2), l: L.cloth, inside: f }); blob(m, roll(.014, .037), { ...box, lo: [-B, .56, -B], res: Math.min(res, .026), c: trim, l: L.cloth, inside: f }); }

@@ -16,8 +16,8 @@ export const rank = xp => { let r = 0; while (r < 4 && xp >= AT[r + 1]) r++; ret
 export function initTrades({ S, toast, banner, sfx, save }) {
   const lv = k => rank(S.trade[k] || 0);
   /* n: how much practice this was. Returns the rank before it */
-  function did(k, n = 1) { const was = lv(k); S.trade[k] = (S.trade[k] || 0) + n; const r = lv(k); if (r > was) { banner(`${RANKS[r]} ${TRADES[k].n}`); toast(`${ic(TRADES[k].i)} ${TRADES[k].b(r)}`); sfx.level(); save(); } return was; }
+  function did(k, n = 1, sub) { api.on?.(k, sub); const was = lv(k); S.trade[k] = (S.trade[k] || 0) + n; const r = lv(k); if (r > was) { banner(`${RANKS[r]} ${TRADES[k].n}`); toast(`${ic(TRADES[k].i)} ${TRADES[k].b(r)}`); sfx.level(); save(); } return was; }
   const extra = k => Math.random() < lv(k) * .12 ? 1 : 0;
   const html = () => Object.entries(TRADES).map(([k, t]) => { const xp = S.trade[k] || 0, r = rank(xp), a = AT[r], b = AT[r + 1]; return `<div class="row"><div class="i">${ic(t.i)}</div><div class="m">${t.n} <span class="dim">${RANKS[r]}</span><small>${r ? t.b(r) : t.d}</small><div class="xpbar"><i style="width:${b ? Math.min(100, (xp - a) / (b - a) * 100) : 100}%"></i></div></div></div>`; }).join('');
-  return { did, extra, lv, html };
+  const api = { did, extra, lv, html }; return api;
 }
