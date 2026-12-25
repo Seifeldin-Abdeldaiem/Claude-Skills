@@ -1,6 +1,7 @@
 /* What the town does when nobody asks it to. The same people as before, given something to do together: groups that talk, children who run,
    listeners round a flute, somebody sweeping, somebody going home. And the sounds that belong to each place, played from where the place is. */
 import { TOWN } from './chars.js';
+import { STALLS } from './world.js';
 
 const pick = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
 /* overheard. The first speaks, the second answers, and that is all you get */
@@ -30,6 +31,8 @@ export function initEvening(G) {
   const open = (ax, az, bx, bz) => { const d = hy(bx - ax, bz - az), k = Math.ceil(d / .6); for (let i = 1; i <= k; i++) if (!world.walkable(ax + (bx - ax) * i / k, az + (bz - az) * i / k)) return false; return true; };
   const near = (x, z, r, f = free) => N.filter(n => hy(n.x - x, n.z - z) < r && f(n)).sort((a, b) => hy(a.x - x, a.z - z) - hy(b.x - x, b.z - z));
 
+  /* three dogs moved in, so a few of the square's thirty idlers stay at home: the picture costs what it did */
+  N.filter(n => n.hx === 0 && n.hz === 8 && !TOWN[n.g]?.small && !TOWN[n.g]?.hold).slice(0, 5).concat(N.filter(n => n.hz === -10).slice(0, 2)).forEach(n => { n.x = n.tx = n.z = n.tz = 900 + n.ph; n.wait = 9e9; n.away = [0, 0]; n.gone = true; });
   /* ---- scenes: small plays for people who are standing about anyway ---- */
   const plays = []; /* {k, who, t, d, x, z, ...} */
   const join = (n, p) => { n.job = p; n.sp0 = n.sp; }, leave = n => { n.job = null; n.sp = n.sp0 ?? n.sp; n.tx = n.x; n.tz = n.z; n.wait = .5 + Math.random() * 2; };
@@ -38,7 +41,7 @@ export function initEvening(G) {
   function mark(n, x, z, fx, fz, dt, sp = 1.5) { n.tx = x; n.tz = z; const d = hy(n.x - x, n.z - z); n.sp = sp; if (d > .32) { n.wait = 0; return false; } n.wait = .4; let a = Math.atan2(fx - n.x, fz - n.z) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); if (!(n.hold > 0)) n.ry += a * Math.min(1, dt * 6); return true; }
   const lines = () => { const w = [...HEARD]; if (sky.p.rain > .3) w.push(...RAINY, ...RAINY, ...RAINY); if (sky.p.snow > .3) w.push(...COLD, ...COLD, ...COLD, ...COLD); if (sky.kind === 'aurora') w.push(...GREEN, ...GREEN, ...GREEN, ...GREEN, ...GREEN); for (const [a, b, l] of HOUR) if (sky.hour >= a && sky.hour < b) w.push(l, l); for (const d of dogs.D) if (dist(d) < 14) w.push(...DOGS[d.id], ...DOGS[d.id]); if (S.tale.at && !S.tale.done) for (const [c, l] of TALE) if (S.tale.dead.length >= c) w.push(l); return w; };
   const told = []; const line = () => { const l = lines().filter(l => !told.includes(l)), p = pick(l) || HEARD[0]; told.push(p); if (told.length > 16) told.shift(); return p; };
-  const spots = []; { /* open ground away from walls, stalls and each other */ for (const [cx, cz, r, n] of [[0, 8, 14, 9], [0, -12, 16, 6], [0, 28, 16, 5], [28, 0, 12, 4], [-28, 0, 12, 4], [0, 92, 18, 7], [68, -5, 12, 3], [-20, -20, 9, 3]]) for (let i = 0, k = 0; k < 160 && i < n; k++) { const a = k * 2.4, q = Math.sqrt(k / 160) * r, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q; let ok = Math.abs(x) + Math.abs(z - 3.4) > 5.2 && hy(x - 5, z - 18) > 3; for (let j = 0; j < 8 && ok; j++) ok = world.walkable(x + Math.cos(j * .785) * 1.9, z + Math.sin(j * .785) * 1.9); if (ok && !spots.some(s => hy(s[0] - x, s[1] - z) < 5.4)) { spots.push([x, z]); i++; } } }
+  const spots = []; { /* open ground away from walls, stalls and each other */ for (const [cx, cz, r, n] of [[0, 8, 14, 9], [0, -12, 16, 6], [0, 28, 16, 5], [28, 0, 12, 4], [-28, 0, 12, 4], [0, 92, 18, 7], [68, -5, 12, 3], [-20, -20, 9, 3]]) for (let i = 0, k = 0; k < 160 && i < n; k++) { const a = k * 2.4, q = Math.sqrt(k / 160) * r, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q; let ok = Math.abs(x) + Math.abs(z - 3.4) > 5.2 && hy(x - 5, z - 18) > 3 && !STALLS.some(q => hy(q.x - x, q.z + 1 - z) < 3.6); for (let j = 0; j < 8 && ok; j++) ok = world.walkable(x + Math.cos(j * .785) * 1.9, z + Math.sin(j * .785) * 1.9); if (ok && !spots.some(s => hy(s[0] - x, s[1] - z) < 5.4)) { spots.push([x, z]); i++; } } }
   const PLAY = {
     /* three or four people in a ring; one two-line exchange, then the odd laugh */
     ring(p, dt) {
@@ -60,7 +63,7 @@ export function initEvening(G) {
   function stage(k, who, x, z, d, o = {}) { const p = { k, who, x, z, t: 0, d, a: Math.random() * 6.28, i: 0, first: Math.random() * 2 | 0, ...o }; who.forEach(n => join(n, p)); plays.push(p); return p; }
   function direct() {
     const count = k => plays.filter(p => p.k === k).length, late = sky.hour > 8.8;
-    for (const s of spots) { if (plays.length > 9 || count('ring') >= (late ? 3 : 6)) break; const d = hy(s[0] - player.x, s[1] - player.z); if (d > 40 || d < 3 || Math.random() < .55 || plays.some(p => hy(p.x - s[0], p.z - s[1]) < 5)) continue; const c = near(s[0], s[1], 9).filter(n => open(n.x, n.z, s[0], s[1])).slice(0, 2 + (Math.random() * 3 | 0)); if (c.length > 1) stage('ring', c, s[0], s[1], rnd(26, 52)); }
+    for (const s of spots) { if (plays.length > 9 || count('ring') >= (late ? 3 : 6)) break; const d = hy(s[0] - player.x, s[1] - player.z); if (d > 40 || d < 3 || Math.random() < .55 || plays.some(p => hy(p.x - s[0], p.z - s[1]) < 5) || (tale.empty && hy(s[0] - tale.empty.x, s[1] - tale.empty.z) < tale.empty.r + 1)) continue; const c = near(s[0], s[1], 9).filter(n => open(n.x, n.z, s[0], s[1])).slice(0, 2 + (Math.random() * 3 | 0)); if (c.length > 1) stage('ring', c, s[0], s[1], rnd(26, 52)); }
     if (hy(player.x, player.z - 3.4) < 40) {
       if (!count('chase') && sky.hour < 8 && Math.random() < .5) { const c = near(0, 3.4, 20, n => free(n) && child(n)).slice(0, 3); if (c.length > 1) stage('chase', c, 0, 3.4, rnd(18, 30)); }
       const v = people.by.ren; if (!count('listen') && !v.hidden && !v.route?.length && v.at === 'stage') { const c = near(v.x, v.z, 13).filter(n => open(n.x, n.z, v.x + Math.sin(v.face) * 2, v.z + Math.cos(v.face) * 2)).slice(0, 5); if (c.length > 2) stage('listen', c, v.x, v.z, rnd(50, 90)); }
@@ -73,7 +76,7 @@ export function initEvening(G) {
   /* ---- rain begins, somebody is always surprised ---- */
   let wet = false; function rain() { const r = sky.p.rain > .22; if (r === wet) return; wet = r; if (!r) return; const c = near(player.x, player.z, 16).slice(0, 5); c.forEach((n, i) => { n.wait = 2.5; n.em = 'wave'; n.emT = n.emD = 1.5; if (i % 2 === 0) people.say(n, pick(['Was that a drop?', 'Here it comes.', 'My washing!', 'Oh, lovely. Oh, no. Oh, lovely.', 'I knew it. I said so. Nobody listens.']), 2.8); }); }
   /* ---- the street thins out before dawn and fills again at dusk, always behind your back ---- */
-  let homeI = 0; function homeward() { const back = sky.hour < 8.6 || sky.hour > 11.75; for (let q = 0; q < 6; q++) { const n = N[homeI = (homeI + 1) % N.length]; if (!n || n.land) continue; const cam = G.camera.position; if (n.away) { if (back && hy(n.away[0] - cam.x, n.away[1] - cam.z) > 24) { [n.x, n.z] = n.away; n.tx = n.x; n.tz = n.z; n.wait = 1; n.away = null; } continue; } const share = (homeI * 7 % 10) / 10, gone = (sky.hour - 8.6) / 2.2 * .6; if (back || share >= gone || n.job || n.hold > 0) continue; const dx = n.x - cam.x, dz = n.z - cam.z, d = hy(dx, dz); if (d > 46 || (d > 20 && camBack(dx, dz))) { n.away = [n.x, n.z]; n.x = n.tx = 900 + homeI; n.z = n.tz = 900; n.wait = 9e9; } } }
+  let homeI = 0; function homeward() { const back = sky.hour < 8.6 || sky.hour > 11.75; for (let q = 0; q < 6; q++) { const n = N[homeI = (homeI + 1) % N.length]; if (!n || n.land || n.gone) continue; const cam = G.camera.position; const lane = tale.empty, inLane = lane && hy((n.away ? n.away[0] : n.x) - lane.x, (n.away ? n.away[1] : n.z) - lane.z) < lane.r; if (n.away) { if (back && !inLane && hy(n.away[0] - cam.x, n.away[1] - cam.z) > 24) { [n.x, n.z] = n.away; n.tx = n.x; n.tz = n.z; n.wait = 1; n.away = null; } continue; } const share = (homeI * 7 % 10) / 10, gone = (sky.hour - 8.6) / 2.2 * .6; if (!inLane && (back || share >= gone) || n.hold > 0) continue; if (n.job) { if (inLane) end(n.job); continue; } const dx = n.x - cam.x, dz = n.z - cam.z, d = hy(dx, dz); if (d > 46 || (d > 20 && camBack(dx, dz))) { n.away = [n.x, n.z]; n.x = n.tx = 900 + homeI; n.z = n.tz = 900; n.wait = 9e9; } } }
   const camBack = (dx, dz) => { const m = G.camera.matrixWorld.elements; return dx * -m[8] + dz * -m[10] < 0; };
 
   /* ---- remembered ---- */
@@ -102,5 +105,5 @@ export function initEvening(G) {
     if ((tk -= dt) < 0) { tk = 1.6; direct(); rain(); remember(); } if ((cal -= dt) < 0) { cal = .25; homeward(); }
     if (live) greet(dt); sounds(dt); water(dt);
   }
-  return { update, plays, spots, stage, direct, PLAY, DEED, HEARD, get away() { return N.filter(n => n.away).length; } };
+  return { update, plays, spots, stage, direct, PLAY, DEED, HEARD, get away() { return N.filter(n => n.away && !n.gone).length; } };
 }

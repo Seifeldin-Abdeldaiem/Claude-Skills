@@ -20,7 +20,7 @@ export function initTale(G) {
   world.scene.traverse(o => { if (o.isInstancedMesh && parts.includes(o.geometry)) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, V3); posts.push({ o, i, x: V3.elements[12], z: V3.elements[14] }); o.setColorAt(i, white); } });
   const lamps = LAMPS.map(([x, z]) => { let b = null, d = 1e9; for (const p of posts) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; b = p; } } return { x: b.x, z: b.z, all: posts.filter(p => Math.hypot(p.x - b.x, p.z - b.z) < .1) }; });
   /* the two hundred and seventh, by the mouth of the Hollow: there once the story is told */
-  const LAST = world.snap(72.4, -70.6) || [72.4, -70.6], last = new THREE.InstancedMesh(...world.models('lamp')[0], 1); last.setMatrixAt(0, V3.makeTranslation(LAST[0], world.groundY(...LAST), LAST[1])); last.setColorAt(0, white); last.castShadow = true; last.computeBoundingSphere(); world.scene.add(last);
+  const LAST = world.snap(78.6, -68.4) || [78.6, -68.4], last = new THREE.InstancedMesh(...world.models('lamp')[0], 1); last.setMatrixAt(0, V3.makeTranslation(LAST[0], world.groundY(...LAST), LAST[1])); last.setColorAt(0, white); last.castShadow = true; last.computeBoundingSphere(); world.scene.add(last);
   let shown = '-', due = false;
   function lampsNow() { const k = Z.dead.join() + (Z.done ? '!' : ''); if (k === shown) return; shown = k; darkness.length = 0; lamps.forEach((l, i) => { const d = Z.dead.includes(i); for (const p of l.all) { p.o.setColorAt(p.i, d ? out : white); p.o.instanceColor.needsUpdate = true; } if (d) darkness.push({ x: l.x, y: 2.6, z: l.z, c: WARM.map ? WARM.map(v => -v) : [-WARM.r, -WARM.g, -WARM.b], i: 2.6, r: 10, free: true }); }); last.visible = !!Z.done; if (Z.done) darkness.push({ x: LAST[0], y: 2.6, z: LAST[1], c: WARM, i: 3, r: 12, free: true }); due = true; }
   const setDead = (i, on) => { const a = Z.dead.indexOf(i); if (on && a < 0) Z.dead.push(i); else if (!on && a >= 0) Z.dead.splice(a, 1); lampsNow(); };
@@ -78,12 +78,16 @@ export function initTale(G) {
     for (let i = jobs.length - 1; i >= 0; i--) if ((jobs[i][0] -= dt) <= 0) { const f = jobs[i][1]; jobs.splice(i, 1); f(); }
     if (due && G.mode === 'surface') { due = false; world.relight(); }
     if (G.level !== floor) { floor = G.level; hums = 0; humT = 0; meetAt = null; if (M.mode !== 'loom') gone(); } humT -= dt; if (people.cur === M) player.inv = Math.max(player.inv, 1);
+    if (G.level && M.on && dt) wary(dt);
     if (T.lead) lead(dt); const s = T.step;
     if ((slow -= dt) < 0) { slow = .4; tick(); }
     if (s && live && !people.cur) s.update?.(T, dt);
     drawMitsu(dt, t);
   }
+  /* the dead do not care for that lamp: they back off from it, and stand still while the two of you talk */
+  function wary(dt) { for (const z of G.level.zombies) { if (z.type === 'king' || z.net) continue; const dx = z.x - M.x, dz = z.z - M.z, d = Math.hypot(dx, dz) || 1; if (d < 6.5) { const x = z.x + dx / d * dt * 4.5, q = z.z + dz / d * dt * 4.5; if (G.level.walkable(x, q)) { z.x = x; z.z = q; } } if (d < 10 && (people.cur === M || d < 6.5)) { z.state = 'recover'; z.timer = .5; } } }
   function tick() {
+    if (Z.f.gone && M.on && M.mode !== 'loom' && (dist(M.x, M.z) > 11 || (Z.done && sky.night > Z.f.gone && people.cur !== M))) gone();
     if (!Z.at) { if (S.served >= 3 && people.met() >= 3) { Z.at = 'count'; Z.wait = S.time + 20; save(); } return; }
     if (Z.done) { if (Z.f.stay && G.mode === 'surface') { seat ??= snap([-5.2, .9]); if (!M.on && dist(...seat) > 9 || (M.mode !== 'sit' && dist(...seat) > 9)) { put(...seat, { ry: .5 }); M.mode = 'sit'; } } if (Z.f.gone) { const l = LETTERS[Z.post]; if (l && sky.night >= Z.f.gone + l[0]) { Z.post++; toast('A letter from Mitsu. It is in your journal'); sfx.open(); save(); } } return; }
     if (S.time < Z.wait) { T.step = null; return; } const s = byId[Z.at];
@@ -93,8 +97,8 @@ export function initTale(G) {
     const l = G.level; if (l && s.king && l.boss && !king() && !l.zombies.some(z => z.type === 'king') && l.at !== 0 && (T.saw === l || l.slave)) { next(); } else if (l && king()) T.saw = l;
     if (l && s.cave && l.depth >= s.cave && !M.on) { meetAt = spot(l); if (meetAt) { put(...meetAt); audio.from(M.x, M.z, () => sfx.pole(), 20); } }
   }
-  /* somewhere open, a few steps from the stairs */
-  function spot(l) { const c = byId[Z.at].cave === 1 ? player : l.down; for (let r = 2.6; r < 9; r += .6) for (let i = 0; i < 12; i++) { const a = i * .52 + r, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (l.walkable(x, z) && l.walkable(x + .5, z) && l.walkable(x - .5, z) && Math.hypot(x - l.down.x, z - l.down.z) > 2.6 && Math.hypot(x - l.up.x, z - l.up.z) > 2.6) return [x, z]; } return null; }
+  /* somewhere open, a few steps from the stairs: the more room round it, the better the camera sits */
+  function spot(l) { const c = byId[Z.at].cave === 1 ? player : l.down; let best = null, bs = 0; for (let r = 2.8; r < 10; r += .8) for (let i = 0; i < 12; i++) { const a = i * .52 + r, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (!l.walkable(x, z) || Math.hypot(x - l.down.x, z - l.down.z) < 2.6 || Math.hypot(x - l.up.x, z - l.up.z) < 2.6) continue; let n = 0; for (let j = 0; j < 8; j++) for (const q of [.6, 1.6, 2.8, 4]) if (l.walkable(x + Math.cos(j * .785) * q, z + Math.sin(j * .785) * q)) n++; else break; const s = n - r * .5; if (s > bs) { bs = s; best = [x, z]; } } return best; }
 
   function prompt() {
     const s = T.step; if (T.playing || people.cur) return null;
@@ -113,5 +117,7 @@ export function initTale(G) {
   function quest() { const s = T.step; if (!s || Z.done || S.time < Z.wait) return null; const q = typeof s.q === 'function' ? s.q(T) : s.q; return q || null; }
   const goal = () => { const s = T.step; return !s || Z.done || G.level ? null : s.goal2?.(T) || s.goal?.(T) || null; };
   lampsNow();
-  return { posts, lamps, light, setDead, update, prompt, quest, goal, T, M, step: () => T.step?.id, next, ring: () => { if (T.step?.rung) T.rang = 1; }, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#ffd070']] : []; }, get done() { return !!Z.done; }, lampsNow };
+  /* the lane empties before anybody is seen at the end of it */
+  const LANE = { x: 0, z: -31, r: 17 }, EMPTY = ['lane', 'end', 'ring', 'name'];
+  return { get empty() { return !Z.done && (EMPTY.includes(Z.at) || (T.lead && Z.at === 'round')) && S.spook !== false ? LANE : null; }, posts, lamps, light, setDead, update, prompt, quest, goal, T, M, step: () => T.step?.id, next, ring: () => { if (T.step?.rung) T.rang = 1; }, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#ffd070']] : []; }, get done() { return !!Z.done; }, lampsNow };
 }

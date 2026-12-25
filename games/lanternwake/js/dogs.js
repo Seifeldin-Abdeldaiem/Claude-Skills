@@ -35,6 +35,10 @@ export function initDogs(G) {
   /* ---- the timetable ---- */
   const legs = new Map(); /* walks between corners, worked out once; both ways use the same road */
   function road(a, b) { const k = a < b ? a + b : b + a; let l = legs.get(k); if (!l) { const [p, q] = a < b ? [R[a], R[b]] : [R[b], R[a]], pts = [p, ...(world.path(...p, ...q) || [q])], at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); legs.set(k, l = { pts, at, len: at.at(-1) }); } return l; }
+  /* tonight's roads before the first frame, tomorrow's while the machine has nothing better to do */
+  const plan = n => DOGS.flatMap(d => { const p = DAY[d.id][n % 3]; return p.map((e, i) => [i ? p[i - 1][1] : DAY[d.id][(n + 2) % 3].at(-1)[1], e[1]]); }).filter(([a, b]) => a !== b);
+  const idle = self.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 700); let ahead = 0;
+  const lay = q => { if (q.length) idle(() => { road(...q.shift()); lay(q); }); };
   const TK = { x: 0, z: 0, act: '', on: false, run: 0, face: 0 };
   function along(l, d, back) { if (back) d = l.len - d; d = clamp(d, 0, l.len); let i = 1; while (i < l.at.length - 1 && l.at[i] < d) i++; const a = l.pts[i - 1], b = l.pts[i], k = (d - l.at[i - 1]) / ((l.at[i] - l.at[i - 1]) || 1); TK.x = a[0] + (b[0] - a[0]) * k; TK.z = a[1] + (b[1] - a[1]) * k; }
   function track(d) {
@@ -62,7 +66,7 @@ export function initDogs(G) {
   }
   const place = (d, x, z) => { d.x = x; d.z = z; d.y = world.groundY(x, z); d.path = null; d.stuck = 0; };
   const seen = d => { const dx = d.x - player.x, dz = d.z - player.z; return dx * dx + dz * dz < 900; };
-  D.forEach(d => { const k = track(d); place(d, k.x, k.z); });
+  for (const l of plan(sky.night)) road(...l); D.forEach(d => { const k = track(d); place(d, k.x, k.z); });
 
   /* ---- noises ---- */
   const voice = (d, f, ...a) => { if (Math.hypot(d.x - player.x, d.z - player.z) < 26) audio.from(d.x, d.z, () => sfx[f]?.(d.v0 || DOGS[d.i].v, ...a), 13); };
@@ -159,7 +163,7 @@ export function initDogs(G) {
     d.h.c.begin(); if (vis) d.h.c.put(d.x, d.y, d.z, d.ry, d.s, d.ph, d.go, d.sit, 0, 0, PO); d.h.c.end();
     const r = S.dogs.d[d.id], tg = r?.met ? d.n : ''; if (d.tk !== tg) { d.tk = tg; d.el.textContent = tg; } people.pin(d.el, d.x, d.y + (d.i ? 1.15 : .8) * d.s + .15, d.z, live && vis && !people.cur && !!tg && pd < 5 && !people.busy(d));
   }
-  function update(dt, t, live) { for (const d of D) { if (dt > 0) think(d, dt, t, live); if (dt > 0) chatter(d, dt); show(d, dt, t, live); } perks(dt); }
+  function update(dt, t, live) { if (ahead !== sky.night) { ahead = sky.night; lay(plan(sky.night + 1)); } for (const d of D) { if (dt > 0) think(d, dt, t, live); if (dt > 0) chatter(d, dt); show(d, dt, t, live); } perks(dt); }
 
   /* ---- what the button offers ---- */
   function prompt(late) {
