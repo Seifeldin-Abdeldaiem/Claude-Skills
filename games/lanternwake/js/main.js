@@ -31,6 +31,7 @@ import { initNight, freshPlay, giftHp, gifted } from './night.js';
 import { initFest } from './fest.js';
 import { initOdd } from './odd.js';
 import { initTrip } from './trip.js';
+import { open as openSave, keeper } from './save.js';
 import { initFeel } from './feel.js';
 import { initMap } from './map.js';
 import { initGloam, kindOf, depthOf } from './gloam.js';
@@ -39,7 +40,6 @@ import { RK, nameOf } from './rare.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
-const SAVE = 'lanternwake-v1';
 const ITEMS = Object.fromEntries(['wood', 'stone', 'herb', 'rice', 'fish', 'ember', 'lantern', ...RK].map(k => [k, ic(k)]));
 const COIN = ic('coin');
 const UP = {
@@ -53,12 +53,15 @@ const UP = {
 };
 const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, eggs: freshEggs(), trade: {}, ...freshPlay(), ...freshFolk() });
 
-let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
-if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
+const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
-const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* storage blocked */ } };
-window.claude?.hot?.snapshot(() => S);
+S.from = +S.at || 0; /* when the loaded copy was made */
+const keep = keeper(S, {
+  before: s => { if (mode === 'surface' && !travelling && started) s.where = [+player.x.toFixed(1), +player.z.toFixed(1)]; },
+  found: (w, yes, no) => { const ask = () => { openPanel('A newer world was found', `<p>${w.name || 'Your world'}, night ${w.night}, ${w.coins} coins, level ${w.lv}. It was saved with your account.</p><button class="big" id="wyes">Play that one</button> <button id="wno">Stay in this one</button>`, () => { $('wyes').onclick = yes; $('wno').onclick = () => { no(); closePanel(); }; }); }; if (started) ask(); else pending = ask; },
+});
+let started = false, pending = null; const save = now => keep.save(now);
 const maxHp = () => 100 + S.up.heart * 25 + ((S.lv || 1) - 1) * 5 + giftHp(S);
 S.hp = Math.min(maxHp(), S.hp || maxHp());
 
@@ -201,7 +204,17 @@ function openPanel(title, html, wire) {
 function closePanel() { if ($('panel').classList.contains('on')) sfx.close(); $('panel').dataset.t = ''; $('panel').classList.remove('on'); paused = false; eggs?.closed(); hud(); save(); }
 
 /* everything that used to sit on screen as buttons */
-const MENU = [['bag', 'bag', 'Bag', 'I', () => bagPanel()], ['eggs', 'egg', 'Eggs', 'G', () => eggs.book()], ['trades', 'trade', 'Trades', 'T', () => tradePanel()], ['map', 'map', 'Map', 'M', () => { closePanel(); toggleMap(); }], ['journal', 'book', 'Journal', 'J', () => journal()], ['look', 'look', 'Wardrobe', 'O', () => dressUp()], ['pals', 'pals', 'Friends', 'P', () => net.panel()], ['set', 'gear', 'Settings', '', () => settings()], ['help', 'help', 'How to play', '', () => helpPanel()]];
+const ago = t => { const s = (Date.now() - t) / 1000; return !t ? 'not yet' : s < 50 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
+function worldPanel() {
+  const w = keep.state(), said = { account: 'It is kept with your Claude account, so it is there on any computer or phone you sign in on.', browser: 'It is kept in this browser only. Copy the save code below to be safe.', none: 'This browser will not keep it. Copy the save code below before you leave.' }[w.where];
+  openPanel('Your worlds', `<p id="wsaid">${said} The game also saves by itself while you play.</p><button class="big" id="wsave">Save now</button>${keep.slots().map(({ n, on, w }) => `<div class="row"><div class="m">${on ? '<b>' : ''}World ${n}${on ? ', you are here</b>' : ''}<small>${w ? `${w.name || 'Traveller'}, night ${w.night}, level ${w.lv}, ${w.coins} coins. Saved ${ago(w.at)}` : 'Empty'}</small></div>${on ? '' : `<button data-go="${n}">${w ? 'Play' : 'Start new'}</button>`}</div>`).join('')}<h3>Save code</h3><p class="dim">A copy of this world as text. Keep it anywhere, and paste it here to bring the world back.</p><textarea id="wcode" rows="3" spellcheck="false" aria-label="Save code"></textarea><button id="wcopy">Copy my code</button> <button id="wuse">Load this code</button>`, () => {
+    $('wsave').onclick = async () => { $('wsave').textContent = 'Saving'; await keep.save(true); const s = keep.state(); if ($('wsave')) $('wsave').textContent = s.where === 'none' ? 'Could not save here. Copy the code' : 'Saved'; sfx.coin(); };
+    $('panelBox').querySelectorAll('[data-go]').forEach(b => b.onclick = () => { b.textContent = 'Opening'; keep.pick(+b.dataset.go); });
+    $('wcopy').onclick = async () => { const t = $('wcode'); t.value = keep.code(); t.select(); try { await navigator.clipboard.writeText(t.value); $('wcopy').textContent = 'Copied'; } catch { $('wcopy').textContent = 'Select it and copy'; } };
+    $('wuse').onclick = () => { if ($('wuse').dataset.sure) { if (!keep.use($('wcode').value)) { $('wuse').textContent = 'That code does not work'; delete $('wuse').dataset.sure; } } else { $('wuse').dataset.sure = 1; $('wuse').textContent = `Tap again to replace world ${keep.slot}`; } };
+  });
+}
+const MENU = [['save', 'save', 'Save', '', () => worldPanel()], ['bag', 'bag', 'Bag', 'I', () => bagPanel()], ['eggs', 'egg', 'Eggs', 'G', () => eggs.book()], ['trades', 'trade', 'Trades', 'T', () => tradePanel()], ['map', 'map', 'Map', 'M', () => { closePanel(); toggleMap(); }], ['journal', 'book', 'Journal', 'J', () => journal()], ['look', 'look', 'Wardrobe', 'O', () => dressUp()], ['pals', 'pals', 'Friends', 'P', () => net.panel()], ['set', 'gear', 'Settings', '', () => settings()], ['help', 'help', 'How to play', '', () => helpPanel()]];
 function menu() { if ($('panel').classList.contains('on')) return closePanel(); if (paused || people.cur) return; openPanel('Menu', `<div class="menu">${MENU.map(([id, i, n, k]) => `<button id="m_${id}">${ic(i)}${n}${k ? `<kbd>${k}</kbd>` : ''}</button>`).join('')}</div>`, () => MENU.forEach(([id, , , , f]) => $('m_' + id).onclick = f)); }
 const bagPanel = () => openPanel('Bag', `<div class="bagrow">${Object.keys(ITEMS).map(k => slot(k, S.inv[k])).join('')}</div><p>${COIN} ${S.coins} coins. Night ${sky.night}, ${WEATHER[sky.kind].n.toLowerCase()}.</p>`);
 const tradePanel = () => openPanel('Trades', trades.html());
@@ -245,7 +258,7 @@ function cavePanel() {
   });
 }
 const helpPanel = () => openPanel('How to play', `${guide(document.body.classList.contains('touch'))}<button class="big alt" id="reset">Start a new game</button>`, () => {
-  $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => { try { localStorage.removeItem(SAVE); } catch { /* storage blocked */ } Object.assign(S, fresh()); window.claude?.hot?.snapshot(() => S); location.reload(); }; };
+  $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => keep.wipe(keep.slot); };
 });
 
 /* ---------- neighbours ---------- */
@@ -504,7 +517,7 @@ function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && pl
 /* ---------- input ---------- */
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return; if (e.key === 'Enter' && !paused && !people.cur && !build.on && !inner.decor.on) { e.preventDefault(); return net.chat(); }
+  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === 'Enter' && !paused && !people.cur && !build.on && !inner.decor.on) { e.preventDefault(); return net.chat(); }
   if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { if (q === 'm') { mute = !mute; setMuted(mute); } else if (q === 'tab') { e.preventDefault(); document.exitPointerLock?.(); menu(); } else inner.key(q); } return; }
   if (people.cur) { const q = e.key.toLowerCase(); e.preventDefault(); if (e.repeat) return; if (q === 'escape') people.stop(); else if (q === 'e' || q === 'enter' || q === ' ') people.enter(); else if (q === 'w' || q === 'arrowup' || q === 'a' || q === 'arrowleft') people.move(-1); else if (q === 's' || q === 'arrowdown' || q === 'd' || q === 'arrowright') people.move(1); else if (+q > 0) people.choose(+q - 1); return; }
   if (build.on) { const q = e.key.toLowerCase(); if (q.startsWith('arrow')) e.preventDefault(); keys.add(q); if (!e.repeat) build.key(q); return; }
@@ -567,7 +580,7 @@ function toggleMap() {
 }
 $('mini').onclick = toggleMap; $('bigmap').onclick = toggleMap;
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
-$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); paused = false; startAudio(); banner('Lantern City'); };
+$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); paused = false; started = true; startAudio(); banner('Lantern City'); pending?.(); };
 
 const drawMap = (c, full) => maps.draw(c, full);
 
@@ -732,8 +745,9 @@ function loop(now) {
 $('coinI').innerHTML = I.coin;
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
-setInterval(save, 8000);
+if (Array.isArray(S.where) && canStand(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
+setInterval(() => started && save(), 8000);
 window.__lw = {
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
-  dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+  keep, dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
