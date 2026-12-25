@@ -62,8 +62,10 @@ export const tray = () => make('tray', m => { m.lathe(0, 0, 0, [[0, 0], [.17, 0]
 export function hands(l) {
   const m = new MB(44), sk = C(l.kind === 'person' ? l.skin : l.fur || { fox: 0xe07a30, cat: 0xf2e8dc, bunny: 0xefe7da, tanuki: 0x8d6a4a, frog: 0x7fae4a, bear: 0x6a4a3a, mouse: 0x8f8a90 }[l.kind] || 0xefe7da), pat = L[l.pat] ?? L.cloth, fur = l.kind === 'person' ? L.plain : L.fur;
   for (const s of [-1, 1]) {
-    blob(m, un(.02, ell(s * .165, -.012, .01, .036, .026, .044), ell(s * .150, -.010, -.034, .030, .017, .028), cone(s * .172, -.02, .04, s * .20, -.06, .13, .026, .034), ell(s * .135, .012, -.002, .013, .011, .026)), { lo: [s > 0 ? .10 : -.25, -.11, -.075], hi: [s > 0 ? .25 : -.10, .035, .17], res: .0095, c: sk, l: fur });
-    const sl = cone(s * .20, -.055, .115, s * .27, -.16, .36, .062, .10); blob(m, (x, y, z) => Math.max(sl(x, y, z), .10 - z), { lo: [s > 0 ? .10 : -.40, -.30, .08], hi: [s > 0 ? .40 : -.10, .05, .44], res: .017, c: C(l.robe), l: pat, ur: 3, vr: 3 });
+    /* a palm under the tray, four fingers side by side and a thumb over the rim */
+    const palm = un(.016, ell(s * .182, -.014, -.002, .024, .020, .042), cone(s * .184, -.018, .03, s * .20, -.055, .13, .025, .031)), fing = [0, 1, 2, 3].map(i => un(.006, cone(s * .180, -.020, -.040 + i * .021, s * .146, -.027, -.046 + i * .021, .0125, .0115), cone(s * .146, -.027, -.046 + i * .021, s * .118, -.022, -.044 + i * .020, .0115, .0095)));
+    blob(m, un(.005, un(.012, palm, cone(s * .196, -.004, .022, s * .190, .022, -.002, .0135, .0118), cone(s * .190, .022, -.002, s * .170, .028, -.014, .0118, .0100)), ...fing), { lo: [s > 0 ? .10 : -.25, -.10, -.075], hi: [s > 0 ? .25 : -.10, .045, .16], res: .0078, c: sk, l: fur });
+    const sl = cone(s * .20, -.055, .115, s * .27, -.16, .36, .062, .10); blob(m, (x, y, z) => Math.max(sl(x, y, z) + Math.sin(Math.atan2(x - s * .22, y + .09) * 5 + z * 20) * .004, .10 - z), { lo: [s > 0 ? .10 : -.40, -.30, .08], hi: [s > 0 ? .40 : -.10, .05, .44], res: .017, c: C(l.robe), l: pat, ur: 3, vr: 3 });
     blob(m, (x, y, z) => Math.hypot(sl(x, y, z), z - .108) - .012, { lo: [s > 0 ? .10 : -.32, -.15, .08], hi: [s > 0 ? .32 : -.10, .04, .14], res: .009, c: C(l.trim || 0xf3e6cd), l: L.cloth });
   }
   return m.geo();

@@ -21,10 +21,14 @@ export function walk(p, dx, dz, r, ease) {
   for (let i = 0; i < n; i++) { const ox = p.x, oz = p.z; at.x = ox + dx / n; at.z = oz + dz / n; const left = ease(at, r); if (left > .06) { was ??= (() => { const q = { x: ox, z: oz }; return ease(q, r); })(); if (was <= .06) return; } p.x = at.x; p.z = at.z; }
 }
 /* walking square into something small: go round it, on whichever side is quicker, as long as the way beyond is open */
-let side = 0;
+let side = 0, bend = 0, was = 0; const try1 = { x: 0, z: 0 };
 export function stride(p, dx, dz, r, ease) {
-  const x = p.x, z = p.z, want = Math.hypot(dx, dz); walk(p, dx, dz, r, ease); if (want < .02) return; const kept = ((p.x - x) * dx + (p.z - z) * dz) / (want * want); if (kept > .55) { side *= .9; return; }
+  const x = p.x, z = p.z, want = Math.hypot(dx, dz);
+  const way = Math.atan2(dx, dz); if (Math.cos(way - was) < .95) bend = 0; was = way;
+  /* already going round something: come back to the line little by little, not from side to side */
+  if (Math.abs(bend) > .08 && want > .02) { bend *= .88; const c = Math.cos(bend), s = Math.sin(bend); try1.x = x; try1.z = z; walk(try1, dx * c - dz * s, dx * s + dz * c, r, ease); if (Math.hypot(try1.x - x, try1.z - z) > want * .86) { p.x = try1.x; p.z = try1.z; return; } }
+  walk(p, dx, dz, r, ease); if (want < .02) return; const kept = ((p.x - x) * dx + (p.z - z) * dz) / (want * want); if (kept > .55) { side *= .9; bend = 0; return; }
   const ux = dx / want, uz = dz / want; let open = false; for (const far of [1.1, 1.7, 2.4]) { const q = { x: x + ux * far, z: z + uz * far }; if (ease(q, r) < .02) { open = true; break; } } if (!open) return;
-  let best = kept + .05, bx = p.x, bz = p.z, bs = side; for (const a of [.6, -.6, 1.05, -1.05, 1.45, -1.45]) { const c = Math.cos(a), s = Math.sin(a), q = { x, z }; walk(q, dx * c - dz * s, dx * s + dz * c, r, ease); const go = Math.hypot(q.x - x, q.z - z) / want; if (go < .6) continue; const k = ((q.x - x) * dx + (q.z - z) * dz) / (want * want) + (Math.sign(a) === Math.sign(side) ? .6 : 0); if (k > best) { best = k; bx = q.x; bz = q.z; bs = Math.sign(a); } }
-  p.x = bx; p.z = bz; side = bs;
+  let best = kept + .05, bx = p.x, bz = p.z, bs = side, ba = 0; for (const a of [.6, -.6, 1.05, -1.05, 1.45, -1.45]) { const c = Math.cos(a), s = Math.sin(a), q = { x, z }; walk(q, dx * c - dz * s, dx * s + dz * c, r, ease); const go = Math.hypot(q.x - x, q.z - z) / want; if (go < .6) continue; const k = ((q.x - x) * dx + (q.z - z) * dz) / (want * want) + (Math.sign(a) === Math.sign(side) ? .6 : 0); if (k > best) { best = k; bx = q.x; bz = q.z; bs = Math.sign(a); ba = a; } }
+  p.x = bx; p.z = bz; side = bs; bend = ba;
 }

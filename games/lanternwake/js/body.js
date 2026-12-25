@@ -12,7 +12,8 @@ const at = (m, k, f) => { const o = m.fk; m.fk = k; f(); m.fk = o; };
 /* how fine each piece is cut. q: 1 for the ones you talk to */
 /* what sets each neighbour apart in shape: people.js, tale.js and wood.js give everyone their own seed */
 const SHAPE = { 60: { build: 'broad', fat: 1.30, wide: 1.12, arm: 1.15 }, 61: { build: 'soft', hem: .56 }, 62: { age: 'old', long: true, fat: 1.14 }, 63: { build: 'broad', fat: 1.18 }, 64: { age: 'kid' }, 65: { build: 'proud', long: true, flare: 1.15 }, 66: { age: 'old', long: true }, 67: { hem: .57 }, 68: { build: 'proud', wide: 1.12, hem: .58 }, 69: { build: 'broad', long: true, fat: 1.34 }, 70: { build: 'proud', wide: 1.06 }, 77: { age: 'old', long: true }, 91: { build: 'soft', long: true, flare: 1.2 }, 92: { build: 'proud', long: true }, 93: { build: 'proud', long: true } };
-const fine = o => { const q = (o.res || .036) / .026, lo = !!o.far; return { lo, body: lo ? .044 : .0215 * q, limb: lo ? .037 : .0185 * q, head: lo ? .034 : .0122 * q, hair: lo ? .034 : .0142 * q, hand: lo ? .030 : .0100 * q, trim: lo ? .034 : .0158 * q, seg: lo ? 5 : 10, n: lo ? 3 : 6 }; };
+/* mid: the model as it is drawn from the usual distance, about half the triangles. far: a few thousand */
+const fine = o => { if (o.mid) return { lo: false, mid: true, body: .040, limb: .033, head: .0195, hair: .0255, hand: .0185, trim: .028, seg: 5, n: 4 }; const q = (o.res || .036) / .026, lo = !!o.far; return { lo, body: lo ? .044 : .0215 * q, limb: lo ? .037 : .0185 * q, head: lo ? .034 : .0122 * q, hair: lo ? .034 : .0142 * q, hand: lo ? .030 : .0100 * q, trim: lo ? .034 : .0158 * q, seg: lo ? 5 : 10, n: lo ? 3 : 6 }; };
 
 /* a round cord with its outside facing out */
 export function pipe(m, ...a) { const n = m.ix.length; m.tube(...a); for (let i = n; i < m.ix.length; i += 3) { const t = m.ix[i]; m.ix[i] = m.ix[i + 1]; m.ix[i + 1] = t; } }
@@ -290,9 +291,9 @@ export function figure(o = {}) {
   const T = dress(m, q, R), hk = (o.age === 'kid' || o.small ? 1.22 : beast ? 1.17 : 1.07) * (o.headK || 1), drop = { person: .034, frog: .105, bear: .090, tanuki: .088, fox: .080, cat: .082, bunny: .078, mouse: .082 }[kind]; let f;
   /* children carry a bigger head on the same neck */
   m.push(0, 1.195 * (1 - hk) - drop, 0, 0, hk); if (beast) f = beastHead(m, q, R, F); else { f = face(m, q, R); if (o.style !== 'none') hair(m, q, R); m.fk = 25; gaze(m, f, { ...q }, R); lips(m, f, 1.2835, q, R); }
-  const low = { frog: o.hat === 'leaf' || o.hat === 'sack' ? .012 : .050, tanuki: .006, cat: .004 }[kind] || 0, wide = kind === 'frog' ? 1.10 : 1; m.fk = 25; if (o.hat && HATS[o.hat]) { m.push(0, 1.468 + low, 0, 0, wide); HATS[o.hat](m, q, R); m.pop(); } for (const e of [].concat(o.face || [])) EXTRA[e]?.(m, f, { ...q, ey: beast ? 1.390 : 1.356, ex: beast ? .053 : .0465 }, R); m.pop(); m.fk = 0;
+  const low = { frog: o.hat === 'leaf' || o.hat === 'sack' ? .012 : .076, tanuki: .006, cat: .004 }[kind] || 0, wide = kind === 'frog' ? 1.10 : 1; m.fk = 25; if (o.hat && HATS[o.hat]) { m.push(0, 1.468 + low, 0, 0, wide); HATS[o.hat](m, q, R); m.pop(); } for (const e of [].concat(o.face || [])) EXTRA[e]?.(m, f, { ...q, ey: beast ? 1.390 : 1.356, ex: beast ? .053 : .0465 }, R); m.pop(); m.fk = 0;
   if (o.hold && HOLD[o.hold]) { m.push(...GRIP); at(m, 31, () => HOLD[o.hold](m, R)); m.pop(); }
-  void T; void smooth; void wrap; return done(m, o);
+  void T; void smooth; void wrap; const g = done(m, o); if (!o.far && !o.mid) g.userData.mid = () => { const k = detail.k; detail.k = 1; const r = figure({ ...o, mid: true }); detail.k = k; return r; }; return g;
 }
 /* gait and what is in the hand travel with the model */
 export function done(m, o) { const g = m.geo(), p = PIVOT[o.hold]; g.userData = { rig: o.gait || (o.age === 'old' ? 'old' : o.age === 'kid' || o.small ? 'kid' : o.build || 'plain'), hold: HOLD[o.hold] ? o.hold : null, piv: p ? [GRIP[0] + p[0], GRIP[1] + p[1], GRIP[2] + p[2]] : null }; return g; }

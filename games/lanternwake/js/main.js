@@ -90,7 +90,7 @@ addEventListener('resize', resize); resize();
 const player = { x: W.SPAWN.x, z: W.SPAWN.z, y: 1, ry: Math.PI, face: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0, go: 0 };
 const hero = new Crowd(heroGeo(S.look), 1), HP = {};
 const decals = new Decals(), slash = decals.m;
-world.scene.add(hero.m, slash);
+world.scene.add(hero.m, slash); hero.full = 26;
 
 /* ---------- market ---------- */
 const spirits = [], spiritLooks = W.spiritCrowds(world.scene);
