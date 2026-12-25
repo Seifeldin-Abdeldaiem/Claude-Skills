@@ -1,7 +1,7 @@
 /* The hour of the day for people: where the neighbours are, who is asleep, and words that fit the light.
    hour runs 0 to 12 from 08:00, two clock hours each: 0 to 5.2 day, sunset, 6.4 to 11.2 night, then dawn. */
 /* [from hour, place]. null: at home and asleep (Aoi: not to be seen by daylight) */
-const PLAN = {
+export const PLAN = {
   haru: [[0, 'smithy'], [2, 'tea'], [2.6, 'smithy'], [6.4, 'tea'], [7.6, 'smithy'], [8.6, null], [11.2, 'gate']],
   sumi: [[0, 'bench'], [2.2, 'tea'], [2.8, 'bench'], [4.4, 'cherry'], [5.4, 'bench'], [7, 'cherry'], [8, 'bench'], [8.8, null], [11.1, 'pond']],
   tome: [[0, 'tea'], [3, 'square'], [3.6, 'tea'], [6.5, 'square'], [7.1, 'tea'], [9, null], [10.9, 'pond'], [11.5, 'tea']],

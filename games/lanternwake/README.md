@@ -42,10 +42,17 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - Neighbours, market spirits, stalls, shrines and gathering are shared while friends are together.
 - Eggs, companions, treasure, rune chests and trades are per player. Friends see each other's companions.
 
-## Nights, festivals, the Hollow
+## Day and night
 
-- Every night has three small wishes, taken from the shared night number, shown in the objective text and under Journal, Tonight. A finished list earns a stamp; 2, 5, 9, 14 and 20 stamps give something lasting.
-- Festivals come every third night, starting on the second: goldfish scooping, lantern boats, ring toss, drums. Each is a game of about a minute at the booth in the square or on the pier.
+- One full day is 960 s of `S.time`. `sky.hour` runs 0 to 12 from 08:00, two clock hours each: day to 5.2, golden hour to 6.4, night to 11.2, then dawn. `sky.clock` is 0 to 24, `sky.late` the hours since 18:00, `sky.day` 0 to 1 daylight, `sky.dark` true when the lanterns burn. A new game starts at 08:00.
+- The shadow light is the sun by day and the moon by night (`lightDir` in `sky.js`). `U.uDay`, `U.uLit` and `U.uCld` carry daylight, burning lanterns and cloud shadows to every material; lanterns light up one after another at dusk. In the Hollow and the Gloamwood `uDay` is always 0.
+- `day.js` holds everything people do by the clock: where each neighbour is, who sleeps (01:00 to 06:30, except when the story needs them), and small talk that fits the light. `daylife.js` is butterflies, dragonflies and dandelion seeds in one draw call. `roomday.js` lets the sun in through the windows of a room.
+- Festivals are open from the golden hour until the small hours. Eerie things, masks, bats, fireflies, fireworks and the letter bottle belong to the night.
+
+## Wishes, festivals, the Hollow
+
+- Every day has three small wishes, taken from the shared day number, shown in the objective text and under Journal, Today. A finished list earns a stamp; 2, 5, 9, 14 and 20 stamps give something lasting.
+- Festivals come every third evening, starting on the second: goldfish scooping, lantern boats, ring toss, drums. Each is a game of about a minute at the booth in the square or on the pier.
 - The Hollow: foes walk in packs and only two or three swing at once. Wardens block from the front (finish the chain, or get behind them), puffcaps burst. An elder guards each chest from floor 3 on. Most floors from 3 on have a mood read from the floor's seed (`MODS` in `foes.js`); every third has a spring.
 - The purse grows with every kill, faster the more floors one trip has seen. Climbing out pays it; falling loses it.
 - Saved fields added for this: `wish, stamps, fest, odd, uggs, purse`, and `look.uggs` as the last entry of the look data.

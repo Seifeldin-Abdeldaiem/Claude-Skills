@@ -1,6 +1,7 @@
 /* The named neighbours: who they are, where they go through the night, what they say, and how your choices change them.
    say: lines by closeness (new, friendly, close). tales: one-off scenes; o = [your words, their answer, hearts, effects].
    effects: rel [a, b, change], flag, coins, inv, go (moves their evenings to a new place). */
+import { PLAN } from './day.js';
 export const SPOT = {
   smithy: [20.2, -2.2], bench: [33, -2.2], tea: [-6.4, -1.8], cherry: [3, 1.4], stage: [-2.8, 7.4], square: [3.4, 13], temple: [-29.4, -16.4], bell: [-23, -20.4], pond: [-29.8, -9.4], dock: [1, 112], quay: [-9, 87.6], harbor: [2.6, 91], light: [40.6, 90.6], farm: [73, 20.6], hamlet: [66, -6.6], gate: [41.4, 1.4], hollow: [73, -68], grave: [70, -67.6], lake: [-65.6, 72], tree: [-70.6, 9], lookout: [16, -96.6], fire: [-30, 94.6], chimes: [14, 46.6], swing: [51.4, 19], falls: [-19, -60], land: [62, -29], north: [1.4, -27], stairs: [1, -56],
 };
@@ -131,3 +132,5 @@ export const MOOD = {
   clear: ['You could count every star tonight. Shio has.', 'A clear night. Make a wish while they are listening.'],
 };
 export const CROWD = ['Evening! Mind the lanterns.', 'The dumplings by the well are the good ones.', 'I am only passing through. I said that last year.', 'Have you heard the bell? They let you ring it, you know.', 'My cousin lives down the Hollow. Well. Lived.', 'Best night of the week. They all are.', 'Somebody hung a swing out past the east gate.', 'There is a hot spring hidden in the bamboo, north-west.', 'The oldest tree on the island is in the western forest. It listens.', 'If you see a shooting star, wish fast.', 'Leave rice for the stone fox by the hill road. Things grow better.', 'There is a pavilion out on Maple Lake. Go when it is clear.', 'Do not feed the ducks. ...Fine. One duck.', 'Someone is building out past the gate. Is that you?', 'I came for the lanterns and stayed for the soup.', 'They dance in the square if you beat the drum long enough.', 'The sea north of the shrine goes on for ever. There is a bench.', 'Glass chimes, down the harbor road. You can hear them from here if the wind is right.'];
+/* where they are at which hour stands in day.js */
+for (const k in PLAN) FOLK[k].plan = PLAN[k];
