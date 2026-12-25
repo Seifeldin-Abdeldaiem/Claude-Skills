@@ -42,7 +42,7 @@ export function makeFlora(wood, stone) {
   });
   for (let s = 0; s < 3; s++) {
     round('oak', 11 + s, CELL.broad, 0x1d3a1c, 0x86a83c, { size: 1.05 });
-    round('maple', 31 + s, CELL.small, 0x4a1410, 0xe0592a, { size: 1.0, h: 2.9 });
+    round('maple', 31 + s, CELL.small, 0x7a1e14, 0xff6a30, { size: 1.0, h: 2.9 });
     round('gold', 51 + s, CELL.ginkgo, 0x5a3c0e, 0xf2bd3e, { size: 1.0, h: 3.6 });
     round('sakura', 71 + s, CELL.blossom, 0x9c3a50, 0xffb4b8, { size: .95, h: 2.7, w: 1.12, bark: 0x4a3230 });
     tree('pine', 91 + s, (a, b, R) => {

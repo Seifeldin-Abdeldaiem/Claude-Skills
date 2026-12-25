@@ -28,13 +28,16 @@ export function roof(m, w, d, h, over, col, o = {}) {
   m.box(0, -.13, 0, a * 2 - .25, .05, b * 2 - .25, tint(C(WOOD), .6)); for (let x = -a + .3; x < a; x += .55) m.box(x, -.2, 0, .09, .1, b * 2 - .22, WOOD);
 }
 /* paper lantern, hanging point at y */
+/* fk 2 to 3: it hangs and sways in the wind */
 export function chochin(m, x, y, z, s = .26, c = PAPER, e = 4.2, cord = .18) {
+  const was = m.fk; m.fk = 2.35 + Math.min(.6, cord + s);
   m.cyl(x, y - cord, z, .012, .012, cord, DARK, L.plain, { seg: 4 }); const h = s * 2.3, pr = [];
   for (let i = 0; i <= 12; i++) { const t = i / 12; pr.push([s * (.55 + .45 * Math.pow(Math.sin(t * Math.PI), .6)) * (i % 2 ? 1 : .955), t * h]); }
   const k = Array.isArray(c) ? c : C(c); m.lathe(x, y - cord - h, z, pr, 12, c, L.plain, { e, cf: (q, _, th) => { const t = q, rib = Math.round(q * 12) % 2 ? 1 : .62, core = Math.pow(Math.sin(Math.min(1, Math.max(0, t)) * Math.PI), .7), v = rib * (.42 + .62 * core) * (.94 + .06 * Math.sin((th || 0) * 5)); return [k[0] * v, k[1] * v * (.80 + .2 * core), k[2] * v * (.62 + .38 * core)]; } }); m.cyl(x, y - cord - .02, z, s * .5, s * .5, .06, DARK, L.plain, { seg: 10 }); m.cyl(x, y - cord - h - .05, z, s * .5, s * .5, .06, DARK, L.plain, { seg: 10 });
+  m.fk = was;
 }
 function shoji(m, x, y, w, h, z = 0, e = 2.1, nx = 3, ny = 4, c = PAPER) {
-  const v = .8 + m.R() * .35; m.grid(2, 2, (u, t) => [x + (u - .5) * w, y + (t - .5) * h, z, u, t, .72 + .5 * t - Math.abs(u - .5) * .3], tint(C(c), v), L.plain, { e });
+  const v = .8 + m.R() * .35; m.grid(2, 2, (u, t) => [x + (u - .5) * w, y + (t - .5) * h, z, u, t, .72 + .5 * t - Math.abs(u - .5) * .3], tint(C(c), v), L.plain, { e, k: 10.01 + m.R() * .98 });
   for (let i = 0; i <= nx; i++) m.box(x + (i / nx - .5) * w, y, z + .02, i % nx ? .032 : .07, h, .045, DARK); for (let i = 0; i <= ny; i++) m.box(x, y + (i / ny - .5) * h, z + .02, w, i % ny ? .032 : .07, .045, DARK);
 }
 /* one wall face, local +z outward */
@@ -43,7 +46,7 @@ function face(m, w, h, o, li) {
   for (let i = 0; i <= n; i++) m.box(-w / 2 + i * bw, h / 2, .03, .15, h, .16, DARK, L.wood, { ao: .6 });
   m.box(0, h - .09, .04, w + .15, .17, .18, DARK); m.box(0, .1, .04, w + .1, .2, .18, DARK, L.wood, { ao: .5 }); m.box(0, h * .3, .03, w, .08, .12, DARK);
   for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .5) * bw, r = R(), door = o.door && i === (n >> 1);
-    if (door) { m.box(x, h * .4, -.06, bw, h * .8, .04, tint(C(PAPER), .9), L.plain, { e: 1.2 }); const nc = C([0x9c2f28, 0x2f5d7a, 0x3c6a4a, 0x7a3f6a][R() * 4 | 0]); for (let k = 0; k < 4; k++) m.grid(3, 4, (u, t) => [x + (k - 1.5 + (u - .5) * .92) * bw / 4, h * .83 - t * h * .33, .13 + Math.sin(u * 5 + k) * .02 + t * .03, u, t, 1 - t * .15], nc, L.cloth, { flip: true }); m.box(x, h * .85, .14, bw, .05, .05, RAIL); continue; }
+    if (door) { m.box(x, h * .4, -.06, bw, h * .8, .04, tint(C(PAPER), .9), L.plain, { e: 1.2 }); const nc = C([0x9c2f28, 0x2f5d7a, 0x3c6a4a, 0x7a3f6a][R() * 4 | 0]); for (let k = 0; k < 4; k++) m.grid(3, 4, (u, t) => [x + (k - 1.5 + (u - .5) * .92) * bw / 4, h * .83 - t * h * .33, .13 + Math.sin(u * 5 + k) * .02 + t * .03, u, t, 1 - t * .15], nc, L.cloth, { flip: true, kv: .75 }); m.box(x, h * .85, .14, bw, .05, .05, RAIL); continue; }
     if (r < o.win) { shoji(m, x, h * .60, bw - .2, h * .52, .0, 2.0, 3, 4); m.box(x, h * .15, 0, bw, h * .3, .06, WOOD); if (o.sill && R() < .7) { m.box(x, h * .27, .22, bw * .74, .15, .22, RAIL); const fc = [0xff8fa8, 0xffc24a, 0xf4f0ff, 0xff7048, 0xb08cf0][R() * 5 | 0]; for (let k = 0; k < 7; k++) { const u = (k / 6 - .5) * bw * .64, v = R(); m.ball(x + u, h * .27 + .12 + v * .05, .22 + (R() - .5) * .1, .085, .07, .08, tint(C(0x5f8a34), .7 + v * .6), L.grass, { n: 3, seg: 6 }); m.ball(x + u + (R() - .5) * .08, h * .27 + .19 + v * .07, .24 + (R() - .3) * .1, .045, .04, .045, fc, L.plain, { n: 3, seg: 6, e: .12 }); } } }
     else if (r < o.win + .25) { m.box(x, h * .5, -.02, bw, h, .06, C(o.wall), L.plaster, { ao: .55 }); m.box(x, h * .3, .02, bw, .1, .08, WOOD); }
     else { m.box(x, h * .5, -.03, bw, h, .05, tint(C(WOOD), .75)); for (let k = 0; k < 6; k++) m.box(x + (k - 2.5) * bw / 6, h * .5, .02, .08, h * .92, .06, WOOD); } }
@@ -95,12 +98,19 @@ export function stall(n) {
   const m = new MB(40 + n), a = C([0xb8382b, 0x2c6f7c, 0xd39a34, 0x74498c, 0x44835a][n % 5]), b = C(0xf0e2c4);
   m.box(0, .5, -.9, 2.7, 1.0, .8, WOOD, L.wood, { ao: .5 }); for (let i = 0; i < 9; i++) m.box(-1.2 + i * .3, .5, -.48, .1, .95, .05, RAIL); m.box(0, 1.04, -.85, 3.0, .09, 1.05, RAIL); food(m, 0, 1.09, -.75, 2.6, .7);
   for (const x of [-1.38, 1.38]) for (const z of [-1.55, -.3]) m.box(x, 1.4, z, .11, 2.8, .11, DARK); m.box(0, 2.78, -.3, 3.0, .11, .11, DARK); m.box(0, 2.55, -1.55, 3.0, .11, .11, DARK); m.box(0, 1.5, -1.6, 2.8, 2.0, .05, tint(C(WOOD), .7)); for (let i = 0; i < 2; i++) { m.box(0, 1.45 + i * .5, -1.45, 2.6, .05, .3, RAIL); for (let k = 0; k < 9; k++) m.cyl(-1.15 + k * .28, 1.48 + i * .5, -1.45, .07, .055, .16 + m.R() * .12, [0x7a3b2c, 0x3f6a6a, 0xc9a35a][m.R() * 3 | 0], L.plain, { seg: 7 }); }
-  const N = 10; for (let i = 0; i < N; i++) { const c = i % 2 ? b : a, x0 = -1.75 + i * .35, f = (u, v) => { const t = v; return [x0 + u * .35, 3.0 - t * .5 - Math.sin(t * 3.14) * .1, -1.8 + t * 2.35, u, t * 2.4, 1 - t * .1]; }; m.grid(1, 8, f, c, L.cloth, { flip: true }); m.grid(1, 8, (u, v) => { const p = f(u, v); p[1] -= .015; return p; }, tint(c, .8), L.cloth); m.grid(2, 2, (u, v) => [x0 + u * .35, 2.5 - v * (.24 + .06 * Math.sin(u * 3.14)), .55 + v * .02, u, v], c, L.cloth, { flip: true }); }
+  const N = 10; for (let i = 0; i < N; i++) { const c = i % 2 ? b : a, x0 = -1.75 + i * .35, f = (u, v) => { const t = v; return [x0 + u * .35, 3.0 - t * .5 - Math.sin(t * 3.14) * .1, -1.8 + t * 2.35, u, t * 2.4, 1 - t * .1]; }; m.grid(1, 8, f, c, L.cloth, { flip: true }); m.grid(1, 8, (u, v) => { const p = f(u, v); p[1] -= .015; return p; }, tint(c, .8), L.cloth); m.grid(2, 2, (u, v) => [x0 + u * .35, 2.5 - v * (.24 + .06 * Math.sin(u * 3.14)), .55 + v * .02, u, v], c, L.cloth, { flip: true, kv: .5 }); }
   for (const x of [-1.2, -.4, .4, 1.2]) chochin(m, x, 2.62, .34, .16, x > 0 ? PAPER : 0xff9a5e, 4, .08);
   m.push(1.75, 0, -.3); barrel(m); m.pop(); m.push(-1.85, 0, -.6); crate(m, .6); m.pop(); return m.geo();
 }
 export function bench() { const m = new MB(60); m.box(0, .42, 0, 1.9, .08, .62, RAIL); for (const x of [-.8, .8]) m.box(x, .2, 0, .1, .4, .5, DARK); m.grid(6, 4, (u, v) => [(u - .5) * 1.5, .475 + (Math.abs(v - .5) > .4 ? -.18 : 0), (.5 - v) * .74, u * 2, v], C(0xb5302a), L.cloth); return m.geo(); }
 export function parasolSet(c) { const m = new MB(61); wagasa(m, 0, 2.35, 0, 1.55, c); m.push(0, 0, .9); m.box(0, .42, 0, 1.8, .08, .6, RAIL); for (const x of [-.7, .7]) m.box(x, .2, 0, .1, .4, .5, DARK); m.box(0, .47, 0, 1.4, .03, .66, C(0xb5302a), L.cloth); food(m, .1, .485, 0, .8, .4); m.pop(); chochin(m, .7, 2.38, .7, .18); return m.geo(); }
+/* a tall festival banner on a bamboo pole. The cloth is held at the pole and along the top. */
+export function nobori(k) {
+  const m = new MB(120 + k), c = C([0xa8362c, 0x2f6a78, 0xd9a441, 0x5f4a86][k % 4]), p = C(0xf0e4c8); m.cyl(0, 0, 0, .045, .035, 4.3, 0x8a7a45, L.plain, { seg: 6 }); m.box(.34, 4.12, 0, .78, .035, .035, 0x8a7a45, L.plain); m.ball(0, 4.34, 0, .06, .07, .06, 0xc9973f, L.plain, { n: 4, seg: 6 }); m.lathe(0, 0, 0, [[.0, 0], [.26, 0], [.22, .2], [0, .22]], 10, STONE, L.rock);
+  /* a ring with a dot, and three bars below; edges are blended over one cell so that they stay round */
+  const soft = d => Math.max(0, Math.min(1, .5 - d / .05)), crest = (u, v) => { const a = (u - .5) * .62, b = v * 2.9; let q = Math.max(soft(b - .09), 0); const r = Math.hypot(a, b - .46); q = Math.max(q, soft(Math.abs(r - .175) - .035), soft(r - .07)); for (const y of [1.05, 1.42, 1.79]) q = Math.max(q, soft(Math.max(Math.abs(a) - .17 + (y - 1.05) * .09, Math.abs(b - y) - .055))); if (b > 2.74) q = 1; return mixc(c, p, q); };
+  m.grid(20, 84, (u, v) => [.05 + u * .62, 4.08 - v * 2.9, 0, u, v * 3, 1, u * .9 * (.35 + .65 * v)], crest, L.cloth, { ks: true }); return m.geo();
+}
 /* arched plank bridge along +z, length len, deck height fn y(t) */
 export function bridge(len, w, arch) {
   const m = new MB(len * 10 | 0), Y = t => Math.sin(clamp(t) * Math.PI) * arch, n = Math.round(len / .27), li = [];

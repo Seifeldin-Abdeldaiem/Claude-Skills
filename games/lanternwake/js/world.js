@@ -7,6 +7,8 @@ import * as A from './build.js';
 import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, emote } from './chars.js';
 import { makeWater, beam } from './fx.js';
 import { Stage } from './herd.js';
+import { Mood } from './mood.js';
+import { Life } from './life.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, DOCKS2, flatten, clearOf, bare } from './spots.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
@@ -312,6 +314,8 @@ export function buildWorld(gfx, extraLights) {
   /* ---- moon ---- */
   const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
 
+  /* festival banners: along the harbor road, at the gates, by the shrine steps and in the village */
+  for (const k of [0, 1, 2, 3]) kind('nobori' + k, A.nobori(k), surf('solid', { double: true })); [[-5.6, -29.6, 0], [5.6, -29.6, 0], [-5.6, 37.8, 1], [5.6, 37.8, 1], [40, -5.4, 2], [40, 5.4, 2], [-9.5, 83.5, 1], [9.5, 83.5, 3], [-19, 85, 1], [-4.6, -47, 0], [4.6, -47, 0], [-5, -91, 3], [5, -91, 3], [66, 9, 2], [72.5, 9, 0], [-58, 61, 3]].forEach(([x, z, k]) => { if (inside(x, z) && get(x, z) !== T.water && hAt(x, z) > .2) { B.add('nobori' + k, x, hAt(x, z), z, 1, R() * .5 - .25); block(x, z, .3, .3); } });
   /* metres to the nearest open water, for deciding what the mirror has to show */
   const dry = new Float32Array(N * N).fill(99); { for (let i = 0; i < N * N; i++) if (tile[i] === T.water || (tile[i] === T.wood && HG[(i / N | 0) * 2 * HN + (i % N) * 2] < -.1)) dry[i] = 0; const go = (i, j, a, b, w) => { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N) dry[j * N + i] = Math.min(dry[j * N + i], dry[v * N + u] + w); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { go(i, j, -1, 0, 1); go(i, j, 0, -1, 1); go(i, j, -1, -1, 1.41); go(i, j, 1, -1, 1.41); } for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { go(i, j, 1, 0, 1); go(i, j, 0, 1, 1); go(i, j, 1, 1, 1.41); go(i, j, -1, 1, 1.41); } }
   const shore = (x, z) => inside(x, z) ? dry[idx(x, z)] : 0; Crowd.wet = (x, z) => shore(x, z) < 7;
@@ -319,7 +323,7 @@ export function buildWorld(gfx, extraLights) {
   B.build(scene, n => n === 'grass0'); const plain = new Map([[solidM, farM], [noCut, farM], [F.mats.leafM, F.mats.cover]]), detail = new Stage(scene, gfx, moon, MOON, plain, shore), things = [];
   for (const [k, list] of B.items) if (k.startsWith('grass0|')) detail.blades(list[0].meshes[0]); else for (const h of list) things.push(h);
   for (const k in B.kinds) { const s = k.replace(/\d+$/, ''), o = B.kinds[k].o ||= {}; o.far = FAR[s] || 142; o.mirror = !DRY.has(s); }
-  detail.add(things, B.kinds); const moving = new Set([...boats.map(b => b.m), spots.bell, spots.log, spots.drum, spots.swing]); for (const o of statics) if (!moving.has(o)) detail.still(o);
+  detail.add(things, B.kinds); const mood = new Mood(gfx), life = new Life(scene, things, shore, (x, z) => get(x, z) === T.water && hAt(x, z) < -.45, H, { x: -52, y: BASE + .3, z: -54.5 }); const moving = new Set([...boats.map(b => b.m), spots.bell, spots.log, spots.drum, spots.swing]); for (const o of statics) if (!moving.has(o)) detail.still(o);
 
   /* ---- fishing ---- */
   const under = (x, z) => ['water', 'sand', 'grass', 'grass', 'stone', 'stone', 'grass', 'wood', 'water'][get(x, z)] || 'grass';
@@ -412,8 +416,9 @@ export function buildWorld(gfx, extraLights) {
 
   /* walking routes for the named neighbours: roads first, then anywhere they fit */
   const snap = (x, z) => { for (let r = 0, a = 0; r < 9; a += 1.3, r += .12) { const u = x + Math.cos(a) * r, v = z + Math.sin(a) * r; if (walkable(u, v) && reach[idx(u, v)]) return [u, v]; } return null; };
+  const PF = new Int32Array(N * N), PQ = new Int32Array(N * N);
   function path(ax, az, bx, bz) {
-    const s = snap(ax, az), e = snap(bx, bz); if (!s || !e) return null; const a = idx(...s), b = idx(...e), from = new Int32Array(N * N).fill(-1), q = new Int32Array(N * N);
+    const s = snap(ax, az), e = snap(bx, bz); if (!s || !e) return null; const a = idx(...s), b = idx(...e), from = PF.fill(-1), q = PQ;
     for (const strict of [true, false]) { from.fill(-1); let h = 0, n = 0; q[n++] = b; from[b] = b; while (h < n && from[a] < 0) { const c = q[h++]; for (const d of [1, -1, N, -N]) { const k = c + d; if (k < 0 || k >= N * N || from[k] >= 0 || !reach[k] || solid[k]) continue; if (strict && !PATH.has(tile[k])) { const x = k % N - H, z = (k / N | 0) - H; if (Math.hypot(x - ax, z - az) > 10 && Math.hypot(x - bx, z - bz) > 12) continue; } from[k] = c; q[n++] = k; } }
       if (from[a] >= 0) { const pts = []; let c = a; while (c !== b) { c = from[c]; pts.push([c % N - H + .5, (c / N | 0) - H + .5]); } const o = []; let p = s, i = 0; while (i < pts.length) { let j = Math.min(pts.length - 1, i + 14); while (j > i && !clear(p[0], p[1], pts[j][0], pts[j][1])) j--; o.push(pts[j]); p = pts[j]; i = j + 1; } if (o.length) o[o.length - 1] = e; return o; } }
     return null;
@@ -429,7 +434,7 @@ export function buildWorld(gfx, extraLights) {
   const stallMeshes = STALLS.map((s, n) => { const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
-  return { scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
+  return { mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };

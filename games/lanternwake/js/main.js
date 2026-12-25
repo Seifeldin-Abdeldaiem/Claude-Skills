@@ -634,6 +634,10 @@ function step(dt) {
   player.y += (gy - player.y) * Math.min(1, dt * 14);
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + rest.h;
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
+  world.mood.off = S.spook === false;
+  if (mode !== 'surface') world.mood.place('cave');
+  world.mood.update(real, player.x, player.z, sky.hour, mode === 'surface' ? sky.p : null);
+  if (mode === 'surface') world.life.update(paused ? 0 : dt, player.x, player.z, sky.hour, sky.p, world.mood.at, world.hasWater());
   if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
     if (!paused) for (const s of SPOTS) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
@@ -663,12 +667,13 @@ function step(dt) {
     if (!$('bigmap').classList.contains('on')) drawMap($('miniC'), false);
     const p = mode === 'cave' ? `Hollow, floor ${level.depth}` : (W.PLACES.find(q => near(q, q.r))?.name || 'Countryside');
     if (p !== place) { if (place && mode === 'surface' && p !== 'Countryside' && !paused && clock - spotAt > 3) banner(p); place = p; $('place').textContent = p; if (mode === 'surface') motes.goal.set(REGION[p] ?? 0xc8e070).multiplyScalar(.8); }
+    if (mode === 'surface') world.mood.place(p);
     hud();
   }
 }
 function draw() {
   if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1.08; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : .05; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = d ? 0 : .05; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
-  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 1; gfx.P.final.uniforms.uSat.value = 1.22;
+  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 1; gfx.P.final.uniforms.uSat.value = world.mood.sat;
   gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .1 : .07; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);

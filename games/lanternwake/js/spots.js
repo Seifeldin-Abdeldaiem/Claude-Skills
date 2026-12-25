@@ -1,8 +1,7 @@
 /* Places worth walking to. Each has a model, its own light, and something to do there. */
 import * as THREE from 'three';
 import { MB, C, L, tint, lerp, clamp } from './mb.js';
-import { U } from './gfx.js';
-import { NOISE } from './tex.js';
+import { U, VT } from './gfx.js';
 import * as A from './build.js';
 
 /* r: flattened ground, seat: where you sit (x, z, height, facing), view: camera while you rest (yaw, pitch, distance) */
@@ -25,12 +24,12 @@ export const flatten = (x, z, smooth) => SPOTS.reduce((a, s) => s.r ? a * smooth
 export const bare = (x, z) => Math.hypot(x + 52, z + 54.5) < 3.4 || Math.hypot(x + 24, z + 65) < 3.2 || Math.hypot(x + 29, z - 97) < 1.5;
 export const clearOf = (x, z) => SPOTS.every(s => Math.hypot(x - s.x, z - s.z) > (s.r || 3.4) + 1.2) && !(Math.abs(x + 24) < 3.4 && z < -60) && !(Math.abs(x + 64) < 4 && z > 60 && z < 77);
 
-const flowM = (pool) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uLFA: U.uLFA, uSize: U.uSize, uAmb: U.uAmb }, side: THREE.DoubleSide,
+const flowM = (pool) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uLFA: U.uLFA, uSize: U.uSize, uAmb: U.uAmb, uNz: U.uNz }, side: THREE.DoubleSide,
   vertexShader: 'attribute vec2 fl; varying vec2 u,f; varying vec3 w; void main(){ u=uv; f=fl; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-  fragmentShader: `precision highp float; varying vec2 u,f; varying vec3 w; uniform float uTime,uSize; uniform vec3 uAmb; uniform sampler2D uLFA; ${NOISE}
-    void main(){ vec2 B=vec2(999.); vec3 E=min(texture2D(uLFA,w.xz/uSize+.5).rgb,vec3(3.)); ${pool ? `
-      float r=length(u-.5)*2.; float n=vn(w.xz*2.+uTime*.4,B)*.6+vn(w.xz*5.-uTime*.6,B)*.4; float ring=sin((r-uTime*.12)*34.+n*4.)*.5+.5; vec3 c=mix(vec3(.03,.16,.17),vec3(.01,.05,.07),smoothstep(1.,.2,r)); c+=vec3(.25,.36,.40)*smoothstep(.72,.95,n+ring*.18)*.5; c=c*(uAmb*8.+E*1.3)+E*pow(n,5.)*.8; gl_FragColor=vec4(c,.86*smoothstep(1.,.94,r+n*.03));` : `
-      float s=vn(vec2(u.x*9.,u.y*1.1-uTime*2.4),B)*.55+vn(vec2(u.x*26.,u.y*2.2-uTime*3.6),B)*.45; float e=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x); float foam=smoothstep(.35,.75,s+f.x*.38); vec3 c=mix(vec3(.05,.17,.20),vec3(.62,.76,.84),foam*(.35+.65*f.x)); c*=uAmb*7.+E*1.1; gl_FragColor=vec4(c,e*mix(.62,.95,foam)*smoothstep(0.,.8,u.y));`} }` });
+  fragmentShader: `precision highp float; varying vec2 u,f; varying vec3 w; uniform float uTime,uSize; uniform vec3 uAmb; uniform sampler2D uLFA,uNz; ${VT}
+    void main(){ vec3 E=texture2D(uLFA,w.xz/uSize+.5).rgb; E/=1.+.5*max(E.r,E.g); ${pool ? `
+      float r=length(u-.5)*2.; float n=vt(w.xz*2.+uTime*.4)*.6+vt(w.xz*5.-uTime*.6)*.4; float ring=sin((r-uTime*.12)*34.+n*4.)*.5+.5; vec3 c=mix(vec3(.03,.16,.17),vec3(.01,.05,.07),smoothstep(1.,.2,r)); c+=vec3(.20,.30,.34)*smoothstep(.70,1.05,n+ring*.18)*.4; c=c*(uAmb*8.+E*1.3)+E*pow(n,5.)*.8; gl_FragColor=vec4(c,.86*smoothstep(1.,.94,r+n*.03));` : `
+      float s=vt(vec2(u.x*9.,u.y*1.1-uTime*2.4))*.55+vt(vec2(u.x*26.,u.y*2.2-uTime*3.6))*.45; float e=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x); float foam=smoothstep(.35,.75,s+f.x*.38); vec3 c=mix(vec3(.05,.17,.20),vec3(.62,.76,.84),foam*(.35+.65*f.x)); c*=uAmb*7.+E*1.1; gl_FragColor=vec4(c,e*mix(.62,.95,foam)*smoothstep(0.,.8,u.y));`} }` });
 
 export function buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, rockAt, plant, R, lant, DECK, mergedCords }) {
   const at = id => SPOTS.find(s => s.id === id), out = {}, ground = (x, z) => hAt(x, z), WOOD = C(0x6b4632), DARK = C(0x35231c), STONE = C(0x8f9098);

@@ -1,6 +1,6 @@
 /* Particles and water. */
 import * as THREE from 'three';
-import { U } from './gfx.js';
+import { U, VT } from './gfx.js';
 import { NOISE, glowTex } from './tex.js';
 import { rng } from './mb.js';
 
@@ -41,17 +41,17 @@ export class Sparks {
   }
 }
 export function makeWater(moon) {
-  const u = { uRain: U.uRain, uTime: U.uTime, uSize: U.uSize, uLFA: U.uLFA, uHgt: U.uHgt, tR: { value: null }, uRM: { value: new THREE.Matrix4() }, uMoon: { value: moon.clone().normalize() } };
+  const u = { uNz: U.uNz, uRain: U.uRain, uTime: U.uTime, uSize: U.uSize, uLFA: U.uLFA, uHgt: U.uHgt, tR: { value: null }, uRM: { value: new THREE.Matrix4() }, uMoon: { value: moon.clone().normalize() } };
   const m = new THREE.Mesh(new THREE.PlaneGeometry(560, 560).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: true,
     vertexShader: 'varying vec3 vW; void main(){ vec4 p=modelMatrix*vec4(position,1.); vW=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-    fragmentShader: /* glsl */`precision highp float; varying vec3 vW; uniform float uTime,uSize,uRain; uniform sampler2D uLFA,uHgt,tR; uniform mat4 uRM; uniform vec3 uMoon; ${NOISE}
-      float wv(vec2 p){ vec2 big=vec2(999.); return vn(p*.55+vec2(uTime*.28,uTime*.12),big)*.6+vn(p*1.6-vec2(uTime*.35,-uTime*.22),big)*.28+vn(p*4.2+vec2(-uTime*.5,uTime*.6),big)*.12; }
+    fragmentShader: /* glsl */`precision highp float; varying vec3 vW; uniform float uTime,uSize,uRain; uniform sampler2D uLFA,uHgt,tR,uNz; uniform mat4 uRM; uniform vec3 uMoon; ${NOISE} ${VT}
+      float wv(vec2 p){ return vt(p*.55+vec2(uTime*.28,uTime*.12))*.6+vt(p*1.6-vec2(uTime*.35,-uTime*.22))*.28+vt(p*4.2+vec2(-uTime*.5,uTime*.6))*.12; }
       void main(){ vec2 q=vW.xz/uSize+.5; float dep=max(0.,-texture2D(uHgt,q).r); if(q.x<0.||q.y<0.||q.x>1.||q.y>1.) dep=2.5;
         float e=.09; float h=wv(vW.xz),hx=wv(vW.xz+vec2(e,0.)),hz=wv(vW.xz+vec2(0.,e)); float amp=mix(.35,1.,smoothstep(.2,2.2,dep)); vec3 N=normalize(vec3((h-hx)/e*.24*amp,1.,(h-hz)/e*.24*amp)); if(uRain>.02){ for(int i=0;i<2;i++){ vec2 g=vW.xz*(1.5+float(i))+float(i)*17.; vec2 id=floor(g); vec2 o=fract(g)-.5; float t=uTime*1.3+h1(id+3.)*9.; vec2 c=(h2(id+floor(t)*3.)-.5)*.5; float f=fract(t); vec2 e2=o-c; float l=length(e2); float rg=sin((l-f*.45)*46.)*smoothstep(.10,.0,abs(l-f*.45))*(1.-f); N.xz+=e2/max(l,.01)*rg*.5*uRain; } N=normalize(N); } vec3 V=normalize(cameraPosition-vW);
         vec4 r=uRM*vec4(vW,1.); vec2 ru=r.xy/r.w+N.xz*vec2(.10,.16); vec3 R=min(texture2D(tR,clamp(ru,.002,.998)).rgb,vec3(6.)); float F=.05+.95*pow(1.-max(dot(N,V),0.),4.2); F=clamp(F*1.9+.10,0.,1.);
-        vec3 shal=vec3(.035,.20,.19),deep=vec3(.006,.034,.048); vec3 c=mix(shal,deep,smoothstep(.1,1.7,dep)); vec3 E=min(texture2D(uLFA,q).rgb,vec3(3.)); c=c*(.55+E*1.5)+c*vec3(.4,.8,1.)*.35;
-        c=mix(c,R,F); vec3 H=normalize(uMoon+V); c+=vec3(.55,.75,.95)*pow(max(dot(N,H),0.),260.)*1.6; c+=E*pow(max(0.,h-.54)*3.,2.)*.5;
-        float fw=vn(vW.xz*2.4+uTime*.2,vec2(999.)); float band=sin(dep*13.-uTime*1.5+fw*3.)*.5+.5; float foam=smoothstep(.34,.0,dep)*smoothstep(.52,.9,band*.6+fw*.6)+smoothstep(.09,.0,dep)*.6; c=mix(c,vec3(.30,.42,.44)+E*.6,clamp(foam,0.,1.)*.7);
+        vec3 shal=vec3(.035,.20,.19),deep=vec3(.006,.034,.048); vec3 c=mix(shal,deep,smoothstep(.1,1.7,dep)); vec3 E=texture2D(uLFA,q).rgb; E/=1.+.55*max(E.r,E.g); c=c*(.55+E*1.1)+c*vec3(.4,.8,1.)*.35;
+        c=mix(c,R,F); vec3 H=normalize(uMoon+V); float ms=max(dot(N,H),0.); c+=vec3(.55,.75,.95)*(pow(ms,1400.)*1.5+pow(ms,220.)*.10); c+=E*pow(max(0.,h-.54)*3.,2.)*.5;
+        float fw=vt(vW.xz*2.4+uTime*.2); float band=sin(dep*13.-uTime*1.5+fw*3.)*.5+.5; float foam=smoothstep(.34,.0,dep)*smoothstep(.52,.9,band*.6+fw*.6)+smoothstep(.09,.0,dep)*.6; c=mix(c,vec3(.20,.30,.32)+E*.20,clamp(foam,0.,1.)*.55);
         float a=mix(.35,.97,smoothstep(.0,1.15,dep)); a=max(a,max(foam*.8,F)); gl_FragColor=vec4(c,a); }` }));
   m.uniforms = u; m.receiveShadow = false; m.renderOrder = 1; return m;
 }
