@@ -12,7 +12,7 @@ import { Life } from './life.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, DOCKS2, flatten, clearOf, bare } from './spots.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
-import { SOLID } from './places.js';
+import { SOLID, CART } from './places.js';
 export { SPOTS };
 
 export const N = 240, H = N / 2;
@@ -40,6 +40,7 @@ export const SHRINES = [
   { name: 'Tide Shrine', x: 36, z: 94, cost: { ember: 10, lantern: 3 }, color: 0x66c8ff },
 ];
 export const CAVE = { x: 76, z: -76 };
+export const WOOD = { x: -64.2, z: -28, ry: -Math.PI / 2 }; /* the gate of the Gloamwood, off the forest road */
 export const SMITH = { x: 22.6, z: -3.5 };
 export const BENCH = { x: 30.9, z: -3.5 };
 export const INN = { x: -9, z: -2.6 };
@@ -284,6 +285,7 @@ export function buildWorld(gfx, extraLights) {
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i - H + .5, z = j - H + .5, sl = slope(x, z), t = tile[j * N + i]; if (sl > .8 && clearOf(x, z) && t !== T.road && t !== T.wood && t !== T.paving && hAt(x, z) > .6 && R() < .34) rockAt(x + R() - .5, z + R() - .5, .55 + R() * .75, .9 + R() * .5, 0); else if (t === T.water && hAt(x, z) > -.7 && R() < .10) rockAt(x, z, .35 + R() * .5, .9, 0); else if (t === T.sand && R() < .03) rockAt(x, z, .25 + R() * .6, .8, 0); else if ((t === T.grass || t === T.forest) && hAt(x, z) < .8 && Math.abs(x - riverX(z)) < 6 && R() < .5) plant('reed', x, z, .7 + R() * .5); }
   for (let k = 0; k < 2600; k++) { const x = (R() - .5) * N * .9, z = (R() - .5) * N * .9; if (!free(x, z, 0) || !wild(x, z)) continue; const fo = get(x, z) === T.forest; if (k % 2 && (fo || R() < .3)) node('herb', x, z, [B.add('herb0', x, hAt(x, z), z, 1 + R() * .4, R() * 6)], 1.5); }
   for (let i = 0; i < 90; i++) { const x = (R() - .5) * 190, z = (R() - .5) * 180; if (free(x, z, 1) && wild(x, z) && roadDist(x, z) > 3) node('stone', x, z, [rockAt(x, z, .8 + R() * .5, .9)], 2.2); }
+  block(WOOD.x + .7, WOOD.z, 1.3, 4.2); block(CART.x, CART.z, 2.1, .9);
 
   /* ---- ground cover ---- */
   const landGrass = [], cellOf = (x, z) => Math.floor(z - LAND.z) * LAND.w + Math.floor(x - LAND.x);

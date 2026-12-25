@@ -21,6 +21,13 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 - "The Two Hundred and Seventh Lamp" is one story in ten short chapters. It starts at Shio's lighthouse after three customers served and three neighbours met. Progress is each player's own and is kept in the journal under Story.
 - A few nights have something slightly wrong in them, at most two small events a night. `S.spook = false` turns all of them off and the story still works from start to end.
 
+## The Gloamwood and the witch
+
+- The Gloamwood is a dark wood west of the city, entered through an arch off the forest road. It uses the cave's combat with its own layout and foes, and gets darker towards the far end. Level ids: below 500 are Hollow floors, 500 and up the wood, 700 and up its heart.
+- Ghost pepper, moon truffle and black honey grow only there. They stay in the player's own bag; a pinch on a finished dish at the serving counter multiplies its price by 3, 4 or 6. Falling in the wood loses half of that trip's picks.
+- Nettle stands in the square and says there is a murderer on the island. `witch.js` holds that whole story (spoilers), which is each player's own.
+- Saved fields: `wood`, `witch`, and `pepper, truffle, honey` at the end of the bag.
+
 ## Playing together
 
 Works only as a Claude artifact that declares the `room` capability; anywhere else the game runs single-player. Friends must be signed in to Claude and invited from the artifact's Share menu by name; the platform does not connect visitors who only have the public link, signed in or not, so they play alone.
@@ -55,6 +62,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
 - `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` acceleration, dash, which prompt wins, holding E to gather.
+- `map.js` the small and large map. `gloam.js` the wood: gate, foraging, losses. `wood.js` its models and theme. `rare.js` the three ingredients. `witch.js` Nettle's story.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.
 - `share.js` places owned together and how two edits are merged.
 - `fight.js` swings, abilities, targets, levels. `foes.js` enemy types and attack shapes. `decals.js` every combat shape in one draw call.

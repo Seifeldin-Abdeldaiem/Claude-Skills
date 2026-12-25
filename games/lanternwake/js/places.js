@@ -7,6 +7,7 @@ export const CROW = { x: 62.6, z: -1.6 };          // someone keeping an eye on 
 export const DOOR = { x: -15.4, z: 16.5 };        // a very small house
 export const SNOW = { x: -9.6, z: 6.2 };           // only when it snows
 export const STACK = { x: -27.4, z: -53.6 };       // stones, one on another
+export const CART = { x: 15.8, z: -3.9 };         // the tea seller's pitch on the main street
 export const WELL = { x: 5, z: 18 };
 export const STONES = [[-12.6, 109.3], [-11.1, 109.9], [-9.6, 109.4], [-8.1, 110], [-6.6, 109.5]]; // wet stones that sing
 /* x, z, width, depth: kept clear for good, whatever night it is */

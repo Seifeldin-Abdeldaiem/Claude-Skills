@@ -25,11 +25,12 @@ const PLACES = {
   'Bamboo Deep': { shade: v(.58, 1.06, 1.02), glow: v(1.00, 1.04, .82), lan: .98, low: .72, mist: v(0.10, 0.24, 0.21), a: v(.46, .52, .14), b: v(.60, .56, .22), n: .7 },
   'Your Land': { shade: v(.74, .98, 1.04), glow: v(1.09, 1.00, .82), lan: 1.12, low: .16, a: v(.90, .50, .54), b: v(.62, .50, .14), n: .5 },
 };
+const GLOAM = { ...BASE, shade: v(.62, .92, 1.34), glow: v(1.02, .97, .98), lan: 1.06, low: 0, sat: 1.06 };
 const CAVE = { ...BASE, shade: v(.72, 1.02, 1.03), glow: v(1.09, .99, .82), lan: 1.22, low: 0 };
 
 export class Mood {
   constructor(gfx) { this.g = gfx; this.to = BASE; this.at = { shade: BASE.shade.clone(), glow: BASE.glow.clone(), mist: BASE.mist.clone(), a: BASE.a.clone(), b: BASE.b.clone(), lan: BASE.lan, low: 0, sat: BASE.sat, n: BASE.n }; this.want = 0; this.now = 0; this.k = 0; this.off = false; }
-  place(name) { this.to = name === 'cave' ? CAVE : PLACES[name] || BASE; }
+  place(name) { this.to = name === 'cave' ? CAVE : name === 'gloam' ? GLOAM : PLACES[name] || BASE; }
   eerie(amount = 0, x, z, radius = 0) {
     amount = Math.max(0, Math.min(1, +amount || 0)); this.want = amount; const e = U.uEer.value; if (!amount) return;
     const px = Number.isFinite(x) ? x : 0, pz = Number.isFinite(z) ? z : 0, r = Number.isFinite(x) && radius > 0 ? radius : 0; if (this.k < .02) e.set(px, pz, r, e.w); else this.next = [px, pz, r]; if (r === e.z) { e.x = px; e.y = pz; this.next = null; }

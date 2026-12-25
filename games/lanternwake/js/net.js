@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { Crowd, emote, EMOTES, swingTurn } from './chars.js';
 import { heroGeo, packLook, openLook } from './look.js';
+import { levelName } from './gloam.js';
+import { nameOf } from './rare.js';
 import { CAT } from './land.js';
 import { LAND, PLACES } from './world.js';
 import { FURN, WALLS, FLOORS } from './decor.js';
@@ -29,11 +31,11 @@ export function initNet(G) {
   const live = () => S.solo ? [] : [...pals.values()].filter(p => now - p.at < STALE), first = (a, b) => a.j - b.j || (a.tag < b.tag ? -1 : 1);
 
   /* ---- where everyone is: indoors a place has an id, its owner's tag or the id its owners share ---- */
-  const place = () => { const m = G.mode; return m === 'cave' ? ['c', G.level.depth, G.level.seed, stamp] : m === 'inside' ? ['i', G.inner.at || tag, G.inner.placeKey, stamp, G.inner.own ? 0 : 1] : ['o']; }, landNow = () => view ? pals.get(view)?.l[0] || view : share.landId();
+  const place = () => { const m = G.mode; return m === 'cave' ? ['c', G.level.id, G.level.seed, stamp] : m === 'inside' ? ['i', G.inner.at || tag, G.inner.placeKey, stamp, G.inner.own ? 0 : 1] : ['o']; }, landNow = () => view ? pals.get(view)?.l[0] || view : share.landId();
   const onLand = (x, z) => x > LAND.x - .5 && x < LAND.x + LAND.w + .5 && z > LAND.z - .5 && z < LAND.z + LAND.d + .5;
   const near = (p, w = place()) => p.w[0] === w[0] && (w[0] === 'o' ? p.g === landNow() || !onLand(p.tx, p.tz) : p.w[1] === w[1] && p.w[2] === w[2]);
   const mates = () => { const w = place(); return live().filter(p => near(p, w)); };
-  const where = p => p.w[0] === 'c' ? `The Hollow, floor ${p.w[1]}` : p.w[0] === 'i' ? share.byId(p.w[1]) ? `In ${share.byId(p.w[1]).kind === 'eat' ? share.label(share.byId(p.w[1])) : 'the home you share'}` : p.w[2] === 'eat' ? (p.w[1] === p.tag ? 'In their kitchen' : p.w[1] === tag ? 'In your kitchen' : `In ${pals.get(p.w[1])?.name || 'someone'}'s kitchen`) : p.w[1] === tag ? 'In your home' : 'Indoors' : onLand(p.tx, p.tz) ? (share.byId(p.g) ? 'On the land you share' : p.g === tag ? 'On your land' : p.g === p.l[0] ? 'On their land' : 'Visiting land') : PLACES.find(q => Math.hypot(q.x - p.tx, q.z - p.tz) < q.r)?.name || 'Out in the countryside';
+  const where = p => p.w[0] === 'c' ? levelName(p.w[1]) : p.w[0] === 'i' ? share.byId(p.w[1]) ? `In ${share.byId(p.w[1]).kind === 'eat' ? share.label(share.byId(p.w[1])) : 'the home you share'}` : p.w[2] === 'eat' ? (p.w[1] === p.tag ? 'In their kitchen' : p.w[1] === tag ? 'In your kitchen' : `In ${pals.get(p.w[1])?.name || 'someone'}'s kitchen`) : p.w[1] === tag ? 'In your home' : 'Indoors' : onLand(p.tx, p.tz) ? (share.byId(p.g) ? 'On the land you share' : p.g === tag ? 'On your land' : p.g === p.l[0] ? 'On their land' : 'Visiting land') : PLACES.find(q => Math.hypot(q.x - p.tx, q.z - p.tz) < q.r)?.name || 'Out in the countryside';
 
   /* ---- hearing from friends ---- */
   function hear(q) {
@@ -62,10 +64,10 @@ export function initNet(G) {
     else if (k === 'c') { const t = clean(a[2], 120); if (t) { speak(p, t); line(p.name, t, p.hue); sfx.get(); } }
     else if (k === 'h' && G.level && here && host()) for (const h of list(a[2]).slice(0, 12)) { const z = G.level.zombies.find(q => q.id === h[0]); if (z) G.land(z, num(h[1], 0, 3000), num(h[2], -14, 14), num(h[3], -14, 14), !!h[4], p); }
     else if (['i', 'y', 'no', 'w', 'z'].includes(k)) share.did(p, a); else if (k === 'n' && a[2] === tag && here && p.w[4]) G.inner.openShift(); else if (['f', 'b', 'r', 'q'].includes(k)) { if (G.mode !== 'cave') G.town(k, a[2], p); } else if (k === 'u' && a[2] === tag) G.inner.spend(num(a[3], 0, 9) | 0); else if (k === 'p' && a[2] === tag) { const it = ['rice', 'herb', 'fish'][a[3]], n = num(a[4], 0, 200) | 0; if (it && n) { share.eatery().stock[it] += n; toast(`${p.name} put ${n} ${ITEMS[it]} in your pantry`); save(); hud(); } }
-    else if (k === 'v' && a[2] === tag) G.inner.served(p.tag, num(a[3], 0, 1e6) | 0, num(a[4], 0, 9) | 0, num(a[5], 0, 100) / 100);
-    else if (k === 'g' && a[2] === tag) { const it = Object.keys(ITEMS)[num(a[3], 0, 6) | 0], n = num(a[4], 1, 20, 1) | 0; toast(`${p.name} gives you ${n} ${ITEMS[it]} ${it}`); G.give(it, n); audio.chime(); if (here) sparks.burst(p.x, p.y + 1.6, p.z, 0xff8ab0, 20, 1.6, 1, .16, -.6); }
+    else if (k === 'v' && a[2] === tag) G.inner.served(p.tag, num(a[3], 0, 1e6) | 0, num(a[4], 0, 9) | 0, num(a[5], 0, 100) / 100, num(a[6], 0, 9) | 0);
+    else if (k === 'g' && a[2] === tag) { const it = Object.keys(ITEMS)[num(a[3], 0, 9) | 0], n = num(a[4], 1, 20, 1) | 0; toast(`${p.name} gives you ${n} ${ITEMS[it]} ${nameOf(it)}`); G.give(it, n); audio.chime(); if (here) sparks.burst(p.x, p.y + 1.6, p.z, 0xff8ab0, 20, 1.6, 1, .16, -.6); }
     else if (k === 'm') G.fest(p, num(a[2], 0, 9) | 0, num(a[3], 0, 99) | 0, num(a[4], 0, 3) | 0);
-    else if (k === 'd') { if (here && G.mode === 'surface') G.ring(String(a[2]).slice(0, 8)); } else if (k === 't') toast(`${p.name} slept and the night moved on`); else if (k === 'l' && here && G.mode === 'surface') toast(`${p.name} went down into the Hollow`);
+    else if (k === 'd') { if (here && G.mode === 'surface') G.ring(String(a[2]).slice(0, 8)); } else if (k === 't') toast(`${p.name} slept and the night moved on`); else if (k === 'l' && here && G.mode === 'surface') toast(`${p.name} went ${a[2] ? 'into the Gloamwood' : 'down into the Hollow'}`);
   }
 
   /* ---- sending larger things (land, rooms) a piece at a time, only while a friend is asking ---- */
@@ -177,7 +179,7 @@ export function initNet(G) {
     const pick = o => { if (o.p) return visit(o.p, 'eat'); if (o.s) return share.go(o.s); S.eatAt = null; G.inner.enter('eat'); }; if (L.length < 2) return pick(L[0]);
     openPanel('Whose kitchen?', L.map((o, i) => `<button class="big" data-k="${i}">${o.n}<small> ${o.t}</small></button>`).join(''), () => $('panelBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { closePanel(); pick(L[+b.dataset.k]); }));
   }
-  function gift(p) { const its = Object.entries(S.inv).filter(([, n]) => n > 0); openPanel(`A gift for ${p.name}`, its.length ? its.map(([k, n]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${k}<small>You have ${n}</small></div><button data-g="${k}" data-c="1">Give 1</button><button data-g="${k}" data-c="5" ${n >= 5 ? '' : 'disabled'}>Give 5</button></div>`).join('') : '<p>Your bag is empty.</p>', () => $('panelBox').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const k = b.dataset.g, n = +b.dataset.c; if (S.inv[k] < n || !pals.has(p.tag)) return; S.inv[k] -= n; act('g', p.tag, Object.keys(ITEMS).indexOf(k), n); toast(`You give ${p.name} ${n} ${ITEMS[k]}`); sfx.get(); save(); hud(); gift(p); })); }
+  function gift(p) { const its = Object.entries(S.inv).filter(([, n]) => n > 0); openPanel(`A gift for ${p.name}`, its.length ? its.map(([k, n]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${nameOf(k)}<small>You have ${n}</small></div><button data-g="${k}" data-c="1">Give 1</button><button data-g="${k}" data-c="5" ${n >= 5 ? '' : 'disabled'}>Give 5</button></div>`).join('') : '<p>Your bag is empty.</p>', () => $('panelBox').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const k = b.dataset.g, n = +b.dataset.c; if (S.inv[k] < n || !pals.has(p.tag)) return; S.inv[k] -= n; act('g', p.tag, Object.keys(ITEMS).indexOf(k), n); toast(`You give ${p.name} ${n} ${ITEMS[k]}`); sfx.get(); save(); hud(); gift(p); })); }
   const prompt = (x, z) => { if (G.mode !== 'surface') return null; const p = mates().find(q => Math.hypot(q.x - x, q.z - z) < 1.9 && q.go < .3); return p ? [`Give ${p.name} something`, () => gift(p)] : null; };
 
   const share = initShare(G, { tag, act, live, ask, unask, get on() { return !!room && !S.solo; } });

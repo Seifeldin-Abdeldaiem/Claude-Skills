@@ -35,7 +35,7 @@ export function initEerie(G) {
     stare: { ok: () => dogs.D.some(d => dist(d.x, d.z) < 13 && !d.asleep), run: () => { const a = Math.random() * 6.28; dogs.scare(player.x + Math.sin(a) * 17, player.z + Math.cos(a) * 17, 5.5, 14); audio.hush(6); pulse(.25, 5); return 7; } },
   };
   let under = 60;
-  function deep(dt) { const l = G.level; if (!l || l.depth < 2 || G.tale.done || (under -= dt) > 0) return; under = 70 + Math.random() * 80; if (l.zombies.some(z => z.state !== 'idle' && dist(z.x, z.z) < 13)) { under = 12; return; } const n = 3 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) G.after(i * 1.25, () => G.level === l && sfx.under()); if (S.tale.f.heard) G.after(n * 1.25 + .5, () => G.level === l && people.say({ x: player.x, z: player.z + 1.4, y: -1.3, s: .9 }, `...${pick(['forty-one', 'eighty-eight', 'one hundred and twelve', 'one hundred and forty'])}...`, 2.4)); }
+  function deep(dt) { const l = G.level; if (!l || l.wild || l.depth < 2 || G.tale.done || (under -= dt) > 0) return; under = 70 + Math.random() * 80; if (l.zombies.some(z => z.state !== 'idle' && dist(z.x, z.z) < 13)) { under = 12; return; } const n = 3 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) G.after(i * 1.25, () => G.level === l && sfx.under()); if (S.tale.f.heard) G.after(n * 1.25 + .5, () => G.level === l && people.say({ x: player.x, z: player.z + 1.4, y: -1.3, s: .9 }, `...${pick(['forty-one', 'eighty-eight', 'one hundred and twelve', 'one hundred and forty'])}...`, 2.4)); }
 
   let last = '';
   function update(dt, live) {

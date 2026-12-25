@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lanternwake</title>
-<meta name="claude:search" content="Lanternwake is a cozy third-person 3D browser game on a lantern-lit night island. Follow a ten-chapter story with gentle spooky moments, befriend neighbours and three town dogs, gather, trade, fish, play festival games, build and furnish homes, and run a first-person restaurant. Hatch twelve kinds of companion. Fight through a many-floored cave with combos, abilities, bosses and rune puzzles. Invited friends share the island live: co-owned land, houses and restaurant, co-op caves, chat. Keyboard, mouse and touch.">
+<meta name="claude:search" content="Lanternwake is a cozy third-person 3D browser game on a lantern-lit night island. Befriend neighbours and three dogs, gather, trade, fish, play festival games, build and furnish homes, and run a first-person restaurant. Brave a dark wood full of zombies for rare ingredients, a many-floored cave with bosses, a ten-chapter story, and a witch whose murder mystery nobody believes. Hatch twelve kinds of companion. Invited friends share the island live: co-owned land, houses and restaurant, co-op fights, chat. Keyboard, mouse and touch.">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#ffefd2;--dim:#d3b98f;--gold:#ffc862;--go:#5c8a3f;--edge:#d29a55;--deep:#1c0f0b;
@@ -24,7 +24,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #sub{display:flex;gap:12px;align-items:center;font-size:14px}#coins{color:#fff4dc;font-weight:800;font-variant-numeric:tabular-nums}#sub .ic{width:1.25em;height:1.25em}
 #lvl{font-weight:800;color:#ffe2ab}#xp{width:46px;height:4px;border-radius:3px;background:rgba(12,6,5,.62);overflow:hidden;display:none}#xp i{display:block;height:100%;background:var(--gold)}.fight #xp{display:block}
 #right{right:calc(18px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));width:230px;display:flex;flex-direction:column;gap:7px;align-items:flex-end;text-align:right;text-shadow:0 1px 3px rgba(0,0,0,.85)}
-#mini{width:124px;height:124px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 3px var(--panel),0 6px 18px rgba(0,0,0,.35)}
+#mini{width:176px;height:176px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 4px var(--panel),0 6px 18px rgba(0,0,0,.35)}
 #mini canvas{width:100%;height:100%;border-radius:50%;display:block}
 #when{font-size:13px;color:#f3e2c4;display:flex;gap:7px;justify-content:flex-end;align-items:center;font-variant-numeric:tabular-nums}#clock{font-weight:800;color:#fff4dc}#place{display:none}
 #quest{cursor:pointer;margin-top:3px;padding:7px 11px 8px;border-radius:13px;background:rgba(24,14,10,.62)}#quest:not(.open){padding:4px 11px}#quest h4{font:800 15px/1.25 Nunito,sans-serif;color:#ffe2ab}#qd{font-size:13px;color:#f6e6cb;max-height:0;opacity:0;overflow:hidden;transition:max-height .35s,opacity .35s}#quest.open #qd{max-height:120px;opacity:1}
@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 .menu{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.menu button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:15px 6px 11px;border-radius:14px;font-size:14px}.menu button>.ic{width:38px;height:38px;margin:0}.menu kbd{font-size:11px;line-height:18px;min-width:20px;opacity:.75}
 .eggs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.eggs button{position:relative;padding:4px;border-radius:14px;background:rgba(255,228,186,.07);aspect-ratio:1}.eggs button:hover{background:rgba(255,228,186,.15)}.eggs img{width:100%;height:100%;display:block;object-fit:contain}.eggs .un img{filter:brightness(0) invert(.86) sepia(.4);opacity:.17}.eggs .sel{box-shadow:0 0 0 2px #ffcf7a}.eggs .out::after{content:'';position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#8fe06a}.eginfo{margin:14px 0 0;min-height:92px}.eginfo b{font-size:18px;display:block}.eginfo small{display:block;color:var(--dim);font-size:14px;margin:3px 0 10px}.eginfo button{padding:10px 16px;background:#4f8a45;color:#fff;margin-right:8px}.eginfo .alt{background:rgba(255,228,186,.14)}.petname{display:flex;gap:18px;align-items:center}.petname img{width:150px;flex:none}.petname>div{flex:1;min-width:0}.petname input{width:100%;box-sizing:border-box}.xpbar{height:5px;border-radius:3px;background:rgba(255,228,186,.12);margin-top:7px;overflow:hidden}.xpbar i{display:block;height:100%;background:#ffcf7a;border-radius:3px}.dim{color:var(--dim);font-weight:600}
-.bagrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.bagrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 16px}
 #bag{left:50%;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:4px;padding:6px;opacity:0;transform:translate(-50%,14px);pointer-events:none;transition:opacity .25s,transform .25s}#bag.show{opacity:1;transform:translate(-50%,0)}.fight #bag{bottom:calc(92px + env(safe-area-inset-bottom))}
 .slot{position:relative;width:48px;height:48px;border-radius:11px;background:rgba(255,228,186,.07);padding:8px}.bagrow .slot{width:auto;height:auto;aspect-ratio:1}
 .slot span{position:absolute;right:5px;bottom:2px;font:800 13px/16px Nunito,sans-serif;text-shadow:0 0 3px #000,0 1px 2px #000}
@@ -65,7 +65,7 @@ kbd{font:800 15px/28px Nunito,sans-serif;min-width:30px;text-align:center;border
 @keyframes hit{from{transform:scale(1.7)}}
 .hb{width:46px;height:6px;border-radius:4px;background:rgba(15,7,6,.75);overflow:hidden;box-shadow:0 0 0 1px rgba(15,7,6,.75)}.hb i,.hb b,#foe i,#foe b{position:absolute;left:0;top:0;bottom:0;border-radius:4px}.hb i,#foe i{background:#ffe0b0;transition:width .4s .15s}.hb b,#foe b{background:#ef5b48}.hb.on{width:58px;height:7px}
 #foe{position:fixed;z-index:5;left:50%;top:calc(20px + env(safe-area-inset-top));transform:translateX(-50%);width:min(280px,40vw);text-align:center;font:800 16px/1.3 Nunito,sans-serif;color:#fff0d6;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .2s;pointer-events:none}#foe.on{opacity:1}#foe small{color:#e2caa2;font-size:13px}#foe>div+div{position:relative;height:9px;margin-top:4px;border-radius:6px;background:rgba(15,7,6,.7);overflow:hidden}#foe.boss{width:min(560px,60vw);font-size:21px}#foe.boss>div+div{height:13px}#foe.boss b{background:#b06cff}
-#bar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:none;gap:9px}.fight #bar{display:flex}.building #bar,.inside #bar{display:none!important}
+#bar{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));display:none;gap:9px}.fight #bar{display:flex}.building #bar,.inside #bar,body:has(#talk.on) #bar{display:none!important}
 #bar button{position:relative;width:60px;height:60px;padding:11px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line),0 6px 16px rgba(0,0,0,.35)}#bar i{position:absolute;inset:0;border-radius:16px;background:conic-gradient(rgba(10,5,4,.74) calc(var(--p,0)*360deg),transparent 0)}#bar b{position:absolute;inset:0;display:grid;place-items:center;font:800 22px Nunito,sans-serif;color:#fff;text-shadow:0 1px 4px #000}
 #bar kbd{position:absolute;left:50%;bottom:-7px;margin-left:-11px;font-size:12px;line-height:19px;min-width:22px}#bar .no{opacity:.62}#bar .no svg{padding:3px 9px 13px}#bar .no small{position:absolute;left:0;right:0;bottom:15px;font-size:11.5px;color:#e8d5b4}#bar .ready{animation:rdy .4s}@keyframes rdy{30%{box-shadow:0 0 0 3px #ffe2ab,0 0 22px #ffc862}}
 .fight #use{bottom:calc(100px + env(safe-area-inset-bottom))}
@@ -135,13 +135,13 @@ kbd{font:800 15px/28px Nunito,sans-serif;min-width:30px;text-align:center;border
 @media (max-width:640px){
 #talk{padding:12px;gap:10px}#talk>img{width:74px;height:74px}#tl1{font-size:15px}.opts.two{grid-template-columns:1fr}.opts button{min-height:42px}.who small{display:none}.who b{flex:1}
 #tl{left:12px;top:calc(12px + env(safe-area-inset-top))}#hpbar{width:112px}
-#right{right:12px;top:calc(12px + env(safe-area-inset-top));width:min(200px,46vw)}#quest h4{font-size:14px}#mini{width:92px;height:92px}
+#right{right:12px;top:calc(12px + env(safe-area-inset-top));width:min(200px,46vw)}#quest h4{font-size:14px}#mini{width:122px;height:122px}
 .slot{width:42px;height:42px;padding:6px}.touch #bag{bottom:calc(196px + env(safe-area-inset-bottom))}.menu{grid-template-columns:repeat(3,1fr)}.eggs{grid-template-columns:repeat(4,1fr)}.bagrow{grid-template-columns:repeat(4,minmax(0,1fr))}
 .touch #toasts{bottom:calc(250px + env(safe-area-inset-bottom))}#banner{font-size:32px}.ward{flex-direction:column;align-items:center;gap:10px}.ward>div{width:100%}#me{width:190px;height:190px;position:static}#intro h1{font-size:46px}
 }
 @media (max-height:480px){
-#talk{padding:10px 14px;gap:12px;bottom:calc(8px + env(safe-area-inset-bottom))}#talk>img{width:92px;height:92px}#tl1{font-size:15px;min-height:1.500em;margin:3px 0 6px}.opts{gap:4px}.opts button{min-height:36px;padding:4px 10px;font-size:14px}
-#mini{width:78px;height:78px}#right{width:190px;gap:5px}#banner{font-size:32px;top:10%}.slot{width:40px;height:40px;padding:6px}
+.touch #quest .tn{display:none}#talk{padding:10px 14px;gap:12px;bottom:calc(8px + env(safe-area-inset-bottom))}#talk>img{width:92px;height:92px}#tl1{font-size:15px;min-height:1.500em;margin:3px 0 6px}.opts{gap:4px}.opts button{min-height:36px;padding:4px 10px;font-size:14px}
+#mini{width:104px;height:104px}#right{width:190px;gap:5px}#banner{font-size:32px;top:10%}.slot{width:40px;height:40px;padding:6px}
 #atk{bottom:calc(20px + env(safe-area-inset-bottom))}#dash{bottom:calc(16px + env(safe-area-inset-bottom))}
 }
 .touch.fight #bar{left:auto;transform:none;right:calc(16px + env(safe-area-inset-right));bottom:calc(122px + env(safe-area-inset-bottom));gap:8px}.touch #bar button{width:52px;height:52px;padding:9px}.touch.fight #use{bottom:calc(188px + env(safe-area-inset-bottom))}.touch.fight #bag{bottom:calc(250px + env(safe-area-inset-bottom))}
@@ -165,7 +165,7 @@ body:not(.hurt):not(.fight) #hpbar,body:not(.fight) #lvl{display:none}
 input[type=range]{accent-color:var(--gold);cursor:pointer}select:focus-visible,input[type=range]:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 details{border-top:1px solid var(--line)}details:first-of-type{border-top:0}summary{cursor:pointer;list-style:none;padding:11px 26px 11px 0;font:800 16px/1.3 Nunito,sans-serif;color:#ffe2ab;position:relative}summary::-webkit-details-marker{display:none}summary::after{content:'';position:absolute;right:6px;top:15px;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}details[open] summary::after{transform:rotate(225deg);top:19px}details p{margin:0 0 13px}
 /* the map: a way out one can see, and what the dots mean */
-#bigmap{flex-direction:column;gap:12px}#mapX{position:absolute;right:calc(18px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;padding:0;border-radius:50%;font-size:19px;background:#3a261d}#bigmap .key{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 16px;font-size:13.5px;color:#f6e6cb}#bigmap .key span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 0 2px rgba(20,10,6,.8)}#bigmap canvas{width:min(92vw,80vh);height:min(92vw,80vh)}
+#bigmap{flex-direction:column;gap:12px}#mapX{position:absolute;right:calc(18px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));width:44px;height:44px;padding:0;border-radius:50%;font-size:19px;background:#3a261d}#bigmap .key{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 16px;font-size:13.5px;color:#f6e6cb}#bigmap .key span{display:inline-flex;align-items:center;gap:7px}#bigmap .key i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none}#bigmap .key svg{width:17px;height:17px;display:block}#bigmap .key i.g{width:13px;height:13px;background:#fff;box-shadow:0 0 0 2px #20100a}#bigmap canvas{width:min(92vw,80vh);height:min(92vw,80vh)}
 @media (max-width:640px){#banner{top:31%}}
 @media (max-height:480px){.menu{grid-template-columns:repeat(5,1fr)}.menu button{padding:12px 4px 9px;font-size:13px}#panel .box{width:min(600px,100%)}#panel .box.wide{width:min(860px,100%)}#intro .box{padding:14px 22px 16px}#intro h1{font-size:40px}#intro p{margin:5px 0;font-size:14px}#intro .who{margin:8px 0 2px}#intro{padding-bottom:16px}#bigmap{flex-direction:row}#bigmap .key{flex-direction:column;align-items:flex-start}#load{gap:14px}}
 /* one thing at a time: a panel or the map hides what lies under it, a button hides the long quest text on a low screen */
@@ -178,7 +178,7 @@ body:has(#panel.on) #banner,body:has(#panel.on) #bag,body:has(#bigmap.on) #banne
 <canvas id="c"></canvas><div id="bubs"></div><div id="inb"></div><div id="dot"></div><div id="meter"></div>
 <div id="tl" class="hud"><button id="bMenu" aria-label="Menu" title="Menu (Tab)"></button><div id="vit"><div id="hpbar"><div id="hpghost"></div><div id="hpfill"></div></div><div id="sub"><span><i class="ic" id="coinI"></i> <span id="coins">0</span></span><span id="lvl"></span><span id="xp"><i></i></span></div></div></div>
 <div id="pals"></div><div id="log" role="log" aria-live="polite"></div><form id="chat" class="chip"><input maxlength="120" aria-label="Say something" placeholder="Say something" autocomplete="off"><button>Say</button></form><button id="say" aria-label="Talk to friends"></button>
-<div id="right" class="hud"><div id="mini"><canvas id="miniC" width="300" height="300"></canvas></div><div id="when"><span id="day"></span><span id="clock">18:00</span></div><div id="place"></div><div id="quest"><h4 id="qt"></h4><div id="qd"></div></div></div>
+<div id="right" class="hud"><div id="mini"><canvas id="miniC" width="400" height="400"></canvas></div><div id="when"><span id="day"></span><span id="clock">18:00</span></div><div id="place"></div><div id="quest"><h4 id="qt"></h4><div id="qd"></div></div></div>
 <div id="bag" class="hud chip"></div>
 <div id="nums"></div><div id="foe"><div></div><div><i></i><b></b></div></div><div id="bar"></div>
 <div id="build" class="chip"></div>
@@ -188,7 +188,7 @@ body:has(#panel.on) #banner,body:has(#panel.on) #bag,body:has(#bigmap.on) #banne
 <div id="joy"><div id="knob"></div></div>
 <div id="banner"></div><div id="fade"></div>
 <div id="panel" class="modal"><div class="box chip" id="panelBox"></div></div>
-<div id="bigmap" class="modal"><canvas id="bigC" width="1200" height="1200"></canvas><div class="key"><span style="--c:#fff">You</span><span style="--c:#ffb040">Your kitchen</span><span style="--c:#8fe06a">Your land</span><span style="--c:#ff7050">Smithy</span><span style="--c:#c070ff">The Hollow</span><span style="--c:#8898a8">Shrine</span></div><button id="mapX" aria-label="Close">✕</button></div>
+<div id="bigmap" class="modal"><canvas id="bigC" width="1200" height="1200"></canvas><div class="key" id="mapkey"></div><button id="mapX" aria-label="Close">✕</button></div>
 <div id="intro" class="modal on"><div class="box chip">
 <h1>Lanternwake</h1>
 <p>A night market, a quiet island, and a light to carry. Somewhere under the hills, something is awake.</p>

@@ -95,7 +95,7 @@ export function initTale(G) {
     if (T.step !== s) { T.step = s; T.t = 0; if (Z.on !== s.id) { Z.on = s.id; for (const i of s.dead || []) if (!Z.dead.includes(i)) Z.dead.push(i); lampsNow(); hud(); save(); } if (G.mode === 'surface') s.enter?.(T); }
     if (s.over?.(T)) return next(); if (s.rung && T.rang) { T.rang = 0; T.gather = 1; next(); toast('Doors open, all the way down the hill'); }
     if (s.surface && G.mode === 'surface' && M.mode !== 'here') { const p = snap(s.surface); if (dist(...p) > 8 || M.on === false) put(...p, { ry: .5 }); }
-    const l = G.level; if (l && s.king && l.boss && !king() && !l.zombies.some(z => z.type === 'king') && l.at !== 0 && (T.saw === l || l.slave)) { next(); } else if (l && king()) T.saw = l;
+    const l = G.level?.wild ? null : G.level; if (l && s.king && l.boss && !king() && !l.zombies.some(z => z.type === 'king') && l.at !== 0 && (T.saw === l || l.slave)) { next(); } else if (l && king()) T.saw = l;
     if (l && s.cave && l.depth >= s.cave && !M.on) { meetAt = spot(l); if (meetAt) { put(...meetAt); audio.from(M.x, M.z, () => sfx.pole(), 20); } }
   }
   /* somewhere open, a few steps from the stairs: the more room round it, the better the camera sits */
@@ -122,7 +122,7 @@ export function initTale(G) {
   const LANE = { x: 0, z: -31, r: 17 }, EMPTY = ['lane', 'end', 'ring', 'name'];
   /* once the story is taken up it has the objective line, in the Hollow too, on the floors where it has something to say */
   function now() {
-    if (!Z.at || Z.at === 'count' || Z.done) return null; const q = quest(), l = G.level; if (!q || G.mode === 'inside') return null; if (!l) return q;
+    if (!Z.at || Z.at === 'count' || Z.done) return null; const q = quest(), l = G.level; if (!q || G.mode === 'inside' || l?.wild) return null; if (!l) return q;
     if (Z.at === 'below') return [q[0], l.depth < 3 ? 'Somebody is counting, further down. Follow the green stairs to the third floor.' : 'Somebody is counting on this floor, not far from the stairs.'];
     if (Z.at === 'king' && king()) return [q[0], 'He knows the song. Go close and hum it to him, three times. Or fight.'];
     return Z.at === 'come' ? q : null;

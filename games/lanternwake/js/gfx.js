@@ -179,7 +179,7 @@ export class Gfx {
         float ao=1.-occ/${Q.ao}.*1.05; ao=clamp(ao,0.,1.);
         vec3 rd=p-uC; float len=length(rd); rd/=len; len=min(len,75.); float top=uCave>.5?4.:9.; float t0=rd.y<0.?max(0.,(top-uC.y)/rd.y):0.; float sl=max(0.,len-t0)/float(${Q.vol}); vec3 sc=vec3(0.);
         for(int i=0;i<${Q.vol};i++){ vec3 q=uC+rd*(t0+sl*(float(i)+j)); vec2 m=q.xz/uSize+.5; float gy=max(0.,texture2D(uHgt,m).r); float hy=q.y-gy; float den=exp(-max(0.,hy-1.2)*.42)*(.45+.9*vt(q.xz*.22+vec2(uTime*.12,uTime*.05)+q.y*.2)); sc+=min(texture2D(uLFA,m).rgb,vec3(1.8))*den*sl; }
-        sc*=${'(uCave>.5?(uCave<.9?.010:.034):.0105*uHaze)'};
+        sc*=${'(uCave>.5?(uCave<.6?.0125:uCave<.9?.010:.034):.0105*uHaze)'};
         /* mist lying on the ground in slow patches */
         float ee=uEer.w>.002?eer(p.xz):0.,lo=uLow*(1.-ee*.5)+ee*.62; if(lo>.01&&length(p-uC)<130.){ vec2 g=p.xz*.085+vec2(uTime*.022,uTime*.013); float gy=max(0.,texture2D(uHgt,p.xz/uSize+.5).r),pa=vt(g)*.62+vt(g*2.7-uTime*.03)*.38; float thick=smoothstep(1.5+ee*1.2,0.,p.y-gy)*smoothstep(1.9,.4,gy)*smoothstep(.40-ee*.35,.78,pa); sc+=uMist*thick*lo*(1.-.4*abs(rd.y)); }
         gl_FragColor=vec4(sc,ao); }`,
