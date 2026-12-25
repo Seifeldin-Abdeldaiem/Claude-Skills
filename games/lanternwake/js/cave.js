@@ -5,8 +5,8 @@ import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { rockGeo } from './flora.js';
 import { zombie, Crowd } from './chars.js';
 import * as A from './build.js';
-import { TYPES, STATES, hits, crawler, wisp } from './foes.js';
-import { teaGeo } from './curios.js';
+import { TYPES, STATES, hits, crawler, wisp, puff, warden, elder, KING2, PACKS, modOf } from './foes.js';
+import { teaGeo, fontGeo } from './curios.js';
 
 export const S = 44;
 const CS = 2, W = S * CS, toW = i => (i - S / 2 + .5) * CS;
@@ -32,16 +32,16 @@ function kit() {
     chest: g(8, m => { m.box(0, .32, 0, 1.15, .62, .74, 0x7a4a2c); m.push(0, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.57, 0, [[.0, 0], [.37, 0], [.37, 1.14], [0, 1.14]], 16, 0x8a5632, L.wood); m.pop(); for (const x of [-.45, 0, .45]) { m.box(x, .34, .38, .1, .64, .04, 0xc9973f, L.plain); m.push(x, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.05, 0, [[.36, 0], [.395, 0], [.395, .1], [.36, .1]], 16, 0xc9973f, L.plain); m.pop(); } m.box(0, .62, .4, .22, .26, .07, 0xffd060, L.plain, { e: .5 }); }),
     up: g(9, m => { for (let i = 0; i < 7; i++) m.box(0, .14 + i * .26, -.8 - i * .36, 2.2 - i * .06, .3, .44, 0x85868e, L.rock); for (const s of [-1, 1]) { m.box(s * 1.35, 1.5, -.7, .3, 3.2, .3, 0x6a4630); A.chochin(m, s * 1.35, 2.7, -.45, .2, 0xffcf86, 5); } m.box(0, 3.05, -.7, 3.4, .3, .4, 0x9c3a2c); }),
     down: g(10, m => { m.box(0, .02, 0, 2.3, .05, 2.6, C(0x000000), L.plain); for (let i = 0; i < 5; i++) m.box(0, .08 - i * .01, 1.0 - i * .48, 2.1, .06, .36, tint(C(0x85868e), 1 - i * .19), L.rock); for (const s of [-1, 1]) { m.box(s * 1.32, .24, 0, .36, .55, 3.1, 0x85868e, L.rock); for (const z of [-1.4, 1.4]) { m.box(s * 1.32, .8, z, .4, .7, .4, 0x85868e, L.rock); m.ball(s * 1.32, 1.3, z, .16, .16, .16, C(0x60ffd0), L.plain, { e: 4 }); } } m.box(0, .24, -1.5, 3, .55, .36, 0x85868e, L.rock); }),
-    tea: teaGeo(),
+    tea: teaGeo(), font: fontGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
-  KIT.crowds = {}; for (const t of Object.keys(TYPES)) KIT.crowds[t] = new Crowd(t === 'crawler' ? crawler() : t === 'wisp' ? wisp() : zombie(t), t === 'king' ? 2 : 44);
+  KIT.crowds = {}; for (const t of Object.keys(TYPES)) KIT.crowds[t] = new Crowd(({ crawler, wisp, puff, warden })[t]?.() || zombie(t), t === 'king' ? 2 : 44);
   KIT.solid = surf('solid', { nocut: true }); KIT.ground = surf('ground');
   return KIT;
 }
 
 export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random() * 1e6 | 0)) {
-  const K = kit(), R = rng(seed), theme = THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = depth % 5 === 0;
+  const K = kit(), R = rng(seed), theme = THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = depth % 5 === 0, mod = modOf(depth, seed);
   let g, region;
   for (let attempt = 0; attempt < 30; attempt++) {
     g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0; return i < 2 || j < 2 || i > S - 3 || j > S - 3 || R() < .43 ? 1 : 0; });
@@ -81,20 +81,28 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   }
   const mesh = (geo, x, z) => { const m = new THREE.Mesh(geo, K.solid); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   const cells = region.filter(k => far(k, 4)), take = () => cells.splice(R() * cells.length | 0, 1)[0], crystals = [];
-  for (let i = 0; i < 5 + Math.min(6, depth) && cells.length; i++) { const c = at(take()), m = mesh(K.ember, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
+  for (let i = 0; i < (5 + Math.min(6, depth)) * (mod?.id === 'veins' ? 2.2 : 1) && cells.length; i++) { const c = at(take()), m = mesh(K.ember, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
   let chest = null; if (cells.length) { const c = at(take()); chest = { ...c, m: mesh(K.chest, c.x, c.z), open: false }; light(c.x, 1, c.z + .8, [1, .75, .3], 1.4, 4, true); }
   const up = at(start), down = at(exit); mesh(K.up, up.x, up.z); mesh(K.down, down.x, down.z); light(up.x, 2.2, up.z, A.WARM, 3.4, 10, true); light(down.x, 1, down.z, boss ? [1, .1, .08] : [.25, 1, .75], 3.2, 9, true);
   const stairGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, .9, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: boss ? 0xff2020 : 0x40ffc0, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); stairGlow.position.set(down.x, 2.4, down.z); stairGlow.layers.set(1); own.push(stairGlow.geometry, stairGlow.material); scene.add(stairGlow);
   B.build(scene);
 
   /* zombies */
-  const zombies = [], hpMul = 1 + (depth - 1) * .16, dmgMul = 1 + (depth - 1) * .09; for (const c of Object.values(K.crowds)) scene.add(c.m);
-  const spawn = (type, c) => { const t = TYPES[type]; zombies.push({ type, t, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length, ak: 0, n: 0, far: 4, slowT: 0 }); };
+  const zombies = [], hpMul = 1 + (depth - 1) * .16, dmgMul = (1 + (depth - 1) * .09) * (mod?.id === 'glass' ? 1.5 : 1); for (const c of Object.values(K.crowds)) scene.add(c.m);
+  const spawn = (type, c, old, pack = -1) => { const t = old ? elder(type) : TYPES[type]; zombies.push({ type, t, pack, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length, ak: 0, n: 0, far: 4, slowT: 0 }); };
   const spots = region.filter(k => dist[k] > 8), count = Math.min(34, 8 + depth * 2);
-  for (let i = 0; i < count && spots.length; i++) { const r = R(); spawn(depth >= 3 && r < .12 ? 'brute' : depth >= 2 && r < .24 ? 'wisp' : depth >= 2 && r < .42 ? 'runner' : r < .62 ? 'crawler' : 'walker', at(spots.splice(R() * spots.length | 0, 1)[0])); } if (boss) spawn('king', down);
+  /* the dead go about in packs of two or three, with quiet ground in between. The first one keeps an eye on the chest */
+  const heart = [], free = k => !g[k], ring1 = [0, 1, -1, S, -S, S + 1, -S - 1, S - 1, 1 - S], may = PACKS.filter(q => q[0] <= depth), late = may.slice(-7);
+  for (let n = 0, tries = 0; zombies.length < count && spots.length && tries < 160; tries++) {
+    const home = !n && chest && depth > 1 && !boss, k = home ? 0 : spots.splice(R() * spots.length | 0, 1)[0], c = home ? { x: chest.x, z: chest.z } : at(k); if (!home && heart.some(h => Math.hypot(h.x - c.x, h.z - c.z) < 7.5 - tries * .03)) continue;
+    const from = R() < .6 ? late : may, q = from[R() * from.length | 0][1], old = depth > 2 && (home || R() < .16), k0 = Math.floor(c.z / CS + S / 2) * S + Math.floor(c.x / CS + S / 2); heart.push(c); q.forEach((t, i) => { const o = ring1.map(d => k0 + d).filter(free), p = at(o[(i * 3 + (home ? 1 : 0)) % o.length] ?? k0); spawn(t, { x: p.x + (R() - .5) * .8, z: p.z + (R() - .5) * .8 }, old && i === 0, n); }); n++;
+  }
+  if (boss) spawn('king', down);
 
   const roster = zombies.slice(); // by id, so friends can agree on who is still up
 
+  /* a spring on every third floor: one good drink */
+  let font = null; if (depth % 3 === 0 && !boss) { const c = roomy.filter(k => dist[k] > 7 && k !== exit).map(at).filter(c => ![chest, ...crystals].some(o => o && Math.hypot(o.x - c.x, o.z - c.z) < 3.4)); if (c.length) { font = c[R() * c.length | 0]; font.m = mesh(K.font, font.x, font.z); light(font.x, 1.2, font.z + .4, [.3, .85, 1], 3, 8, true); for (const z of zombies) if (Math.hypot(z.x - font.x, z.z - font.z) < 1.5) z.z += 2; } }
   /* on every fourth floor somebody has laid the table (odd.js) */
   let tea = null; if (depth % 4 === 0) { const c = roomy.filter(k => dist[k] > 9 && k !== exit).map(at).filter(c => !(chest && Math.hypot(chest.x - c.x, chest.z - c.z) < 4) && !crystals.some(o => Math.hypot(o.x - c.x, o.z - c.z) < 3)); if (c.length) { tea = c[R() * c.length | 0]; mesh(K.tea, tea.x, tea.z); light(tea.x - .6, 1.4, tea.z - .4, A.WARM, 3, 8, true); for (const z of zombies) if (Math.hypot(z.x - tea.x, z.z - tea.z) < 6 && z.type !== 'king') { const f = spots.length ? at(spots.splice(R() * spots.length | 0, 1)[0]) : down; z.x = f.x; z.z = f.z; } } }
 
@@ -105,7 +113,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = tx[0]; U.uHgt.value = tx[1]; U.uSplA.value = tx[2]; U.uSplB.value = tx[3]; U.uSize.value = W; U.uCave.value = 1; U.uAmb.value.setRGB(...theme.amb); U.uDynP.value.forEach(v => v.w = 0); };
   scene.add(new THREE.HemisphereLight(theme.glow, 0x201814, .16));
 
-  const walkable = (x, z) => !cell(x, z);
+  const walkable = (x, z) => !cell(x, z) && !(font && Math.abs(x - font.x) < .8 && Math.abs(z - font.z) < .8) && !(tea && Math.abs(x - tea.x) < .55 && z - tea.z > -1.1 && z - tea.z < .4);
   const map = document.createElement('canvas'); map.width = map.height = S * 4; const mg = map.getContext('2d'), im = mg.createImageData(S * 4, S * 4); for (let j = 0; j < S * 4; j++) for (let i = 0; i < S * 4; i++) { const m = mask((i + .5) / 2 - W / 2, (j + .5) / 2 - W / 2), v = m < .5 ? 118 - m * 60 : m < .64 ? 172 : 20; im.data.set([v, v * .9, v * .8, 255], (j * S * 4 + i) * 4); } mg.putImageData(im, 0, 0);
   for (const [k, c] of [[start, '#ffd080'], [exit, '#50ffd0']]) { mg.fillStyle = c; mg.beginPath(); mg.arc((k % S + .5) * 4, ((k / S | 0) + .5) * 4, 5, 0, 7); mg.fill(); }
 
@@ -114,33 +122,41 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   /* pl: this player. others: friends on the floor. When a friend's game leads (L.slave), the dead are only moved to where that game says.
      Each game checks blows against its own player, using the shape painted on the ground. */
   function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { shots.push({ x: z.x + Math.sin(z.ry) * .7, z: z.z + Math.cos(z.ry) * .7, vx: Math.sin(z.ry) * 8.5, vz: Math.cos(z.ry) * 8.5, life: 2.2, dmg: z.dmg }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
+  const wake = mod?.id === 'sleep' ? 3.6 : 11, pace = mod?.id === 'swift' ? 1.22 : 1;
   function update(dt, t, pl, onHit, others = [], struck) {
+    let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && z.type !== 'king') busy++; const most = depth > 7 ? 3 : 2;
     const cr = K.crowds; for (const k in cr) cr[k].begin();
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; if ((s.life -= dt) <= 0 || !walkable(s.x, s.z)) shots.splice(i, 1); else if (!s.mine && Math.hypot(s.x - pl.x, s.z - pl.z) < .55) { shots.splice(i, 1); onHit(s.dmg); } }
     for (const z of zombies) {
+      if (z.type === 'king' && z.t !== KING2 && z.hp < z.max * .5) { z.t = KING2; L.rage?.(z); }
       let T0 = pl, dx = pl.x - z.x, dz = pl.z - z.z, d = Math.hypot(dx, dz) || .001; for (const o of others) { const l = Math.hypot(o.x - z.x, o.z - z.z) || .001; if (l < d - .3) { d = l; T0 = o; } } dx = T0.x - z.x; dz = T0.z - z.z; let mx = 0, mz = 0; z.timer -= dt; z.slowT -= dt; const slow = z.slowT > 0 ? .45 : 1, T = z.t;
       if (L.slave) {
         if (z.net) { const [nx, nz, nr, st, ak] = z.net, ex = nx - z.x, ez = nz - z.z, k = Math.hypot(ex, ez) > 6 ? 1 : 1 - Math.exp(-dt * 9), go = k === 1 ? 0 : Math.min(1.4, Math.hypot(ex, ez) * k / Math.max(dt, .001)); z.x += ex * k; z.z += ez * k; if (st === 'windup' && z.state !== 'windup') { z.ak = ak; z.left = T.atk[ak].wind; } if (z.state === 'windup' && st === 'recover' && !z.stag) fire(z, pl, onHit, struck); z.state = st; z.left -= dt; z.ph += dt * go * (z.type === 'king' ? 2 : 3.4); let a = nr - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 14); z.go = go; }
         show(z, dt, t, z.go || 0, cr); continue;
       }
-      if (z.state === 'idle') { if (d < 11 || z.hp < z.max) z.state = 'chase'; else { if (z.timer < 0) { z.timer = 1 + Math.random() * 3; const a = Math.random() * 6.3, s = Math.random() < .5 ? .5 : 0; z.wx = Math.cos(a) * s; z.wz = Math.sin(a) * s; } mx = z.wx; mz = z.wz; } }
+      if (z.state === 'idle') { if (d < wake || z.hp < z.max) { z.state = 'chase'; z.timer = 0; if (z.pack >= 0) for (const o of zombies) if (o.pack === z.pack && o.state === 'idle') o.state = 'chase'; } else { if (z.timer < 0) { z.timer = 1 + Math.random() * 3; const a = Math.random() * 6.3, s = Math.random() < .5 ? .5 : 0; z.wx = Math.cos(a) * s; z.wz = Math.sin(a) * s; } mx = z.wx; mz = z.wz; } }
       else if (z.state === 'chase') {
         const king = z.type === 'king'; z.far -= dt; const far = king && z.far < 0 && d < 12, clear = !T.keep || sees(z, T0);
-        if ((d < T.reach && clear) || far) { z.state = 'windup'; z.ak = king ? far ? 2 : z.n % 2 : 0; if (far) z.far = 7; z.n++; z.timer = z.left = T.atk[z.ak].wind; z.stag = false; z.ry = Math.atan2(dx, dz); }
+        /* only a few swing at once. The others walk around you and wait for a gap */
+        const wait = !T.keep && !king && !z.t.elder && busy >= most;
+        if (wait && d < T.reach + 1.1) { const s = z.id % 2 ? 1 : -1, r = clamp((d - T.reach - .5) * 1.4, -1, 1); mx = (dx / d * r + dz / d * s * .55) * T.speed * .7; mz = (dz / d * r - dx / d * s * .55) * T.speed * .7; }
+        else if ((d < T.reach && clear) || far) { busy++; z.state = 'windup'; z.ak = king ? far ? 2 : z.n % 2 : 0; if (far) z.far = 7; z.n++; z.timer = z.left = T.atk[z.ak].wind; z.stag = false; z.ry = Math.atan2(dx, dz); }
         else { const back = T.keep && d < T.keep && clear ? -.6 : 1; mx = dx / d * T.speed * back; mz = dz / d * T.speed * back; }
-      } else if (z.state === 'windup' && z.timer < 0) { z.left = 0; fire(z, pl, onHit, struck); const lp = T.atk[z.ak].leap; if (lp) { z.kx = Math.sin(z.ry) * lp * 1.6; z.kz = Math.cos(z.ry) * lp * 1.6; } z.state = 'recover'; z.timer = T.rest; } else if (z.state === 'recover' && z.timer < 0) { z.state = 'chase'; z.stag = false; }
+      } else if (z.state === 'windup' && z.timer < 0) { z.left = 0; z.firm = false; fire(z, pl, onHit, struck); const lp = T.atk[z.ak].leap; if (lp && z.type !== 'puff') { z.kx = Math.sin(z.ry) * lp * 1.6; z.kz = Math.cos(z.ry) * lp * 1.6; } z.state = 'recover'; z.timer = T.rest; } else if (z.state === 'recover' && z.timer < 0) { z.state = 'chase'; z.stag = false; }
       if (z.state === 'windup') z.left = z.timer;
-      const go = Math.hypot(mx, mz) * slow; mx = mx * slow + z.kx; mz = mz * slow + z.kz; z.kx *= Math.pow(.002, dt); z.kz *= Math.pow(.002, dt);
-      if (z.state !== 'windup') for (const o of zombies) { if (o === z) continue; const ox = z.x - o.x, oz = z.z - o.z, od = ox * ox + oz * oz; if (od < 1 && od > 0) { mx += ox / od * .7; mz += oz / od * .7; } }
-      if (walkable(z.x + mx * dt + Math.sign(mx) * .35, z.z)) z.x += mx * dt; if (walkable(z.x, z.z + mz * dt + Math.sign(mz) * .35)) z.z += mz * dt;
+      mx *= pace; mz *= pace; const go = Math.hypot(mx, mz) * slow; mx = mx * slow + z.kx; mz = mz * slow + z.kz; const kk = Math.hypot(z.kx, z.kz); z.kx *= Math.pow(.002, dt); z.kz *= Math.pow(.002, dt);
+      if (z.state !== 'windup') for (const o of zombies) { if (o === z) continue; const ox = z.x - o.x, oz = z.z - o.z, od = ox * ox + oz * oz; if (od < 1 && od > 0) { mx += ox / od * .7; mz += oz / od * .7; if (kk > 5 && z.thrown && !z.thrown.has(o.id)) { z.thrown.add(o.id); L.bump?.(z, o); } } }
+      const okx = walkable(z.x + mx * dt + Math.sign(mx) * .35, z.z), okz = walkable(z.x, z.z + mz * dt + Math.sign(mz) * .35); if (okx) z.x += mx * dt; if (okz) z.z += mz * dt;
+      if (kk < 3) z.thrown = null; else if (z.thrown && kk > 5 && (!okx || !okz)) { z.thrown = null; z.kx *= -.25; z.kz *= -.25; L.bump?.(z, null); }
       z.ph += dt * go * (z.type === 'king' ? 2 : 3.4); const want = z.state === 'idle' ? (go > .1 ? Math.atan2(z.wx, z.wz) : z.ry) : Math.atan2(dx, dz); let a = want - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); if (z.state === 'idle' || z.state === 'chase' || (z.state === 'windup' && z.timer > T.atk[z.ak].wind * .6)) z.ry += a * Math.min(1, dt * 7); show(z, dt, t, go, cr);
     }
     for (const k in cr) cr[k].end();
   }
   const sees = (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d); for (let i = 1; i < n; i++) if (!walkable(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
   function show(z, dt, t, go, cr) {
+      const T1 = z.t.atk[z.ak || 0], left = z.state === 'windup' ? Math.max(0, z.left ?? z.timer) : 9;
       z.lean = lerp(z.lean, z.state === 'windup' ? -.30 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
-      cr[z.type].put(z.x, z.type === 'wisp' ? .28 + Math.sin(t * 2.6 + z.id) * .12 : 0, z.z, z.ry, z.t.scale, z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? .22 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.state === 'windup' ? 1.1 : 0, dye: null });
+      cr[z.type].put(z.x, z.type === 'wisp' ? .28 + Math.sin(t * 2.6 + z.id) * .12 : z.type === 'puff' && go > .1 ? Math.abs(Math.sin(z.ph * 1.6)) * .16 : 0, z.z, z.ry, z.t.scale * (z.type === 'puff' && z.state === 'windup' ? 1.12 + (1 - left / T1.wind) * .34 + Math.sin(t * 34) * .03 : 1), z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? left < .16 ? 1.0 : z.firm ? .42 : .16 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.type === 'warden' ? (z.state === 'recover' ? -.7 : .15) : z.state === 'windup' ? 1.1 : 0, dye: null });
   }
-  const L = { slave: false, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, tea, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
+  const L = { slave: false, mod, font, packs: heart.length, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, tea, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
 }

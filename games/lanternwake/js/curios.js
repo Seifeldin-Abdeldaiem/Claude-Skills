@@ -7,6 +7,11 @@ const WOOD = 0x7c5238, DARK = 0x3a261c, STONE = 0x85868e, STRAW = 0xd8b264, RED 
 
 export function giantBoot() { const m = new MB(601); m.push(0, 0, 0, 0, 9.4); boot(m, 1, 0, 1.25); m.pop(); return m.geo(); }
 export function pairGeo() { const m = new MB(602); for (const s of [-1, 1]) { m.push(s * .13, 0, 0, s * .12, 1.05); boot(m, s, 0, 1); m.pop(); } return m.geo(); }
+/* a stone basin with light in it */
+export function fontGeo() {
+  const m = new MB(613), S0 = C(0x7f8794); m.lathe(0, 0, 0, [[.78, 0], [.80, .10], [.66, .14], [.40, .22], [.34, .42], [.40, .56], [.66, .66], [.76, .74], [.76, .84], [.66, .85], [.60, .74], [0, .70]], 26, S0, L.rock, { cf: (q, c, a) => tint(c, .8 + .3 * noise(a * 3, q * 8)) }); m.lathe(0, .79, 0, [[.655, 0], [0, .004]], 26, 0x3fb4d4, L.plain, { e: .5, k: 20 });
+  for (let i = 0; i < 8; i++) { const a = i * .785; m.ball(Math.sin(a) * .71, .87, Math.cos(a) * .71, .045, .035, .045, i % 2 ? 0x9ff0ff : 0xd9a441, L.plain, { n: 4, seg: 8, e: i % 2 ? 2.4 : 0 }); } for (const s of [-1, 1]) { m.tube([[s * .55, .1, -.62], [s * .62, 1.0, -.66], [s * .38, 1.7, -.62], [0, 1.95, -.58]], t => .085 - t * .03, 0x6a7280, L.rock, 9); } m.lathe(0, 1.86, -.56, [[0, -.26], [.07, -.18], [.085, -.06], [.04, 0], [0, .01]], 12, 0xaef4ff, L.plain, { e: 3.2 }); return m.geo();
+}
 export function tuftGeo() { const m = new MB(612); const f = un(.022, ...Array.from({ length: 8 }, (_, i) => { const a = i * 2.4, y = (i / 7 - .5) * .12, r = .085 * Math.sqrt(1 - Math.pow(i / 3.5 - 1, 2) * .8); return ell(Math.cos(a) * r, y, Math.sin(a) * r, .058, .046, .058); })); blob(m, f, { lo: [-.18, -.14, -.18], hi: [.18, .14, .18], res: .026, c: (x, y, z) => tint(C(0xffffff), .82 + y * 1.6), l: L.fur, e: .55, ur: 9, vr: 9 }); return m.geo(); }
 /* where the bathers leave their shoes: a low shelf, sandals in pairs, a lamp */
 export function rackGeo() {
