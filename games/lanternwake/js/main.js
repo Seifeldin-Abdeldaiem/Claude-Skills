@@ -480,10 +480,11 @@ const tale = initTale(teller);
 const eerie = initEerie(Object.assign(Object.create(teller, {}), { tale }));
 const gloam = initGloam(Object.assign(Object.create(teller, {}), { W, net, decals: (...a) => decals.play(...a), goDown, goSurface, openChest, blessed: () => witch.blessed() }));
 const witch = initWitch(Object.assign(Object.create(teller, {}), { W, gloam, goDown, goSurface }));
-const onPlot = () => player.x > W.LAND.x - 7 && player.x < W.LAND.x + W.LAND.w + 5 && player.z > W.LAND.z - 5 && player.z < W.LAND.z + W.LAND.d + 5;
-const travel = initTravel({ world, S, player, sfx, audio, sparks, toast, banner, hop, sit, openPanel, save, hud, near, night: () => sky.night, heal: () => { S.hp = maxHp(); }, openMap: () => toggleMap() });
-const maps = initMap({ travel, close: () => $('bigmap').classList.contains('on') && toggleMap(), W, world, S, player, HALL, SPOTS, people, eggs, get view() { return view; }, spirits, get level() { return level; }, get mode() { return mode; }, get fest() { return fest; }, get net() { return net; }, town: () => townNow, goals: () => [...(level ? [] : tale.dots()), ...witch.dots()] });
+const maps = initMap({ W, world, S, player, HALL, SPOTS, people, eggs, get view() { return view; }, spirits, get level() { return level; }, get mode() { return mode; }, get fest() { return fest; }, get net() { return net; }, town: () => townNow, goals: () => [...(level ? [] : tale.dots()), ...witch.dots()] });
 $('mapkey').innerHTML = maps.key();
+const onPlot = () => player.x > W.LAND.x - 7 && player.x < W.LAND.x + W.LAND.w + 5 && player.z > W.LAND.z - 5 && player.z < W.LAND.z + W.LAND.d + 5;
+const travel = initTravel({ world, S, player, sfx, audio, sparks, toast, banner, hop, sit, openPanel, save, hud, near, night: () => sky.night, heal: () => { S.hp = maxHp(); }, openMap: () => $('mini').click() });
+maps.use(travel);
 const evening = initEvening(Object.assign(Object.create(teller, {}), { tale, net, SPOTS }));
 const vault = initVault({ decals, sparks, sfx, toast, banner, player, hurt, from: audio.from, loot: v => { const c = Math.round((70 + v.deep * 25) * (1 + trades.lv('hunt') * .1) * (perk('coral') ? 1.5 : 1)); S.coins += c; toast(`${COIN} +${c} from the old chest`); fight.gain(20 + v.deep * 8); give('ember', 2 + (v.deep / 2 | 0)); trades.did('hunt', 5); } });
 /* ---------- tonight's list and the festivals ---------- */
@@ -584,7 +585,6 @@ let mute = false;
 function toggleMap() {
   if (mode === 'inside') return;
   const on = $('bigmap').classList.toggle('on'); paused = on;
-  if (on) maps.open();
   if (on) drawMap($('bigC'), true);
 }
 $('mini').onclick = toggleMap; $('bigmap').onclick = toggleMap;

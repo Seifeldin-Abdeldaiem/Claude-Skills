@@ -53,6 +53,9 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 ## Files in `js/`
 
 - `main.js` rules, input, HUD, camera, frame loop. `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
+- `lands.js` the whole country as plain numbers: 480 x 480 m, regions, roads, brooks, pools, 21 bridges, islands, and a half-metre grid of the distance to the nearest road. `ground.js` turns that into heights, tiles and walls. `regions.js` plants and settles everything outside the old island, with models from `farwares.js`, moods from `farmood.js` and spans from `bridges.js`. New things to gather go to the end of `world.nodes`.
+- `turf.js` the ground sheet in 40 m squares, `meadow.js` grass that grows round the player from a small pool of patches. Far squares, patches, houses and people leave the scene until somebody comes near.
+- `travel.js` waystones, signposts, the clouds over unwalked country, and what the far quiet places do. Saved as `S.ways`, `S.fog`, `S.spotN`; `mendTravel` fills them in for older worlds. `mendLand` in `land.js` lays an old 22 x 22 plot out on the 52 x 30 one.
 - `world.js`, `build.js`, `flora.js`, `spots.js`, `sky.js` the island, buildings, plants, scenic places, weather.
 - `herd.js` every still thing on the island in one shared draw list per kind: distance copies, view and shadow picking, kept shadows. `mood.js` air, light and mist per place, and `world.mood.eerie(amount, x, z, radius)`. `life.js` petals, steam, moths, fireflies, fish and birds. `guide.js` the words of How to play.
 - `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
