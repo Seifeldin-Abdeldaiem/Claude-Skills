@@ -105,6 +105,6 @@ export function initEggs(G) {
   }
   const dots = () => { const o = []; if (E().fire && left() <= 0) o.push([HEARTH.x, HEARTH.z, '#7fe6ff']); const first = !Object.keys(E().got).length; for (const w of wild) if (!w.cave && (perk('moon') || (first && w.k.id === 'moss'))) o.push([w.x, w.z, '#ffffff']); if (perk('moon') && E().dig) o.push([...E().dig, '#ffd34a']); return o; };
   outdoors(); follow();
-  return { update, floor, leaveCave: () => { clear(true); warp(); }, king, prompt, idlePrompt, book: () => book(), perk, friend, gone, closed, dots, warp, get show() { return show; }, get wild() { return wild; }, get pet() { return pet; }, hatch, bury, base, card: () => E().out ? [E().out, E().pals[E().out].name] : null };
+  return { others, update, floor, leaveCave: () => { clear(true); warp(); }, king, prompt, idlePrompt, book: () => book(), perk, friend, gone, closed, dots, warp, get show() { return show; }, get wild() { return wild; }, get pet() { return pet; }, hatch, bury, base, card: () => E().out ? [E().out, E().pals[E().out].name] : null };
 }
 export { KINDS, kindOf };
