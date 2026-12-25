@@ -38,7 +38,7 @@ export class RoomDay {
     /* morning light comes through the wall on the right, noon from the back, evening from the left */
     const el = lerp(1.15, .55, low), s = Math.sin(a), c = Math.cos(a); u.uDir.value.set(-s * Math.cos(el), -Math.sin(el), c * Math.cos(el) * .8).normalize();
     this.mesh.visible = k > .01; u.uK.value = k; u.uTone.value = lerp(1.15, .62, dull); u.uC.value.set(1, lerp(.93, .66, gold), lerp(.80, .34, gold)); this.warm.setRGB(1, lerp(.93, .70, gold), lerp(.82, .42, gold));
-    this.sun.color.copy(this.c0).lerp(this.warm, k); this.sun.intensity = lerp(1, lerp(3.6, 1.6, dull), k); this.sun.position.set(lerp(this.p0.x, s * 5.5, k), this.p0.y, lerp(this.p0.z, -c * 4.5, k));
-    this.sky.color.copy(this.h0).lerp(this.cool, k * .8); this.sky.groundColor.copy(this.g0); this.sky.intensity = lerp(.30, lerp(2.5, 2.0, dull), k); U.uAmb.value.setRGB(lerp(.074, .21, k), lerp(.066, .225, k), lerp(.062, .25, k)); U.uLan.value = lerp(1.22, .50, k);
+    this.sun.color.copy(this.c0).lerp(this.warm, k); this.sun.intensity = lerp(1, lerp(2.7, 1.4, dull), k); this.sun.position.set(lerp(this.p0.x, s * 5.5, k), this.p0.y, lerp(this.p0.z, -c * 4.5, k));
+    this.sky.color.copy(this.h0).lerp(this.cool, k * .8); this.sky.groundColor.copy(this.g0); this.sky.intensity = lerp(.30, lerp(2.1, 1.8, dull), k); U.uAmb.value.setRGB(lerp(.074, .21, k), lerp(.066, .225, k), lerp(.062, .25, k)); U.uLan.value = lerp(1.22, .50, k);
   }
 }
