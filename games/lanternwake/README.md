@@ -33,7 +33,8 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 - `main.js` rules, input, HUD, camera, frame loop. `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
 - `world.js`, `build.js`, `flora.js`, `spots.js`, `sky.js` the island, buildings, plants, scenic places, weather.
-- `speed.js` lighter model copies for distance, shadows and reflections, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
+- `herd.js` every still thing on the island in one shared draw list per kind: distance copies, view and shadow picking, kept shadows. `mood.js` air, light and mist per place, and `world.mood.eerie(amount, x, z, radius)`. `life.js` petals, steam, moths, fireflies, fish and birds. `guide.js` the words of How to play.
+- `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
 - `chars.js`, `sculpt.js`, `look.js` sculpted characters and the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.

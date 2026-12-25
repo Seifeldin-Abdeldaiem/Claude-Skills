@@ -1,6 +1,7 @@
 /* Game rules, input, HUD and the frame loop. */
 import * as THREE from 'three';
 import { walk, stride, easeCells } from './step.js';
+import { guide } from './guide.js';
 import { caveLod, pacer, steady, detailK, LEVELS } from './speed.js';
 import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
@@ -42,7 +43,7 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
 if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
 const S = Object.assign(fresh(), data || {});
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); S.trade = Object.assign({}, S.trade); S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* storage blocked */ } };
 window.claude?.hot?.snapshot(() => S);
 const maxHp = () => 100 + S.up.heart * 25 + ((S.lv || 1) - 1) * 5;
@@ -144,6 +145,7 @@ function showBag() {
 function hud() {
   $('coins').textContent = S.coins; showBag();
   const hpw = Math.max(0, S.hp / maxHp() * 100) + '%'; if ($('hpfill').style.width !== hpw) $('hpfill').style.width = $('hpghost').style.width = hpw;
+  document.body.classList.toggle('hurt', S.hp < maxHp() - .5);
   const lit = S.lit.filter(Boolean).length;
   let q;
   if (mode === 'cave') q = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : 'Find the green stairs to go deeper.'];
@@ -184,10 +186,12 @@ function settings() {
   const row = (n, c) => `<div class="row"><div class="m">${n}</div>${c}</div>`, sw = (id, on) => `<button id="${id}" class="alt" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, bar = (id, a, b, st, v, n) => `<input type="range" id="${id}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${n}">`;
   openPanel('Settings', `<h3>Picture</h3>${row(`Quality<small id="s_fps"></small>`, `<select id="s_q" aria-label="Picture quality"><option value="auto">Automatic</option>${LEVELS.map((l, i) => `<option value="${i}">${l.n}</option>`).join('')}</select>`)}
 <h3>Camera</h3>${row('Look speed', bar('s_speed', .3, 2.5, .1, S.cam.speed, 'Look speed'))}${row('Distance', bar('s_dist', 6, 24, .5, dist, 'Camera distance'))}${row('Turn with me as I walk', sw('s_follow', S.cam.follow))}${row('Flip up and down', sw('s_flip', S.cam.flip))}
+<h3>Story</h3>${row('Spooky moments<small>Strange things that happen late at night</small>', sw('s_spook', S.spook))}
 <h3>Sound</h3>${row('Sound', sw('s_mute', !mute))}${row('Music', bar('s_music', 0, 1, .05, S.vol.music, 'Music volume'))}${row('Effects', bar('s_fx', 0, 1, .05, S.vol.fx, 'Effects volume'))}`, () => {
     const flip = (id, fn) => $(id).onclick = () => { const on = fn(); $(id).textContent = on ? 'On' : 'Off'; $(id).setAttribute('aria-pressed', on); save(); };
     $('s_q').value = String(pace.pick); $('s_q').onchange = e => { pace.set(e.target.value === 'auto' ? 'auto' : +e.target.value); label(); }; const label = () => $('s_fps').textContent = pace.pick === 'auto' ? ` now ${pace.level.n.toLowerCase()}` : ''; label();
     $('s_speed').oninput = e => { S.cam.speed = +e.target.value; }; $('s_dist').oninput = e => { S.cam.dist = dist = +e.target.value; }; flip('s_follow', () => S.cam.follow = !S.cam.follow); flip('s_flip', () => S.cam.flip = !S.cam.flip);
+    flip('s_spook', () => S.spook = !S.spook);
     flip('s_mute', () => { mute = !mute; setMuted(mute); return !mute; }); for (const k of ['music', 'fx']) $('s_' + k).oninput = e => { S.vol[k] = +e.target.value; audio.setVolume(S.vol); if (k === 'fx') sfx.tick(); };
   });
 }
@@ -217,7 +221,7 @@ function cavePanel() {
     $('panelBox').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { closePanel(); goDown(+b.dataset.f); });
   });
 }
-const helpPanel = () => openPanel('How to play', `<p><b>Gather</b> glowing herbs, chop trees, mine rocks, harvest rice and fish at the blue ripples.</p><p><b>Trade</b>: spirits queue at your stalls with a wish. Bring it and use the gold button (E).</p><p><b>Grow</b>: upgrade at the smithy and craft lanterns at the workshop next door, both on the main street east of the square. Add stalls in the square and rest at the tea house.</p><p><b>Your kitchen</b> is the long hall on the north side of the square. Inside you see through your own eyes: click to look freely (Esc frees the mouse) or drag, E to use what you face, F to open the doors, B to decorate. Watch the bar and act while it is green. For hotcakes, hold E to pour the syrup.</p><p><b>Your land</b> is past the east gate. Press B there to build homes, plant gardens and lay paths. Walk up to a home's door to go in and furnish it. Residents pay rent into the box at your gate.</p><p><b>Eggs</b>: twelve kinds, hidden around the island and in the Hollow. Warm one at the blue hearth in the city square and a companion hatches. One walks with you at a time and each helps in its own way. They can smell buried treasure. G opens your collection.</p><p><b>Fighting</b>: click or Space swings, three in a row ends in a spin. 1 to 4 are abilities, which open as you level. Leave the orange shapes before they fill. Dash (Shift) at the last moment for a sure critical. Tab picks another target.</p><p><b>In the Hollow</b>, light every tile of a rune floor in one line to open its chest, and watch for vents.</p><p><b>Trades</b> (T) get better the more you do them.</p><p><b>Neighbours</b> have names over their heads. Talk to them, pick your answers, bring gifts. What you say changes how they feel about you and each other. J opens your journal.</p><p><b>Friends</b> you add by email in this page's Share menu are on the island with you when they open the link signed in to Claude. With only the public link, people play on their own. P shows who is here: go to them, see their land, change your name, or share your land, house and restaurant so you both own them. Press Enter to talk. Go down the Hollow together, cook in each other's kitchens, and walk up to a friend to give them something.</p><p><b>Look around</b> by dragging, swiping sideways with two fingers, or Q and R. Scroll or pinch to move closer. C looks where you are facing. The camera stays where you put it; look speed, distance and turning with you are in Settings, along with picture quality.</p><p><b>Weather</b> matters: fish bite in rain, herbs double under the aurora.</p><p><b>Shrines</b> need offerings. The Hollow is north-east. Every fifth floor has a king.</p><button class="big alt" id="reset">Start a new game</button>`, () => {
+const helpPanel = () => openPanel('How to play', `${guide(document.body.classList.contains('touch'))}<button class="big alt" id="reset">Start a new game</button>`, () => {
   $('reset').onclick = () => { $('reset').textContent = 'Tap again to erase progress'; $('reset').onclick = () => { try { localStorage.removeItem(SAVE); } catch { /* storage blocked */ } Object.assign(S, fresh()); window.claude?.hot?.snapshot(() => S); location.reload(); }; };
 });
 
@@ -531,7 +535,7 @@ function drawMap(canvas, full) {
     for (const p of SPOTS) if (S.seen.includes(p.id)) dot(p.x, p.z, '#b8f0c8', full ? 2.6 : 2.4);
     for (const s of spirits) if (s.state === 'wait') dot(s.x, s.z, '#70e8ff', 2);
     if (full) {
-      g.font = `700 ${w / 52}px Nunito, sans-serif`; g.textAlign = 'center'; g.lineWidth = w / 190; g.strokeStyle = '#1c0f0a'; g.fillStyle = '#ffe8c0';
+      const fs = Math.max(w / 52, 11.5 * w / (canvas.clientWidth || w)); g.font = `700 ${fs}px Nunito, sans-serif`; g.textAlign = 'center'; g.lineWidth = fs * .28; g.lineJoin = 'round'; g.strokeStyle = '#1c0f0a'; g.fillStyle = '#ffe8c0';
       for (const p of W.PLACES) { const [a, b] = toMap(p.x, p.z - 7); g.strokeText(p.name, a * k, b * k); g.fillText(p.name, a * k, b * k); }
     }
   } else for (const z of level.zombies) if (Math.hypot(z.x - player.x, z.z - player.z) < 16) dot(z.x, z.z, '#80e060', 1.6);
