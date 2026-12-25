@@ -150,6 +150,7 @@ export function surf(mode, o = {}) {
       ${mode === 'crowd' ? 'diffuseColor.rgb*=1.-.18*uWet*open;' : `float wt=uWet*open*step(gl,.01); ${mode === 'ground' ? `if(wt>.003){ float pd=wt*smoothstep(.52,.62,vt(vW.xz*.42)*.75+vt(vW.xz*1.7)*.25)*smoothstep(.93,.985,sN.y); diffuseColor.rgb*=mix(1.,.55,wt)*mix(1.,.45,pd); roughnessFactor=mix(mix(roughnessFactor,.26,wt*.85),.04,pd); normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,pd*.94)); }` : `diffuseColor.rgb*=mix(1.,.72,wt); roughnessFactor=mix(roughnessFactor,.30,wt*max(sN.y,0.)*.8);`}
       float sn=uSnow*open*step(gl,.01); if(sn>.003){ float up=sN.y+(vt(vW.xz*1.5)-.5)*.35+(vt(vW.xz*7.)-.5)*.2; float c=smoothstep(1.05-sn*.62,1.18-sn*.55,up+.12); c*=${leaf ? '.72*smoothstep(.35,.9,vAux.w)' : mode === 'ground' ? 'smoothstep(.3,.6,vW.y)*.96' : '.96'}; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.55,.66),c); roughnessFactor=mix(roughnessFactor,.85,c); }`} }
       #include <lights_physical_fragment>`);
+    f = f.replace('uSnow*open', 'max(uSnow,(1.-uCave)*step(479.,uSize)*.94*(1.-smoothstep(-178.,-150.,vW.z+(vt(vW.xz*.05)-.5)*14.)))*open'); /* the white mountains keep their snow */
     s.fragmentShader = f;
   };
   return m;

@@ -35,6 +35,7 @@ import { open as openSave, keeper } from './save.js';
 import { initFeel } from './feel.js';
 import { initMap } from './map.js';
 import { initTravel, mendTravel } from './travel.js';
+import { FAR_AIR } from './farmood.js';
 import { mendLand } from './land.js';
 import { initGloam, kindOf, depthOf } from './gloam.js';
 import { initWitch, mendWitch } from './witch.js';
@@ -620,6 +621,7 @@ function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pit
 player.y = world.groundY(player.x, player.z); snapCamera();
 
 const REGION = { 'Whispering Forest': 0x9cff50, 'Edge of the Gloamwood': 0x7f8cff, 'Bamboo Deep': 0x9cff50, 'Great Shrine Hill': 0xff9ab8, 'Maple Lake': 0xffa050, 'The Hollow': 0x60ffb0, 'Moonwater Harbor': 0x70c8ff, 'Your Land': 0xd8ff70, 'Lantern City': 0xffa040, 'Rice Village': 0xe8e060 };
+Object.assign(REGION, FAR_AIR);
 let spotAt = -9; const eye = { x: 0, z: 0, fx: 0, fz: -1 };
 let last = clock, hudT = 0, mapT = 0, mapY = 0, place = '';
 const caveEase = (p, r) => { let d = 0; for (let i = 0; i < 3; i++) if ((d = easeCells(p, r, (x, z) => !level.walkable(x, z), 2)) < .004) break; return d; };
