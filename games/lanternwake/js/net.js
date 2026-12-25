@@ -63,6 +63,7 @@ export function initNet(G) {
     else if (['i', 'y', 'no', 'w', 'z'].includes(k)) share.did(p, a); else if (k === 'n' && a[2] === tag && here && p.w[4]) G.inner.openShift(); else if (['f', 'b', 'r', 'q'].includes(k)) { if (G.mode !== 'cave') G.town(k, a[2], p); } else if (k === 'u' && a[2] === tag) G.inner.spend(num(a[3], 0, 9) | 0); else if (k === 'p' && a[2] === tag) { const it = ['rice', 'herb', 'fish'][a[3]], n = num(a[4], 0, 200) | 0; if (it && n) { share.eatery().stock[it] += n; toast(`${p.name} put ${n} ${ITEMS[it]} in your pantry`); save(); hud(); } }
     else if (k === 'v' && a[2] === tag) G.inner.served(p.tag, num(a[3], 0, 1e6) | 0, num(a[4], 0, 9) | 0, num(a[5], 0, 100) / 100);
     else if (k === 'g' && a[2] === tag) { const it = Object.keys(ITEMS)[num(a[3], 0, 6) | 0], n = num(a[4], 1, 20, 1) | 0; toast(`${p.name} gives you ${n} ${ITEMS[it]} ${it}`); G.give(it, n); audio.chime(); if (here) sparks.burst(p.x, p.y + 1.6, p.z, 0xff8ab0, 20, 1.6, 1, .16, -.6); }
+    else if (k === 'm') G.fest(p, num(a[2], 0, 9) | 0, num(a[3], 0, 99) | 0, num(a[4], 0, 3) | 0);
     else if (k === 'd') { if (here && G.mode === 'surface') G.ring(String(a[2]).slice(0, 8)); } else if (k === 't') toast(`${p.name} slept and the night moved on`); else if (k === 'l' && here && G.mode === 'surface') toast(`${p.name} went down into the Hollow`);
   }
 
@@ -135,7 +136,7 @@ export function initNet(G) {
     const some = live().length > 0; if (gap > STALE && gap < 1e5 && some) { joined = Math.max(joined, ...live().map(p => p.j < 1e14 ? p.j : 0)) + 1; put('j', joined); if (G.level) arrived(); }
     for (let i = wait.length - 1; i >= 0; i--) { const q = wait[i], b = pals.get(q.t)?.blobs[q.k]; if (b?.v || now > q.end || !pals.has(q.t)) { wait.splice(i, 1); if (!b?.v) unask(q.t, q.k); q.ok(b?.v || null); } }
     if (now > tB) { tB = now + 1; put('b', beat = (beat + 1) % 1000); const E = share.eatery(); put('p', S.pid); put('l', [share.landId(), share.eatId()]); put('h', share.shown()); put('y', G.townState()); put('i', tag); put('n', S.name); put('j', joined); put('k', packLook(S.look)); put('f', G.pets.card()); put('s', seed); put('g', landNow()); put('o', [E.name, G.mode === 'inside' && !G.inner.own && !!G.inner.shift, Math.round(E.rep), E.stock.rice, E.stock.herb, E.stock.fish]); follow(); if (G.mode !== 'cave' && !live().some(p => p.w[0] === 'c') && now > seedT) { seedT = now + 90; seed = Math.random() * 1e6 | 0; } if ($('panel').classList.contains('on') && $('who')) roster(); }
-    if (now > tT) { tT = now + 2.5; put('t', [tVer, Math.round(S.time % NIGHT), KIND.indexOf(sky.kind)]); }
+    if (now > tT) { tT = now + 2.5; put('t', [tVer, Math.round(S.time % NIGHT), KIND.indexOf(sky.kind), sky.night]); }
     if (now > tM) { tM = now + (some ? .075 : 1); const m = G.motion(); put('w', place()); put('m', [Math.round(m.x * 100), Math.round(m.z * 100), Math.round(m.y * 100), Math.round(Math.atan2(Math.sin(m.ry), Math.cos(m.ry)) * 100), m.flag, m.held, m.talk]); }
     if (now > tW) { tW = now + .35; const lead = some && G.mode === 'surface' && !mayor(); put('q', lead ? G.market() : null); put('v', lead ? G.folk() : null); if (some && G.mode === 'surface') put('h', share.shown()); }
     if (now > tD) { tD = now + .2; serveBlobs(); if (view) { const b = pals.get(view)?.blobs.land; if (b && b.n !== viewN) { viewN = b.n; G.showLand(b.v); } } }
@@ -186,5 +187,7 @@ export function initNet(G) {
     room = r; why = 'on'; r.onPeers(v => onPeers(list(v?.peers)), () => { room = null; why = 'none'; alone(); for (const p of pals.values()) drop(p); pals.clear(); G.inner.feed([]); if (G.level) G.level.slave = false; badge(); }); r.onConnection?.(v => { const was = linked; linked = typeof v === 'boolean' ? v : v?.connected !== false; if (linked && !was) for (const k of Object.keys(sent)) delete sent[k]; }); try { onPeers(list(r.peers())); } catch { /* the first list arrives by itself */ }
   }
   connect().then(() => { if ($('who')) roster(); });
-  return { share, landNow, mayor, chief, partners, tag, act, tick, live, mates, seedFor, arrived, host, slept, chat, panel, hall, visit, prompt, seeLand, pals, get view() { return view; }, get viewed() { return view ? pals.get(view) : null; }, get on() { return !!room && !S.solo; }, name: t => pals.get(t)?.name || 'A friend', palIn: t => live().some(p => p.tag === t), unask, info: t => pals.get(t)?.o, fetch, where, ic };
+  /* the number of the night everyone is in: the one who keeps the clock decides */
+  const nightNow = () => { const L = S.solo ? null : lead(); return L?.p && L.p.t.length > 3 ? num(L.p.t[3], 1, 1e6, 1) | 0 : sky.night; };
+  return { get night() { return nightNow(); }, share, landNow, mayor, chief, partners, tag, act, tick, live, mates, seedFor, arrived, host, slept, chat, panel, hall, visit, prompt, seeLand, pals, get view() { return view; }, get viewed() { return view ? pals.get(view) : null; }, get on() { return !!room && !S.solo; }, name: t => pals.get(t)?.name || 'A friend', palIn: t => live().some(p => p.tag === t), unask, info: t => pals.get(t)?.o, fetch, where, ic };
 }

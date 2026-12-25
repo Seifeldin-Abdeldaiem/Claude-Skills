@@ -6,6 +6,7 @@ import { rockGeo } from './flora.js';
 import { zombie, Crowd } from './chars.js';
 import * as A from './build.js';
 import { TYPES, STATES, hits, crawler, wisp } from './foes.js';
+import { teaGeo } from './curios.js';
 
 export const S = 44;
 const CS = 2, W = S * CS, toW = i => (i - S / 2 + .5) * CS;
@@ -31,6 +32,7 @@ function kit() {
     chest: g(8, m => { m.box(0, .32, 0, 1.15, .62, .74, 0x7a4a2c); m.push(0, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.57, 0, [[.0, 0], [.37, 0], [.37, 1.14], [0, 1.14]], 16, 0x8a5632, L.wood); m.pop(); for (const x of [-.45, 0, .45]) { m.box(x, .34, .38, .1, .64, .04, 0xc9973f, L.plain); m.push(x, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.05, 0, [[.36, 0], [.395, 0], [.395, .1], [.36, .1]], 16, 0xc9973f, L.plain); m.pop(); } m.box(0, .62, .4, .22, .26, .07, 0xffd060, L.plain, { e: .5 }); }),
     up: g(9, m => { for (let i = 0; i < 7; i++) m.box(0, .14 + i * .26, -.8 - i * .36, 2.2 - i * .06, .3, .44, 0x85868e, L.rock); for (const s of [-1, 1]) { m.box(s * 1.35, 1.5, -.7, .3, 3.2, .3, 0x6a4630); A.chochin(m, s * 1.35, 2.7, -.45, .2, 0xffcf86, 5); } m.box(0, 3.05, -.7, 3.4, .3, .4, 0x9c3a2c); }),
     down: g(10, m => { m.box(0, .02, 0, 2.3, .05, 2.6, C(0x000000), L.plain); for (let i = 0; i < 5; i++) m.box(0, .08 - i * .01, 1.0 - i * .48, 2.1, .06, .36, tint(C(0x85868e), 1 - i * .19), L.rock); for (const s of [-1, 1]) { m.box(s * 1.32, .24, 0, .36, .55, 3.1, 0x85868e, L.rock); for (const z of [-1.4, 1.4]) { m.box(s * 1.32, .8, z, .4, .7, .4, 0x85868e, L.rock); m.ball(s * 1.32, 1.3, z, .16, .16, .16, C(0x60ffd0), L.plain, { e: 4 }); } } m.box(0, .24, -1.5, 3, .55, .36, 0x85868e, L.rock); }),
+    tea: teaGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
   KIT.crowds = {}; for (const t of Object.keys(TYPES)) KIT.crowds[t] = new Crowd(t === 'crawler' ? crawler() : t === 'wisp' ? wisp() : zombie(t), t === 'king' ? 2 : 44);
@@ -93,6 +95,9 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
 
   const roster = zombies.slice(); // by id, so friends can agree on who is still up
 
+  /* on every fourth floor somebody has laid the table (odd.js) */
+  let tea = null; if (depth % 4 === 0) { const c = roomy.filter(k => dist[k] > 9 && k !== exit).map(at).filter(c => !(chest && Math.hypot(chest.x - c.x, chest.z - c.z) < 4) && !crystals.some(o => Math.hypot(o.x - c.x, o.z - c.z) < 3)); if (c.length) { tea = c[R() * c.length | 0]; mesh(K.tea, tea.x, tea.z); light(tea.x - .6, 1.4, tea.z - .4, A.WARM, 3, 8, true); for (const z of zombies) if (Math.hypot(z.x - tea.x, z.z - tea.z) < 6 && z.type !== 'king') { const f = spots.length ? at(spots.splice(R() * spots.length | 0, 1)[0]) : down; z.x = f.x; z.z = f.z; } } }
+
   /* light field and splats for this floor */
   const SN = W * 2, occ = new Uint8Array(SN * SN), hh = new Float32Array(SN * SN), sa = new Uint8Array(SN * SN * 4), sb = new Uint8Array(SN * SN * 4);
   for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const x = (i + .5) / 2 - W / 2, z = (j + .5) / 2 - W / 2, m = mask(x, z), k = j * SN + i, rk = smooth(.3, .55, m), v = noise(x * .5, z * .5); occ[k] = smooth(.5, .72, m) * 255; hh[k] = 0; const f = theme.floor.map((a, b) => a * (1 - rk) * (.6 + (b % 2 ? v : 1 - v) * .8)); f[6] += rk * 1.2; for (let c = 0; c < 4; c++) { sa[k * 4 + c] = Math.min(255, f[c] * 200); sb[k * 4 + c] = Math.min(255, (f[4 + c] || 0) * 200); } }
@@ -137,5 +142,5 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
       z.lean = lerp(z.lean, z.state === 'windup' ? -.30 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
       cr[z.type].put(z.x, z.type === 'wisp' ? .28 + Math.sin(t * 2.6 + z.id) * .12 : 0, z.z, z.ry, z.t.scale, z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? .22 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.state === 'windup' ? 1.1 : 0, dye: null });
   }
-  const L = { slave: false, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
+  const L = { slave: false, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, tea, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
 }

@@ -157,6 +157,8 @@ export const chirp = (p = 1) => { const f = (300 + Math.random() * 130) * p; osc
 const SC = ['D5', 'E5', 'F#5', 'A5', 'B5', 'D6', 'E6', 'F#6', 'A6', 'B6'];
 export const chime = () => up(['D5', 'A5', 'B5', 'F#6'], .11, .06, { d: 1.7, wet: .8 });
 export const note = k => { osc(hz(SC[k % SC.length]), 2, .085, { wet: .8 }); osc(hz(SC[k % SC.length]) * 2.76, .5, .02, { wet: .8 }); };
+/* something very large, far away, in a good mood */
+export const hum = () => { osc(98, 3.4, .16, { f2: 147, sl: 2.2, a: .8, wet: .9 }); osc(196, 3, .05, { f2: 294, sl: 2.2, a: 1, wet: .9 }); osc(165, 3.2, .13, { w: 3.6, f2: 92, sl: 2.4, a: .7, wet: .9 }); };
 
 /* render any of this to samples without a speaker, for checking levels */
 export async function render(seconds, f, o = {}) { const keep = [ac, E, nextT, song, want, bar, s16, heat, heatGoal, rests, boss, muted], c = new OfflineAudioContext(2, seconds * 44100, 44100); muted = false; ac = c; E = desk(c); if (o.song) { song = null; want = o.song; bar = o.bar || 0; s16 = 0; nextT = 0; heat = heatGoal = o.heat || 0; boss = !!o.boss; rests = 0; if (o.bar) song = o.song; conduct(seconds - .1); } f?.(); const p = c.startRendering();[ac, E, nextT, song, want, bar, s16, heat, heatGoal, rests, boss, muted] = keep; const b = await p; return [b.getChannelData(0), b.getChannelData(1)]; }

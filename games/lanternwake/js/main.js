@@ -22,6 +22,9 @@ import { initFight } from './fight.js';
 import { initEggs, freshEggs, mendEggs, KINDS } from './eggs.js';
 import { initVault } from './vault.js';
 import { initTrades } from './trades.js';
+import { initNight, freshPlay, giftHp, gifted } from './night.js';
+import { initFest } from './fest.js';
+import { initOdd } from './odd.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -37,7 +40,7 @@ const UP = {
   boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
   heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
 };
-const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, eggs: freshEggs(), trade: {}, ...freshFolk() });
+const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, eggs: freshEggs(), trade: {}, ...freshPlay(), ...freshFolk() });
 
 let data = window.claude?.hot?.data?.coins !== undefined ? window.claude.hot.data : null;
 if (!data) { try { data = JSON.parse(localStorage.getItem(SAVE)); } catch { /* storage blocked */ } }
@@ -45,7 +48,7 @@ const S = Object.assign(fresh(), data || {});
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); S.trade = Object.assign({}, S.trade); S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch { /* storage blocked */ } };
 window.claude?.hot?.snapshot(() => S);
-const maxHp = () => 100 + S.up.heart * 25 + ((S.lv || 1) - 1) * 5;
+const maxHp = () => 100 + S.up.heart * 25 + ((S.lv || 1) - 1) * 5 + giftHp(S);
 S.hp = Math.min(maxHp(), S.hp || maxHp());
 
 /* ---------- renderer ---------- */
@@ -109,10 +112,12 @@ const pv = new THREE.Vector3();
 function drawSpirits() {
   spiritLooks.forEach(c => c.begin());
   for (const s of spirits) {
+    if (fest?.hides(s)) { if (s.bub) s.bub.style.display = 'none'; continue; }
     const y = world.groundY(s.x, s.z) + (s.look === 2 ? .15 + Math.sin(clock * 2.4) * .1 : 0);
     spiritLooks[s.look].put(s.x, y, s.z, s.ry, 1.12, s.ph, s.go, s.go ? 0 : Math.sin(clock * 2 + s.stall) * .2);
     if (s.bub) { pv.set(s.x, y + 2.35, s.z).project(camera); s.bub.style.transform = `translate(${(pv.x * .5 + .5) * innerWidth}px,${(.5 - pv.y * .5) * innerHeight}px) translate(-50%,-100%)`; s.bub.style.display = mode === 'surface' && !people.cur && !rest && pv.z < 1 && Math.hypot(s.x - player.x, s.z - player.z) < 30 && Math.abs(pv.x) < 1.1 && Math.abs(pv.y) < 1.1 ? '' : 'none'; }
   }
+  fest?.cast(spiritLooks, clock);
   spiritLooks.forEach(c => c.end());
 }
 function dismiss(s) { s.state = 'leave'; s.bub?.remove(); s.bub = null; }
@@ -158,12 +163,15 @@ function hud() {
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the island's quiet places (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
+  if (night && mode !== 'inside') { q[1] += night.lines(); if (night.news()) questT = performance.now() + 9000; }
   if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) questT = performance.now() + 9000; questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', mode === 'inside' || performance.now() < questT);
   const m = 1080 + (S.time % NIGHT) * .75, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind) { $('day').dataset.k = sky.kind; $('day').innerHTML = ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
 }
 
 let paused = true, eggs = null;
+let night = null, fest = null, odd = null;
 const trades = initTrades({ S, toast, banner, sfx, save });
+trades.on = (k, sub) => night?.did(sub || k);
 function openPanel(title, html, wire) {
   const panel = $('panel');
   if (!panel.classList.contains('on')) { panel.style.pointerEvents = 'none'; setTimeout(() => panel.style.pointerEvents = '', 350); } // swallow the tap that opened it
@@ -228,7 +236,7 @@ function shopPanel() {
 }
 function restPanel() { openPanel('Nine rooms', '<p>Resting heals you. The night moves on, and so do the neighbours.</p><button class="big" data-h="1">Rest one hour</button><button class="big" data-h="3">Rest three hours</button><button class="big" data-h="0">Sleep until the next evening</button>', () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); const h = +b.dataset.h; fadeSwap(() => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Night ${sky.night}`); sfx.get(); hud(); save(); }); })); }
 const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: p => audio.chirp(p), homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
-const journal = () => people.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))));
+const journal = () => night.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))));
 
 /* ---------- things to do at the quiet places ---------- */
 let rest = null, drumN = 0, drumT = 0; const buff = { luck: 0 }, fxT = { steam: 0, fire: 0, note: 0 };
@@ -236,6 +244,7 @@ function sit(s, msg) { const [x, z, h, ry] = s.seat; rest = { s, bx: player.x, b
 function stand() { if (!rest) return; player.x = rest.bx; player.z = rest.bz; view.yaw = view.yaw0; view.pitch = view.pitch0; rest = null; document.body.classList.remove('scenic'); hud(); save(); }
 function ringSpot(id) { const s = SPOTS.find(q => q.id === id), y = s && world.groundY(s.x, s.z); if (id === 'bell') { audio.bell(); bellT = 2.4; for (let i = 0; i < 3; i++) setTimeout(() => sparks.burst(s.x, y + 2.6, s.z, 0xffd890, 60, 6 + i * 3, 1.6, .3, 0), i * 260); } if (id === 'drum') { audio.drum(0); drumK = 1; world.cheer(1); sparks.burst(s.x, y + 1.6, s.z, 0xff9a50, 10, 3, .5, .22, 2); } if (id === 'chimes') [0, 2, 4, 1, 3, 5, 6].forEach((k, i) => setTimeout(() => audio.note(k), i * 210)); }
 function useSpot(s) {
+  night.did(s.id);
   if (['bell', 'drum', 'chimes'].includes(s.id)) net.act('d', s.id);
   if (s.seat) { sit(s, { tree: 'You tie a paper wish to a low branch', spring: 'The warmth gets into your bones', falls: 'The water says the same thing for ever, kindly', pavilion: 'The lake holds the sky very carefully', lookout: 'Nothing but sea, all the way out', fire: 'Someone left a dry log for you', swing: 'Lean back' }[s.id]); if (s.id === 'tree' && buff.luck < clock) { buff.luck = clock + 180; toast('Spirit\'s luck: extra from every harvest for three minutes'); audio.chime(); } if (s.id === 'fire' && S.inv.fish) { S.inv.fish--; S.hp = maxHp(); toast(`You roast a ${ITEMS.fish} and feel whole again`); hud(); } return; }
   if (s.id === 'bell') { audio.bell(); shake = .12; bellT = 2.4; for (let i = 0; i < 3; i++) setTimeout(() => sparks.burst(s.x, player.y + 2.6, s.z, 0xffd890, 60, 6 + i * 3, 1.6, .3, 0), i * 260); if (S.bellN !== sky.night) { S.bellN = sky.night; for (const v of people.V) if (S.folk[v.id]?.met) S.folk[v.id].p = Math.min(50, S.folk[v.id].p + 1); toast('Your neighbours stop and listen'); save(); } }
@@ -279,6 +288,7 @@ function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.disp
 function homeDoor() { const host = net.viewed; for (const it of host ? host.blobs.land.v.items : build.land.items) { const kind = inner.kindOf(it[0]); if (!kind) continue; const c = build.CAT[it[0]], [w, d] = it[3] % 2 ? [c.d, c.w] : [c.w, c.d], a = it[3] * Math.PI / 2, x = W.LAND.x + it[1] + w / 2 + Math.sin(a) * (c.d / 2 + .2), z = W.LAND.z + it[2] + d / 2 + Math.cos(a) * (c.d / 2 + .2); if (Math.hypot(player.x - x, player.z - z) < 2) return [`Go inside ${host ? host.name + '\'s' : S.landAt ? 'the' : 'your'} ${c.n.toLowerCase()}`, () => { if (host) { const mine = it[4] && net.share.doorOf(host, it[4]); if (mine) net.share.go(mine.id); else if (it[4]) net.visit(host.tag, String(it[4])); else toast('Nobody has moved in yet'); return; } it[4] ??= newKey(); inner.enter(kind, it[4], c.n); }]; } return null; }
 const newKey = () => 1000 + Math.random() * 998000 | 0;
 function goDown(depth) {
+  if (mode === 'cave' && !travelling) night.did('stairs');
   fadeSwap(() => {
     if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l'); level?.dispose(); fight.leave(); vault.leave(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(depth) : undefined); mode = 'cave'; net.arrived(); level.enter();
     vault.enter(level); level.scene.add(hero.m, slash, motes.m, sparks.m); motes.goal.set(level.theme.glow).multiplyScalar(.7);
@@ -306,6 +316,7 @@ const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, s
   get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
   busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !fishing && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
   moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
+  fest: (...a) => fest?.heard(...a),
   get pets() { return eggs; }, toLand: n => { if (net.view) net.seeLand(null); const { LAND } = W; hop(LAND.x - 1.5, LAND.z + LAND.d / 2, n); }, jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
   enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = build.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
   hop,
@@ -319,7 +330,7 @@ const near = (p, r) => Math.hypot(player.x - p.x, player.z - p.z) < r;
 function interaction() {
   if (mode === 'inside') return inner.target ? [inner.target.label, () => {}] : null;
   if (mode === 'cave') {
-    const find = vault.prompt() || eggs.prompt(); if (find) return find;
+    const find = vault.prompt() || eggs.prompt() || odd.prompt(); if (find) return find;
     if (near(level.up, 2)) return ['Climb back to the surface', () => goSurface(W.CAVE.x, W.CAVE.z + 3)];
     if (level.chest && !level.chest.open && near(level.chest, 2)) return ['Open the chest', () => {
       level.chest.open = true; level.chest.m.scale.y = .6; sparks.burst(level.chest.x, 1, level.chest.z, 0xffc040, 40, 4, .9, .3);
@@ -333,6 +344,7 @@ function interaction() {
   }
   if (eggs.show) return null; if (rest) return ['Stand up', stand];
   if (fishing) return [fishing.bite > 0 ? ic('bite') + 'Pull now!' : 'Waiting for a bite…', reel];
+  if (fest.on) return null; const event = fest.prompt(); if (event) return event;
   let best = null, bd = 3.2;
   for (const s of spirits) {
     if (s.state !== 'wait') continue;
@@ -343,11 +355,11 @@ function interaction() {
     const g = W.GOODS[best.good], e = ITEMS[best.good];
     if (!S.inv[best.good]) return [`This spirit wants ${e} ${best.good}`, () => toast(`Bring ${e} ${best.good} back here`)];
     return [`Serve ${e}  (+${g.price} ${COIN})`, () => {
-      S.inv[best.good]--; const tip = perk('bloom') || Math.random() < .3 ? 4 : 0, got = Math.round(g.price * (1 + trades.did('sell') * .05)) + tip; S.coins += got; S.served++;
+      S.inv[best.good]--; const tip = perk('bloom') || Math.random() < .3 ? 4 : 0, got = Math.round(g.price * (gifted(S, 'price') ? 1.1 : 1) * (1 + trades.did('sell') * .05)) + tip; S.coins += got; S.served++;
       toast(`${COIN} +${got}${tip ? ' with a tip' : ''}`); sfx.coin(); sparks.burst(best.x, player.y + 1.6, best.z, 0xffd070, 26, 2.6, .9, .22, 2); net.act('q', best.id); dismiss(best); hud(); save();
     }];
   }
-  const who = people.prompt(player); if (who) return who; const find = eggs.prompt(); if (find) return find;
+  const who = people.prompt(player); if (who) return who; const find = eggs.prompt() || odd.prompt(); if (find) return find;
   if (near(HALL, 2)) return [`${net.share.eatery().nights ? 'Step into' : 'Open up'} ${net.share.eatery().name}`, () => net.hall()]; const hd = homeDoor(); if (hd) return hd;
   const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
   if (near(W.RENT, 2.2)) { const r = Math.floor(build.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; build.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
@@ -383,7 +395,7 @@ function interaction() {
   if (node) {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
-      const tk = { wood: 'wood', stone: 'mine', herb: 'garden', rice: 'garden' }[node.type], bonus = (node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0) + trades.extra(tk) + (perk({ wood: 'nut', stone: 'stone', herb: 'moss' }[node.type]) ? 1 : 0); trades.did(tk);
+      const tk = { wood: 'wood', stone: 'mine', herb: 'garden', rice: 'garden' }[node.type], bonus = (node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0) + trades.extra(tk) + (perk({ wood: 'nut', stone: 'stone', herb: 'moss' }[node.type]) ? 1 : 0); trades.did(tk, 1, node.type);
       pluck(node); net.act('r', nodeKey(node));
       player.swing = player.swingD = .25; player.swingK = 0; node.type === 'wood' ? sfx.chop() : node.type === 'stone' ? sfx.mine() : sfx.pick();
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
@@ -408,11 +420,15 @@ const useNow = () => { if (mode === 'inside') { if (!paused) inner.press(); retu
 const proj = new THREE.Vector3();
 /* companions add small bonuses; see eggs.js */
 let perk = () => false;
-const fight = initFight({ S, player, decals, sparks, sfx, camera, maxHp, toast, banner, hud, get level() { return level; }, project: (x, y, z) => proj.set(x, y, z).project(camera), shake: k => shake = Math.max(shake, k), act: (...a) => net.act(...a), kill: (z, i) => kill(z, i), pet: k => perk(k), busy: () => paused || mode !== 'cave' || travelling, chip });
+const fight = initFight({ S, player, decals, sparks, sfx, camera, maxHp, toast, banner, hud, get level() { return level; }, project: (x, y, z) => proj.set(x, y, z).project(camera), shake: k => shake = Math.max(shake, k), act: (...a) => net.act(...a), kill: (z, i) => kill(z, i), pet: k => perk(k), busy: () => paused || mode !== 'cave' || travelling, chip, thump: (...a) => odd.thump(...a) });
 /* ---------- eggs, companions and things to find ---------- */
 eggs = initEggs({ S, $, world, player, decals, sparks, sfx, audio, toast, banner, camera, gfx, trades, openPanel, closePanel, save, hud, give, fight, touch: coarse, get mode() { return mode; }, get scene() { return level ? level.scene : world.scene; }, shake: k => shake = Math.max(shake, k), hush: on => { document.body.classList.toggle('scenic', on); keys.clear(); stick.x = stick.y = 0; }, walk: (x, z) => (level || world).walkable(x, z), ground: (x, z) => (level || world).groundY(x, z) });
 perk = eggs.perk;
 const vault = initVault({ decals, sparks, sfx, toast, banner, player, hurt, from: audio.from, loot: v => { const c = Math.round((70 + v.deep * 25) * (1 + trades.lv('hunt') * .1) * (perk('coral') ? 1.5 : 1)); S.coins += c; toast(`${COIN} +${c} from the old chest`); fight.gain(20 + v.deep * 8); give('ember', 2 + (v.deep / 2 | 0)); trades.did('hunt', 5); } });
+/* ---------- tonight's list and the festivals ---------- */
+fest = initFest({ S, world, player, sparks, decals, sfx, audio, camera, toast, banner, save, hud, COIN, mode: () => mode, did: k => night.did(k), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), still: () => { keys.clear(); stick.x = stick.y = 0; stick.id = null; $('joy').style.display = 'none'; document.exitPointerLock?.(); } });
+night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN, maxHp, mode: () => mode, night: () => net.night, rest: () => rest, land: () => build.land.items.length, fest: () => fest, odd: () => odd });
+odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on), wear: () => hero.swap(heroGeo(S.look)), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
   if (fishing) return reel(); fight.swing();
@@ -421,7 +437,7 @@ function attack() {
 function chip(test) {
   for (let i = level.crystals.length - 1; i >= 0; i--) {
     const c = level.crystals[i]; if (!test(c)) continue; sfx.chop(); c.m.scale.multiplyScalar(.75); decals.play(D.star, c.x, .9, c.z, .9, 0xff9a40, .2); sparks.burst(c.x, .8, c.z, 0xff7a28, 18, 4, .6, .2);
-    if (--c.hp <= 0) { level.scene.remove(c.m); level.crystals.splice(i, 1); give('ember', 1 + S.up.pick + (level.depth / 4 | 0) + trades.extra('mine') + (perk('stone') ? 1 : 0)); trades.did('mine'); }
+    if (--c.hp <= 0) { level.scene.remove(c.m); level.crystals.splice(i, 1); give('ember', 1 + S.up.pick + (level.depth / 4 | 0) + trades.extra('mine') + (perk('stone') ? 1 : 0)); trades.did('mine', 1, 'ember'); }
   }
 }
 function kill(z, i) {
@@ -431,6 +447,7 @@ function kill(z, i) {
   if (Math.random() < .14 && S.hp < maxHp()) { const n = Math.min(Math.round(maxHp() * .08), Math.ceil(maxHp() - S.hp)); S.hp += n; fight.say(player.x, 2.3, player.z, '+' + n, 'heal'); }
   if (king) { eggs.king(z.x, z.z, level); banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x40ffc0); }
   else if (Math.random() < .3) give('ember', 1);
+  night.did('kill');
   hud(); save();
 }
 function hurt(dmg) {
@@ -439,7 +456,7 @@ function hurt(dmg) {
   hurtK = 1; shake = .3;
   hud(); if (S.hp <= 0) die();
 }
-function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && player.dashCool <= 0) { fight.dodge(); player.dash = .18; player.dashCool = perk('spark') ? .6 : .85; player.inv = Math.max(player.inv, .3); sfx.dash(); } }
+function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && player.dashCool <= 0) { fight.dodge(); player.dash = .18; player.dashCool = (perk('spark') ? .6 : .85) * (gifted(S, 'feet') ? .8 : 1); player.inv = Math.max(player.inv, .3); sfx.dash(); } }
 
 /* ---------- input ---------- */
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
@@ -527,6 +544,7 @@ function drawMap(canvas, full) {
     dot(HALL.x, HALL.z, '#ffb040', full ? 5 : 3.5);
     dot(W.LAND.x + 11, W.LAND.z + 11, '#8fe06a', full ? 5 : 3.5);
     for (const [x, z, c] of eggs.dots()) { let a = x, b = z; if (!full) { const d = Math.hypot(a - player.x, b - player.z), m = 29; if (d > m) { a = player.x + (a - player.x) / d * m; b = player.z + (b - player.z) / d * m; } } dot(a, b, '#20100a', full ? 4.6 : 4.4); dot(a, b, c, full ? 3.2 : 3); }
+    { const f = fest?.dot(); if (f) dot(f[0], f[1], f[2], full ? 5 : 3.5); }
     for (const v of people.V) if (S.folk[v.id]?.met && !v.hidden) dot(v.x, v.z, '#ff9ab8', full ? 2.6 : 2.4);
     for (const p of SPOTS) if (S.seen.includes(p.id)) dot(p.x, p.z, '#b8f0c8', full ? 2.6 : 2.4);
     for (const s of spirits) if (s.state === 'wait') dot(s.x, s.z, '#70e8ff', 2);
@@ -550,6 +568,7 @@ function camGoal(dt = 1) {
   let yaw = view.sy, pitch = view.sp, d = view.dz * LENS * (innerWidth < innerHeight ? 1.1 : 1);
   if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
   else if (eggs?.show) { const s = eggs.show, g = eggs.base; yaw = s.a + .55 + Math.sin(s.t * .3) * .12; pitch = .22; d = (s.t < 2.9 ? 5.6 - s.t * .45 : 4.6) * LENS; tgt.set((-10 + s.x) / 2, g + (s.t < 3.6 ? 1.25 : .95), (15.5 + s.z) / 2); }
+  else if (fest?.on) { const f = fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
   else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.9, rest.z); }
   else {
     /* stay on the hero: a touch of room ahead, a soft step up stairs, and nothing else */
@@ -579,7 +598,7 @@ let airT = 0, footN = 0, inX = 0, inZ = 0, inStep = 0;
 const close01 = (x, z, r) => Math.max(0, 1 - Math.hypot(player.x - x, player.z - z) / r);
 function underfoot() { if (mode === 'cave') return 'cave'; if (player.y < .32 && world.hAt(player.x, player.z) < .2) return 'water'; if (Math.abs(world.hAt(player.x, player.z) - world.groundY(player.x, player.z)) > .06) return 'wood'; if (sky.p.snow > .45) return 'snow'; return world.under(player.x, player.z); }
 function soundscape(dt) {
-  audio.hear(player.x, player.z, view.sy); const n = Math.floor(player.step / Math.PI); if (n !== footN) { footN = n; if (player.go > .3 && player.dash <= 0 && mode !== 'inside') sfx.step(underfoot(), player.go); }
+  audio.hear(player.x, player.z, view.sy); const n = Math.floor(player.step / Math.PI); if (n !== footN) { footN = n; if (player.go > .3 && player.dash <= 0 && mode !== 'inside') sfx.step(S.look.uggs ? 'grass' : underfoot(), player.go * (S.look.uggs ? .5 : 1)); }
   if (mode === 'inside') { inStep += Math.hypot(inner.P.x - inX, inner.P.z - inZ); inX = inner.P.x; inZ = inner.P.z; if (inStep > 1.25) { inStep = 0; sfx.step('wood', .8); } }
   if ((airT -= dt) > 0) return; const el = .3; airT = el;
   if (mode === 'cave') { let k = 0, boss = false; for (const z of level.zombies) if (z.state !== 'idle' && Math.hypot(z.x - player.x, z.z - player.z) < 15) { k++; if (z.type === 'king') boss = true; if (Math.random() < .03) audio.from(z.x, z.z, () => sfx.groan(z.t.scale)); } audio.setScene('cave', boss ? 1 : k ? Math.min(.85, .42 + k * .11) : 0, boss); return audio.air({ cave: true, fire: .12 }, el); }
@@ -605,6 +624,7 @@ function step(dt) {
     if (mode === 'inside') { const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; } if (!inner.decor.on) { if (keys.has('q')) inner.look(2 * dt, 0); if (keys.has('r')) inner.look(-2 * dt, 0); } build.tick(dt); return stepInside(dt, ix, iz); }
     if (build.on) { build.pan(ix, iz, dt); ix = iz = 0; }
     if (people.cur || eggs.show) ix = iz = 0;
+    if (fest.on) ix = iz = 0;
     if (rest && Math.hypot(ix, iz) > .3 && rest.t > .5) stand();
     if (rest) { ix = iz = 0; player.x = rest.x; player.z = rest.z; }
     const len = Math.hypot(ix, iz);
@@ -634,10 +654,11 @@ function step(dt) {
   player.y += (gy - player.y) * Math.min(1, dt * 14);
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + rest.h;
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
-  if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
+  if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = Math.hypot(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null, hide: fest.hides }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
     if (!paused) for (const s of SPOTS) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
   if (mode === 'cave') vault.update(paused ? 0 : dt); eggs.update(dt, clock, paused); motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
+  if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); odd.update(paused ? 0 : dt, clock, paused);
   let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); player.face += turn * Math.min(1, dt * 16);
   const sw = player.swing > 0 ? player.swing / (player.swingD || .25) : 0;
   let em = null; if (player.emT > 0) { player.emT -= dt; if (player.go > .4) player.emT = 0; else em = emote(player.em, player.emD - player.emT); }
@@ -649,7 +670,7 @@ function step(dt) {
   else { U.uDynP.value[0].set(lx, player.y + 1.8, lz, 7.5 + S.up.light); U.uDynC.value[0].set(.95 * fl, .52 * fl, .19 * fl, 0); }
 
   /* scenes glide in and out; walking about, the camera is fixed to the hero */
-  const g2 = camGoal(dt), scene = people.cur || rest || build.on || eggs.show; view.tie = scene ? 0 : Math.min(1, view.tie + dt / .9); const pull = scene ? 3.4 : 3.4 + view.tie ** 2 * 40, kk = view.tie >= 1 ? 1 : 1 - Math.exp(-dt * pull); camPos.lerp(g2, kk); camAt.lerp(look, kk);
+  const g2 = camGoal(dt), scene = people.cur || rest || build.on || eggs.show || fest.on; view.tie = scene ? 0 : Math.min(1, view.tie + dt / .9); const pull = scene ? 3.4 : 3.4 + view.tie ** 2 * 40, kk = view.tie >= 1 ? 1 : 1 - Math.exp(-dt * pull); camPos.lerp(g2, kk); camAt.lerp(look, kk);
   shake = Math.max(0, shake - dt * 1.4); hurtK = Math.max(0, hurtK - dt * 3.5);
   camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.lookAt(camAt); camera.updateMatrixWorld();
   soundscape(paused ? 0 : dt); net.tick(dt, clock);
@@ -673,7 +694,7 @@ function draw() {
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
   gfx.lod = cave ? caveLod : world.detail; if (!cave) world.detail.update(camera.position, build.on ? camAt : U.uHero.value, 1 / 60, gfx.fresh);
-  gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur ? camAt : U.uHero.value), { water: !cave && world.seesWater(camera, clock) ? world.water : null, fog: src.fog, range: src.range });
+  gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur || fest.on ? camAt : U.uHero.value), { water: !cave && world.seesWater(camera, clock) ? world.water : null, fog: src.fog, range: src.range });
 }
 function loop(now) {
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);
@@ -684,4 +705,4 @@ $('coinI').innerHTML = I.coin;
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 setInterval(save, 8000);
-window.__lw = { eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+window.__lw = { night, fest, odd, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
