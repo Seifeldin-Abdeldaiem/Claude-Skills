@@ -46,9 +46,8 @@ export const GIFTS = [
 export const gifted = (S, id) => (S.stamps || 0) >= (GIFTS.find(g => g.id === id)?.at ?? 1e9);
 export const giftHp = S => (gifted(S, 'heart') ? 10 : 0) + (gifted(S, 'heart2') ? 15 : 0);
 
-const CSS = `#quest.open #qd{max-height:240px}.tn{margin-top:7px;padding-top:6px;border-top:1px solid rgba(255,228,186,.22);display:grid;gap:3px;justify-items:end}.tn b{font:800 12.5px/1.3 Nunito,sans-serif;color:#ffe2ab}.tn span{display:inline-flex;gap:6px;align-items:center}.tn .ok{opacity:.62;text-decoration:line-through;text-decoration-color:#ffc862}.tn em{font-style:normal;color:#ffc862;font-variant-numeric:tabular-nums}
-#stampc{position:fixed;left:50%;top:26%;z-index:5;transform:translate(-50%,10px);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;width:min(300px,78vw);padding:18px 22px 20px;border-radius:10px;background:#f6e8c8;color:#3a2012;box-shadow:0 16px 44px rgba(0,0,0,.5);text-align:center}#stampc.on{opacity:1;transform:translate(-50%,0)}#stampc h5{font:700 25px/1.1 'Cormorant Garamond',serif;margin-bottom:9px}#stampc p{font:700 14px/1.55 Nunito,sans-serif;color:#6d4b30}#stampc i.sl{position:absolute;right:14px;bottom:12px;width:64px;height:64px;border-radius:50%;border:4px solid #c23a2c;color:#c23a2c;display:grid;place-items:center;transform:rotate(-14deg) scale(1);opacity:0}#stampc i.sl svg{width:34px;height:34px}#stampc.hit i.sl{opacity:.92;animation:thunk .26s cubic-bezier(.3,1.6,.5,1)}#stampc .l{text-align:left;padding-right:70px}@keyframes thunk{from{transform:rotate(-30deg) scale(2.6);opacity:0}}
-.stc{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}.stc i{width:30px;height:30px;border-radius:50%;border:2px dashed rgba(255,228,186,.25);display:grid;place-items:center}.stc i.on{border:2px solid #d9503a;color:#ff8a72;background:rgba(217,80,58,.16)}.stc svg{width:17px;height:17px}`;
+const CSS = `#stampc{position:fixed;left:50%;top:26%;z-index:5;transform:translate(-50%,10px);opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;width:min(300px,78vw);padding:18px 22px 20px;border-radius:10px;background:#f6e8c8;color:#3a2012;box-shadow:0 16px 44px rgba(0,0,0,.5);text-align:center}#stampc.on{opacity:1;transform:translate(-50%,0)}#stampc h5{font:700 25px/1.1 var(--kiwi);margin-bottom:9px}#stampc p{font:700 14px/1.55 var(--zen);color:#6d4b30}#stampc i.sl{position:absolute;right:14px;bottom:12px;width:64px;height:64px;border-radius:50%;border:4px solid #c23a2c;color:#c23a2c;display:grid;place-items:center;transform:rotate(-14deg) scale(1);opacity:0}#stampc i.sl svg{width:34px;height:34px}#stampc.hit i.sl{opacity:.92;animation:thunk .26s cubic-bezier(.3,1.6,.5,1)}#stampc .l{text-align:left;padding-right:70px}@keyframes thunk{from{transform:rotate(-30deg) scale(2.6);opacity:0}}
+.stc{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}.stc i{width:30px;height:30px;border-radius:50%;border:2px dashed rgba(96,60,32,.35);display:grid;place-items:center}.stc i.on{border:2px solid #d9503a;color:#b23b28;background:rgba(217,80,58,.14)}.stc svg{width:17px;height:17px}`;
 export const css = t => { const e = document.createElement('style'); e.textContent = t; document.head.append(e); };
 const FLAME = '<svg viewBox="0 0 32 32"><path d="M16 3c1 6 8 9 8 17a8 8 0 0 1-16 0c0-4 3-6 4-9 2 2 3 3 3 5 2-4 2-8 1-13z" fill="currentColor"/></svg>';
 
@@ -56,19 +55,19 @@ export function initNight(G) {
   const { S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN } = G; css(CSS);
   S.wish = S.wish && typeof S.wish === 'object' ? S.wish : {}; S.stamps = Math.max(0, S.stamps | 0);
   const card = document.createElement('div'); card.id = 'stampc'; document.body.append(card);
-  let n = 0, list = [], news = false, tick = 0, wasCur = null, wasEm = null, wasRest = null, land = -1, cats = new Set(), html = '', trip = 0, queue = [];
+  let n = 0, list = [], news = false, tick = 0, wasCur = null, wasEm = null, wasRest = null, land = -1, cats = new Set(), trip = 0, queue = [];
   const rec = () => S.wish[n] ||= { g: list.map(() => 0), d: 0, who: [] };
   function turn(to) {
     n = to; list = wishesFor(n); const r = rec(); if (!Array.isArray(r.g) || r.g.length !== list.length) S.wish[n] = { g: list.map(() => 0), d: 0, who: [] };
     for (const k of Object.keys(S.wish).map(Number).sort((a, b) => b - a).slice(5)) if (k !== n) delete S.wish[k];
-    cats = new Set(); land = -1; news = true; html = ''; G.fest?.()?.dusk(n);
+    cats = new Set(); land = -1; news = true; G.fest?.()?.dusk(n);
   }
   /* something happened that a wish might be about */
   function did(k, m = 1) {
     if (k === 'stairs') { trip += m; } if (!list.length) return; const r = rec(); if (r.d) return;
     list.forEach((w, i) => {
-      if (w.id !== k || r.g[i] >= w.n) return; r.g[i] = k === 'stairs' ? Math.max(r.g[i], Math.min(w.n, trip)) : Math.min(w.n, r.g[i] + m); html = '';
-      if (r.g[i] >= w.n) { queue.push([.5, () => { sfx.tile(2 + i); toast(`<b style="color:#ffc862">✓</b> ${WISHES[k].t(w.n)}`); news = true; hud(); }]); if (list.every((q, j) => r.g[j] >= q.n)) { r.d = 1; queue.push([1.5, finish]); } save(); }
+      if (w.id !== k || r.g[i] >= w.n) return; r.g[i] = k === 'stairs' ? Math.max(r.g[i], Math.min(w.n, trip)) : Math.min(w.n, r.g[i] + m);
+      if (r.g[i] >= w.n) { queue.push([.5, () => { sfx.tile(2 + i); toast(`${ic('done')} ${WISHES[k].t(w.n)}`); news = true; hud(); }]); if (list.every((q, j) => r.g[j] >= q.n)) { r.d = 1; queue.push([1.5, finish]); } save(); }
     });
   }
   /* the list is done: a card with a seal on it, coins, and now and then something that stays */
@@ -89,19 +88,14 @@ export function initNight(G) {
     if (list.some(w => w.id === 'build')) { const l = G.land(); if (land >= 0 && l > land) did('build', l - land); land = l; }
   }
   const where = w => w.id === 'fest' ? G.fest?.()?.where() || '' : WISHES[w.id].w;
-  /* under the objective, when that is open */
-  const lines = () => { if (!list.length || (S.served < 1 && n < 2 && !rec().g.some(Boolean))) return ''; const r = rec(); return html ||= `<div class="tn"><b>${r.d ? 'Tonight is done' : 'The town would love, tonight'}</b>${list.map((w, i) => { const ok = r.g[i] >= w.n; return `<span class="${ok ? 'ok' : ''}">${WISHES[w.id].t(w.n)}${ok || w.n < 2 ? '' : ` <em>${r.g[i]}/${w.n}</em>`}</span>`; }).join('')}</div>`; };
   /* the journal page */
-  const page = () => { const r = rec(), next = GIFTS.find(g => g.at > S.stamps), upto = Math.max(10, next?.at ?? S.stamps), f = G.fest?.()?.word(n) || ''; return `${list.map((w, i) => { const ok = r.g[i] >= w.n; return `<div class="row ${ok ? 'dim' : ''}"><div class="i">${ic(WISHES[w.id].i)}</div><div class="m">${WISHES[w.id].t(w.n)}<small>${ok ? 'Done' : where(w)}</small></div><b>${ok ? '✓' : w.n > 1 ? `${r.g[i]}/${w.n}` : ''}</b></div>`; }).join('')}<p>${r.d ? 'All done. The rest of the night is yours.' : 'Nothing here has to be done. Finish all three before morning and the town gives you a stamp.'}</p>${f ? `<p>${f}</p>` : ''}<h3>Stamps</h3><div class="stc">${Array.from({ length: Math.min(30, upto) }, (_, i) => `<i class="${i < S.stamps ? 'on' : ''}">${i < S.stamps ? FLAME : ''}</i>`).join('')}</div>${GIFTS.map(g => { const ok = S.stamps >= g.at; return ok || g === next ? `<div class="row ${ok ? '' : 'dim'}"><div class="i">${ic(g.i)}</div><div class="m">${ok ? g.n : 'Something at ' + g.at + ' stamps'}<small>${ok ? g.d : `${g.at - S.stamps} to go`}</small></div></div>` : ''; }).join('')}`; };
-  /* the journal: what was always in it, then tonight, and a page that is not there until you find something odd */
-  let tab = null; function journal(open) {
-    const odd = G.odd?.(), extra = [['tonight', 'Tonight'], ...(odd?.count() ? [['odd', `Oddities ${odd.count()}/${odd.total}`]] : [])]; if (tab && !extra.some(e => e[0] === tab)) tab = 'tonight';
-    people.journal((html, wire) => {
-      const i = html.indexOf('</div>') + 6; let tabs = html.slice(0, i), body = html.slice(i); if (tab) { tabs = tabs.replace(/aria-selected="true"/g, 'aria-selected="false"'); body = tab === 'odd' ? odd.page() : page(); }
-      tabs = tabs.replace(/<\/div>\s*$/, `${extra.map(([k, n]) => `<button data-n="${k}" role="tab" aria-selected="${tab === k}">${n}</button>`).join('')}</div>`);
-      open(tabs + body, el => { wire(el); el.querySelectorAll('[data-j]').forEach(b => { const f = b.onclick; b.onclick = () => { tab = null; f(); }; }); el.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { tab = b.dataset.n; journal(open); }); });
-    });
+  const page = () => { const r = rec(), next = GIFTS.find(g => g.at > S.stamps), upto = Math.max(10, next?.at ?? S.stamps), f = G.fest?.()?.word(n) || ''; return `${list.map((w, i) => { const ok = r.g[i] >= w.n; return `<div class="row ${ok ? 'dim' : ''}"><div class="i">${ic(WISHES[w.id].i)}</div><div class="m">${WISHES[w.id].t(w.n)}<small>${ok ? 'Done' : where(w)}</small></div><b>${ok ? ic('done') : w.n > 1 ? `${r.g[i]}/${w.n}` : ''}</b></div>`; }).join('')}<p>${r.d ? 'All done. The rest of the night is yours.' : 'Nothing here has to be done. Finish all three before morning and the town gives you a stamp.'}</p>${f ? `<p>${f}</p>` : ''}<h3>Stamps</h3><div class="stc">${Array.from({ length: Math.min(30, upto) }, (_, i) => `<i class="${i < S.stamps ? 'on' : ''}">${i < S.stamps ? FLAME : ''}</i>`).join('')}</div>${GIFTS.map(g => { const ok = S.stamps >= g.at; return ok || g === next ? `<div class="row ${ok ? '' : 'dim'}"><div class="i">${ic(g.i)}</div><div class="m">${ok ? g.n : 'Something at ' + g.at + ' stamps'}<small>${ok ? g.d : `${g.at - S.stamps} to go`}</small></div></div>` : ''; }).join('')}`; };
+  /* the journal: what to do, tonight's list, the story so far, places, and a page that is not there until you find something odd */
+  let tab = 'goals'; function journal(open, goals) {
+    const odd = G.odd?.(), tl = people.story?.(), tabs = [['goals', 'To do'], ['tonight', 'Tonight'], ...(tl ? [['story', `Story ${tl.n}`]] : []), ['places', `Places ${S.seen.length}/${G.spots}`], ...(odd?.count() ? [['odd', `Oddities ${odd.count()}/${odd.total}`]] : [])]; if (!tabs.some(t => t[0] === tab)) tab = 'goals';
+    const g = tab === 'goals' ? goals() : null, html = g ? g[0] : tab === 'story' ? tl.html : tab === 'places' ? people.places() : tab === 'odd' ? odd.page() : page();
+    open(`<div class="tabs" role="tablist">${tabs.map(([k, n]) => `<button data-j="${k}" role="tab" aria-selected="${tab === k}">${n}</button>`).join('')}</div>${html}`, el => { g?.[1](el); el.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { tab = b.dataset.j; el.scrollTop = 0; journal(open, goals); }); });
   }
-  return { did, update, lines, page, journal, get n() { return n; }, get list() { return list; }, get rec() { return rec(); }, news() { const v = news; news = false; return v; }, finish };
+  return { did, update, page, journal, get n() { return n; }, get list() { return list; }, get rec() { return rec(); }, news() { const v = news; news = false; return v; }, finish };
 }
 export const freshPlay = () => ({ wish: {}, stamps: 0, fest: {}, odd: {}, uggs: 0 });
