@@ -120,9 +120,12 @@ export function initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has,
       const y = b.k === 'duck' ? .0 + Math.sin(t * 1.8 + b.n) * .015 : world.groundY(b.x, b.z) + (b.k === 'rabbit' && mv ? Math.abs(Math.sin(b.ph)) * .22 : 0); herds[b.k].put(b.x, y, b.z, b.ry, s, b.ph, b.k === 'duck' ? 0 : mv, 0, 0, b.pet > 0 ? -.12 : !mv && shy ? Math.max(0, Math.sin(t * .4 + b.n)) * .14 : 0); }
     for (const k in herds) herds[k].end();
   }
-  /* what E would do here: a neighbour, a pet, or a passer-by */
+  /* what E would do here: a neighbour */
   function prompt(pl) {
-    let best = null, bd = 2.5; for (const v of V) { if (v.hidden) continue; const d = Math.hypot(v.x - pl.x, v.z - pl.z); if (d < bd) { bd = d; best = v; } } if (best) return [`Talk to ${S.folk[best.id]?.met ? best.f.n : 'the ' + best.f.job.toLowerCase()}`, () => start(best)];
+    let best = null, bd = 2.5; for (const v of V) { if (v.hidden) continue; const d = Math.hypot(v.x - pl.x, v.z - pl.z); if (d < bd) { bd = d; best = v; } } return best && [`Talk to ${S.folk[best.id]?.met ? best.f.n : 'the ' + best.f.job.toLowerCase()}`, () => start(best)];
+  }
+  /* cats go where they like, so they come after everything else that could be done here */
+  function cat(pl) {
     const b = beasts.find(b => b.k.startsWith('cat') && Math.hypot(b.x - pl.x, b.z - pl.z) < 1.5); if (b && !(b.pet > 0)) return ['Pet the cat', () => { b.pet = 2.5; b.wait = 3; sparks.burst(b.x, world.groundY(b.x, b.z) + .9, b.z, 0xff8aa8, 14, 1.4, 1, .2, -1); sfx.get(); say({ x: b.x, z: b.z, s: .5 }, pickOf(['Mrrp.', 'Prrrrr.', '...', 'Mau.']), 2); }];
     return null;
   }
@@ -141,6 +144,6 @@ export function initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has,
   };
   const places = () => { const row = s => { const k = S.seen.includes(s.id); return `<div class="row ${k ? '' : 'dim'}"><div class="m">${k ? s.n : 'Undiscovered'}<small>${k ? s.d : hint(s)}</small></div></div>`; }, [a, b] = [true, false].map(k => SPOTS.filter(s => S.seen.includes(s.id) === k)); return `${a.map(row).join('')}${b.length ? `<h3>Still to find</h3><div class="unmet">${b.map(row).join('')}</div>` : ''}`; };
   const hint = s => { const ns = s.z < -30 ? 'north' : s.z > 30 ? 'south' : '', ew = s.x < -20 ? 'west' : s.x > 20 ? 'east' : ''; return `Somewhere ${ns || ew ? 'to the ' + [ns, ew].filter(Boolean).join('-') : 'in the city'}`; };
-  api = { scene, back, voices, get talking() { return !!cur && shown < line.length; }, ext: null, extNews: null, call: null, story: null, pin, busy: o => says.some(s => s.o === o), scripts, onGreet: null, V, by, follow(t, h) { tow = t; held = h; }, where: () => V.flatMap(v => v.hidden ? [9999, 0] : [Math.round(v.x * 5), Math.round(v.z * 5)]), react, greet, update, prompt, passer, start, stop, choose, reveal, zone, page, places, face, reset, say, hearts, mood, tie, rec, beasts, get cur() { return cur; }, get opts() { return opts; }, move(d) { const el = $('topts'); if (!el?.children.length) return reveal(); sel = (sel + d + opts.length) % opts.length; [...el.children].forEach((b, i) => b.classList.toggle('sel', i === sel)); }, enter() { choose(sel); }, met: () => IDS.filter(i => S.folk[i]?.met).length };
+  api = { scene, back, voices, get talking() { return !!cur && shown < line.length; }, ext: null, extNews: null, call: null, story: null, pin, busy: o => says.some(s => s.o === o), scripts, onGreet: null, V, by, follow(t, h) { tow = t; held = h; }, where: () => V.flatMap(v => v.hidden ? [9999, 0] : [Math.round(v.x * 5), Math.round(v.z * 5)]), react, greet, update, prompt, cat, passer, start, stop, choose, reveal, zone, page, places, face, reset, say, hearts, mood, tie, rec, beasts, get cur() { return cur; }, get opts() { return opts; }, move(d) { const el = $('topts'); if (!el?.children.length) return reveal(); sel = (sel + d + opts.length) % opts.length; [...el.children].forEach((b, i) => b.classList.toggle('sel', i === sel)); }, enter() { choose(sel); }, met: () => IDS.filter(i => S.folk[i]?.met).length };
   return api;
 }

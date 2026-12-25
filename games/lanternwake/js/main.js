@@ -689,7 +689,7 @@ function step(dt) {
   soundscape(paused ? 0 : dt); net.tick(dt, clock);
   drawSpirits();
 
-  current = paused || build.on || people.cur ? null : interaction();
+  current = paused || build.on || people.cur ? null : interaction() || (mode === 'surface' ? people.cat(player) : null);
   feel.hold(dt, keys.has('e'), current, useNow);
   ui.update(dt, current, feel.ring); first.update(dt);
 
