@@ -47,7 +47,7 @@ export class Sky {
   constructor(world, S, audio) {
     this.w = world; this.S = S; this.audio = audio; this.kind = 'clear'; this.left = 55; this.p = { ...WEATHER.clear }; this.flash = 0; this.boltT = 6; this.wet = 0; this.snow = 0; this.star = 0; this.col = new THREE.Color();
     this.u = { uTime: U.uTime, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCloud: { value: .2 }, uStar: { value: 1 }, uAur: { value: 0 }, uFlash: { value: 0 }, uMoon: { value: V3(-.86, .30, -.40).normalize() }, uShoot: { value: new THREE.Vector4(0, 0, 0, 0) } };
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.9999999; }',
       fragmentShader: /* glsl */`precision highp float; varying vec3 d; uniform float uTime,uCloud,uStar,uAur,uFlash; uniform vec3 uTop,uHor,uMoon; uniform vec4 uShoot; ${NOISE}
         void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec3 c=mix(uHor,uTop,pow(smoothstep(0.,.55,y),.6)); vec2 B=vec2(999.);
           vec2 sp=vec2(atan(r.x,r.z)*62.,r.y*96.); vec2 id=floor(sp); vec2 h=h2(id+500.); float st=step(.80,h1(id+900.))*smoothstep(.02+.09*h.x*h.y,.0,length(fract(sp)-.2-h*.6))*(.6+.4*sin(uTime*(1.+h.x*3.)+h.y*20.)); c+=vec3(.9,.95,1.)*st*uStar*(1.-uCloud)*smoothstep(.02,.25,y)*2.2; float mw=vn(sp*.06+3.,B)*vn(sp*.13,B); c+=vec3(.05,.06,.10)*mw*uStar*(1.-uCloud);
@@ -56,7 +56,7 @@ export class Sky {
           if(uAur>.01){ float ax=atan(r.x,-r.z)*3.; for(int i=0;i<3;i++){ float fi=float(i); float w=vn(vec2(ax*1.3+uTime*.05+fi*7.,fi*3.+uTime*.03),B); float b=.14+.13*fi+w*.20; float k=smoothstep(b-.02,b+.01,y)*exp(-max(0.,y-b)*9.); float ry=.55+.45*vn(vec2(ax*26.+fi*9.,uTime*.4),B); c+=mix(vec3(.10,.95,.50),vec3(.55,.20,.85),smoothstep(0.,.20,y-b))*k*ry*.55*uAur; } }
           if(uShoot.w>0.){ vec3 s0=normalize(uShoot.xyz); vec3 dir=normalize(vec3(.7,-.38,0.)); vec3 hd=normalize(s0+dir*(1.-uShoot.w)*.8); vec3 o=r-hd; float al=-dot(o,dir); float ds=length(o+dir*al); c+=vec3(.9,.95,1.)*smoothstep(.0035,.0,ds)*step(0.,al)*smoothstep(.22,0.,al)*3.*smoothstep(0.,.2,uShoot.w); }
           gl_FragColor=vec4(c,1.); }` }));
-    this.dome.renderOrder = -10; this.dome.frustumCulled = false; world.scene.add(this.dome); world.scene.background = null;
+    this.dome.renderOrder = 2.5; /* last, so that only sky that is really seen gets painted */ this.dome.frustumCulled = false; world.scene.add(this.dome); world.scene.background = null;
     this.fx = Object.fromEntries([['rain', 2600], ['splash', 420], ['snow', 1700], ['leaf', 260]].map(([k, n]) => { const m = falling(k, n, U.uHero.value); world.scene.add(m); return [k, m]; }));
   }
   get hour() { return (this.S.time % NIGHT) / NIGHT * 12; }          // hours since 18:00
