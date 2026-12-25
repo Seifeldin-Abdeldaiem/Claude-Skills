@@ -44,7 +44,7 @@ export class Meadow {
   }
   /* far patches have simpler blades and fewer of them */
   look(at) {
-    const k = detailK.v; for (const p of this.live.values()) { if (!p.done) continue; const far = Math.hypot(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < 8 * k ? 0 : d < 22 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * Math.max(.34, Math.min(1, 1.16 - d / 42)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
+    const k = detailK.v; for (const p of this.live.values()) { if (!p.done) continue; const far = Math.hypot(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < 8 * k ? 0 : d < 22 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * Math.max(.24, Math.min(1, 1.06 - d / 36)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
   }
   /* the ground under some squares has changed */
   redo(x0, z0, x1, z1) { for (const [k, p] of [...this.live]) if (p.cx + CH / 2 > x0 && p.cx - CH / 2 < x1 && p.cz + CH / 2 > z0 && p.cz - CH / 2 < z1) { const i = this.queue.indexOf(p); if (i >= 0) this.queue.splice(i, 1); this.free.push(p); const q = this.sow(p.i, p.j); this.live.set(k, q); this.grow(q, 1e9); } }
