@@ -67,7 +67,7 @@ export function initNet(G) {
     else if (k === 'v' && a[2] === tag) G.inner.served(p.tag, num(a[3], 0, 1e6) | 0, num(a[4], 0, 9) | 0, num(a[5], 0, 100) / 100, num(a[6], 0, 9) | 0);
     else if (k === 'g' && a[2] === tag) { const it = Object.keys(ITEMS)[num(a[3], 0, 9) | 0], n = num(a[4], 1, 20, 1) | 0; toast(`${p.name} gives you ${n} ${ITEMS[it]} ${nameOf(it)}`); G.give(it, n); audio.chime(); if (here) sparks.burst(p.x, p.y + 1.6, p.z, 0xff8ab0, 20, 1.6, 1, .16, -.6); }
     else if (k === 'm') G.fest(p, num(a[2], 0, 9) | 0, num(a[3], 0, 99) | 0, num(a[4], 0, 3) | 0);
-    else if (k === 'd') { if (here && G.mode === 'surface') G.ring(String(a[2]).slice(0, 8)); } else if (k === 't') toast(`${p.name} slept and the night moved on`); else if (k === 'l' && here && G.mode === 'surface') toast(`${p.name} went ${a[2] ? 'into the Gloamwood' : 'down into the Hollow'}`);
+    else if (k === 'd') { if (here && G.mode === 'surface') G.ring(String(a[2]).slice(0, 8)); } else if (k === 't') toast(`${p.name} slept and time moved on`); else if (k === 'l' && here && G.mode === 'surface') toast(`${p.name} went ${a[2] ? 'into the Gloamwood' : 'down into the Hollow'}`);
   }
 
   /* ---- sending larger things (land, rooms) a piece at a time, only while a friend is asking ---- */
