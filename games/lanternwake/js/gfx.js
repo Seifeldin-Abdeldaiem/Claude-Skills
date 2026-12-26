@@ -35,7 +35,7 @@ uniform highp sampler2DArray uA; uniform vec3 uMean[23]; uniform sampler2D uLFA,
 uniform vec4 uDynP[${DYN}], uDynC[${DYN}]; uniform float uDay,uLit,uCld; uniform sampler2D uNz,uLand; uniform highp sampler2DShadow uSh; uniform float uShR,uLan; uniform vec4 uEer;
 varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn;
 ${NOISE} ${VT} ${EER} ${LAMP}
-float cloudShade(vec2 p){ /* a cloud dims the ground, it does not put it out: half the sun still comes through */ return uCld<=0.?1.:1.-uCld*.56*smoothstep(.555,.635,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }
+float cloudShade(vec2 p){ /* a cloud dims the ground, it does not put it out: half the sun still comes through */ return uCld<=0.?1.:1.-uCld*.47*smoothstep(.555,.635,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }
 /* moon shadow: four soft samples, compared by the graphics chip itself */
 float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0003; vec2 ed=min(p.xy,1.-p.xy); float rim=smoothstep(0.,.09,min(ed.x,ed.y)); /* towards the end of the map shade lets go softly, not along a ruler */ vec2 a=vec2(1.05,.42)*uShR*(uCave>.6&&uCave<.8?7.:1.),b=vec2(-a.y,a.x); return 1.-rim+rim*.25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -183,7 +183,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
         #else
         vec3 s=air(vUv).rgb;
         #endif
-        s=p_eye(s); vec3 b=texture2D(tB,vUv).rgb; s+=max(1.-s*.8,0.)*(1.-exp(-b*vec3(.62,.46,.34))); vec2 v=vUv-.5; s*=1.-dot(v,v)*(.30+uVig.x*1.5); float l=dot(s,vec3(.299,.587,.114)); s=mix(vec3(l),s,uSat*(1.-uVig.y)); s=mix(s,s*s*(3.-2.*s),.22);
+        s=p_eye(s); vec3 b=texture2D(tB,vUv).rgb; s+=max(1.-s*.8,0.)*(1.-exp(-b*vec3(.62,.46,.34))); vec2 v=vUv-.5; s*=1.-dot(v,v)*(.30+uVig.x*1.5); float l=dot(s,vec3(.299,.587,.114)); s=mix(vec3(l),s,uSat*(1.-uVig.y*.55))*mix(vec3(1.),vec3(.96,.92,1.12),min(1.,uVig.y*1.4)); /* an eerie place is violet, not grey */ s=mix(s,s*s*(3.-2.*s),.22);
         s*=mix(vec3(1.),mix(uShade,uGlow,smoothstep(.10,.62,l)),.30); s=mix(s,vec3(.80,.16,.14),uHurt*smoothstep(.1,.5,dot(v,v)*1.6)); s+=(h(gl_FragCoord.xy)-.5)*.006; gl_FragColor=vec4(s,1.); }`, FU);
     const FU = { ...airU, tB: { value: null }, tF: { value: null }, uR: { value: new THREE.Vector2() }, uDof: { value: 0 }, uNear: { value: 0 }, uTilt: { value: 0 }, uF: { value: 30 }, uTime: U.uTime, uSat: { value: 1 }, uHurt: { value: 0 }, uN: { value: Q.dof }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: new THREE.Vector4() } }; P.final = last(false); P.soft = last(true);
     this.pr = 1;
