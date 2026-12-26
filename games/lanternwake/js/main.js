@@ -6,7 +6,7 @@ import { caveLod, pacer, steady, detailK, LEVELS } from './speed.js';
 import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
 import { buildLevel } from './cave.js';
-import { Crowd, emote, EMOTES, swingTurn } from './chars.js';
+import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher } from './mb.js';
 import { freshLook, heroGeo, wardrobe } from './look.js';
 import { Motes, Sparks } from './fx.js';
@@ -33,7 +33,7 @@ import { initFest } from './fest.js';
 import { initOdd } from './odd.js';
 import { initTrip } from './trip.js';
 import { open as openSave, keeper } from './save.js';
-import { initFeel } from './feel.js';
+import { initFeel, RUN } from './feel.js';
 import { initMap } from './map.js';
 import { initTravel, mendTravel } from './travel.js';
 import { FAR_AIR } from './farmood.js';
@@ -104,7 +104,7 @@ addEventListener('resize', resize); resize();
 const player = { x: W.SPAWN.x, z: W.SPAWN.z, y: 1, ry: Math.PI, face: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0, go: 0 };
 const hero = new Crowd(heroGeo(S.look), 1), HP = {};
 const decals = new Decals(), slash = decals.m;
-world.scene.add(hero.m, slash);
+world.scene.add(hero.m, slash); hero.full = 26;
 
 /* ---------- market ---------- */
 const spirits = [], spiritLooks = W.spiritCrowds(world.scene);
@@ -251,6 +251,8 @@ const journal = () => night.journal((html, wire) => openPanel('Journal', html, (
 
 /* ---------- things to do at the quiet places ---------- */
 let rest = null, drumN = 0, drumT = 0; const buff = { luck: 0 }, fxT = { steam: 0, fire: 0, note: 0 };
+/* how high the thing you sit on really is, above the ground. The swing moves, so it says for itself */
+const SEATS = { tree: .44, falls: .44, spring: -.16, pavilion: .44, lookout: .44, fire: .43 }, seatAt = r => SEATS[r.s.id] ?? r.h + .30;
 function sit(s, msg) { const [x, z, h, ry] = s.seat; rest = { s, bx: player.x, bz: player.z, x, z, h, t: 0 }; player.ry = player.face = ry; keys.clear(); stick.x = stick.y = 0; document.body.classList.add('scenic'); view.yaw0 = view.yaw; view.pitch0 = view.pitch; toast(msg); }
 function stand() { if (!rest) return; player.x = rest.bx; player.z = rest.bz; view.yaw = view.yaw0; view.pitch = view.pitch0; rest = null; document.body.classList.remove('scenic'); hud(); save(); }
 function ringSpot(id) { const s = SPOTS.find(q => q.id === id), y = s && world.groundY(s.x, s.z); if (id === 'bell') { audio.bell(); bellT = 2.4; for (let i = 0; i < 3; i++) setTimeout(() => sparks.burst(s.x, y + 2.6, s.z, 0xffd890, 60, 6 + i * 3, 1.6, .3, 0), i * 260); } if (id === 'drum') { audio.drum(0); drumK = 1; world.cheer(1); sparks.burst(s.x, y + 1.6, s.z, 0xff9a50, 10, 3, .5, .22, 2); } if (id === 'chimes') [0, 2, 4, 1, 3, 5, 6].forEach((k, i) => setTimeout(() => audio.note(k), i * 210)); }
@@ -342,6 +344,18 @@ const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, s
 if (S.landAt) build.use(net.share.home(), net.share.split());
 
 /* ---------- actions ---------- */
+/* something done with the whole body for a moment: chop, pick, reel (see rig.js). It starts partway into the wind-up, so it answers at once */
+const doing = (k, d) => { player.doK = k; player.doD = d; player.doT = d * .86; };
+function deed(dt) { player.doT = Math.max(0, (player.doT || 0) - dt); if (player.swing <= 0 && player.dash <= 0 && !fishing) { if (player.doT > 0) return Object.assign(DEED, { act: player.doK, e: 1 - player.doT / player.doD, n: 0 }); if (feel.skid) return Object.assign(DEED, { act: 'skid', e: 0, n: 0 }); } const a = busy(player.swing, player.swingD, player.swingK, player.dash > 0, fishing ? Math.min(1, .001 + (fishing.t += dt) / .6) : 0); if (a && fishing?.bite > 0) a.n = 1; return a; }
+const DEED = { act: '', e: 0, n: 0 };
+/* a foot meets the ground: its sound, and whatever it kicks up */
+function footfall(side) {
+  const on = underfoot(), k = Math.min(1, feel.v / 6), s = (side * 2 - 3) * .1, x = player.x + Math.cos(player.face) * s, z = player.z - Math.sin(player.face) * s, y = player.y;
+  sfx.step(S.look.uggs ? 'grass' : on, (.45 + k * .6) * (S.look.uggs ? .5 : 1));
+  if (on === 'water') { decals.play(D.ring, x, Math.max(y, 0) + .04, z, .35, 0xa8e0f0, .5, 0, 0, .6, 1.4); sparks.burst(x, y + .08, z, 0xb8ecff, 4 + k * 8 | 0, 1 + k * 1.6, .4, .10, 9); }
+  else if (k > .62 && on !== 'wood') decals.play(D.puff, x, y + .10, z, .16, on === 'snow' ? 0xf0f6ff : on === 'grass' ? 0x9aa878 : 0xc8b490, .38, side, side * 3, on === 'grass' ? .22 : .38, 1.5);
+}
+let scuff = 0; function dust(dt) { if (feel.skid && (scuff -= dt) < 0) { scuff = .035; decals.play(D.puff, player.x + Math.sin(feel.way) * .25, player.y + .10, player.z + Math.cos(feel.way) * .25, .24, 0xc8b490, .42, scuff * 90, clock * 40, .42, 1.6); } if (player.dash > 0) player.dashed = true; else if (player.dashed) { player.dashed = false; for (let i = 0; i < 3; i++) decals.play(D.puff, player.x + Math.sin(player.ry + i * 2.1) * .28, player.y + .08, player.z + Math.cos(player.ry + i * 2.1) * .28, .22, 0xc8b490, .4, i, i * 5, .36, 1.5); } }
 let fishing = null;
 const near = (p, r) => Math.hypot(player.x - p.x, player.z - p.z) < r;
 function openChest() {
@@ -407,7 +421,7 @@ function interaction() {
     }];
   }
   const spot = world.fishing.find(f => near(f, 2.6));
-  if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1), bite: 0 }; sfx.splash(); }];
+  if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1), bite: 0, t: 0 }; feel.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
   let node = null, nd = 1e9;
   for (const n of world.nodes) {
@@ -421,7 +435,7 @@ function interaction() {
       const tk = { wood: 'wood', stone: 'mine', herb: 'garden', rice: 'garden' }[node.type], bonus = (node.type === 'wood' ? S.up.axe : node.type === 'stone' ? S.up.pick : 0) + trades.extra(tk) + (perk({ wood: 'nut', stone: 'stone', herb: 'moss' }[node.type]) ? 1 : 0); trades.did(tk, 1, node.type);
       feel.face(node.x, node.z); ui.hold(TOOL_OF[node.type]);
       pluck(node); net.act('r', nodeKey(node));
-      player.swing = player.swingD = .25; player.swingK = 0; node.type === 'wood' ? sfx.chop() : node.type === 'stone' ? sfx.mine() : sfx.pick();
+      doing(node.type === 'wood' || node.type === 'stone' ? 'chop' : 'pick', node.type === 'wood' || node.type === 'stone' ? .52 : .60); node.type === 'wood' ? sfx.chop() : node.type === 'stone' ? sfx.mine() : sfx.pick();
       give(node.type, (node.n || (node.type === 'wood' ? 2 : 1)) + bonus + (node.type === 'herb' && (sky.kind === 'aurora' || Math.random() < .3) ? 1 : 0) + (buff.luck > clock ? 1 : 0));
     }, true];
   }
@@ -434,7 +448,7 @@ function reel() {
   if (!fishing) return;
   if (fishing.bite > 0) { give('fish', 1 + (Math.random() < S.up.rod * .2 ? 1 : 0) + trades.extra('fish')); trades.did('fish', 2); }
   else toast('Too soon, it slipped away');
-  fishing = null;
+  fishing = null; doing('reel', .5);
 }
 function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
@@ -545,7 +559,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
-let clock = performance.now() / 1000; const LENS = 1.5; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .74, d: 15, idle: 9, sy: .55, sp: .74, lx: 0, lz: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
+let clock = performance.now() / 1000; const LENS = 1.5; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .74, d: 15, idle: 9, sy: .55, sp: .74, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
 const LOW = () => mode === 'cave' ? .78 : rest ? .03 : .16;
 function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(LOW(), Math.min(1.25, view.pitch + b)); }
 function lookAhead() { let d = player.ry + Math.PI - view.yaw; view.yaw += Math.atan2(Math.sin(d), Math.cos(d)); view.idle = 0; }
@@ -582,19 +596,20 @@ function camGoal(dt = 1) {
   if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
   else if (eggs?.show) { const s = eggs.show, g = eggs.base; yaw = s.a + .55 + Math.sin(s.t * .3) * .12; pitch = .22; d = (s.t < 2.9 ? 5.6 - s.t * .45 : 4.6) * LENS; tgt.set((-10 + s.x) / 2, g + (s.t < 3.6 ? 1.25 : .95), (15.5 + s.z) / 2); }
   else if (fest?.on) { const f = fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
-  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.9, rest.z); }
+  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.55, rest.z); }
   else {
-    /* stay on the hero: a touch of room ahead, a soft step up stairs, and nothing else */
-    const go = player.go, k = .35 + dist * .035; view.lx += (Math.sin(player.ry) * go * k - view.lx) * glide(2.2); view.lz += (Math.cos(player.ry) * go * k - view.lz) * glide(2.2);
-    const far = snap || Math.hypot(player.x - view.x, player.z - view.z) > 8; view.x = far ? player.x : view.x + (player.x - view.x) * glide(16); view.z = far ? player.z : view.z + (player.z - view.z) * glide(16); view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
-    tgt.set(view.x + view.lx, view.y + 1.35, view.z + view.lz);
+    /* on a soft spring: the hero sets off first, the view follows, settles a little ahead of where they are going, and draws back a touch at a run */
+    const far = snap || Math.hypot(player.x - view.x, player.z - view.z) > 8, w = 8.5, lead = 2 / w + .14;
+    if (far) { view.x = player.x; view.z = player.z; view.vx = view.vz = 0; } else for (let h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; n > 0; n--) { view.vx += ((player.x + (player.vx || 0) * lead - view.x) * w * w - 2 * w * view.vx) * t; view.vz += ((player.z + (player.vz || 0) * lead - view.z) * w * w - 2 * w * view.vz) * t; view.x += view.vx * t; view.z += view.vz * t; }
+    view.run += (Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 6.3) - view.run) * glide(1.4); d *= 1.09 + view.run * .09; view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
+    tgt.set(view.x, view.y + 1.28, view.z);
     if (mode === 'cave') pitch = Math.max(level.wild ? .62 : .78, pitch);
     /* in a tight lane it rises a little to see over the roof, never sideways */
     else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = Math.max(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), mode === 'cave' || people.cur || rest || eggs?.show ? 0 : Math.min(d * .9, world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
-  view.d += (lim - view.d) * glide(lim < view.d ? 9 : 5); if (snap) view.d = lim; look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
+  if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
 }
-function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.lx = view.lz = view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); }
+function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); }
 player.y = world.groundY(player.x, player.z); snapCamera();
 
 const REGION = { 'Whispering Forest': 0x9cff50, 'Edge of the Gloamwood': 0x7f8cff, 'Bamboo Deep': 0x9cff50, 'Great Shrine Hill': 0xff9ab8, 'Maple Lake': 0xffa050, 'The Hollow': 0x60ffb0, 'Moonwater Harbor': 0x70c8ff, 'Your Land': 0xd8ff70, 'Lantern City': 0xffa040, 'Rice Village': 0xe8e060 };
@@ -608,11 +623,11 @@ const canStand = (x, z) => {
 };
 /* what the place sounds like: its tune, the air, and feet on whatever is underfoot */
 addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('#bar,.act,#use,#close,#bMenu')) sfx.tick(); });
-let airT = 0, footN = 0, inX = 0, inZ = 0, inStep = 0;
+let airT = 0, inX = 0, inZ = 0, inStep = 0;
 const close01 = (x, z, r) => Math.max(0, 1 - Math.hypot(player.x - x, player.z - z) / r);
 function underfoot() { if (mode === 'cave') return level.wild ? 'grass' : 'cave'; if (player.y < .32 && world.hAt(player.x, player.z) < .2) return 'water'; if (Math.abs(world.hAt(player.x, player.z) - world.groundY(player.x, player.z)) > .06) return 'wood'; if (sky.p.snow > .45) return 'snow'; return world.under(player.x, player.z); }
 function soundscape(dt) {
-  audio.hear(player.x, player.z, view.sy); const n = Math.floor(player.step / Math.PI); if (n !== footN) { footN = n; if (player.go > .3 && player.dash <= 0 && mode !== 'inside') sfx.step(S.look.uggs ? 'grass' : underfoot(), player.go * (S.look.uggs ? .5 : 1)); }
+  audio.hear(player.x, player.z, view.sy); if (mode !== 'inside' && hero.b0?.hit && dt > 0 && !rest) footfall(hero.b0.hit);
   if (mode === 'inside') { inStep += Math.hypot(inner.P.x - inX, inner.P.z - inZ); inX = inner.P.x; inZ = inner.P.z; if (inStep > 1.25) { inStep = 0; sfx.step('wood', .8); } }
   if ((airT -= dt) > 0) return; const el = .3; airT = el;
   if (mode === 'cave') { let k = 0, boss = false; for (const z of level.zombies) if (z.state !== 'idle' && Math.hypot(z.x - player.x, z.z - player.z) < 15) { k++; if (z.t.boss) boss = true; if (Math.random() < .03) audio.from(z.x, z.z, () => sfx.groan(z.t.scale)); } audio.setScene('cave', boss ? 1 : k ? Math.min(.85, .42 + k * .11) : 0, boss); return audio.air(level.wild ? { trees: .75 } : { cave: true, fire: .12 }, el); }
@@ -626,6 +641,12 @@ function stepInside(dt, ix, iz) {
   current = paused || inner.decor.on ? null : interaction(); ui.update(dt, current, 0); first.update(dt);
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
+/* the height the body walks at: steps and kerbs become a slope, and a narrow gap (the edge of a bridge) is stepped over. The feet still find the real ground */
+function tread() {
+  const g = world.groundY, x = player.x, z = player.z, a = g(x, z); if (player.go < .05) return a; const sx = Math.sin(feel.way) * .35, sz = Math.cos(feel.way) * .35, f = g(x + sx, z + sz), F = g(x + sx * 2, z + sz * 2), b = g(x - sx, z - sz), B = g(x - sx * 2, z - sz * 2);
+  const c = Math.max(a, Math.min(Math.max(f, F), Math.max(b, B))), e = Math.max(f, Math.min(F, Math.max(a, b))), h = Math.max(b, Math.min(B, Math.max(a, f))); return a + ((c * 2 + e + h) / 4 - a) * player.go;
+}
+const sole = (x, z) => { if (mode === 'cave') return 0; const y = world.groundY(x, z); return y < player.y - .30 ? player.y : y; };
 function step(dt) {
   const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
   if (!paused) {
@@ -646,15 +667,18 @@ function step(dt) {
     if (keys.has('q')) turnView(-2.4 * dt * S.cam.speed, 0); if (keys.has('r')) turnView(2.4 * dt * S.cam.speed, 0); view.idle += dt;
     if (S.cam.follow && view.idle > .8 && len > .2 && !orb) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
     { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
-    const speed = 6.2 * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1);
+    const speed = RUN * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1);
     let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
     if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; }
     if (player.dash > 0) { player.dash -= dt; const dv = feel.dash(player.dash); vx = Math.sin(player.ry) * dv; vz = Math.cos(player.ry) * dv; if ((player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); } }
-    else { const q = feel.run(mode === 'cave' && player.swing > .05 ? vx * .45 : vx, mode === 'cave' && player.swing > .05 ? vz * .45 : vz, dt); vx = q.x; vz = q.z; } feel.still(dt);
+    else {
+      const g = (mode === 'cave' ? level : world).groundY, a = feel.way, sx = Math.sin(a), sz = Math.cos(a), up = (g(player.x + sx * .7, player.z + sz * .7) - g(player.x - sx * .3, player.z - sz * .3)); player.grade = (player.grade || 0) + (Math.max(-.8, Math.min(.8, up)) - (player.grade || 0)) * Math.min(1, dt * 9);
+      const q = feel.run(ix, iz, dt, speed * ((mode === 'cave' && player.swing > .05) || player.doT > .1 ? .45 : 1), mode === 'cave' || stick.id !== null ? 1 : 0, player.grade); vx = q.x; vz = q.z; } feel.still(dt);
     if (player.lunge > 0) { player.lunge -= dt; vx = Math.sin(player.ry) * player.lungeV; vz = Math.cos(player.ry) * player.lungeV; }
     const ox = player.x, oz = player.z; if (!rest) (player.dash > 0 || player.lunge > 0 ? walk : stride)(player, vx * dt, vz * dt, .3, mode === 'cave' ? caveEase : world.slide);
-    const moved = Math.hypot(player.x - ox, player.z - oz);
+    const moved = Math.hypot(player.x - ox, player.z - oz); if (player.dash <= 0 && !(player.lunge > 0)) feel.felt(moved, dt);
+    if (dt > 0) { const k = Math.min(1, dt * 14), c = Math.min(1, 6.6 / Math.max(.1, moved / dt)) / dt; player.vx = (player.vx || 0) + ((player.x - ox) * c - (player.vx || 0)) * k; player.vz = (player.vz || 0) + ((player.z - oz) * c - (player.vz || 0)) * k; } dust(dt);
     player.step += moved * 2.1; player.go += ((moved > dt ? 1 : 0) - player.go) * Math.min(1, dt * 12);
     if (fishing) {
       if (fishing.wait > 0) { if ((fishing.wait -= dt) <= 0) { fishing.bite = .9 + S.up.rod * .15; sfx.bite(); sparks.burst(fishing.spot.wx, .2, fishing.spot.wz, 0xa0e8ff, 24, 3, .6, .2, 8); } }
@@ -665,9 +689,8 @@ function step(dt) {
     build.tick(dt);
   }
   if (mode === 'inside') return stepInside(dt, 0, 0);
-  const gy = (mode === 'cave' ? level : world).groundY(player.x, player.z);
-  player.y += (gy - player.y) * Math.min(1, dt * 14);
-  if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + rest.h;
+  const gy = mode === 'cave' ? 0 : tread(); player.y += (gy - player.y) * (1 - Math.exp(-dt * 20)); player.y = Math.max(gy - .16, Math.min(gy + .30, player.y));
+  if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + seatAt(rest);
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
   world.mood.off = S.spook === false;
   if (mode !== 'surface') world.mood.place(level?.wild ? 'gloam' : 'cave');
@@ -684,11 +707,13 @@ function step(dt) {
   if (mode === 'surface') { dogs.friends(net.live()); dogs.tick(dt); dogs.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); }
   if (mode === 'cave') vault.update(paused ? 0 : dt); eggs.update(dt, clock, paused); motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
   if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); odd.update(paused ? 0 : dt, clock, paused);
-  let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); player.face += turn * Math.min(1, dt * 16);
+  /* at speed the body points along its path and only leans towards where you steer; slowly, it simply turns */
+  let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); if (player.go > .3 && feel.v > 2.4 && player.dash <= 0 && !feel.skid && !rest) { let q = feel.way - player.face; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q - turn) < 2.4) turn = q * .6 + turn * .4; } player.face += turn * (1 - Math.exp(-dt * (feel.skid ? 11 : 18)));
   const sw = player.swing > 0 ? player.swing / (player.swingD || .25) : 0;
   let em = null; if (player.emT > 0) { player.emT -= dt; if (player.go > .4) player.emT = 0; else em = emote(player.em, player.emD - player.emT); }
-  const idle = Math.sin(clock * 1.6) * .05, talkTo = people.cur, pose = HP; pose.yaw = (em?.[5] || 0) + (player.go < .1 && !talkTo ? Math.sin(clock * .5) * Math.max(0, Math.sin(clock * .23)) * .6 : 0); pose.pitch = (em?.[6] || 0) + (rest ? .18 : 0); pose.mouth = em && player.em !== 'bow' ? .6 : 0; pose.left = em ? em[1] : fishing ? .7 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .05 + idle; pose.dye = null;
-  hero.begin(); hero.put(player.x, player.y + (em?.[3] || 0), player.z, player.face + (em?.[4] || 0) + (sw > 0 ? swingTurn(player.swingK || 0, 1 - sw) : 0), 1.12, player.step, player.go, sw > 0 ? 1.5 : em ? em[0] : fishing ? 1.0 : rest ? (rest.s.id === 'swing' ? 1.9 : .4) : player.dash > 0 ? -1 : .08 + idle, player.inv > 0 && hurtK > .05 ? .8 : 0, (em?.[2] || 0) + (player.dash > 0 ? .4 : player.go * .08), pose); hero.end();
+  const talkTo = people.cur, pose = HP; pose.yaw = (em?.[5] || 0) + (player.go < .1 && !talkTo ? Math.sin(clock * .5) * Math.max(0, Math.sin(clock * .23)) * .6 : 0); pose.pitch = (em?.[6] || 0) + (rest ? .18 : 0); pose.mouth = em && player.em !== 'bow' ? .6 : 0; pose.left = em ? em[1] : rest ? (rest.s.id === 'swing' ? 1.5 : 0) : 0; pose.dye = null;
+  pose.sit = !!rest; pose.kick = rest?.s.id === 'swing'; pose.floor = rest ? seatAt(rest) : 0; pose.slope = player.go > .1 ? player.grade || 0 : 0; pose.ground = rest || em?.[3] ? null : sole; Crowd.act = deed(paused ? 0 : dt);
+  hero.begin(); hero.put(player.x, player.y + (em?.[3] || 0), player.z, player.face + (em?.[4] || 0) + (sw > 0 ? swingTurn(player.swingK || 0, 1 - sw) : 0), 1.12, player.step, player.go, em ? em[0] : rest ? (rest.s.id === 'swing' ? 1.5 : 0) : 0, player.inv > 0 && hurtK > .05 ? .8 : 0, em?.[2] || 0, pose); hero.end();
   U.uHero.value.set(player.x, player.y + .9, player.z);
   const fl = 1 + Math.sin(clock * 9) * .04 + Math.sin(clock * 23) * .025, lx = player.x + Math.sin(player.face - .8) * .55, lz = player.z + Math.cos(player.face - .8) * .55;
   if (mode === 'cave') { U.uDynP.value[0].set(lx, player.y + 1.9, lz, 10 + S.up.light * 2.6 + (S.flags.reunited || S.flags.released ? 3 : 0)); const k = (1.75 + S.up.light * .5) * fl; U.uDynC.value[0].set(k, k * .60, k * .27, 0); }
