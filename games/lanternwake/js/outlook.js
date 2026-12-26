@@ -14,19 +14,22 @@ const FS = /* glsl */`uniform vec3 uTop,uHor; uniform vec4 uK; uniform float uTi
 float h1(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y); }
 void main(){
-  vec3 eye=cameraPosition+vec3(0.,.45,0.), d=normalize(vW-cameraPosition); float a=atan(d.x,d.z), y=d.y, land=uK.x, px=fwidth(y)*1.2;
+  vec3 eye=cameraPosition+vec3(0.,.45,0.), d=normalize(vW-cameraPosition); /* everything goes round without a seam: whole numbers of waves, or noise on a circle */ vec2 o=normalize(d.xz); float a=atan(d.x,d.z), y=d.y, land=uK.x, px=fwidth(y)*1.2;
   vec3 c=mix(uHor,uTop,smoothstep(-.02,.62,y));
-  c+=uHor*.55*smoothstep(.55,.95,n2(vec2(a*2.2,y*13.)+uTime*.004)*.7+n2(vec2(a*6.,y*30.))*.3)*smoothstep(.02,.16,y)*(1.-uRain*.5);
-  { vec2 s=vec2(a*34.,y*46.); float k=h1(floor(s)); c+=uK.z*step(.965,k)*smoothstep(.16,.02,length(fract(s)-.5))*smoothstep(.12,.4,y)*(1.-uRain)*vec3(.9,.95,1.); }
-  float r=.150+.050*sin(a*2.3+.6)+.026*sin(a*5.1+2.)+.012*sin(a*13.); c=mix(c,mix(uHor,uTop,.45)*.82,smoothstep(px,-px,y-r));
-  r=.085+.030*sin(a*3.7+4.)+.012*sin(a*9.+1.); c=mix(c,mix(vec3(.26,.42,.38)*land,mix(uHor,uTop,.5),.38),smoothstep(px,-px,y-r));
+  c+=uHor*.55*smoothstep(.55,.95,n2(o*2.2+vec2(y*13.)+uTime*.004)*.7+n2(o*6.+vec2(y*30.))*.3)*smoothstep(.02,.16,y)*(1.-uRain*.5);
+  { vec2 s=vec2(a*35.014,y*46.); float k=h1(floor(s)); c+=uK.z*step(.965,k)*smoothstep(.16,.02,length(fract(s)-.5))*smoothstep(.12,.4,y)*(1.-uRain)*vec3(.9,.95,1.); }
+  float r=.150+.050*sin(a*2.+.6)+.026*sin(a*5.+2.)+.012*sin(a*13.); c=mix(c,mix(uHor,uTop,.45)*.82,smoothstep(px,-px,y-r));
+  r=.085+.030*sin(a*4.+4.)+.012*sin(a*9.+1.); c=mix(c,mix(vec3(.26,.42,.38)*land,mix(uHor,uTop,.5),.38),smoothstep(px,-px,y-r));
   /* the ground: grass in strokes, and a lane from the door */
-  if(y<-.006){ float t=eye.y/-y; vec2 p=eye.xz+d.xz*t; float fog=smoothstep(8.,60.,t), g=n2(p*vec2(1.3,.8))*.6+n2(p*vec2(9.,3.))*.4*(1.-smoothstep(6.,20.,t));
+  if(y<-.006){ float t=eye.y/-y; vec2 p=eye.xz+d.xz*t; float fog=smoothstep(8.,60.,t), g=n2(p*vec2(1.3,.8))*.6+n2(p*vec2(9.,3.))*.4*(1.-smoothstep(6.,20.,t))+(n2(p*vec2(30.,8.))-.5)*.5*(1.-smoothstep(3.,9.,t));
     vec3 e=mix(vec3(.24,.40,.20),vec3(.56,.64,.30),g); float way=abs(p.x-sin(p.y*.22-1.)*1.1)-1.05-.3*n2(p*2.); e=mix(e,vec3(.80,.58,.42)*(.86+.2*n2(p*3.)),smoothstep(.12,-.12,way)*step(0.,p.y));
     float lit=0.; for(int i=0;i<10;i++){ vec2 q=p-uL[i].xz; lit+=1./(1.+dot(q,q)*.5); } c=mix(e*land+e*vec3(1.0,.62,.24)*min(lit*.9,1.)*uK.y*.75,mix(uHor*.8,vec3(.30,.42,.34)*land,.5),fog); }
   /* cherry trees and bushes, in front of the hills */
-  { float k=a*7.+2., i=floor(k), f=k-i-.5, s=h1(vec2(i,3.)); float top=.05+.11*s, w=.42+.1*s; float rag=n2(vec2(a*60.,y*70.))*.05+n2(vec2(a*22.,y*26.))*.05; float e=length(vec2(f/w,(y-top*.55)/(top*.75)))+rag*4.-.2; vec3 q=s>.45?mix(vec3(.78,.42,.60),vec3(1.,.74,.80),n2(vec2(a*40.,y*48.))*step(0.,s)):mix(vec3(.22,.38,.28),vec3(.46,.58,.32),n2(vec2(a*40.,y*48.)));
-    q*=land*.85+.12; q+=q*vec3(.5,.25,.08)*uK.y*smoothstep(.10,-.06,y); c=mix(c,q,smoothstep(1.,.92,e)*smoothstep(-.05,-.02,y)); }
+  { float hd=.028+.030*n2(o*4.+7.)+.016*n2(o*17.+30.)+.006*n2(o*70.+90.); vec3 q=mix(vec3(.18,.34,.26),vec3(.36,.50,.30),n2(vec2(a*60.,y*90.))); c=mix(c,mix(q*(land*.85+.1),uHor,.16),smoothstep(px,-px,y-hd)*smoothstep(-.05,-.035,y)); }
+  for(int j=0;j<2;j++){ float fj=float(j), cn=18.+fj*9., cw=6.28318/cn, k=(a/6.28318+.5)*cn+fj*.37, i=floor(k), im=mod(i,cn), s=h1(vec2(im,3.+fj)), s2=h1(vec2(im,9.+fj)); if(s2>.72) continue; float f=(k-i-.5-(s-.5)*.3)*cw, hi=(.13+.11*s)*(1.-fj*.22), rx=min(hi*(.60+.3*s2),(.5-abs(s-.5)*.3)*cw/1.18), cy=hi*.86;
+    float lean=(s-.5)*.12*(y+.03); c=mix(c,vec3(.30,.19,.18)*(land*.8+.15),smoothstep(px,-px,abs(f-lean)-.008-.010*smoothstep(.04,-.05,y))*step(-.042,y)*step(y,cy));
+    float rag=(n2(vec2(a*42.,y*48.)+s*9.)-.5)*.42+(n2(vec2(a*120.,y*130.))-.5)*.26, e=length(vec2(f/rx,(y-cy)/(hi*.42)))+rag; if(e>1.1) continue; float lit=.5+.5*clamp((y-cy)/(hi*.42)+f/rx*.5,-1.,1.), g=n2(vec2(a*90.,y*100.));
+    vec3 q=s>.34?mix(vec3(.70,.36,.56),vec3(1.,.76,.82),lit*.7+g*.35):mix(vec3(.24,.40,.28),vec3(.52,.64,.34),lit*.7+g*.3); q*=land*.85+.12; q+=q*vec3(.5,.25,.08)*uK.y*(1.-lit)*.8; c=mix(c,q,smoothstep(1.,.90,e)); }
   /* lamps on posts along the lane and by the fence */
   for(int i=0;i<10;i++){ vec3 L=uL[i].xyz, v=L-eye; float n=length(v), k=dot(v.xz,v.xz)/max(dot(d.xz,v.xz),1e-4); if(dot(d,v)<0.) continue; vec3 q=eye+d*k-L; float s=length(q.xz), e=.004*n; if(k<0.) continue;
     c=mix(c,vec3(.34,.20,.17)*(land*.7+.3),smoothstep(.045+e,.045,s)*step(q.y,.34)*step(-L.y,q.y)); float b=length(vec2(s,q.y*.84)); c=mix(c,mix(vec3(.92,.76,.56),vec3(1.,.86,.52)-vec3(0.,.9,1.2)*b*b*8.,uK.y),smoothstep(.21+e,.21,b)); c+=max(1.-c,0.)*vec3(1.,.55,.22)*uK.y*.040/(b*b+.07)*smoothstep(2.6,.2,b); }
