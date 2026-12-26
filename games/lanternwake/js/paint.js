@@ -200,7 +200,7 @@ void main(){
   ${ground ? '/* the last sun on snow is peach, and its shade violet */ { float lw=smoothstep(.30,.17,p_sun.y)*smoothstep(.02,.2,p_key.r-p_key.b)*smoothstep(.10,.5,gSn)*open; d*=mix(vec3(1.),vec3(1.24,1.0,.80),lw); p_S=mix(p_S,vec3(.470,.480,.700),lw*.55); }' : ''}
   float wt=uWet*open; d*=mix(vec3(1.),vec3(.80,.84,.90),wt*${leaf ? '.4' : '.8'});
   ${leaf || ground ? '' : `{ /* yellow straw under a blue moon would come out grey-green. A painter mixes lilac for it */ float nt=smoothstep(.02,.28,p_key.b-p_key.r)*open; if(nt>0.){ float ye=smoothstep(.08,.28,d.g-d.b)*smoothstep(-.04,.05,d.r-d.g)*nt; d=mix(d,dot(d,vec3(.35,.45,.20))*vec3(1.24,.96,1.14),ye*.72); if(p_S.x>=0.) p_S=mix(p_S,dot(p_S,vec3(.35,.45,.20))*vec3(1.16,.94,1.24),ye*.6); } }`}
-  ${solid ? '/* oiled paper lets the day through: a lamp has no hard shadow on it and no dark side */ if(vAux.y>.3&&vAux.z<9.5&&open>.5){ sh=mix(sh,1.,.7); nl=mix(nl,.5,.7); }' : ''}
+  ${solid ? '/* oiled paper lets the day through: a lamp has no hard shadow on it, only a soft turn from its bright side to the other */ if(vAux.y>.3&&vAux.z<9.5&&open>.5){ sh=mix(sh,1.,.9); nl=.10+.03*nl; br*=.2; }' : ''}
   vec3 c=painted(d,N,V,nl,sh,br,thin,E,shy);
   ${leaf || ground ? '' : GLOW.replace('SHADES', solid ? 'if(vAux.z>9.5&&vAux.z<11.1){ fl*=windowShade(vM,vAux.z-10.); }' : '')}
   ${ground ? 'if(wt>.003){ float pd=wt*smoothstep(.52,.62,vt(vW.xz*.42)*.75+vt(vW.xz*1.7)*.25)*smoothstep(.93,.985,N.y)*(gr>.5?.25:.8); vec3 R=reflect(-V,N); float F=.25+.6*pow(1.-max(dot(N,V),0.),3.); c=mix(c,skyBase(R)+E*.35,pd*F); }' : ''}
