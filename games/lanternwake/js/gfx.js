@@ -2,7 +2,7 @@
    ambient occlusion, volumetric haze, bloom, depth of field and film grade. */
 import * as THREE from 'three';
 import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
-import { TONE, SKY, EYE, fragment, light, within } from './paint.js';
+import { TONE, SKY, FAR, EYE, fragment, light, within } from './paint.js';
 import { RIG_FN, poses, portrait } from './rig.js';
 
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
@@ -144,8 +144,8 @@ export class Gfx {
       { tD: { value: null }, uIVP: { value: new THREE.Matrix4() }, uC: U.uCamP, uLFA: U.uLFA, uHgt: U.uHgt, uSize: U.uSize, uTime: U.uTime, uCave: U.uCave, uHaze: U.uHaze, uLit: U.uLit, uLow: { value: 0 }, uMist: { value: new THREE.Color(.05, .07, .08) }, uEer: U.uEer, uNz: U.uNz });
     P.blur = pass(/* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D tA; uniform vec2 uR; void main(){ vec4 s=vec4(0.); for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++) s+=texture2D(tA,vUv+(vec2(x,y)-.5)/uR); gl_FragColor=s/16.; }`, { tA: { value: null }, uR: { value: new THREE.Vector2() } });
     /* distance: things take on the colour of the sky behind them */
-    const AIR = /* glsl */`uniform sampler2D tC,tX,tD; uniform mat4 uIVP; uniform vec3 uC,uFog,uMist; uniform vec2 uFogR; uniform float uDay,p_out; uniform vec3 p_sun; ${SKY} ${EYE}
-      vec4 air(vec2 u){ vec3 c=p_eye(texture2D(tC,u).rgb),raw=texture2D(tC,u).rgb; vec4 x=texture2D(tX,u); float zb=texture2D(tD,u).r; vec4 p=uIVP*vec4(vec3(u,zb)*2.-1.,1.); vec3 r=p.xyz/p.w-uC; float d=length(r),sky=step(.999995,zb); r/=d; vec3 fc=p_out>.5?mix(skyBase(vec3(r.x,max(r.y*.5,.0),r.z)),uFog,step(1.,uFog.r)):p_rt(uFog);
+    const AIR = /* glsl */`uniform sampler2D tC,tX,tD; uniform mat4 uIVP; uniform vec3 uC,uFog,uMist; uniform vec2 uFogR; uniform float uDay,p_out; uniform vec3 p_sun; ${SKY} ${EYE} ${FAR}
+      vec4 air(vec2 u){ vec3 c=p_eye(texture2D(tC,u).rgb),raw=texture2D(tC,u).rgb; vec4 x=texture2D(tX,u); float zb=texture2D(tD,u).r; vec4 p=uIVP*vec4(vec3(u,zb)*2.-1.,1.); vec3 r=p.xyz/p.w-uC; float d=length(r),sky=step(.999995,zb); r/=d; vec3 fc=p_out>.5?mix(farCol(r),uFog,step(1.,uFog.r)):p_rt(uFog);
         float k=d-uFogR.x*.35,f=(1.-exp(-max(k,0.)*max(k,0.)*3.1/(uFogR.y*uFogR.y)))*(1.-sky)*.94; float over=max(0.,max(raw.r,max(raw.g,raw.b))-1.77); c=mix(c,fc,f*(1.-min(1.,over)*.5)); vec3 mc=p_out>.5?mix(p_hor0,p_cl1,.35):p_rt(uMist)*1.15; c=mix(c,mc,x.a*.8*(1.-sky)); c+=max(1.-c,0.)*p_rt(x.rgb*x.rgb*3.)*(1.-.5*sky); return vec4(p_lin(c)*(1.+over*.55*(1.-f)),sky>.5?-1.:d); }`;
     const airU = { uDay: U.uDay, tC: { value: null }, tX: { value: null }, tD: { value: null }, uIVP: P.aux.uniforms.uIVP, uC: U.uCamP, uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(60, 150) }, uMist: P.aux.uniforms.uMist }; for (const k in TONE) airU[k] = TONE[k];
     P.comp = pass(`precision highp float; varying vec2 vUv; ${AIR} void main(){ gl_FragColor=air(vUv); }`, airU);

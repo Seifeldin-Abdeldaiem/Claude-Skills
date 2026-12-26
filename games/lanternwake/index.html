@@ -10,13 +10,13 @@
    Corners are cut inwards, like a wooden tray. Text is never under 14 px and moves take under 180 ms. */
 :root{
 --paper:#f7ebd0;--page:#efdfbd;--ink:#38211a;--soft:#694833;--rule:rgba(96,60,32,.24);
---cloth:#1f2a3c;--cloth2:#2c3a51;--well:#141c29;--cream:#fff3da;--dim:#cfc3ac;--brass:#dba54e;--gold:#ffcf6e;
+--cloth:#2f2a47;--cloth2:#443d63;--well:rgba(24,18,42,.42);--cream:#fff3da;--dim:#cfc3ac;--brass:#dba54e;--gold:#ffcf6e;
 --red:#b23b28;--red2:#c64a34;--leaf:#4b7f3f;
 --zen:'Zen Maru Gothic',Nunito,system-ui,sans-serif;--kiwi:'Kiwi Maru',Georgia,serif;
 --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);
 --edge:16px;--slot:50px;--fast:.14s;
 --f-paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M11 1h38a10 10 0 0 0 10 10v38a10 10 0 0 0-10 10H11A10 10 0 0 0 1 49V11A10 10 0 0 0 11 1z' fill='%23f7ebd0' stroke='%236a4024' stroke-width='2'/%3E%3Cpath d='M14 5h32a11 11 0 0 0 9 9v32a11 11 0 0 0-9 9H14a11 11 0 0 0-9-9V14a11 11 0 0 0 9-9z' fill='none' stroke='%23c99b5c' stroke-opacity='.75'/%3E%3C/svg%3E");
---f-cloth:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M11 1h38a10 10 0 0 0 10 10v38a10 10 0 0 0-10 10H11A10 10 0 0 0 1 49V11A10 10 0 0 0 11 1z' fill='%231f2a3c' fill-opacity='.94' stroke='%23101722' stroke-width='2'/%3E%3Cpath d='M14 4.500h32a11 11 0 0 0 9.500 9.500v32a11 11 0 0 0-9.500 9.500H14A11 11 0 0 0 4.500 46V14A11 11 0 0 0 14 4.500z' fill='none' stroke='%23dba54e' stroke-opacity='.6'/%3E%3C/svg%3E");
+--f-cloth:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M11 1h38a10 10 0 0 0 10 10v38a10 10 0 0 0-10 10H11A10 10 0 0 0 1 49V11A10 10 0 0 0 11 1z' fill='%232f2a47' fill-opacity='.72' stroke='%23201a36' stroke-opacity='.35' stroke-width='1'/%3E%3Cpath d='M14 4.500h32a11 11 0 0 0 9.500 9.500v32a11 11 0 0 0-9.500 9.500H14A11 11 0 0 0 4.500 46V14A11 11 0 0 0 14 4.500z' fill='none' stroke='%23ffdca0' stroke-opacity='.28'/%3E%3C/svg%3E");
 --f-red:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M11 1h38a10 10 0 0 0 10 10v38a10 10 0 0 0-10 10H11A10 10 0 0 0 1 49V11A10 10 0 0 0 11 1z' fill='%23b23b28' stroke='%236b1d12' stroke-width='2'/%3E%3Cpath d='M14 5h32a11 11 0 0 0 9 9v32a11 11 0 0 0-9 9H14a11 11 0 0 0-9-9V14a11 11 0 0 0 9-9z' fill='none' stroke='%23ffc9a0' stroke-opacity='.55'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{background:#0d141b;color:var(--cream);font:700 15px/1.4 var(--zen);overflow:hidden;height:100%;touch-action:none}
@@ -50,7 +50,7 @@ body:not(.hurt):not(.fight) #vit,body:not(.fight) #lvl,body:not(.fight) #xp,.ins
 
 /* top right: the small map, and one thing to do */
 #right{right:calc(var(--edge) + var(--r));top:calc(var(--edge) + var(--t));width:270px;display:flex;flex-direction:column;gap:10px;align-items:flex-end;transition:opacity .18s}
-#mini{width:172px;height:172px;border-radius:50%;cursor:pointer;padding:5px;background:var(--cloth);box-shadow:0 0 0 1.5px #101722,inset 0 0 0 1.5px var(--brass);transition:transform var(--fast)}#mini:hover{transform:scale(1.03)}
+#mini{width:150px;height:150px;border-radius:50%;cursor:pointer;padding:5px;background:var(--cloth);box-shadow:inset 0 0 0 1.5px rgba(255,220,160,.55);transition:transform var(--fast)}#mini:hover{transform:scale(1.03)}
 #mini canvas{width:100%;height:100%;border-radius:50%;display:block}
 #quest{position:relative;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 10px;align-items:center;max-width:100%;text-align:left}
 #qi{width:34px;height:34px;border-radius:50%;background:var(--paper);padding:5px;box-shadow:inset 0 0 0 2px var(--brass);overflow:hidden}#qi.pic{padding:0}#qi img,#qi svg{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
@@ -62,11 +62,11 @@ body:not(.hurt):not(.fight) #vit,body:not(.fight) #lvl,body:not(.fight) #xp,.ins
 #dock{position:fixed;z-index:6;left:0;right:0;bottom:calc(12px + var(--b));display:flex;justify-content:center;align-items:flex-end;gap:8px;pointer-events:none;transition:opacity .16s,transform .16s}
 #dock>*{pointer-events:auto}
 .tray{display:flex;gap:5px;border:10px solid transparent;border-image:var(--f-cloth) 18 fill/12px}
-.slot{position:relative;width:var(--slot);height:var(--slot);border-radius:7px;background:var(--well);padding:9px;box-shadow:inset 0 2px 5px rgba(0,0,0,.5);color:var(--cream);transition:background var(--fast),box-shadow var(--fast),transform var(--fast)}
+.slot{position:relative;width:var(--slot);height:var(--slot);border-radius:7px;background:var(--well);padding:9px;box-shadow:none;color:var(--cream);transition:background var(--fast),box-shadow var(--fast),transform var(--fast)}
 .slot .ic{width:100%;height:100%;margin:0;vertical-align:0}.slot svg{filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
-.slot span{position:absolute;right:4px;bottom:1px;font:900 15px/17px var(--zen);color:#fff;-webkit-text-stroke:3.5px var(--well);paint-order:stroke fill}
-.slot kbd{position:absolute;left:-1px;top:-3px;min-width:0;padding:0 4px;font-size:14px;line-height:16px;background:none;box-shadow:none;color:var(--dim);-webkit-text-stroke:3px var(--well);paint-order:stroke fill}
-.slot:hover{background:#22304a}.slot.sel{background:var(--paper);box-shadow:0 0 0 2.5px var(--gold)}.slot.sel span,.slot.sel kbd{color:var(--ink);-webkit-text-stroke-color:var(--paper)}
+.slot span{position:absolute;right:4px;bottom:1px;font:900 15px/17px var(--zen);color:#fff;-webkit-text-stroke:3.5px #2a2440;paint-order:stroke fill}
+.slot kbd{position:absolute;left:-1px;top:-3px;min-width:0;padding:0 4px;font-size:14px;line-height:16px;background:none;box-shadow:none;color:var(--dim);-webkit-text-stroke:3px #2a2440;paint-order:stroke fill}
+.slot:hover{background:rgba(255,236,200,.18)}.slot.sel{background:var(--paper);box-shadow:0 0 0 2.5px var(--gold)}.slot.sel span,.slot.sel kbd{color:var(--ink);-webkit-text-stroke-color:var(--paper)}
 .slot.zero .ic{opacity:.34;filter:saturate(.4)}.slot.zero span{opacity:0}.slot.up{animation:pop .17s 2 alternate}.slot.off{pointer-events:none}
 @keyframes pop{to{transform:translateY(-6px)}}
 #bMenu{position:relative;width:66px;height:66px;padding:10px 12px 12px;border:0;background:var(--f-red) center/100% 100%}#bMenu:hover{filter:brightness(1.12)}
