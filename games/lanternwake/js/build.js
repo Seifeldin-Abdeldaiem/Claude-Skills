@@ -69,10 +69,10 @@ const CITY = [
   [4.2, 3.4, 1, { thatch: true, front: ['DR'], wall: HUE.plaster, cloth: HUE.indigo, ex: { pots: 1, persimmon: [.35, 1.55, 4] } }],
   [4.8, 3.6, 2, { roof: HUE.slate, front: ['SK', 'WW'], wall: HUE.warm, cloth: HUE.indigo, rail: HUE.wood, ex: { sign: 1 } }],
   [3.8, 3.2, 1, { roof: HUE.brick, turn: 1, front: ['DK'], sides: ['P'], wall: HUE.rose, low: HUE.board, cloth: HUE.pine, ex: { jar: 1 } }],
-  [5.0, 3.8, 2, { roof: HUE.brick, tw: .44, front: ['DS', 'WPW'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[-.46, .46]], ex: { barrel: -1 } }],
+  [5.0, 3.8, 2, { roof: HUE.brick, tw: .47, front: ['DS', 'WPW'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[-.46, .46]], ex: { barrel: -1 } }],
   [4.4, 3.4, 1, { roof: HUE.moss, front: ['RD'], wall: HUE.sand, low: HUE.board, cloth: HUE.ochre, lamps: [[.46]], ex: { green: -1 } }],
   [4.0, 3.4, 2, { roof: HUE.moss, turn: 1, front: ['KD', 'R'], wall: HUE.plaster, low: HUE.honey, cloth: HUE.madder, ex: { pots: -1 } }],
-  [3.6, 3.2, 3, { roof: HUE.plum, tw: .52, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
+  [3.6, 3.2, 3, { roof: HUE.plum, tw: .55, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
   [5.4, 3.8, 1, { thatch: true, strand: .10, front: ['KDR'], wall: HUE.warm, low: HUE.board, cloth: HUE.pine, ex: { chimney: [1.5, -1.1], wood: 1 } }],
 ];
 export const cityHouses = () => CITY.map(([w, d, f, o], i) => house(500 + i, w, d, f, o));
@@ -87,7 +87,7 @@ export const landmarks = () => ({
   pagoda: house(563, 5.6, 5.6, 5, { roof: HUE.teal, front: ['KdK', 'WPW', 'WW', 'W', 'R'], sides: ['KPK', 'WPW', 'WW', 'W', 'R'], back: ['KPK', 'WPW', 'WW', 'W', 'R'], wall: HUE.white, post: HUE.red, rail: HUE.red, pyr: true, lamps: [[-.46, .46], [-.46, .46], [-.46, .46]], lean: 0, ex: {} }),
   shrine: house(564, 9, 5, 2, { roof: HUE.moss, front: ['KWdWK', 'WWWW'], sides: ['KPK', 'WW'], wall: HUE.white, post: HUE.red, deck: HUE.honey, rail: HUE.red, grand: 1, red: 1, lamps: [[-.46, -.18, .18, .46]], lean: 0, ex: {} }),
 });
-export const millHouses = () => [[4.8, 3.8, 2, { roof: HUE.ochre, tw: .44, front: ['RD', 'WW'], wall: HUE.plaster, cloth: HUE.pine, low: HUE.honey, ex: { wood: 1 } }], [5.4, 4, 1, { thatch: true, front: ['WDK'], wall: HUE.sand, low: HUE.board, cloth: HUE.madder, ex: { pots: 1, chimney: [1.4, -1] } }], [4.4, 3.8, 2, { roof: HUE.brick, turn: 1, front: ['DK', 'W'], wall: HUE.plaster, low: HUE.honey, cloth: HUE.ochre, ex: { green: -1 } }]].map(([w, d, f, o], i) => house(700 + i, w, d, f, o));
+export const millHouses = () => [[4.8, 3.8, 2, { roof: HUE.ochre, tw: .47, front: ['RD', 'WW'], wall: HUE.plaster, cloth: HUE.pine, low: HUE.honey, ex: { wood: 1 } }], [5.4, 4, 1, { thatch: true, front: ['WDK'], wall: HUE.sand, low: HUE.board, cloth: HUE.madder, ex: { pots: 1, chimney: [1.4, -1] } }], [4.4, 3.8, 2, { roof: HUE.brick, turn: 1, front: ['DK', 'W'], wall: HUE.plaster, low: HUE.honey, cloth: HUE.ochre, ex: { green: -1 } }]].map(([w, d, f, o], i) => house(700 + i, w, d, f, o));
 
 /* the roof over the last floor, and the gable walls under it */
 function top(m, W, D, T, o) {
@@ -125,7 +125,7 @@ export function torii(s = 1) {
 }
 export function wagasa(m, x, y, z, r, c, tilt = 0) {
   const p = duo(c, .52), n = 16, sc = (u, v) => 1 + .035 * abs(cos(u * n * PI)) * (1 - v); m.push(x, y, z, 0, 1, tilt); const f = (u, v) => { const a = -u * 6.28318, q = r * (1 - v) * sc(u, v) + .015; return [cos(a) * q, r * .44 * (1 - pow(1 - v, 1.22)), sin(a) * q]; };
-  skin(m, n * 2, 4, f, (u, v) => { const k = round(u * n * 2) % 2; return v < .1 ? PAL.cream : v > .30 && v < .55 ? mixp(p, PAL.cream, .75) : tone(p, k ? .92 : 1.05); }, { pole: [0, 1, 0] }); skin(m, n, 2, (u, v) => { const q = f(u, v); q[1] -= .02; return q; }, tone(mixp(p, PAL.cream, .3), .82), { flip: true, pole: [0, -1, 0] }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; pole(m, [[cos(a) * r * .97, .0, sin(a) * r * .97, .012], [cos(a) * r * .1, r * .41, sin(a) * r * .1, .012]], HUE.honey, 3, { cap: false }); }
+  skin(m, n * 2, 4, f, (u, v) => { const k = round(u * n * 2) % 2; return v < .1 ? PAL.cream : v > .30 && v < .55 ? mixp(p, PAL.cream, .75) : tone(p, k ? .92 : 1.05); }, { pole: [0, 1, 0] }); skin(m, n, 2, (u, v) => { const q = f(u, v); q[1] -= .02; return q; }, tone(mixp(mixp(p, PAL.cream, .3), HUE.lip, .55), 1.12), { flip: true, pole: [0, -1, 0] }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; pole(m, [[cos(a) * r * .97, .0, sin(a) * r * .97, .012], [cos(a) * r * .1, r * .41, sin(a) * r * .1, .012]], HUE.honey, 3, { cap: false }); }
   pole(m, [[0, -y, 0, .045], [0, r * .44, 0, .04]], HUE.wood, 7); turn(m, 0, r * .42, 0, [[.09, 0], [.06, .10], [.02, .16]], 8, HUE.dark); m.pop();
 }
 const bun = (m, x, y, z, r, h, c, seg = 7) => turn(m, x, y, z, [[r * .7, 0], [r, h * .35], [r * .78, h * .78], [.004, h]], seg, c);
