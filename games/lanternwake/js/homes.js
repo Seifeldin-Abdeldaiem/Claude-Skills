@@ -7,7 +7,7 @@ const LW = 52, LD = 30;
 /* foot: metres outside, room: metres inside, need: what the pile takes, opens: what one feels the morning after */
 export const STAGES = [
   { id: 'home0', n: 'Small cottage', a: 'a small cottage', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
-  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
+  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 9, stone: 4, coins: 25 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
   { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
   { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
   { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 72, stone: 50, coins: 840 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
