@@ -36,7 +36,7 @@ function kit() {
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
   KIT.crowds = {}; for (const t of Object.keys(TYPES)) KIT.crowds[t] = new Crowd(({ crawler, wisp, puff, warden, enju: enjuFoe })[t]?.() || zombie(t), TYPES[t].boss ? 2 : 44);
-  KIT.solid = surf('solid', { nocut: true }); KIT.ground = surf('ground');
+  KIT.solid = surf('solid', { nocut: true }); /* a wall of rock thins out where it would stand between the lens and the hero */ KIT.wall = surf('solid'); KIT.ground = surf('ground');
   return KIT;
 }
 
@@ -78,7 +78,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const shine = (x, z) => { const q = 17 / 768 * 8; x = Math.round(x / q) * q; z = Math.round(z / q) * q; if (sun.target.position.x === x && sun.target.position.z === z && sun.parent === scene) return; sun.target.position.set(x, 0, z); sun.position.set(x + 15, 26, z + 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); };
 
   const B = new Batcher(wild ? 20 : 16), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
-  const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log', 'jars', 'roots'].forEach(n => H[n] && one(n, H[n]));
+  const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, n.startsWith('wall') && !wild ? K.wall : K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log', 'jars', 'roots'].forEach(n => H[n] && one(n, H[n]));
   const G = ['pine0', 'pine1', 'fern0', 'fern1', 'fern2', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), two = k => k + (R() * 2 | 0), green = [1, .25, .7, 0, .15][THEMES.indexOf(theme)] || 0;
   const far = (k, r) => dist[k] > r && k !== exit;
   if (wild) plantWood(); else for (const k of region) {

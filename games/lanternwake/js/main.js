@@ -326,6 +326,8 @@ function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.disp
 /* a home on your land and the spot in front of its door */
 function homeDoor() { const host = net.viewed; for (const it of host ? host.blobs.land.v.items : build.land.items) { const kind = inner.kindOf(it[0]); if (!kind) continue; const c = build.CAT[it[0]], [w, d] = it[3] % 2 ? [c.d, c.w] : [c.w, c.d], a = it[3] * Math.PI / 2, x = W.LAND.x + it[1] + w / 2 + Math.sin(a) * (c.d / 2 + .2), z = W.LAND.z + it[2] + d / 2 + Math.cos(a) * (c.d / 2 + .2); if (hyp(player.x - x, player.z - z) < 2) return [`Go inside ${host ? host.name + '\'s' : S.landAt ? 'the' : 'your'} ${c.home ? 'house' : c.n.toLowerCase()}`, () => { if (host) { const mine = it[4] && net.share.doorOf(host, it[4]); if (mine) net.share.go(mine.id); else if (it[4]) net.visit(host.tag, String(it[4])); else toast('Nobody has moved in yet'); return; } it[4] ??= newKey(); inner.enter(kind, it[4], c.home ? 'Your house' : c.n); }]; } return null; }
 const newKey = () => 1000 + Math.random() * 998000 | 0;
+/* coming down the stairs, the lens takes the side with the most room behind the hero, as near as it can to where they look */
+function openView(x, z, yaw) { let best = yaw, room = -1; for (const o of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.3, -2.3, 3.14]) { const a = yaw + o, sx = Math.sin(a), cz = Math.cos(a); let r = 9; for (const q of [-.9, 0, .9]) for (let t = .3; t < r; t += .3) if (!level.walkable(x + sx * t + cz * q * Math.min(1, t), z + cz * t - sx * q * Math.min(1, t))) { r = t; break; } if (r >= 6.4) return a; if (r > room + .6) { room = r; best = a; } } return best; }
 function goDown(id) {
   const wild = kindOf(id), depth = depthOf(id);
   if (mode === 'cave' && !travelling && !wild) night.did('stairs');
@@ -333,7 +335,7 @@ function goDown(id) {
     trip.down(mode !== 'cave');
     if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l', wild ? 1 : 0); level?.dispose(); fight.leave(); vault.leave(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(id) : undefined, wild, k => { try { return world.models(k); } catch { return null; } }); mode = 'cave'; net.arrived(); level.enter();
     vault.enter(level); level.scene.add(hero.m, slash, motes.m, sparks.m); motes.goal.set(level.theme.glow).multiplyScalar(.7);
-    player.x = level.up.to.x; player.z = level.up.to.z; player.y = 0; player.ry = player.face = level.up.look; view.yaw = level.up.look + Math.PI; view.pitch = .045; player.inv = 1.5; eggs.floor(level);
+    player.x = level.up.to.x; player.z = level.up.to.z; player.y = 0; player.ry = player.face = level.up.look; view.yaw = level.up.look + Math.PI; view.pitch = .045; if (!wild) view.yaw = openView(player.x, player.z, view.yaw); player.inv = 1.5; eggs.floor(level);
     if (!wild) S.deepest = Math.max(S.deepest, depth); setCave(true); sfx.stairs();
     banner(wild ? level.theme.name : level.boss ? 'The Hollow King' : `Floor ${depth}${level.mod ? ': ' + level.mod.n : ''}`); snapCamera(); hud(); save();
   });
