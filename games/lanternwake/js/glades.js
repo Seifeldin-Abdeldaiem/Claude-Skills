@@ -3,7 +3,7 @@ import { smooth } from './mb.js';
 
 /* ways to look and walk along: from, to, half the width, 1: the grass may stand, how far off a giant has to keep. What had seeded itself there goes, and the grass stays low */
 const WAYS = [
-  /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 1], [70.5, -56, 70.5, -57, 3.6, 1], /* between the elders */ [-211, -62, -225, -78, 2.8, 0, 3], [-205, -56, -214, -66, 2.2, 0, 4.5], [-209.6, -66, -209, -66.5, 1],
+  /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 1], [70.5, -56, 70.5, -57, 3.6, 1], /* to the purple boat */ [84, -75, 88.2, -65.5, 2.2, 1], /* between the elders */ [-211, -62, -225, -78, 2.8, 0, 3], [-205, -56, -214, -66, 2.2, 0, 4.5], [-209.6, -66, -209, -66.5, 1],
   /* over the slabs of the court */ [-194, -34, -202.6, -34, 2.4],
   /* the way round Stillmere */ [-207.4, 84, -206, 69, 2.6], [-206, 69, -200, 60, 2.6], /* under the giants */ [-142, -87, -140.6, -99, 2.4], /* to the outflow bridge */ [-143, 60, -159, 61.5, 2.4], [-150, 63, -156, 65, 2.2], [-150, 65, -153, 73, 3.4], /* down to the lake */ [-128, 24.6, -153, 16.4, 3.4], /* the foot of the path to the house under the giants */ [-117, -108.6, -122, -109, 1.7, 1], /* to the shining pool */ [-94, -47, -101.5, -58, 2.7],
 ];
