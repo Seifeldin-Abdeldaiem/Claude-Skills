@@ -29,11 +29,12 @@ export function lite(geo, cell, keep = .82) {
 
 /* [near, middle, far, shadow] */
 const cache = new WeakMap();
-export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = lite(geo, small ? .035 : .075), b = lite(a, small ? .075 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
+export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = geo.userData.mid || lite(geo, small ? .035 : .075), b = lite(a, small ? .075 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
 
 /* every crowd, so that shadows can use their light copies */
 export const CROWDS = new Set();
-export const detailK = { v: 1, grass: 1 };
+/* lens: how much smaller things look through this lens than through the one the distances were measured with */
+export const detailK = { v: 1, grass: 1, lens: 1, far: 1 };
 /* underground only the crowds need light copies */
 export const caveLod = { light() { for (const c of CROWDS) if (c.m.visible && c.m.parent && c.n) c.light(); }, back() { for (const c of CROWDS) c.back(); } };
 

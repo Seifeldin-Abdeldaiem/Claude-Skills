@@ -91,7 +91,7 @@ export function dress(K, { big, white }) {
   /* trees near enough to walk under, and undergrowth at their feet */
   walk(1.7, (px, pz, dx, dz) => {
     const g = landAt(px, pz), W = GROW[g]; if (!W) return; for (const side of [-1, 1]) {
-      const d = (toCam(-dz * side, dx * side) ? 8.6 : 4.5) + R() * R() * 8, x = px - dz * d * side + (R() - .5), z = pz + dx * d * side + (R() - .5), clump = smooth(.30, .52, noise(x * .09 + 11, z * .09)); if (R() < W.t * (g === 'oldroot' || g === 'giants' ? 1 : clump * 1.5) && free(x, z, 1) && roadDist(x, z) > 4.1 && quiet(x, z, 90) && slope(x, z) < .6) { const s = lerp(W.s[0], W.s[1], R()), k = pick(W.k); put(k, x, z, s, R() * 6.283, k === 'palm' ? jit(.2) : null); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); }
+      const d = (toCam(-dz * side, dx * side) ? 8.6 : 4.5) + R() * R() * 8, x = px - dz * d * side + (R() - .5), z = pz + dx * d * side + (R() - .5), clump = smooth(.46, .60, noise(x * .06 + 11, z * .06)); if (R() < W.t * (g === 'oldroot' || g === 'giants' ? .8 : clump * 1.1) && free(x, z, 1) && roadDist(x, z) > 4.1 && quiet(x, z, 90) && slope(x, z) < .6) { const s = lerp(W.s[0], W.s[1], R()), k = pick(W.k); put(k, x, z, s, R() * 6.283, k === 'palm' ? jit(.2) : null); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); }
       if (R() < W.l) { const e = 2.7 + R() * R() * 4, a = px - dz * e * side, b = pz + dx * e * side; if (free(a, b, 0) && roadDist(a, b) > 2.5 && !snowy(a, b) && hAt(a, b) > .4) put(pick(W.low), a, b, .75 + R() * .65); }
     }
   });

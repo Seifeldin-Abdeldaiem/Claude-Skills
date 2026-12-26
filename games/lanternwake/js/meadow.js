@@ -6,7 +6,7 @@ import { rng, noise, hyp } from './mb.js';
 import { detailK } from './speed.js';
 import { inTown } from './ground.js';
 
-const CH = 24, TILES = CH * CH, REACH = 84, FADE = 52, CAP = 4700, STEP = 110, ROWS = 48, AHEAD = 24;
+const CH = 24, TILES = CH * CH, REACH = 72, FADE = 40, CAP = 4700, STEP = 110, ROWS = 48, AHEAD = 24;
 const ORDER = (() => { const R = rng(4711), a = Uint16Array.from({ length: TILES }, (_, i) => i); for (let i = TILES - 1; i > 0; i--) { const j = R() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; })();
 
 export class Meadow {
@@ -29,8 +29,8 @@ export class Meadow {
     /* first how thick it grows on each square metre, a few at a time */
     if (p.row < TILES) { const end = most > 1e6 ? TILES : Math.min(TILES, p.row + ROWS); for (let k = p.row; k < end; k++) { const n = p.many[k] = this.thick(x0 + k % CH + .5, z0 + (k / CH | 0) + .5) - R(); if (n > p.top) p.top = n; } p.row = end; if (end < TILES || most < 1e6) return false; }
     while (p.pass < p.top) {
-      while (p.at < TILES) { const k = ORDER[p.at++]; if (p.many[k] <= p.pass) continue; const x = x0 + k % CH + R(), z = z0 + (k / CH | 0) + R(), tall = R() < .6 ? 1 : 1.42, s = .75 + R() * .7, r = R() * 6.28, q = R(), y = this.hAt(x, z); if (y < .3 || this.bare(x, z) || p.n >= CAP) continue; if (Math.abs(this.hAt(x + .4, z) - y) + Math.abs(this.hAt(x, z + .4) - y) > .34) continue;
-        const o = p.n * 16, c = Math.cos(r) * s, e = Math.sin(r) * s; M[o] = c; M[o + 1] = 0; M[o + 2] = -e; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = s * tall; M[o + 6] = 0; M[o + 7] = 0; M[o + 8] = e; M[o + 9] = 0; M[o + 10] = c; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y - .02; M[o + 14] = z; M[o + 15] = 1;
+      while (p.at < TILES) { const k = ORDER[p.at++]; if (p.many[k] <= p.pass) continue; const x = x0 + k % CH + R(), z = z0 + (k / CH | 0) + R(), far = R(), s = .72 + R() * .55, k0 = noise(x * .13 + 60, z * .13), tall = .50 + 1.05 * k0 * k0 * 1.6 + (far > .93 ? .55 : far * .22), /* grown in drifts, short here and high there, and all of it combed by the same wind */ bend = (.10 + .42 * noise(x * .07, z * .07 + 20)) * s * tall, r = R() * 6.28, q = R(), y = this.hAt(x, z); if (y < .3 || this.bare(x, z) || p.n >= CAP) continue; if (Math.abs(this.hAt(x + .4, z) - y) + Math.abs(this.hAt(x, z + .4) - y) > .34) continue;
+        const o = p.n * 16, c = Math.cos(r) * s, e = Math.sin(r) * s; M[o] = c; M[o + 1] = 0; M[o + 2] = -e; M[o + 3] = 0; M[o + 4] = .856 * bend; M[o + 5] = s * tall; M[o + 6] = .518 * bend; M[o + 7] = 0; M[o + 8] = e; M[o + 9] = 0; M[o + 10] = c; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y - .02; M[o + 14] = z; M[o + 15] = 1;
         const v = .7 + noise(x * .2, z * .2) * .7, u = p.n * 3; T[0] = T[1] = T[2] = 1; this.hue(x, z, T); C[u] = v * (.8 + q * .35) * T[0]; C[u + 1] = v * T[1]; C[u + 2] = v * .8 * T[2]; p.n++; if (--most <= 0) return false; }
       p.at = 0; p.pass++;
     }
@@ -48,7 +48,7 @@ export class Meadow {
   }
   /* far patches have simpler blades and fewer of them */
   look(at) {
-    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < 8 * k ? 0 : d < 22 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.24, Math.min(1, 1.06 - d / 36)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
+    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * detailK.lens * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < .6 ? 0 : d < 10 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.16, Math.min(1, 1.04 - d / 26)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
   }
   /* the ground under some squares has changed */
   redo(x0, z0, x1, z1) { for (const [k, p] of [...this.live]) if (p.cx + CH / 2 > x0 && p.cx - CH / 2 < x1 && p.cz + CH / 2 > z0 && p.cz - CH / 2 < z1) { const i = this.queue.indexOf(p); if (i >= 0) this.queue.splice(i, 1); this.free.push(p); const q = this.sow(p.i, p.j); this.live.set(k, q); this.grow(q, 1e9); } this.list = [...this.live.values()]; }

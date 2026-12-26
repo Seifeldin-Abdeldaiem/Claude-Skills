@@ -4,7 +4,7 @@
    To friends in the same kitchen a place is sent as six numbers. */
 import { DISHES, DK, span, medal, bowls } from './cookery.js';
 import { plateGeo, foldGeo, doughGeo, eggLayer, eggRoll, eggPan, pullGeo, stickRaw, bunRaw, cakeTin, honeyTop, honeyLine, potTop, floats } from './plates.js';
-import { PROP, HOT, PIN, LID, mallet, steamLid } from './kitchenware.js';
+import { PROP, HOT, PIN, LID, mallet, steamLid, ladle, sticks } from './kitchenware.js';
 
 export const PLACES = 8, DONE = 9; const B = 0, M = 1, POT = 2, PAN = 3, STEAM = 4, OVN = 5, FIRE = 6;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), r2 = x => Math.round((x || 0) * 100) / 100;
