@@ -138,9 +138,9 @@ export const workbench = () => draw(92, (P, R) => {
 /* the bent lamp post of every road: one long crook of ash wood, a rope wound where the arm begins, a paper moon at its tip. Under 600 triangles, for there are 150 of them */
 export const lampPost = () => draw(5, (P, R) => {
   P.tube([[0, -.15, 0, .072], [-.035, .70, .010, .060], [-.036, 1.45, 0, .054], [-.004, 2.15, -.010, .049], [.085, 2.62, 0, .044], [.245, 2.90, 0, .039], [.445, 2.965, 0, .034], [.585, 2.875, 0, .029], [.648, 2.735, 0, .022]], (u, v) => mixp(tone(HUE.wood, .84 + .30 * nz(u * 4, v * 9)), MOSS, ss(.15, .0, v) * .65), { nu: 6, nv: 16, rough: .07, cap: false });
-  for (const [x, z, s, i] of [[.11, .08, .14, 2], [-.12, .05, .11, 4]]) P.rock(x, .03, z, [s, s * .72, s * .86], i, STONE, .5, .65, 0); P.tube([[-.012, 1.92, 0, .062], [-.004, 2.06, 0, .061]], HUE.lac, { nu: 6, nv: 1, cap: false }); P.tube([[.028, 1.95, .052, .012], [.060, 1.84, .072, .015], [.052, 1.72, .070, .006]], HUE.lac, { nu: 4, nv: 2, cap: false, fx: () => [.25, 0, .8, .2] }); lampion(P, .645, 2.78, 0, .235, PAPER, { cord: .10, sway: .35, nu: 11, nv: 8, tall: 1.02 });
+  for (const [x, z, s, i] of [[.11, .08, .14, 2], [-.12, .05, .11, 4]]) P.rock(x, .03, z, [s, s * .72, s * .86], i, STONE, .5, .65, 0); P.tube([[-.012, 1.92, 0, .062], [-.004, 2.06, 0, .061]], HUE.lac, { nu: 6, nv: 1, cap: false }); P.tube([[.028, 1.95, .052, .012], [.060, 1.84, .072, .015], [.052, 1.72, .070, .006]], HUE.lac, { nu: 4, nv: 2, cap: false, fx: () => [.25, 0, .8, .2] }); lampion(P, .645, 2.78, 0, .235, PAPER, { cord: .10, sway: .35, nu: 20, nv: 10, tall: 1.02 });
 });
-export const lant = () => draw(10, P => lampion(P, 0, 0, 0, .19, [[1, .88, .64], [1, .66, .36]], { cord: .08, sway: .45, nu: 13, nv: 9 }), 1);
+export const lant = () => draw(10, P => lampion(P, 0, 0, 0, .19, [[1, .88, .64], [1, .66, .36]], { cord: .08, sway: .45, nu: 18, nv: 10 }), 1);
 
 /* a stone lantern that has stood in the grass for a long time: a lotus foot, a waisted shaft, a fire box with cut windows, a six-sided roof with turned-up corners */
 export const stoneLamp = () => draw(3, (P, R) => {
