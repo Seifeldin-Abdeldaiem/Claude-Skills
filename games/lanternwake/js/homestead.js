@@ -5,16 +5,21 @@ import { T, H, N, LAND, BASE } from './ground.js';
 import { HN, pond } from './lands.js';
 
 const POND = { x: 87.4, z: -50.2, rx: 5.2, rz: 3.1 };
-const TRAIL = [[49.5, -29], [53, -28.8], [57, -27.2], [61.5, -26.6], [66, -28.2], [71, -30.6], [76, -31], [80, -29]];
+/* The land is laid out like the first dusk picture: whoever stands at LOOK and faces the setting sun has the old maple and its swing on the left, a path that bends, and the house at the end of it on the right */
+export const LOOK = { x: 74, z: -19.5, yaw: 1.287 };
+const RX = .28, RZ = -.96, seat = (a, b) => [LOOK.x + RX * a + RZ * (6.4 - b), LOOK.z + RZ * a - RX * (6.4 - b)];
+const TRAIL = [[49.5, -29], [53, -26.2], [58, -23.9], [63, -23.0], [68, -22.4], [72.4, -20.4]], HOMEWAY = [[.2, 13], [.3, 8], [-1.0, 3.2], [.3, -.6], [2.5, -2.7], [4.3, -4.05], [5.0, -5.2]].map(q => seat(...q));
+/* where the eye goes from the first spot: nothing tall is planted there, so that the hills stand free */
+export const vista = (x, z) => { const a = x - LOOK.x, b = z - LOOK.z, f = a * RZ - b * RX, r = a * RX + b * RZ; return f > 20 && f < 95 && Math.abs(r - f * .10) < f * .50; };
 /* metres from the middle of the worn path */
-const off = (x, z) => { let d = 1e9; for (let i = 0; i < TRAIL.length - 1; i++) { const [ax, az] = TRAIL[i], [bx, bz] = TRAIL[i + 1], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return d; };
+const off = (x, z) => { let d = 1e9; for (const L of [TRAIL, HOMEWAY]) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1], ux = bx - ax, uz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return d; };
 /* 0 grass .. 1 bare earth */
-export const trail = (x, z) => x < LAND.x - 1 || x > 82 || z < -34 || z > -23 ? 0 : smooth(1.25, .55, off(x, z) + (noise(x * .8, z * .8) - .5) * .9) * smooth(82, 74, x);
+export const trail = (x, z) => x < LAND.x - 1 || x > 86 || z < -39.5 || z > -11 ? 0 : smooth(1.25, .55, off(x, z) + (noise(x * .8, z * .8) - .5) * .9) * smooth(84, 77, x);
 /* the old trees: kind, x, z, size */
-const GROVE = [['oak1', 77.5, -35.2, 1.45], ['sakura0', 60.5, -34.6, 1.25], ['gold2', 91.5, -31.5, 1.25], ['maple0', 97.6, -17.4, 1.2], ['oak0', 69.5, -15.2, 1.2], ['sakura2', 84.4, -20.6, 1.1]];
+const GROVE = [['oak1', 87.5, -36.6, 1.35], ['maple1', 52.4, -13.4, 1.1], ['gold2', 91.5, -31.5, 1.25], ['maple0', 97.6, -17.4, 1.2], ['oak0', 95.5, -26.0, 1.2], ['sakura2', 88.0, -13.4, 1.1]];
 
 export function homestead(K) {
-  const { B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, get, solid } = K, R = rng(6107), jit = () => { const v = .82 + R() * .4; return [v * (.92 + R() * .16), v, v * (.92 + R() * .16)]; };
+  const { B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, lights, get, solid } = K, R = rng(6107), jit = () => { const v = .82 + R() * .4; return [v * (.92 + R() * .16), v, v * (.92 + R() * .16)]; };
   /* the pond is dug after everything else has found its place: whatever stood there moves out */
   const held = new Set(nodes.flatMap(n => n.handles)); for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const e = list[i].m.elements; if (pond(POND, e[12], e[14]) < 1.12 && !held.has(list[i])) list.splice(i, 1); }
   for (let j = Math.floor((POND.z - 6 + H) * 2); j < (POND.z + 6 + H) * 2; j++) for (let i = Math.floor((POND.x - 8 + H) * 2); i < (POND.x + 8 + H) * 2; i++) { const x = i / 2 - H, z = j / 2 - H, p = pond(POND, x, z) + (noise(x * .7, z * .7) - .5) * .16; HG[j * HN + i] = lerp(HG[j * HN + i], -1.15, smooth(1.24, .74, p)); }
@@ -31,5 +36,13 @@ export function homestead(K) {
   /* two big jars and low hedges make the gate a gate */
   for (const s of [-1, 1]) { B.add('pots', LAND.x - 1.0, hAt(LAND.x - 1, -29 + s * 3.5), -29 + s * 3.5, .85, s); put('azalea', LAND.x - 1.1, -29 + s * 4.8, .8); put('bush', LAND.x - 1.1, -29 + s * 6.0, .75); }
   const grove = GROVE.map(([k, x, z, s]) => { shape(x, z, 0, 0, .28 * s); const n = { gone: false }; K.last().n = n; return { x, z, n, h: B.add(k, x, BASE, z, s, R() * 6, jit()) }; });
+  /* the picture itself */
+  const prop = (k, a, b, s = 1, ry = 0, foot = .1, dy = 0) => { const [x, z] = seat(a, b), n = { gone: false }; if (foot) { shape(x, z, 0, 0, foot); K.last().n = n; } const o = { x, z, n, h: B.add(k, x, BASE + dy, z, s, ry, [1, 1, 1]) }; grove.push(o); return o; }, YAW = LOOK.yaw;
+  prop('oldmaple0', -5.4, -3.8, 1, YAW, .52); { const [x, z] = seat(-5.4 + 2.45, -3.1); light(x, 3.2, z, [1, .62, .26], 1.9, 6.5, true); lights.at(-1).n = grove.at(-1).n; }
+  for (const [a, b, r] of [[-2.05, 1.35, 0], [3.35, -1.75, Math.PI]]) { const p = prop('lamp', a, b, .84, YAW + r, .12); const [x, z] = seat(a + (r ? -.55 : .55), b); light(x, 2.1, z, [1, .62, .26], 2.2, 7.5, true); lights.at(-1).n = p.n; }
+  for (const L of [[[-2.2, 9.6], [-2.4, 7.0], [-3.1, 4.9], [-3.5, 2.6]], [[2.5, 1.0], [3.7, -.9], [5.3, -2.0], [7.6, -2.2], [9.7, -3.1]]]) L.forEach((q, i) => { prop('ropepost0', ...q, .92 + (i * .37 % .2), YAW + i, .09); const w = L[i + 1]; if (!w) return; const [x0, z0] = seat(...q), [x1, z1] = seat(...w), l = Math.hypot(x1 - x0, z1 - z0); prop('rope0', ...q, [l, .94, 1], Math.atan2(z0 - z1, x1 - x0), 0); });
+  for (const [a, b, s] of [[-2.8, 1.0, .62], [2.3, -.4, .36], [-7.8, -5.6, .85], [10.6, -5.4, .7]]) prop('heap' + (s * 10 | 0) % 2, a, b, s, a * 2, .5 * s, -.10 * s);
+  for (const [a, b, s] of [[-2.0, 4.6, 1], [-1.7, 5.3, .8], [1.6, 2.0, 1], [2.0, 1.2, .8], [-3.4, -1.6, 1.1], [-2.6, -2.5, .9], [-6.6, -.9, 1.1]]) prop('flower2', a, b, s, a * 3, 0);
+  for (const [a, b, s] of [[-3.3, 7.2, 1.1], [-4.2, 6.4, 1], [3.7, 6.0, 1.05], [-9.8, 1.6, 1.1], [8.8, 5.0, 1.1], [7.9, 4.2, 1], [11.5, -2.0, 1]]) prop('fern0', a, b, s, YAW + a, 0);
   return { trail, grove };
 }

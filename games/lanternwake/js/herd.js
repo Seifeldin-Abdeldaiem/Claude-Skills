@@ -173,7 +173,7 @@ export class Stage {
   /* keep the shadow square around the player, moving in whole steps so that edges never crawl */
   frame(x, z, size) {
     const tx = HALF * 2 / size, st = Math.round(PAD / tx) * tx, n = this.n, a = Math.round((x * this.X.x + z * this.X.z) / st) * st, b = Math.round((x * this.Y.x + z * this.Y.z) / st) * st; if (a === this.a && b === this.b) return; this.a = a; this.b = b; this.stale = true;
-    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); this.moon.target.position.copy(this.spot); this.moon.position.copy(this.spot).addScaledVector(n, 70); this.moon.updateMatrixWorld(); this.moon.target.updateMatrixWorld();
+    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); this.moon.target.position.copy(this.spot); this.moon.position.copy(this.spot).addScaledVector(n, 70); /* the lower the light, the further a surface must be from its own shadow */ this.moon.shadow.normalBias = .045 + .016 / Math.max(.09, n.y); this.moon.updateMatrixWorld(); this.moon.target.updateMatrixWorld();
   }
   refill() { this.stale = false; for (const h of this.herds) h.cast(this.X, this.Y, this.spot, HALF); }
 }

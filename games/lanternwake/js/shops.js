@@ -65,7 +65,7 @@ export function initShops(G) {
   function make(M) { const f = SHOPS[M.sid].fig; if (!f || M.geo) return; M.geo = figure({ seed: 500 + IDS.indexOf(M.sid) * 17, skin: 0xf2c6a0, res: .028, ...f }); M.c = new Crowd(M.geo, 1, world.scene); }
   const dist = (x, z) => hyp(x - player.x, z - player.z), hour = () => sky.hour;
   /* Wade, on the evenings after the nets */
-  const visit = () => Z().er.cup === 3 && hour() >= 5.7 && hour() < 7.4, bench = spotOf(W.sites.tea, -1.62, 2.18), home = [by.fish.x, by.fish.y, by.fish.z];
+  const visit = () => Z().er.cup === 3 && hour() >= 6 && hour() < 7.5, bench = spotOf(W.sites.tea, -1.62, 2.18), home = [by.fish.x, by.fish.y, by.fish.z];
 
   /* ---- the night wagon ---- */
   let now = 0, wag = null, held = false, lastDay = -1; const M0 = by.wagon, HARD = [[-1.6, 0, .95], [-.4, 0, 1.0], [.7, 0, .95], [2.4, 0, .95], [3.6, 0, .75]];

@@ -6,8 +6,8 @@ export const HOME_KEY = 999999;
 const LW = 52, LD = 30;
 /* foot: metres outside, room: metres inside, need: what the pile takes, opens: what one feels the morning after */
 export const STAGES = [
-  { id: 'home0', n: 'Lean-to', a: 'a lean-to', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
-  { id: 'home1', n: 'Cottage', a: 'a cottage', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
+  { id: 'home0', n: 'Small cottage', a: 'a small cottage', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
+  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
   { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
   { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
   { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 72, stone: 50, coins: 840 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
@@ -20,7 +20,7 @@ export const HOME_CAT = Object.fromEntries(STAGES.map((s, i) => [s.id, { n: s.n,
 export const HOME_ROOMS = Object.fromEntries(STAGES.map(s => [s.id, s.room]));
 
 /* ---- where it stands. The middle of the front edge, with the door, stays where it is while the house grows behind it ---- */
-const DOOR = [8, 10];
+const DOOR = [14, 10], FACE = 1; /* it looks east, down the path to where the old maple stands */
 export const rectAt = (st, x, z, r = 0) => { const [w, d] = STAGES[st].foot; return r === 0 ? [x - w / 2, z - d, w, d] : r === 2 ? [x - w / 2, z, w, d] : r === 1 ? [x - d, z - w / 2, d, w] : [x, z - w / 2, d, w]; };
 export const doorOf = it => { const [w, d] = STAGES[stageOf(it[0])].foot, r = it[3] | 0; return r === 0 ? [it[1] + w / 2, it[2] + d] : r === 2 ? [it[1] + w / 2, it[2]] : r === 1 ? [it[1] + d, it[2] + w / 2] : [it[1], it[2] + w / 2]; };
 const hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
@@ -36,13 +36,13 @@ function nearest(list, CAT, st, x0, z0, r, far = 1e9) { let best = null, bd = fa
 export const homeOf = land => land?.items?.find(i => stageOf(i[0]) >= 0) || null;
 export const stage = land => { const h = homeOf(land); return h ? stageOf(h[0]) : -1; };
 const itemAt = (st, x, z, r) => { const q = rectAt(st, x, z, r); return [STAGES[st].id, q[0], q[1], r, HOME_KEY]; };
-export const freshHouse = () => itemAt(0, ...DOOR, 0);
+export const freshHouse = () => itemAt(0, ...DOOR, FACE);
 /* Every land gets its house, also one from before there were houses: near the gate if there is room to grow, else wherever it fits, never on top of anything */
 export function settle(land, CAT) {
   const all = land.items.filter(i => Array.isArray(i) && stageOf(i[0]) >= 0).sort((a, b) => stageOf(b[0]) - stageOf(a[0]));
   if (all.length) { const h = all[0]; h[4] = HOME_KEY; if (![0, 1, 2, 3].includes(h[3])) h[3] = 0; if (all.length > 1) land.items = land.items.filter(i => i === h || !Array.isArray(i) || stageOf(i[0]) < 0); return h; }
-  const list = known(land, CAT); let best = null, bs = 1e9; for (let s = LAST; s >= 0; s--) { const p = nearest(list, CAT, s, ...DOOR, 0); if (p && p[2] + (LAST - s) * 7 < bs) { bs = p[2] + (LAST - s) * 7; best = p; } }
-  if (!best) return null; const h = itemAt(0, best[0], best[1], 0); land.items.push(h); return h;
+  const list = known(land, CAT); let best = null, bs = 1e9; for (let s = LAST; s >= 0; s--) { const p = nearest(list, CAT, s, ...DOOR, FACE); if (p && p[2] + (LAST - s) * 7 < bs) { bs = p[2] + (LAST - s) * 7; best = p; } }
+  if (!best) return null; const h = itemAt(0, best[0], best[1], FACE); land.items.push(h); return h;
 }
 /* Can it grow, and what has to give way? Buildings and trees people paid for never vanish: small things step aside, or the house moves over a little */
 const small = (i, CAT) => { const c = CAT[i[0]]; return !c.rent && !c.folk && !c.home && c.w * c.d <= 9; };
@@ -128,10 +128,11 @@ export const boon = (S, night, dish) => !!S.home && S.home.ate === night && S.ho
 const BRINGS = [
   [['mat', 0, 0, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0]],
   [['stove', 4, 0, 0], ['fern', 0, 5, 0]],
-  [['rug', 3, 3.5, 0], ['ikebana', 7.5, 0, 0]],
-  [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0]],
-  [['guest', 9, 3, 0], ['screen', 6, 3, 0], ['andonI', 10.5, 6, 0]],
-  [['ladder', 8.5, 0, 0], ['pend', 5, 6, 0]],
+  [['rug', 3, 3.5, 0], ['ikebana', 7.5, 0, 0], ['tansu', 0, 3, 1], ['scroll', 0, 3.25, 1]],
+  [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0], ['long', 6.5, 2, 0], ['bonsai', 0, 6.5, 0]],
+  /* paper walls make a room of its own in the corner, with a way in beside the wall */
+  [['part', 7.5, 5, 0], ['part', 7, 5, 1], ['part', 7, 7, 1], ['guest', 9, 6, 0], ['andonI', 8, 6, 0], ['shelf', 8, 0, 0], ['bamboo', 10.5, 0, 0]],
+  [['ladder', 11, 0, 0], ['irori', 3, 7, 0], ['pend', 3.25, 7.75, 0], ['cat', 5, 7, 0], ['koto', 0, 8.5, 1], ['maple', 11, 3, 0]],
 ];
 export const OWN = ['mat', 'keep', 'stove', 'pantry', 'guest', 'ladder'];
 /* add what a stage brings to a room that may already be full of things. put(room, piece, w, d) finds the nearest free place, or null */

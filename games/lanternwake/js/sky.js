@@ -16,8 +16,8 @@ const DAY = { top: [.10, .30, .74], hor: [.50, .72, .90], sun: [1, .90, .74], li
 const PHASE = [
   [0, { ...DAY, top: [.13, .32, .70], hor: [.70, .72, .70], sun: [1, .80, .54], li: 4.5, amb: [.18, .21, .27], hemi: 1.05 }],
   [.9, DAY], [4.2, DAY],
-  [5.2, { ...DAY, top: [.14, .26, .60], hor: [.95, .58, .30], sun: [1, .60, .24], li: 7.4, amb: [.140, .170, .285], sky: [.50, .60, 1.0], gnd: [.44, .34, .24], hemi: 1.05 }],
-  [5.8, { ...DAY, top: [.13, .15, .38], hor: [.92, .36, .16], sun: [1, .42, .16], li: 6.0, amb: [.14, .125, .18], sky: [.72, .56, .74], gnd: [.36, .24, .16], hemi: .85, star: .04, day: .72, lit: .22 }],
+  [5.2, { ...DAY, top: [.14, .26, .60], hor: [.95, .58, .30], sun: [1, .60, .24], li: 7.4, amb: [.140, .170, .285], sky: [.50, .60, 1.0], gnd: [.44, .34, .24], hemi: 1.05, lit: .42 }],
+  [5.8, { ...DAY, top: [.13, .15, .38], hor: [.92, .36, .16], sun: [1, .42, .16], li: 6.0, amb: [.14, .125, .18], sky: [.72, .56, .74], gnd: [.36, .24, .16], hemi: .85, star: .04, day: .72, lit: .86 }],
   [6.4, { ...DARK, top: [.045, .06, .17], hor: [.24, .10, .13], sun: [1, .46, .34], li: .5, amb: [.060, .064, .092], hemi: .74, star: .4, day: .10, lit: .94 }],
   [6.5, { ...DARK, top: [.036, .05, .15], hor: [.17, .085, .115], sun: [.80, .58, .66], li: .04, amb: [.050, .060, .084], hemi: .66, star: .5, day: .05, lit: 1 }],
   [7, DARK], [10.7, DARK],
@@ -31,7 +31,7 @@ const tmpV = new THREE.Vector3();
 const SUNRISE = 11, SUNSET = 6.5, UP = new THREE.Vector3(0, 1, 0);
 function lightDir(h, out) {
   if (h > SUNSET && h < SUNRISE) { const a = 3.46 + (h - 8.75) * .10; return out.set(Math.cos(a) * .775, .632, Math.sin(a) * .775); }
-  const u = ((h >= SUNRISE ? h - 12 : h) + 1) / 7.5, t = .40 + u * 2.30, a = -.42, s = Math.sin(t), c = Math.cos(t), low = h < SUNSET ? smooth(3.7, 5.3, h) * .58 : 0; /* towards evening it sinks fast, and shadows reach across the road */ return out.set(Math.cos(a) * c + .22 * s, .90 * s * (1 - low), Math.sin(a) * c + .38 * s).normalize();
+  const u = ((h >= SUNRISE ? h - 12 : h) + 1) / 7.5, t = .40 + u * 2.30, a = -.42 + .97 * smooth(1.2, 5.2, h < SUNRISE ? h : 0), /* it goes down over the open country, not over the roofs of the town */ s = Math.sin(t), c = Math.cos(t), low = h < SUNSET ? smooth(3.7, 5.5, h) * .82 : 0; /* towards evening it sinks fast, and shadows reach across the road */ return out.set(Math.cos(a) * c + .22 * s, .90 * s * (1 - low), Math.sin(a) * c + .38 * s).normalize();
 }
 /* materials that read the lantern field by themselves follow the lanterns as well */
 function dimmable(m) { const u = m.uniforms; if (!u?.uLFA || u.uLit) return; let hit = false; for (const k of ['vertexShader', 'fragmentShader']) { const s = m[k].replace(/texture2D\(uLFA,([^()]*)\)\.rgb/g, '(texture2D(uLFA,$1).rgb*uLit)'); if (s !== m[k]) { hit = true; m[k] = (/^\s*precision/.test(s) ? s.replace(';', '; uniform float uLit;') : 'uniform float uLit; ' + s); } } if (hit) { u.uLit = U.uLit; m.needsUpdate = true; } }
@@ -72,7 +72,7 @@ export class Sky {
     this.dome.renderOrder = 2.5; /* last, so that only sky that is really seen gets painted */ this.dome.frustumCulled = false; world.scene.add(this.dome); world.scene.background = null; this.n = V3(); this.dirT = 0; this.was = V3(); world.scene.traverse(o => { for (const m of [].concat(o.material || [])) dimmable(m); });
     this.fx = Object.fromEntries([['rain', 3400], ['splash', 640], ['snow', 1700], ['leaf', 260]].map(([k, n]) => { const m = falling(k, n, U.uHero.value); world.scene.add(m); return [k, m]; }));
   }
-  get hour() { return (this.S.time % NIGHT) / NIGHT * 12; }          // two hours each, from 08:00
+  get hour() { return this.stage ?? (this.S.time % NIGHT) / NIGHT * 12; }          // two hours each, from 08:00
   get clock() { return clockOf(this.hour); }                         // 0 to 24
   /* hours since 18:00, 0 to 24: under 12 it is evening or night, above 14 it is day */
   get late() { return (this.hour * 2 + 14) % 24; }
@@ -105,7 +105,7 @@ export class Sky {
     { U.uAmb.value.copy(w.amb); U.uWet.value = this.wet; U.uSnow.value = sn; U.uWind.value = p.wind; U.uRain.value = p.rain; U.uHaze.value = p.haze; U.uDay.value = day; U.uLit.value = clamp(Math.max(this.lit, ov * .0)); U.uCld.value = day * clamp(1 - veil * 1.6) * smooth(.02, .2, p.cloud) * .62; }
     for (const s of w.shrines || []) if (!s.lit) s.orb.material.color.setRGB(lerp(.0035, .30, day), lerp(.006, .36, day), lerp(.008, .38, day));
     this.small.update(this);
-    atHour(h, p.cloud, p.rain); lightDir(h, this.u.uSun.value); if (h > SUNSET && h < 7.4) TONE.p_sun.value.copy(lightDir(SUNSET - .01, tmpV)).setY(Math.max(-.1, .19 - (h - SUNSET) * .30)).normalize(); else if (h > 10.4 && h < SUNRISE) TONE.p_sun.value.copy(lightDir(SUNRISE, tmpV)).setY(Math.max(-.1, .3 - (SUNRISE - h) * .6)).normalize(); else TONE.p_sun.value.copy(this.u.uSun.value); this.u.uSunC.value.set(...sun); this.aim(dt); if (w.water) { const q = w.water.uniforms; q.uMoon.value.copy(this.n); q.uSunC?.value.set(...sun).multiplyScalar(w.moon.intensity * .16); q.uSky?.value.set(lerp(hor[0], top[0], .45), lerp(hor[1], top[1], .45), lerp(hor[2], top[2], .45)); }
+    atHour(h, p.cloud, p.rain); lightDir(h, this.u.uSun.value); if (h > SUNSET && h < 7.4) TONE.p_sun.value.copy(lightDir(SUNSET - .01, tmpV)).setY(Math.max(-.1, .105 - (h - SUNSET) * .23)).normalize(); else if (h > 10.4 && h < SUNRISE) TONE.p_sun.value.copy(lightDir(SUNRISE, tmpV)).setY(Math.max(-.1, .3 - (SUNRISE - h) * .6)).normalize(); else TONE.p_sun.value.copy(this.u.uSun.value); this.u.uSunC.value.set(...sun); this.aim(dt); if (w.water) { const q = w.water.uniforms; q.uMoon.value.copy(this.n); q.uSunC?.value.set(...sun).multiplyScalar(w.moon.intensity * .16); q.uSky?.value.set(lerp(hor[0], top[0], .45), lerp(hor[1], top[1], .45), lerp(hor[2], top[2], .45)); }
     const lit = V3(...am).multiplyScalar(lerp(9, 5.5, day)).addScalar(.18 + fl * 3); for (const [n, v] of [['rain', p.rain], ['splash', p.rain], ['snow', p.snow], ['leaf', p.leaf]]) { const m = this.fx[n]; m.visible = v > .02; m.material.uniforms.uAmt.value = v; m.material.uniforms.uLit.value.copy(lit); }
     this.audio.setRain(surface ? p.rain : 0, surface ? clamp((p.wind - .8) / 2.6) : 0);
   }
