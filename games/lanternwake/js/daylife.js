@@ -12,16 +12,16 @@ export class DayLife {
     this.w = w; this.u = { uTime: U.uTime, uSize: U.uSize, uWind: U.uWind, uHero: U.uHero, uHgt: U.uHgt, uAmt: { value: 0 }, uSun: { value: new THREE.Vector3(1, 1, 1) } };
     this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, vertexShader: `attribute vec4 a,b; uniform float uTime,uSize,uWind,uAmt; uniform vec3 uHero; uniform sampler2D uHgt; varying vec2 q; varying vec3 c; varying vec2 k;
       float gr(vec2 p){ return texture2D(uHgt,p/uSize+.5).r; }
-      void main(){ q=position.xz; vec2 B=vec2(38.,34.); float t=uTime; vec3 p; vec2 h; float flap,s;
+      void main(){ q=position.xz; vec2 B=vec2(38.,34.); float t=uTime; vec3 p,mid; vec2 h; float flap,s;
         if(a.w<.5){ /* wings. Over water the same creature is a dragonfly: straight dashes and a stop, four narrow wings */
           vec2 o=a.xy*B+vec2(t*.22*(b.x-.5),t*.18*(b.y-.5)); o=mod(o-uHero.xz+B*.5,B)-B*.5+uHero.xz; float wet=step(gr(o),-.12); float sp=mix(.55+.5*b.z,.22+.2*b.z,wet),u=t*sp+b.w*50.;
           vec2 f0=vec2(sin(u)+.45*sin(u*2.3+b.x*6.),cos(u*.87+b.y*6.)+.4*sin(u*1.9)); float z=floor(u*1.6),e=smoothstep(.55,1.,fract(u*1.6)); vec2 d0=vec2(sin(z*2.4+b.x*9.),cos(z*3.1+b.y*9.)),d1=vec2(sin((z+1.)*2.4+b.x*9.),cos((z+1.)*3.1+b.y*9.));
           vec2 x=o+mix(f0*1.5,mix(d0,d1,e)*2.6,wet); h=wet>.5?normalize(d1-d0+vec2(.001)):normalize(vec2(cos(u)+.9*cos(u*2.3+b.x*6.),-.87*sin(u*.87+b.y*6.)+.7*cos(u*1.9))+vec2(.001));
           float g=max(gr(x),0.),rest=(1.-wet)*smoothstep(.55,.9,sin(t*.21+b.z*40.)); p=vec3(x.x,g+mix(.55+.75*a.z+.20*sin(t*2.3+b.x*20.)+.10*sin(t*5.1+b.y*9.),.38+.35*a.z+.05*sin(t*3.),wet),x.y); p.y=mix(p.y,p.y*.92,rest);
           flap=wet>.5?.12*sin(t*70.+b.x*9.):mix(.25+.95*abs(sin(t*(8.+4.*b.x)+b.y*20.)),1.15,rest); s=mix(.075+.03*b.z,.13,wet); float r=b.w; c=wet>.5?mix(vec3(.16,.62,.75),vec3(.80,.24,.12),step(.6,r)):r<.3?vec3(1.,.93,.78):r<.52?vec3(1.,.72,.10):r<.72?vec3(.30,.55,1.):r<.86?vec3(1.,.42,.12):vec3(.95,.55,.85); k=vec2(wet,0.);
-          p+=(vec3(h.y,0.,-h.x)*position.x*cos(flap)+vec3(0.,1.,0.)*abs(position.x)*sin(flap)+vec3(h.x,0.,h.y)*position.z)*s*smoothstep(1.6,3.,distance(cameraPosition,p)); }
+          mid=p; p+=(vec3(h.y,0.,-h.x)*position.x*cos(flap)+vec3(0.,1.,0.)*abs(position.x)*sin(flap)+vec3(h.x,0.,h.y)*position.z)*s*smoothstep(1.6,3.,distance(cameraPosition,p)); }
         else { vec2 o=a.xy*B+vec2(t*(.35+.25*b.x),t*.14)*(.5+.5*uWind); o=mod(o-uHero.xz+B*.5,B)-B*.5+uHero.xz; p=vec3(o.x+.3*sin(t*.7+b.y*9.),max(gr(o),0.)+.5+3.2*a.z+.35*sin(t*.5+b.z*20.),o.y); k=vec2(0.,1.); c=vec3(1.); vec4 e=viewMatrix*vec4(p,1.); e.xy+=vec2(position.x,position.z)*.085*step(b.w,uAmt)*step(.1,gr(o)); gl_Position=projectionMatrix*e; if(uAmt<.02||step(b.w,uAmt)<.5) gl_Position=vec4(2.,2.,2.,1.); return; }
-        vec4 e=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*e; vec2 dd=abs(p.xz-uHero.xz)/B; if(b.z>uAmt||max(dd.x,dd.y)>.5||-e.z<3.2) gl_Position=vec4(2.,2.,2.,1.); }`,
+        vec4 e=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*e; /* shown or not as a whole, by where its body is: judged corner by corner, one that crossed the line was pulled across the picture by a wing */ vec2 dd=abs(mid.xz-uHero.xz)/B; if(b.z>uAmt||max(dd.x,dd.y)>.5||-(viewMatrix*vec4(mid,1.)).z<3.2) gl_Position=vec4(2.,2.,2.,1.); }`,
       fragmentShader: `precision highp float; uniform vec3 uSun; varying vec2 q; varying vec3 c; varying vec2 k; void main(){ vec3 o; vec2 w=vec2(abs(q.x),q.y);
         if(k.y>.5){ float r=length(q)*2.4,a=atan(q.y,q.x); float ray=smoothstep(.35,.0,abs(fract(a*2.228)-.5)); if(r>1.||(r>.14&&ray<.35+r*.4)||q.y<-.23&&r>.2) discard; o=vec3(1.,1.,.96); }
         else if(k.x>.5){ float a=length((w-vec2(.52,.20))/vec2(.50,.13)),b=length((w-vec2(.48,-.12))/vec2(.46,.14)); float body=step(w.x,.06)*step(-1.,q.y); if(min(a,b)>1.&&body<.5) discard; o=body>.5?c:vec3(.80,.93,.95); }
