@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MB, C, L, rng, noise, mixc, tint, lerp, clamp, smooth } from './mb.js';
 import { CELL, cellUV } from './tex.js';
 import { surf } from './gfx.js';
-import { bentTree, shrub, plume, lilies, stars, dock, sedge, boulder, oldMaple, ropePost, rope, moonbell } from './nature.js';
+import { bentTree, shrub, plume, lilies, stars, dock, sedge, boulder, oldMaple, ropePost, rope, moonbell, pineTree } from './nature.js';
 import { PAL, pair, Pen } from './brush.js';
 
 /* one leaf card: centre p, facing n, roll, size; normal comes from the crown so lighting is soft and round */
@@ -42,11 +42,7 @@ export function makeFlora(wood, stone) {
   const twig = surf('leaf', { nocut: true }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, leafM]]);
   for (let s = 0; s < 3; s++) {
     put('oak', bentTree(11 + s, 'oak', { hi: 1.12, sp: 1.05 })); put('maple', bentTree(31 + s, 'maple', { sp: 1.1 })); put('gold', bentTree(51 + s, 'gold', { hi: 1.1 })); put('sakura', bentTree(71 + s, 'sakura', { hi: .94, sp: 1.12 }));
-    /* firs: slim, tiers of boughs that hang a little, blue-green below and olive where the light lies */
-    tree('pine', 91 + s, (a, b, R) => { const H = 5.6 + R() * 1.9, P = new Pen(), k = R() * .5 - .25; P.fx = [0, 0, 1, .5]; P.tube([[0, -.4, 0, .26], [k * .2, .5, 0, .16], [k * .6, H * .5, 0, .10], [k, H, 0, .02]], PAL.bark, { nu: 7, nv: 8, rough: .3 }); a.pen = P;
-      for (let t = 0; t < 9; t++) { const f = t / 9, y = 1.15 + f * (H - 1.2), r = (1.62 * Math.pow(1 - f, .85) + .16) * (.9 + R() * .2), n = Math.round(12 - f * 6), cx = k * y / H; for (let i = 0; i < n; i++) { const g = i / n * 6.283 + t * 1.3 + R() * .35, nx = Math.cos(g), nz = Math.sin(g), l = r * (.85 + R() * .3), c = mixc([.36, .54, .43], [.66, .70, .42], clamp(f * .55 + R() * .5));
-        card(b, [cx + nx * l * .52, y - .12 - l * .12, nz * l * .52], [nx * .62, 1, nz * .62], [-nx, .42, -nz], 0, .62 * (1 - f * .3), l * 1.0 + .25, CELL.pine, [nx * .72, .66, nz * .72], c, .25 + f * .4, 1, 29); } }
-      for (const q of [0, 1.571]) card(b, [k, H + .05, 0], [Math.cos(q), .1, Math.sin(q)], [0, 1, 0], 0, .42, 1.0, CELL.pine, [0, 1, 0], [.60, .68, .44], .7, 1, 29); });
+    put('pine', pineTree(91 + s));
     tree('bamboo', 111 + s, (a, b, R) => { for (let i = 0; i < 5; i++) { const x = (R() - .5) * 1.5, z = (R() - .5) * 1.5, h = 6 + R() * 3, lx = (R() - .5) * 1.6, lz = (R() - .5) * 1.6, pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([x + lx * t * t, t * h - .2, z + lz * t * t]); }
       a.tube(pts, t => .085 * (1.1 - t * .6), mixc(C(0x5c7a34), C(0x9aa84e), R()), L.plain, 7); for (let k = 1; k < 9; k++) { const p = pts[Math.min(8, k)]; a.cyl(p[0], p[1] - .02, p[2], .1 - k * .005, .1 - k * .005, .045, C(0xb8b070), L.plain, { seg: 7 }); }
       for (let k = 0; k < 13; k++) { const t = .42 + R() * .6, g = R() * 6.28, nx = Math.cos(g), nz = Math.sin(g); card(b, [x + lx * t * t + nx * .5, t * h, z + lz * t * t + nz * .5], [nx, .7, nz], [0, 1, 0], (R() - .5) * .8, 1.15, 1.15, CELL.bamboo, [nx * .6, .8, nz * .6], mixc(C(0x2c4a1c), C(0xa3bf52), clamp(t - .3 + R() * .3)), 1, lerp(.55, 1, t)); } } });
@@ -58,10 +54,10 @@ export function makeFlora(wood, stone) {
   for (let s = 0; s < 2; s++) tree('vine', 171 + s, (a, b, R) => { a.ball(0, 0, 0, .04, .04, .04, 0x3a2a1c, L.bark, { n: 3, seg: 4 }); for (let i = 0; i < 9; i++) { const x = (i - 4) * .26 + (R() - .5) * .16, l = .5 + R() * (i % 3 ? .7 : 1.5), n = Math.ceil(l / .24); for (let k = 0; k <= n; k++) { const f = k / n, y = .12 - f * l, z = .10 + Math.sin(f * 2.4) * .10 + (R() - .5) * .08; card(b, [x + (R() - .5) * .12, y, z], [(R() - .5) * .8, .35, 1], [0, 1, 0], R() * 6.28, lerp(.44, .26, f), lerp(.44, .26, f), CELL.ivy, [(R() - .5) * .5, .55, .75], mixc(C(0x1c5a2c), C([0x8fc844, 0xb8c848][s]), clamp(1 - f * .7 + (R() - .5) * .4)), .2 + f * .8, lerp(1, .7, f)); } } });
   /* grass tuft, blades with curved tips */
   const blade = (mb, x, z, a, h, w, bend, c0, c1) => { const dx = Math.cos(a), dz = Math.sin(a); let p = null; for (let k = 0; k <= 3; k++) { const f = k / 3, ww = w * (1 - f * f), y = h * f * (1 - f * .15), o = bend * f * f, cl = mixc(c0, c1, f); const id = [-1, 1].map(q => mb.vert(x + dx * o - dz * ww * q, y, z + dz * o + dx * ww * q, dx * .25, 1, dz * .25, 0, 0, cl, 0, 0, f * f * 1.1, lerp(.55, 1.08, f))); if (p) mb.ix.push(p[0], p[1], id[0], p[1], id[1], id[0]); p = id; } };
-  const tuft1 = (seed, n, h, sp, c0, c1, w) => { const m = new MB(seed), R = rng(seed); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * sp; blade(m, Math.cos(a) * d, Math.sin(a) * d, a + (R() - .5), h * (.55 + R() * .75), w * (.8 + R() * .5), .08 + R() * .26, c0, mixc(c1, tint(c1, 1.5), R() * .5)); } return m.geo(); };
+  const tuft1 = (seed, n, h, sp, c0, c1, w) => { const m = new MB(seed), R = rng(seed); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * sp; blade(m, Math.cos(a) * d, Math.sin(a) * d, a + (R() - .5), h * (.62 + R() * .55), w * (.8 + R() * .5), .10 + R() * .34, c0, mixc(c1, tint(c1, 1.5), R() * .5)); } return m.geo(); };
   /* near: many fine blades. Further off fewer and wider ones with fewer bends: five triangles a blade, then three, then one */
-  const tuft = (seed, n, h, sp, c0, c1, w = .022) => { const g = tuft1(seed, n, h, sp, c0, c1, w); g.userData.blades = [[[0, 1, 4, 1, 5, 4, 4, 5, 6], .84, 1.12], [[0, 1, 6], .34, 2.9]].map(([t, q, k]) => { const c = Math.max(4, Math.round(n * q)), f = tuft1(seed, c, h, sp, c0, c1, w * k), ix = []; for (let b = 0; b < c; b++) for (const i of t) ix.push(b * 8 + i); f.setIndex(ix); return f; }); return g; };
-  out.grass = [[[tuft(1, 25, .36, .40, C(0x123a14), C(0x6fa02a), .0112), grassM]], [[tuft(2, 22, .56, .36, C(0x123a14), C(0x8fae34), .0108), grassM]]];
+  const tuft = (seed, n, h, sp, c0, c1, w = .022) => { const g = tuft1(seed, n, h, sp, c0, c1, w), i0 = []; for (let b = 0; b < n; b++) for (const i of [0, 1, 4, 1, 5, 4, 4, 5, 6]) i0.push(b * 8 + i); g.setIndex(i0); g.userData.blades = [[[0, 1, 4, 1, 5, 4, 4, 5, 6], .80, 1.2], [[0, 1, 6], .40, 2.7]].map(([t, q, k]) => { const c = Math.max(4, Math.round(n * q)), f = tuft1(seed, c, h, sp, c0, c1, w * k), ix = []; for (let b = 0; b < c; b++) for (const i of t) ix.push(b * 8 + i); f.setIndex(ix); return f; }); return g; };
+  out.grass = [[[tuft(1, 34, .33, .52, C(0x123a14), C(0x6fa02a), .0155), grassM]], [[tuft(2, 28, .46, .46, C(0x123a14), C(0x8fae34), .015), grassM]]];
   out.reed = [[[tuft(3, 12, 1.5, .3, C(0x24351a), C(0x8f9c4c), .028), grassM]]];
   const rice = new MB(4), RR = rng(4); for (let i = 0; i < 26; i++) { const a = RR() * 6.28, d = Math.sqrt(RR()) * .42; blade(rice, Math.cos(a) * d, Math.sin(a) * d, a, .7 + RR() * .25, .026, .22, C(0x4a5a1c), C(0xe0bb4e)); }
   out.rice = [[[rice.geo(), grassM]]];
