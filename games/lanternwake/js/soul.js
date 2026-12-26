@@ -30,7 +30,7 @@ function paling(K, Z, P, side, lazy, red) {
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
    children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
-const AWAY = [[/^nobori/, 169, 21, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
+const AWAY = [[/^nobori/, 169, 21, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^palm/, 106.6, 119.4, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
 const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
 export function compose(K) {
   const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
@@ -39,7 +39,7 @@ export function compose(K) {
   for (const list of B.items.values()) for (const h of list) { const k = KIND.exec(h.name); if (!k) continue; const e = h.m.elements, x = e[12], z = e[14]; if (far(x, z) || land(x, z)) continue; const t = { h, k: k[1], x, z, s: hyp(hyp(e[4], e[6]), e[5]), q: noise(x * 5.3, z * 5.3), keep: held.has(h) }, id = standOf(x, z); (stands.get(id) || stands.set(id, []).get(id)).push(t); }
   const gone = new Set(), cells = (x, z, f) => { const a = Math.floor(x / 4), b = Math.floor(z / 4); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = shapes.get((a + i) * 1000 + b + j); if (l) f(l); } };
   const grow = (t, k) => { const e = t.h.m.elements; for (let i = 0; i < 11; i++) e[i] *= k; t.s *= k; const done = new Set(); cells(t.x, t.z, l => { for (const s of l) if (s.r && !done.has(s) && Math.abs(s.x - t.x) < .02 && Math.abs(s.z - t.z) < .02) { done.add(s); s.r *= k; } }); };
-  const fell = t => { if (t.h.fix) return; gone.add(t.h); cells(t.x, t.z, l => { for (let i = l.length - 1; i >= 0; i--) if (l[i].r && Math.abs(l[i].x - t.x) < .02 && Math.abs(l[i].z - t.z) < .02) l.splice(i, 1); }); let other = false; cells(t.x, t.z, l => { for (const s of l) if (hyp(s.x - t.x, s.z - t.z) < 1.2 + Math.max(s.hw, s.hd, s.r)) other = true; }); if (!other) for (const a of [-.45, .45]) for (const b of [-.45, .45]) if (!own[idx(t.x + a, t.z + b)]) solid[idx(t.x + a, t.z + b)] = 0; };
+  const fell = (t, hard) => { if (t.h.fix && !hard) return; gone.add(t.h); cells(t.x, t.z, l => { for (let i = l.length - 1; i >= 0; i--) if (l[i].r && Math.abs(l[i].x - t.x) < .02 && Math.abs(l[i].z - t.z) < .02) l.splice(i, 1); }); let other = false; cells(t.x, t.z, l => { for (const s of l) if (hyp(s.x - t.x, s.z - t.z) < 1.2 + Math.max(s.hw, s.hd, s.r)) other = true; }); if (!other) for (const a of [-.45, .45]) for (const b of [-.45, .45]) if (!own[idx(t.x + a, t.z + b)]) solid[idx(t.x + a, t.z + b)] = 0; };
   for (const l of stands.values()) {
     const votes = {}; for (const t of l) votes[t.k] = (votes[t.k] || 0) + 1 + .3 * t.q; const main = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0], town = inTown(l[0].x, l[0].z), g = landAt(l[0].x, l[0].z), wood = g === 'oldroot' || g === 'giants' || get(l[0].x, l[0].z) === T.forest;
     l.sort((a, b) => b.s * (.8 + b.q * .5) - a.s * (.8 + a.q * .5)); let n = 0; const most = town ? 99 : wood ? 20 : g === 'snow' ? 13 : 7, C = [];
@@ -59,7 +59,7 @@ export function compose(K) {
   for (const l of B.items.values()) for (const h of l) if (h.name === 'flower2') { const e = h.m.elements, x = e[12], z = e[14]; if (noise(x * .16 + 40, z * .16 + 7) > .66 && hyp(x - 205, z - 93) > 24) h.color = null; else h.name = 'flower' + (noise(x * 4.1, z * 4.1) > .5 ? 1 : 0); }
   for (const [x, z, a, b] of B.moved || []) { fell({ h: {}, x, z }); shape(a, b, 0, 0, .16); }
   /* by hand: what stood in the way of a view goes */
-  for (const [re, x, z, r] of AWAY) for (const l of B.items.values()) for (const h of l) { const e = h.m.elements; if (re.test(h.name) && hyp(e[12] - x, e[14] - z) < r && !held.has(h)) fell({ h, x: e[12], z: e[14] }); }
+  for (const [re, x, z, r] of AWAY) for (const l of B.items.values()) for (const h of l) { const e = h.m.elements; if (re.test(h.name) && hyp(e[12] - x, e[14] - z) < r && !held.has(h)) fell({ h, x: e[12], z: e[14] }, 1); }
   for (const [k, l] of B.items) if (l.some(h => gone.has(h))) B.items.set(k, l.filter(h => !gone.has(h)));
   /* the shepherd's fire: clear of the rice, a tent behind it, seats round it, and tea put down in the grass */
   { const at = (r, f) => [160 + .707 * (r - f), -56 - .707 * (r + f)], O = at(3.4, 5.6), RICE = new Set();
