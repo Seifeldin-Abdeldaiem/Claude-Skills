@@ -80,7 +80,8 @@ export function moonbell(seed) {
   return P.geo(1);
 }
 /* two metres of old quay: boulders laid by hand, moss on their backs, a weed or two in the joints */
-export function quay(seed = 0) {
-  const P = new Pen(), R = rng(seed * 71 + 19); P.fx = [0, 0, .7, .3]; let x = -1.02; for (let i = 0; x < .98; i++) { const w = Math.min(.42 + R() * .30, 1.10 - x); P.rock(x + w / 2, .10 + R() * .05, (R() - .5) * .06, [w * .56, .27 + R() * .06, .27 + R() * .05], seed * 9 + i, PAL.stone, .75, .62, 2); if (R() < .8) P.rock(x + w * .7, -.26, .10 + R() * .05, [.30 + R() * .1, .20, .24], seed * 9 + i + 50, PAL.stone, .15, .62, 1); x += w * .94; }
-  for (let i = 0; i < 9; i++) strip(P, -1 + R() * 2, (R() - .5) * .3, R() * 6.283, .30 + R() * .22, .022, .9, R() < .5 ? PAL.straw : PAL.deep, .35, 3); return P.geo(1);
+export function quay(seed = 0) { const g = quayOf(seed, 2); g.userData.mid = quayOf(seed, 1); g.userData.far = quayOf(seed, 0); return g; }
+function quayOf(seed, det) {
+  const P = new Pen(), R = rng(seed * 71 + 19); P.fx = [0, 0, .7, .3]; let x = -1.02; for (let i = 0; x < .98; i++) { const w = Math.min(.42 + R() * .30, 1.10 - x); P.rock(x + w / 2, .10 + R() * .05, (R() - .5) * .06, [w * .56, .27 + R() * .06, .27 + R() * .05], seed * 9 + i, PAL.stone, .75, .62, det); if (R() < .8 && det) P.rock(x + w * .7, -.26, .10 + R() * .05, [.30 + R() * .1, .20, .24], seed * 9 + i + 50, PAL.stone, .15, .62, det - 1); x += w * .94; }
+  for (let i = 0; i < [0, 4, 9][det]; i++) strip(P, -1 + R() * 2, (R() - .5) * .3, R() * 6.283, .30 + R() * .22, .022, .9, R() < .5 ? PAL.straw : PAL.deep, .35, 3); return P.geo(1);
 }
