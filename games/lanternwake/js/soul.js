@@ -121,7 +121,7 @@ export const worn = (x, z) => WORN.has(wk(x, z));
 export function hearths(K) {
   const { B, F, kind, house, place, light, lamp, hAt, idx, nodes, solid, own, shapes, shape, sa, sb, SN, H, roadDist, free, get, T, slope } = K, Z = rng(7703), held = new Set(nodes.flatMap(n => n.handles)), specs = COTS.map(([w, d, o], i) => { const h = house(720 + i, w, d, 1, o); kind('cot' + i, h.geo); return h; }), wood = surf('solid', { double: true }); for (const k of ['shoes', 'teaset', 'basket', 'ladder', 'rod', 'felt']) kind(k, prop(k), wood); let made = 0, moved = 0;
   for (const [x_, z_, px, pz, k, tree, side, with_] of HOMES) {
-    const far = x_ === -125.8 ? 1 : 0, x = x_ - far * 1.1, z = z_ - far * 3.6; /* the small house under the giants stands back from its bank, so that the whole roof is seen. Moved here, not in the list: what grows is laid out by the list */
+    const far = x_ === -125.8 ? 1 : 0, x = x_ - far * 4.4, z = z_ + far * 3.1; /* the small house under the giants stands on the brow, so that its window is seen from both roads. Moved here, not in the list: what grows is laid out by the list */
     const l = hyp(px - x, pz - z), fx = (px - x) / l, fz = (pz - z) / l, rx = fz, rz = -fx, ry = Math.atan2(fx, fz) - side * .22, at = (r, f) => [x + rx * r + fx * f, z + rz * r + fz * f], T0 = at(side * 6.4, 3.4);
     for (let i = nodes.length - 1; i >= 0; i--) { const n = nodes[i]; if (hyp(n.x - x, n.z - z) < 4.6 || hyp(n.x - T0[0], n.z - T0[1]) < 1.6) { n.handles.forEach(h => held.delete(h)); nodes.splice(i, 1); moved++; } }
     /* whatever had seeded itself where the house, the way in and the view of it are, makes room */
