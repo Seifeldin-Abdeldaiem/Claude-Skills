@@ -37,7 +37,7 @@ varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn;
 ${NOISE} ${VT} ${EER} ${LAMP}
 float cloudShade(vec2 p){ return uCld<=0.?1.:1.-uCld*smoothstep(.555,.635,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }
 /* moon shadow: four soft samples, compared by the graphics chip itself */
-float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0006; vec2 a=vec2(1.05,.42)*uShR*(uCave>.6&&uCave<.8?7.:1.),b=vec2(-a.y,a.x); return .25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
+float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0003; vec2 ed=min(p.xy,1.-p.xy); float rim=smoothstep(0.,.09,min(ed.x,ed.y)); /* towards the end of the map shade lets go softly, not along a ruler */ vec2 a=vec2(1.05,.42)*uShR*(uCave>.6&&uCave<.8?7.:1.),b=vec2(-a.y,a.x); return 1.-rim+rim*.25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 vec2 mapUV(vec2 xz){ return xz/uSize+.5; }
 void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.2,2.0,n)<.5+(ign(gl_FragCoord.xy)-.5)*.1) discard; } }

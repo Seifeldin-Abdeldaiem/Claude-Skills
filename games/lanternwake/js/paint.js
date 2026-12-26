@@ -120,7 +120,7 @@ void main(){
 #if NUM_DIR_LIGHTS > 0
   nl=dot(N,inverseTransformDirection(directionalLights[0].direction,viewMatrix));
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  ${crowd ? '/* a cloak is a single sheet: it must not lie in its own shadow, only in that of the body and the hat, with an edge torn like brushwork */ sh=moonShade(vDirectionalShadowCoord[0]+vec4((vec2(vt(vW.xz*3.1+vW.y*2.3+5.),vt(vW.xz*3.1-vW.y*1.7+55.))-.5)*.0022*(1.-step(.6,uCave)),-mix(.0030,.0009,smoothstep(.20,.55,p_sun.y)),0.))*cloudShade(vW.xz);' : 'sh=moonShade(vDirectionalShadowCoord[0])*cloudShade(vW.xz);'}
+  ${crowd ? '/* a cloak is a single sheet: it must not lie in its own shadow, only in that of the body and the hat, with an edge torn like brushwork */ sh=moonShade(vDirectionalShadowCoord[0]+vec4((vec2(vt(vW.xz*3.1+vW.y*2.3+5.),vt(vW.xz*3.1-vW.y*1.7+55.))-.5)*.0022*(1.-step(.6,uCave)),-' + (ground ? 'mix(.0010,.0002,smoothstep(.12,.50,p_sun.y))' : 'mix(.0030,.0009,smoothstep(.20,.55,p_sun.y))') + ',0.))*cloudShade(vW.xz);' : 'sh=moonShade(vDirectionalShadowCoord[0])*cloudShade(vW.xz);'}
   #endif
 #else
   shy=0.;
