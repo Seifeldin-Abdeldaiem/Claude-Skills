@@ -97,9 +97,9 @@ const MAKE = {
     for (const [x, z, r] of [[-1.6, -1.1, .5], [.3, -1.2, .6], [2.6, .5, .35]]) K.turn(x, -.05, z, [[r, 0], [r * .8, r * .22], [r * .4, r * .36], [0, r * .4]], INK.snow, 10);
   },
   /* ---- the sharpener on the mountain road ---- */
-  whet(K) {
-    const { P, R } = K; for (const [x, z, h] of [[-1.7, .85, 2.0], [1.7, .85, 2.0], [-1.7, -1.05, 2.75], [1.7, -1.05, 2.75]]) post(K, x, z, h, .085, PAL.dark); K.beam([-1.95, 2.05, .85], [1.95, 2.05, .85], .07, PAL.dark); K.beam([-1.95, 2.72, -1.05], [1.95, 2.72, -1.05], .07, PAL.dark); K.shakes(4.3, -1.45, 2.98, 1.45, 1.98, 5, 15, INK.slate, { moss: .55 }); for (const [x, z, y] of [[-1.5, .7, 2.3], [-.3, 1.0, 2.2], [1.1, .8, 2.27], [.4, -.4, 2.7], [-1.1, -.7, 2.8], [1.6, -.6, 2.77]]) K.stone(x, y, z, .17, .14, .14);
-    K.boards(1.6, -1.05, -1.6, -1.05, .05, 2.6, 10, PAL.dark); K.floor(-1.6, 1.6, -.1, 1.7, .06, 5, PAL.dark);
+  whet(K) { /* timber the sun has warmed: from the road one looks at its back */
+    const { P, R } = K; for (const [x, z, h] of [[-1.7, .85, 2.0], [1.7, .85, 2.0], [-1.7, -1.05, 2.75], [1.7, -1.05, 2.75]]) post(K, x, z, h, .085, PAL.wood); K.beam([-1.95, 2.05, .85], [1.95, 2.05, .85], .07, PAL.wood); K.beam([-1.95, 2.72, -1.05], [1.95, 2.72, -1.05], .07, PAL.wood); K.shakes(4.3, -1.45, 2.98, 1.45, 1.98, 5, 15, INK.slate, { moss: .55 }); for (const [x, z, y] of [[-1.5, .7, 2.3], [-.3, 1.0, 2.2], [1.1, .8, 2.27], [.4, -.4, 2.7], [-1.1, -.7, 2.8], [1.6, -.6, 2.77]]) K.stone(x, y, z, .17, .14, .14);
+    K.boards(1.6, -1.05, -1.6, -1.05, .05, 2.6, 10, PAL.wood); K.floor(-1.6, 1.6, -.1, 1.7, .06, 5, PAL.wood);
     /* rack of sharp things */
     K.beam([-1.5, 1.95, -.98], [1.5, 1.95, -.98], .03, PAL.wood); const blade = (x, k) => { K.beam([x, 1.92, -.94], [x + K.jit(.05), 1.12, -.92], .020, PAL.wood, 5); if (k === 0) P.at(x, 1.24, -.92).sheet(4, 2, (u, v) => [lerp(.0, .28, v), lerp(-.06, .06, u) * (1 + v * 1.4), .02], INK.steel, { flip: false }).out(); else if (k === 1) P.tube(Array.from({ length: 6 }, (_, i) => { const a = i / 5 * 2.2; return [x + .20 - cos(a) * .2, 1.14 - sin(a) * .20, -.92, .030 * (1 - i / 7)]; }), INK.steel, { nu: 5 }); else { P.at(x, 1.16, -.92).block(.34, .09, .05, INK.steel).out(); } }; [-1.25, -.85, -.45, -.05, .35, .75, 1.15].forEach((x, i) => blade(x, i % 3));
     K.glow(1.0, 1.05, -1.0, .8, .5, .9, 0, [3, 2]);
