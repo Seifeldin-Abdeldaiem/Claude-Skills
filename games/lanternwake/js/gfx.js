@@ -221,7 +221,7 @@ export class Gfx {
     m.render = (lights, scene, cam) => {
       if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod; if (!sh) { m.needsUpdate = false; return; }
       if (!L?.refill) { if (!sh.map) { sh.map = target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
-      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } if (!on && !L.stale) return;
+      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } if (!on && (ready || !L.stale)) return; /* what stands still waits for the next shadow frame, so that it never falls together with the mirror */
       if (L.stale || !ready) { L.refill(); sh.map = kept; m.needsUpdate = true; was.call(m, lights, L.shade, cam); ready = true; }
       sh.map = live; m.needsUpdate = true; r.clear = copy; L.light(); was.call(m, lights, scene, cam); L.back(); r.clear = clear;
     };

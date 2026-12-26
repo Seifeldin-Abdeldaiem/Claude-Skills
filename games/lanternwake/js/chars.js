@@ -65,6 +65,8 @@ const DEAR = { 25: 5, 26: 14, 27: 5, 30: 9, 33: 2.5, 37: 2, 38: 2, 31: 1.6, 32: 
 export const tiny = (geo, n = 1200) => whittle(geo, [n], DEAR)[0];
 /* the plain bodies whose shadows everybody shares, and who takes which: a short robe, a long one, a wide hat, a parasol, a balloon */
 export const shadeBodies = () => { const bare = o => ({ ...o, hold: null, hat: null, bag: null }), G = [bare(TOWN[1]), bare(TOWN[0]), TOWN[9], TOWN[6], TOWN[5]].map(o => whittle(farFigure(o), [520])[0]); return { G, of: TOWN.map(o => o.hold === 'parasol' ? 3 : o.hold === 'balloon' ? 4 : o.hat === 'cone' || o.hat === 'straw' ? 2 : o.long ? 1 : 0) }; };
+/* the three copies stand in for each other too (in the water, say), so that no others need making */
+export const shareCopies = (near, mid, small, shades) => { near.forEach((c, i) => { const m = mid[i], s = small[i], g = c.m.geometry; c.lod = [g, c.dress(m.base), c.dress(s.base)]; m.lod = [m.m.geometry, m.m.geometry, m.dress(s.base)]; s.lod = [s.m.geometry, s.m.geometry, s.m.geometry]; c.lit = m.lit = s.lit = true; m.full = 99; }); for (const c of shades) { c.shade = true; c.m.visible = false; c.lod = [c.m.geometry, c.m.geometry, c.m.geometry]; } };
 const D = new THREE.Object3D(); let crowdMat, lastT = -1, turnN = 0; const BODIES = new WeakMap(), slim = new WeakMap();
 export class Crowd {
   /* set by the island: true where someone could be mirrored in water */

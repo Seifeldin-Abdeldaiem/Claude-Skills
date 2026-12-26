@@ -4,7 +4,7 @@ import { MB, C, L, rng, noise, Batcher, clamp, lerp, tint } from './mb.js';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { makeFlora } from './flora.js';
 import * as A from './build.js';
-import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, tiny, shadeBodies } from './chars.js';
+import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, tiny, shadeBodies, shareCopies } from './chars.js';
 import { Throng, gather, FOLK } from './throng.js';
 import { makeWater, beam } from './fx.js';
 import { Stage } from './herd.js';
@@ -339,7 +339,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- frame ---- */
   const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
-  const small = distant.map(c => { const s = new Crowd(tiny(c.base), 90, scene); return s; }), SH = shadeBodies(), shades = SH.G.map(g => { const c = new Crowd(g, 200, scene); c.shade = true; c.m.visible = false; return c; }); for (const c of [...crowds, ...distant, ...small]) c.lit = true;
+  const small = distant.map(c => new Crowd(tiny(c.base), 90, scene)), SH = shadeBodies(), shades = SH.G.map(g => new Crowd(g, 200, scene)); shareCopies(crowds, distant, small, shades);
   const throng = new Throng({ npcs, near: crowds, mid: distant, small, shades, shadeOf: SH.of, brolly, hues: UMB, hAt, groundY, walkable, clear, path: (x, z) => PATH.has(get(x, z)) });
   /* view: camera x, z and its forward direction. rain: 0..1, opens umbrellas */
   function update(dt, t, px, pz, fx, view, rain = 0) {

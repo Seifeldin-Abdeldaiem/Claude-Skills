@@ -52,11 +52,11 @@ export class Herd {
     const lane = (key, parent, parts, cap, o) => { let l = at.get(key); if (!l) { l = new Lane(parent, parts, cap, o); l.set = o.set; at.set(key, l); this.lanes.push(l); } return l; };
     for (const k of names) {
       const { meshes, o } = kinds[k], vary = !!o.vary, st = vary ? stem(k) : k, first = vary ? kinds[st + '0'] ? st + '0' : k : k, cap = tally[k], all = vary ? total[st] : cap, leafy = m => m.alphaTest > 0, L = meshes.map(([g, m]) => copies(g, leafy(m))), Z = kinds[first].meshes.map(([g, m]) => copies(g, leafy(m))), color = o.tinted || list.some(h => h.name === k && h.color), far = m => swap.get(m) || m;
-      const same1 = L.every(l => l[1] === l[0]), same2 = !vary && L.every(l => l[2] === l[1]), odd = o.vary > 1 ? st + (+k.slice(st.length) % 2) : k, main = scene;
+      const tri = q => L.reduce((s, l) => s + l[q].index.count / 3, 0), T = [tri(0), tri(1), tri(2)], few = Math.min(cap, 20), same1 = L.every(l => l[1] === l[0]) || (!vary && (T[0] - T[1]) * few < 9000), same2 = !vary && (L.every(l => l[2] === l[1]) || (T[1] - T[2]) * few < 9000), heavy = T[0] > 14000, odd = o.vary > 1 ? st + (+k.slice(st.length) % 2) : k, main = scene;
       const near = meshes.some(([, m]) => swap.has(m)) ? lane(k + '|cut', main, meshes, cap, { color, layer: 1, order: -6, set: 0 }) : null;
       const a = lane(k + '|0', main, meshes.map(([g, m]) => [g, far(m)]), cap, { color, layer: 1, order: -5, set: 0 }), b = same1 ? a : lane(odd + '|1', main, (odd === k ? L : kinds[odd].meshes.map(([g, m]) => copies(g, leafy(m)))).map((l, i) => [l[1], far(meshes[i][1])]), odd === k ? cap : all, { color, layer: 1, order: -4, set: 0 }), c = same2 ? b : lane(st + '|2', main, Z.map((l, i) => [l[2], far(meshes[i][1])]), all, { color, layer: 1, order: -3, set: 0 });
       const mirror = o.mirror === false ? null : lane(st + '|m', main, Z.map((l, i) => [l[2], far(meshes[i][1])]), all, { color, layer: 2, order: -3, set: 1 }), cast = o.cast === false ? null : lane(st + '|s', shade, Z.map((l, i) => [l[2], meshes[i][1]]), all, { cast: true, set: 2 });
-      const sph = new THREE.Sphere(); meshes.forEach(([g], i) => { g.boundingSphere || g.computeBoundingSphere(); i ? sph.union(g.boundingSphere) : sph.copy(g.boundingSphere); }); num.set(k, this.kinds.length); this.kinds.push({ near: near || a, a, b, c, mirror, cast, far: o.far || 142, sph });
+      const sph = new THREE.Sphere(); meshes.forEach(([g], i) => { g.boundingSphere || g.computeBoundingSphere(); i ? sph.union(g.boundingSphere) : sph.copy(g.boundingSphere); }); num.set(k, this.kinds.length); this.kinds.push({ near: near || a, a, b, c, mirror, cast, far: o.far || 142, sph, q1: heavy ? .74 : 1, q2: heavy ? .84 : 1 });
     }
     /* sort everything into squares of ground */
     const box = h => { const e = h.m.elements; return Math.floor(e[12] / CELL) * 1000 + Math.floor(e[14] / CELL); }; list.forEach(h => h.sq = box(h)); const L = list.slice().sort((a, b) => a.sq - b.sq || num.get(a.name) - num.get(b.name));
@@ -73,14 +73,14 @@ export class Herd {
   close(s) { for (const l of this.sets[s]) l.end(this.M, this.C); }
   /* what the camera sees, near things first so that they hide the rest */
   look(cam, hero) {
-    planes(cam); const p = cam.position, cx = p.x, cy = p.y, cz = p.z, { x, y, z, r, k, off, lod, kinds } = this, t1 = 22 * detailK.v, t2 = 44 * detailK.v, hx = hero.x - cx, hy = hero.y - cy, hz = hero.z - cz, hq = hx * hx + hy * hy + hz * hz || 1; this.open(0); this.seen = 0;
+    planes(cam); const p = cam.position, cx = p.x, cy = p.y, cz = p.z, { x, y, z, r, k, off, lod, kinds } = this, T1 = 22 * detailK.v, T2 = 44 * detailK.v, hx = hero.x - cx, hy = hero.y - cy, hz = hero.z - cz, hq = hx * hx + hy * hy + hz * hz || 1; this.open(0); this.seen = 0;
     /* only squares within reach are looked at; the list changes when the camera enters another square */
     const hub = Math.floor(cx / CELL) * 1000 + Math.floor(cz / CELL); if (hub !== this.hub) { this.hub = hub; this.byD = this.cells.filter(c => (c.x - cx) * (c.x - cx) + (c.z - cz) * (c.z - cz) < 32400); }
     for (const c of this.byD) c.d = Math.round((hyp(c.x - cx, c.z - cz)) / 9); this.byD.sort((a, b) => a.d - b.d || a.a - b.a);
     for (const c of this.byD) { if (c.d * 9 > 165) break; const ddx = c.x - cx, ddy = c.y - cy, ddz = c.z - cz, dc = Math.sqrt(ddx * ddx + ddy * ddy + ddz * ddz), pc = .8 + dc * .05 + c.r; let whole = true, out = false; for (let q = 0; q < 20; q += 4) { const s = F[q] * c.x + F[q + 1] * c.y + F[q + 2] * c.z + F[q + 3]; if (s < -pc) { out = true; break; } if (s < pc) whole = false; } if (out) continue;
       for (let i = c.a; i < c.b; i++) { if (off[i]) continue; const K = kinds[k[i]], dx = x[i] - cx, dy = y[i] - cy, dz = z[i] - cz, d0 = Math.sqrt(dx * dx + dy * dy + dz * dz), R = r[i]; if (d0 - R > K.far) continue;
         if (!whole) { const pad = -(R + .8 + d0 * .05); if (F[0] * x[i] + F[1] * y[i] + F[2] * z[i] + F[3] < pad || F[4] * x[i] + F[5] * y[i] + F[6] * z[i] + F[7] < pad || F[8] * x[i] + F[9] * y[i] + F[10] * z[i] + F[11] < pad || F[12] * x[i] + F[13] * y[i] + F[14] * z[i] + F[15] < pad) continue; }
-        this.seen++; const d = d0 - Math.min(R, 9); let g = lod[i]; if (g === 0) { if (d > t1 + 1.2) g = d > t2 ? 2 : 1; } else if (g === 1) { if (d < t1 - 1.2) g = 0; else if (d > t2 + 1.2) g = 2; } else if (d < t2 - 1.2) g = d < t1 ? 0 : 1; lod[i] = g;
+        this.seen++; const t1 = T1 * K.q1, t2 = T2 * K.q2, d = d0 - Math.min(R, 9); let g = lod[i]; if (g === 0) { if (d > t1 + 1.2) g = d > t2 ? 2 : 1; } else if (g === 1) { if (d < t1 - 1.2) g = 0; else if (d > t2 + 1.2) g = 2; } else if (d < t2 - 1.2) g = d < t1 ? 0 : 1; lod[i] = g;
         if (d < 30 && K.near !== K.a) { const t = Math.max(0, Math.min(1, (dx * hx + dy * hy + dz * hz) / hq)); const ex = dx - hx * t, ey = dy - hy * t, ez = dz - hz * t, e = R + 3; if (ex * ex + ey * ey + ez * ez < e * e) { K.near.push(i); continue; } }
         (g === 0 ? K.a : g === 1 ? K.b : K.c).push(i); } }
     this.close(0);
