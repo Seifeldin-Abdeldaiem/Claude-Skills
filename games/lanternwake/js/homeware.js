@@ -15,6 +15,10 @@ function bed(m, sheet, quilt, stripe, pillows, l, w = .63) {
   pillows.forEach((c, i) => { const x = pillows.length > 1 ? (i ? 1 : -1) * w * .5 : 0; blob(m, ell(x, .24, -.76, .34, .10, .19), { lo: [x - .38, .1, -1], hi: [x + .38, .38, -.5], res: .04, c, l: L.cloth }); }); flat(m, n0);
 }
 export const HOMEWARE = {
+  /* makes a room out of a corner of a hall. This one is in the shop as well */
+  part: { n: 'Paper wall', t: 'Decor', w: 2, d: .5, cost: 60, cosy: 3, sol: [0, 0, 2, .18], f: m => {
+    for (const x of [-.95, 0, .95]) m.box(x, 1.12, 0, .09, 2.24, .11, OAK); m.box(0, 2.26, 0, 2.0, .10, .16, DARK); m.box(0, .05, 0, 2.0, .10, .13, DARK); m.box(0, .66, 0, 1.96, .06, .10, OAK); m.box(0, .36, 0, 1.92, .54, .05, tint(C(HONEY), .9)); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) m.box(-.84 + i * .21, .36, s * .03, .02, .54, .012, tint(C(OAK), .75));
+    m.box(0, 1.44, 0, 1.90, 1.50, .02, C(0xf6e3bd), L.plain, { e: .34 }); for (const s of [-1, 1]) { for (let i = 1; i < 8; i++) if (i !== 4) m.box(-.95 + i * .2375, 1.44, s * .022, .020, 1.50, .02, OAK); for (const y of [1.0, 1.35, 1.70, 2.0]) m.box(0, y, s * .022, 1.90, .020, .02, OAK); } } },
   mat: { n: 'Wide sleeping mat', t: 'Home', w: 2, d: 2.5, cost: 0, cosy: 3, act: 'mat', sol: [0, 0, 1.6, 1.8], f: m => {
     m.box(0, .035, 0, 1.80, .07, 2.04, C(0xc9b474), L.knit); for (const s of [-1, 1]) m.box(s * .87, .04, 0, .07, .085, 2.04, C(0x3f6a5a), L.star);
     const n0 = m.p.length / 3; blob(m, (x, y, z) => pad(0, .13 + Math.sin(x * 6 + z * 2) * .012, .34, 1.70, .12, 1.34, .05)(x, y, z), { lo: [-.94, .02, -.45], hi: [.94, .28, 1.12], res: .045, c: (x, y, z) => mixc(C(0x9c4a34), C(0xd9a45c), Math.sin(z * 14) > .6 ? 1 : 0), l: L.cloth }); flat(m, n0);
