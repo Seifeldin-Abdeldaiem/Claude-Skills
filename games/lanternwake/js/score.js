@@ -158,11 +158,11 @@ export const setWhole = w => { M.whole = w; };
 export const quiet = secs => { M.hold = Math.max(M.hold, secs); };
 const keysOf = p => { const s = new Set(); for (const b of p) for (const [, k, m] of b) s.add(k + '/' + m); return [...s].map(x => x.split('/')).filter(([k, m]) => !ready(k, +m)).map(([k, m]) => [k, +m]); };
 /* how many dB each piece needs so that they all come out alike, measured: a thin flute over a bell is quieter than a whole band. The night stays a little softer */
-const EVEN = { land: 0, morning: 0, day: 0, dusk: 0, night: 0 };
+const EVEN = { land: [.7, .7, 1.8, 2.5], city: [-.5, -.2, .5, .5], harbour: [.3, .2, 1, 0], forest: [1.1, 0, .4, 1], shrine: [5, 3, 3, 2.3], rice: [-1, 0, .6, -1], plain: [4, -.8, 1.4, -3.5], snow: [2.7, .6, 1, 1], coast: [.4, -.5, 1.2, -.6], marsh: [4.5, 3.9, 1.9, -.5] }, PART = { morning: 0, day: 1, dusk: 2, night: 3 };
 function begin(offline) {
   M.cur = M.want; M.i = 0; M.Q = []; M.q = 0; M.piece = null; if (!M.cur || M.cur === 'none') { return; } const L = LIVE[M.cur]; M.heat = L ? M.goal : 0;
   if (L) { const l = []; for (const h of [0, .5, 1]) for (let i = 0; i < 32; i++) { const N = []; L.bar(i, h, N, h > .9); l.push(N); } M.todo = keysOf(l.slice(0, M.goal > .35 ? 96 : 40)); M.later = keysOf(l); } else { M.piece = compose(M.cur, M.colour, M.seed = M.fix ?? (Math.random() * 1e9 | 0), { whole: M.whole, form: M.form }); M.todo = keysOf(M.piece.bars); M.later = []; }
-  M.even = db((EVEN[M.cur] || 0) + (L ? 0 : EVEN[M.colour]));
+  M.even = db(EVEN[M.cur]?.[PART[M.colour]] || 0);
   if (offline) { for (const [k, m] of [...M.todo, ...M.later]) if (m) sample(k, m); M.todo = []; M.later = []; }
 }
 function bar() { /* what the next bar holds. false: the piece is over */

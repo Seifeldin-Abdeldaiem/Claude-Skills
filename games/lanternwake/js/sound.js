@@ -66,7 +66,7 @@ export function take(name, i = 0) {
 /* f draws its layers into a context without a speaker */
 export function build(secs, f, ch = 1, sr = SR) {
   let c; try { c = new OfflineAudioContext(ch, Math.ceil(secs * sr), sr); } catch { c = new OfflineAudioContext(ch, Math.ceil(secs * SR), SR); }
-  const hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), l2 = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; lp.type = 'lowpass'; lp.frequency.value = Math.min(6000, c.sampleRate * .46); l2.type = 'lowpass'; l2.frequency.value = Math.min(6800, c.sampleRate * .46); lp.Q.value = l2.Q.value = .5; hp.connect(lp).connect(l2).connect(c.destination); if (ch > 1) hp.channelCount = 2;
+  const hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), l2 = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; lp.type = 'lowpass'; lp.frequency.value = Math.min(6000, c.sampleRate * .46); l2.type = 'lowpass'; l2.frequency.value = Math.min(5600, c.sampleRate * .46); lp.Q.value = l2.Q.value = .5; hp.connect(lp).connect(l2).connect(c.destination); if (ch > 1) hp.channelCount = 2;
   const keep = T; T = { c, out: hp, t: .004, wide: ch > 1 }; try { f(c); } finally { T = keep; } return c.startRendering();
 }
 /* cut the silence off the end, even out the loudness, and make sure both ends are at rest */

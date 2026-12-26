@@ -17,8 +17,8 @@ function dots(b, n, f, t, v, up = 0, grit = 0, clump = 0) {
 }
 /* name: [seconds, channels, loudness in dB when full, how it is made, tiny things on top] */
 const BED = {
-  wind: [15, 2, -33, c => { for (const p of [-.7, .7]) { drift(c, 'brown', 'lowpass', 520, .5, .3, 1, 2.6, p); drift(c, 'brown', 'bandpass', 640, 4, .05, .5, 2.1, p); } }],
-  leaves: [13, 2, -37, c => { for (const p of [-.8, .8]) { drift(c, 'white', 'bandpass', 2300, .5, .05, .8, 1.3, p); drift(c, 'white', 'bandpass', 1100, .6, .03, .3, 1.7, p); } }],
+  wind: [15, 2, -37, c => { for (const p of [-.7, .7]) { drift(c, 'brown', 'bandpass', 330, .45, .3, 1, 2.6, p); drift(c, 'brown', 'bandpass', 640, 4, .05, .5, 2.1, p); } }],
+  leaves: [13, 2, -39, c => { for (const p of [-.8, .8]) { drift(c, 'white', 'bandpass', 2300, .5, .05, .8, 1.3, p); drift(c, 'white', 'bandpass', 1100, .6, .03, .3, 1.7, p); } }],
   rain: [11, 2, -32, c => { for (const p of [-.8, .8]) drift(c, 'white', 'bandpass', 2000, .35, .30, .42, 2, p); }, b => dots(b, 900, [1300, 3600], [.002, .005], .30, 0, .3)],
   roof: [11, 2, -33, c => { for (const p of [-.6, .6]) drift(c, 'brown', 'bandpass', 640, .5, .4, .6, 2, p); }, b => dots(b, 620, [260, 820], [.006, .016], .34, 0, .15)],
   hat: [9, 1, -40, c => { drift(c, 'brown', 'bandpass', 700, .6, .02, .05, 2); }, b => dots(b, 150, [420, 1200], [.004, .009], .6, 0, .3)],
