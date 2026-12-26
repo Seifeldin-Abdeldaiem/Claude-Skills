@@ -22,7 +22,9 @@ const THEMES = [
   { name: 'Ember Depths', glow: 0xff5a20, floor: [0, 0, 0, .2, 0, .8, .5], amb: [.066, .038, .030], fog: [.022, .008, .004] },
   { name: 'The Violet Dark', glow: 0xb060ff, floor: [0, 0, 0, .2, .4, 0, .9], amb: [.050, .036, .080], fog: [.012, .006, .024] },
 ];
-let KIT = null, WM = null; const WOODM = () => WM ??= surf('solid'), SHAFT = (() => { const g = new THREE.CylinderGeometry(.55, .95, 5.4, 20, 6, true), y = g.attributes.position, c = new Float32Array(y.count * 3); for (let i = 0; i < y.count; i++) c.fill(Math.pow(Math.max(0, .5 - y.getY(i) / 5.4), 1.5) * 1.6, i * 3, i * 3 + 3); return g.setAttribute('color', new THREE.BufferAttribute(c, 3)); })();
+let KIT = null, WM = null; const WOODM = () => WM ??= surf('solid'), SHAFT = softShaft(.55, .95, 5.4, 1.6), UPLIGHT = softShaft(1.1, .9, 5, 1.5);
+/* a beam without a rim: thin cones inside one another, each a little brighter towards the ground */
+function softShaft(r0, r1, h, g) { const N = 7, S1 = 20, Y = 6, p = [], c = [], ix = []; for (let n = 0; n < N; n++) { const k = .22 + .98 * n / (N - 1), b = p.length / 3; for (let j = 0; j <= Y; j++) for (let i = 0; i <= S1; i++) { const v = j / Y, a = i / S1 * 6.2832, r = (r1 + (r0 - r1) * v) * k * (1 + .05 * Math.sin(a * 3 + n)); p.push(Math.cos(a) * r, (v - .5) * h, Math.sin(a) * r); c.push(...Array(3).fill(Math.pow(1 - v, 1.5) * g * 1.25 / N * Math.min(1, .25 + v * 9))); } for (let j = 0; j < Y; j++) for (let i = 0; i < S1; i++) { const a = b + j * (S1 + 1) + i, q = a + S1 + 1; ix.push(a, q, a + 1, a + 1, q, q + 1); } } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); o.setIndex(ix); return o; }
 function kit() {
   if (KIT) return KIT;
   KIT = { ...Object.fromEntries(Object.entries(KITS).map(([k, f]) => [k, f()])), ...Object.fromEntries(Object.entries(FLOOR).map(([k, f]) => [k, f()])),
@@ -69,15 +71,15 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const B = new Batcher(22), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   for (const k of ['crystal', 'mush', 'torch', 'mite', 'bones', 'prop', 'moss', ...(wild ? [] : ['pave0', 'pave1', 'jars', 'roots'])]) B.kind(k, [[K[k], K.solid]]); K.rocks.forEach((r, i) => B.kind('rock' + i, [[r, K.solid]]));
   const far = (k, r) => dist[k] > r && k !== exit;
-  if (wild) plantWood(); else for (let k = 0; k < S * S; k++) {
+  let n0 = 0; if (wild) plantWood(); else for (let k = 0; k < S * S; k++) {
     const { x, z } = at(k); if (g[k]) { let nr = 0; for (const d of [1, -1, S, -S]) if (g[k + d] === 0) nr = d; if (nr && R() < .55) { const s = .5 + R() * .8; B.add('rock' + (R() * 4 | 0), x + (nr === 1 ? .8 : nr === -1 ? -.8 : 0), .1, z + (nr === S ? .8 : nr === -S ? -.8 : 0), [s, s * (nr === -S ? .6 : 1.1), s], R() * 6); } continue; }
     const wall = [[1, .72, 0], [-1, -.72, 0], [S, 0, .72], [-S, 0, -.72]].filter(([d]) => g[k + d]);
     if (wall.length) { const [, ox, oz] = wall[R() * wall.length | 0], r = R(), wx = x + ox, wz = z + oz;
       if (r < .10) { B.add('crystal', wx, .05, wz, .8 + R() * .7, R() * 6, glow); light(wx - ox * .6, .7, wz - oz * .6, glow, 2.6, 8, true); }
       else if (r < .22) { B.add('mush', wx, .02, wz, .8 + R() * .8, R() * 6, mixc(glow, [1, 1, 1], .25)); light(wx - ox * .5, .4, wz - oz * .5, glow, 1.0, 4.5, true); }
       else if (r < .30) { B.add('torch', wx, 0, wz, 1, R()); light(wx - ox * .5, 1.8, wz - oz * .5, [1, .46, .14], 3.4, 9.5, true); }
-      else if (r < .42) B.add('mite', wx, 0, wz, .6 + R() * .6, R() * 6); else if (r < .47) B.add('bones', wx, 0, wz, 1, R() * 6); }
-    else if (far(k, 3) && R() < .018) { B.add('prop', x, 0, z, 1, 0); light(x, 1.9, z, A.WARM, 2.8, 9, true); } else if (R() < .03) B.add('bones', x + R() - .5, 0, z + R() - .5, 1, R() * 6); else if (R() < .06) { const s = .12 + R() * .18; B.add('rock' + (R() * 4 | 0), x + R() - .5, .02, z + R() - .5, s, R() * 6); }
+      else if (r < .42) B.add('mite', wx, 0, wz, .6 + R() * .6, R() * 6); else if (r < .44) B.add('bones', wx, 0, wz, 1, R() * 6); }
+    else if (far(k, 3) && R() < .018) { B.add('prop', x, 0, z, 1, 0); light(x, 1.9, z, A.WARM, 2.8, 9, true); } else if (R() < .03) { const bx = x + R() - .5, bz = z + R() - .5, by = R() * 6; if (n0++ % 3 === 0) B.add('bones', bx, 0, bz, .92 + (n0 % 5) * .05, by); } else if (R() < .06) { const s = .12 + R() * .18; B.add('rock' + (R() * 4 | 0), x + R() - .5, .02, z + R() - .5, s, R() * 6); }
   }
   /* things underfoot, from a dice of their own so that the floors people share stay the same */
   if (!wild) { const D = rng(seed + 71), lay = (k, x, z, s, a = D() * 6.28) => cell(x, z) || B.add(k, x, .012 + D() * .008, z, s, a); for (const e of [start, exit]) { const c = at(e); for (let i = 0; i < 7; i++) { const a = i * .9 + D() * .4, d = 2.7 + D() * 1.1; lay('pave' + (i & 1), c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, .74 + D() * .24); } lay('pave0', c.x, c.z + (e === start ? 1.9 : -1.9), .9); }
@@ -94,7 +96,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
         if (e ? r < .60 : f ? r < .42 : r < .10) B.add('dead' + (n++ % 9 === 4 ? 3 : R() * 3 | 0), jx, y - .15, jz, (e ? .78 : .95) + R() * .45, R() * 6.28, dim()); else if (has('pine0') && (e ? r < .74 : r < .80)) B.add('pine' + (R() * 2 | 0), jx, y - .1, jz, .62 + R() * .5, R() * 6, [.30, .42, .52]);
         if (e) { if (R() < .55 && has('bush0')) B.add('bush0', x + (R() - .5) * 1.6, y * .8, z + (R() - .5) * 1.6, .8 + R() * .6, R() * 6, [.34, .42, .46]); if (R() < .35) { const s = .3 + R() * .45; B.add('rock' + (R() * 4 | 0), x + (R() - .5) * 1.7, y * .7 - s * .2, z + (R() - .5) * 1.7, s, R() * 6, [.26, .30, .34]); } if (R() < .10) { B.add('mush', jx, y * .8, jz, .9 + R() * .8, R() * 6, mixc(glow, [.4, 1, .9], R())); light(jx, .8, jz, [.22, .75, 1], 1.5, 6, true); } }
         continue; }
-      if (r < .16 && has('fern0')) B.add('fern' + (R() * 2 | 0), jx, 0, jz, .55 + R() * .6, R() * 6, [.45, .58, .62]); else if (r < .19 && far(k, 3)) B.add('bones', jx, 0, jz, 1, R() * 6); else if (r > .93) B.add('moss', jx, .01, jz, .6 + R() * .7, R() * 6, [.62, .74, .80]); else if (r < .215 && far(k, 4) && !way.has(k)) B.add('grave', jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add('mush', jx, .01, jz, .5 + R() * .5, R() * 6, mixc(glow, [.4, 1, .9], R()));
+      if (r < .16 && has('fern0')) B.add('fern' + (R() * 2 | 0), jx, 0, jz, .55 + R() * .6, R() * 6, [.45, .58, .62]); else if (r < .172 && far(k, 3)) B.add('bones', jx, 0, jz, 1, R() * 6); else if (r > .93) B.add('moss', jx, .01, jz, .6 + R() * .7, R() * 6, [.62, .74, .80]); else if (r < .215 && far(k, 4) && !way.has(k)) B.add('grave', jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add('mush', jx, .01, jz, .5 + R() * .5, R() * 6, mixc(glow, [.4, 1, .9], R()));
       if (open(k) === 8 && R() < .06) light(x, 4.2, z, cold, 3.4, 11, true);
     }
   }
@@ -108,7 +110,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   }
   let chest = null; if (cells.length && wild !== 'heart') { const c = at(take()); chest = { ...c, m: mesh(K.chest, c.x, c.z), open: false }; light(c.x, 1, c.z + .8, [1, .75, .3], 1.4, 4, true); }
   const up = at(start), down = at(exit); mesh(WK?.up || K.up, up.x, up.z); mesh(WK?.down || K.down, down.x, down.z); light(up.x, 2.2, up.z, A.WARM, 3.4, 10, true); light(down.x, 1, down.z, boss ? [1, .1, .08] : [.25, 1, .75], 3.2, 9, true);
-  const stairGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, .9, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: boss ? 0xff2020 : 0x40ffc0, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); stairGlow.position.set(down.x, 2.4, down.z); stairGlow.layers.set(1); own.push(stairGlow.geometry, stairGlow.material); scene.add(stairGlow);
+  const stairGlow = new THREE.Mesh(UPLIGHT, new THREE.MeshBasicMaterial({ color: boss ? 0xff2020 : 0x40ffc0, vertexColors: true, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); stairGlow.position.set(down.x, 2.4, down.z); stairGlow.layers.set(1); own.push(stairGlow.material); scene.add(stairGlow);
   B.build(scene);
 
   /* zombies */
