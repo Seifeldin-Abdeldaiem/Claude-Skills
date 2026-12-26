@@ -227,6 +227,7 @@ function ropes(st, at, x, y, z, ry, s, now, dt) {
         for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z) || 1, f = j === 1 ? L / l - 1 : (L / l - 1) * .5; R[i] += X * f; R[i + 1] += Y * f; R[i + 2] += Z * f; if (j > 1) { R[p] -= X * f; R[p + 1] -= Y * f; R[p + 2] -= Z * f; } }
         for (let j = 1; j < KN; j++) { const i = o + j * 6, d = (R[i] - ax) * bx + (R[i + 2] - az) * bz, need = (.030 + j * (.034 + .09 * Math.max(0, -a0[7]))) * s; if (d < need) { R[i] += bx * (need - d); R[i + 2] += bz * (need - d); } if (R[i + 1] < y + .03) R[i + 1] = y + .03; } } }
     /* cloth does not stretch: whoever was moved a long way in one step (a slow frame, a jump to a new place) brings the whole tail along */
+    R[o] = ax; R[o + 1] = ay; R[o + 2] = az;
     for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z), m = L * 1.15; if (l > m) { const f = m / l; R[i] = R[p] + X * f; R[i + 1] = R[p + 1] + Y * f; R[i + 2] = R[p + 2] + Z * f; } }
     for (let j = 0; j < KN; j++) { const i = o + j * 6, e = at + (k * KN + j) * 4, X = (R[i] - x) / s, Z = (R[i + 2] - z) / s; data[e] = c * X - q * Z; data[e + 1] = (R[i + 1] - y) / s; data[e + 2] = q * X + c * Z; } }
 }
