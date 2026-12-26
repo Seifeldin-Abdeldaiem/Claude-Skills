@@ -179,7 +179,7 @@ export function face(m, o, R) {
   blob(m, ears, { lo: [-.135, 1.295, -.045], hi: [.135, 1.385, .025], res: R.lo ? .018 : .0095 * (o.res || .036) / .026, c: warm, l: L.plain, occ: .03 });
   neck(m, o, R, s, L.plain); return f;
 }
-function neck(m, o, R, c, l) { m.fk = 36; const th = o.kind !== 'person' ? 1.35 : o.fat > 1.12 ? 1.14 : 1; blob(m, un(.022, cone(0, 1.08, -.012, 0, 1.275, -.012, .049 * th, .0435 * th), cone(-.05, 1.105, -.012, .05, 1.105, -.012, .032)), { lo: [-.10, 1.08, -.09], hi: [.10, 1.29, .07], res: R.limb, c: (x, y) => tint(c, y > 1.20 ? .80 : .93), l, ur: l === L.fur ? 3.4 : .4, vr: l === L.fur ? 11 : 2.6 }); m.fk = 25; }
+function neck(m, o, R, c, l) { m.fk = 36; const th = o.kind !== 'person' ? 1.35 : o.fat > 1.12 ? 1.14 : 1; blob(m, un(.022, cone(0, 1.08, -.012, 0, 1.275, -.012, .049 * th, .0435 * th), cone(-.05, 1.105, -.012, .05, 1.105, -.012, .032)), { /* the box leaves a cell free all round, or the sheet has a hole at the nape */ lo: [-.13, 1.08, -.13], hi: [.13, 1.29, .10], res: R.limb, c: (x, y) => tint(c, y > 1.20 ? .80 : .93), l, ur: l === L.fur ? 3.4 : .4, vr: l === L.fur ? 11 : 2.6 }); m.fk = 25; }
 
 /* ---- hair ---- locks that start at the crown and taper to a point */
 function hair(m, o, R) {

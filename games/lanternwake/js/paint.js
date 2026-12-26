@@ -40,12 +40,12 @@ vec3 meadowMix(vec2 p,vec3 a,vec3 b,vec3 c){ float n=vt(p*.055+40.),m=vt(p*.17+1
 vec3 meadowCol(vec2 p,vec3 cty){ return meadowMix(p,vec3(0.592,0.643,0.343),vec3(0.414,0.570,0.362),vec3(0.731,0.671,0.397))*mix(vec3(1.),sqrt(max(cty*2.,0.)),.85); }
 vec3 meadowShade(vec2 p,vec3 cty){ return meadowMix(p,vec3(0.200,0.322,0.310),vec3(0.129,0.247,0.286),vec3(0.325,0.357,0.298))*mix(vec3(1.),sqrt(max(cty*2.,0.)),.6); }
 /* things made by hand (brush.js) bring their own shaded colour along, chosen for dusk; at other hours it moves with everything else */
-vec3 p_S=vec3(-1.); const vec3 p_K=vec3(1.10,.97,.79); vec3 ownShade(vec3 d,vec3 dk){ return p_S.x<0.?dk:dk*clamp(p_S/(d*vec3(.43,.46,.54)+vec3(.05,.04,.115)*(.75+.5*d)),.45,1.9); }
+/* light through thin cloth takes some of the cloth's colour: a blue cloak has pale blue ridges, not pink ones */ vec3 p_B=vec3(1.); vec3 p_S=vec3(-1.); const vec3 p_K=vec3(1.10,.97,.79); vec3 ownShade(vec3 d,vec3 dk){ return p_S.x<0.?dk:dk*clamp(p_S/(d*vec3(.43,.46,.54)+vec3(.05,.04,.115)*(.75+.5*d)),.45,1.9); }
 /* d: the thing's own colour as seen in plain light. nl: how it faces the light. sh: 0 in shadow. br: brushwork, -.5 to .5 */
 vec3 painted(vec3 d,vec3 N,vec3 V,float nl,float sh,float br,float thin,vec3 E,float shy){
   float t=smoothstep(-.07,.07,nl-.10+br*.42)*mix(smoothstep(.36,.64,sh+br*.30),.16+.84*smoothstep(.0,1.,sh+br*.10),step(.6,uCave)*step(uCave,.8))*shy;
   vec3 dk=ownShade(d,d*p_shS+p_shA*(.75+.5*d))*(.93+.18*N.y); dk+=vec3(.05,.015,-.01)*max(-N.y,0.)*d; dk*=1.+br*.13; vec3 lt=d*p_key*(1.+br*.10); lt=mix(lt,lt*mix(vec3(1.08,1.03,.94),vec3(1.02,1.,.97),smoothstep(.25,.6,p_sun.y))+p_key*.035,smoothstep(-.02,.10,nl-.66+br*.5));
-  vec3 c=mix(dk,lt,t); float bk=pow(max(dot(-V,p_sun),0.),2.5)*p_out,rim=pow(1.-max(dot(N,V),0.),2.6); c+=max(1.-c,0.)*p_back*(thin*bk*(.12+.75*rim)*smoothstep(.3,.7,sh));
+  vec3 c=mix(dk,lt,t); float bk=pow(max(dot(-V,p_sun),0.),2.5)*p_out,rim=pow(1.-max(dot(N,V),0.),2.6); c+=max(1.-c,0.)*p_back*p_B*(thin*bk*(.12+.75*rim)*smoothstep(.3,.7,sh));
   /* lanterns: a warm pool in two steps, soft between */
   float m=max(E.r,max(E.g,E.b)); if(m>.004){ float w=1.-exp(-m*1.25)+br*.07*min(1.,m*4.); float q=w*.52+.22*smoothstep(.17,.25,w)+.24*smoothstep(.50,.60,w); vec3 hue=mix(vec3(1.),E/m,.80)*vec3(1.05,1.02,1.12); /* the sun outshines a lantern; the moon does not. By night the pool is one warm patch, and moon shadows drown in it */ float nm=smoothstep(.0,.28,p_key.b-p_key.r)*p_out; c=mix(c,mix(dk,lt,.42),nm*smoothstep(.06,.40,w)); c+=max(vec3(1.)-c*vec3(.92,1.,1.05),0.)*mix(d,vec3(.5),.10)*hue*q*p_pool*(1.-mix(t*.55,.20,nm)*p_out); }
   return c; }
@@ -58,14 +58,14 @@ const GLOW = /* glsl */`{ float g=vAux.y; if(g>0.){ float nv=max(dot(N,V),0.),fl
 /* walls, wood, cloth, people: their colour times the pattern of what they are made of, the pattern kept faint */
 const BODY = (solid, crowd) => /* glsl */`
   float ly=floor(vAux.x+.5),room=step(.6,uCave)*step(uCave,.8); vec2 mu=vM*(ly>13.5?1.:mix(.25,.62,room)); vec4 A1=texture(uA,vec3(mu,min(ly,21.))); vec3 av=uMean[int(min(ly,21.))],tx=mix(av,A1.rgb,ly>13.5?.9:${crowd ? '.35' : '.55'}); vec3 lc=vColor.rgb;
-  if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=mix(lc,mix(lc*1.6,vec3(.92,.74,.44),.40),mt*.85); }
+  if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=${crowd ? '/* woven in, not printed on: from across the street a robe is one colour first */ mix(lc,mix(lc*1.5,vec3(.90,.76,.54),.26),mt*.52)' : 'mix(lc,mix(lc*1.6,vec3(.92,.74,.44),.40),mt*.85)'}; }
   lc*=tx*tx*(ly==6.?1.35:1.55)*mix(1.,vAux.w,.55);
   ${solid ? `if(vAux.z>20.5){ vec2 k=vM*1.1+300.; float a1=vt(k*.9)*.5+vt(k*2.3)*.3+vt(k*6.1)*.2,side=step(30.,vM.y); vec2 pc=floor(vM*(side>.5?9.:3.4)),pf=fract(vM*(side>.5?9.:3.4))-.5; float ph=h1(pc+17.),pr=mix(.06,.34,fract(ph*7.3)),pore=step(side>.5?.35:.62,ph)*smoothstep(pr,pr*.45,length(pf-(h2(pc)-.5)*.5)); float lace=smoothstep(.52,.70,a1)*.75+smoothstep(.60,.74,vt(k*4.4))*.3; if(side<.5) lc=mix(lc*1.12,lc*vec3(.52,.36,.22),lace); lc*=.86+.28*vt(vM*17.+90.); lc*=1.-pore*(side>.5?.42:.55); }
   if(ly==6.){ float ms=smoothstep(.45,.85,N.y+vt(vW.xz*2.)*.4-.25)*(1.-uCave); lc=mix(lc,vec3(.17,.24,.075)*(.7+.6*A1.a),ms*.8*smoothstep(2.4,1.5,vColor.r/max(vColor.b,.02))); }` : ''}
   d=p_rt(lc); float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.80)*vec3(1.03,1.,.96); d=.045+d*.955; thin=${crowd ? '1.' : '.55'}; E=lamps(vW,N);
   /* a pale colour keeps its hue instead of running over into yellow */ d/=max(1.,max(d.r,max(d.g,d.b))*1.06);
   if(uDay>0.&&vAux.y>.75&&vAux.y<.85) d=mix(d,vec3(.36,.70,.70),uDay*.8);
-  if(ly>29.5&&ly<32.){ d=vColor.rgb/p_K; p_S=vec3(vM.x,vAux.w,vM.y); thin=ly>30.5?1.3:.7;${crowd ? ' /* moonlight cools a dye, it does not make neon of it; and in full sun blue cloth pales */ { vec3 q=p_key/p_K; float g=dot(q,vec3(.3,.5,.2)); d*=mix(vec3(1.),vec3(g)/q,.62*(1.-smoothstep(.60,.95,q.r))); d=mix(d,vec3(dot(d,vec3(.3,.5,.2))),smoothstep(.02,.22,d.b-d.r)*mix(.22,.24,uDay)); d*=1.-.06*uDay*smoothstep(.02,.22,d.b-d.r); }' : ''} }`;
+  if(ly>29.5&&ly<32.){ d=vColor.rgb/p_K; p_S=vec3(vM.x,vAux.w,vM.y); thin=ly>30.5?1.3:.7;${crowd ? ' /* moonlight cools a dye, it does not make neon of it; and in full sun blue cloth pales */ { vec3 q=p_key/p_K; float g=dot(q,vec3(.3,.5,.2)); d*=mix(vec3(1.),vec3(g)/q,.62*(1.-smoothstep(.60,.95,q.r))); d=mix(d,vec3(dot(d,vec3(.3,.5,.2))),smoothstep(.02,.22,d.b-d.r)*mix(.22,.24,uDay)); d*=1.-.06*uDay*smoothstep(.02,.22,d.b-d.r); { float bl=smoothstep(.02,.22,p_S.b-p_S.r); p_S=mix(p_S,vec3(dot(p_S,vec3(.3,.5,.2))),.20*bl); p_B=mix(vec3(1.),vec3(.80,1.18,2.3),bl*.85*smoothstep(-.1,.3,p_back.r-p_back.b)); } }' : ''} }`;
 const GROUND = /* glsl */`
   if(N.y<0.) N=-N; vec2 q=mapUV(vW.xz); vec4 cty=uCave<.5&&uSize>479.?texture2D(uLand,q):vec4(.5,.5,.5,0.),a=texture2D(uSplA,q),b=texture2D(uSplB,q); float gr=0.;
   float r1=vt(vW.xz*1.1+vW.y*.6)-.5,r2=vt(vW.xz*3.7+vW.y*1.7)-.5,r3=vt(vW.xz*.6+9.),rag=r1*.17+r2*.10,steep=smoothstep(.87,.66,N.y+rag),wide=(1.-uCave)*step(.5,step(54.,abs(vW.x+6.))+step(48.,abs(vW.z-2.))+step(vW.x,-32.5)),bank=wide*(1.-cty.a)*smoothstep(1.12,.62,vW.y+rag*1.6);
@@ -119,7 +119,7 @@ void main(){
 #if NUM_DIR_LIGHTS > 0
   nl=dot(N,inverseTransformDirection(directionalLights[0].direction,viewMatrix));
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  sh=moonShade(vDirectionalShadowCoord[0])*cloudShade(vW.xz);
+  ${crowd ? '/* a cloak is a single sheet: it must not lie in its own shadow, only in that of the body and the hat, with an edge torn like brushwork */ sh=moonShade(vDirectionalShadowCoord[0]+vec4((vec2(vt(vW.xz*3.1+vW.y*2.3+5.),vt(vW.xz*3.1-vW.y*1.7+55.))-.5)*.0022*(1.-step(.6,uCave)),-mix(.0030,.0009,smoothstep(.20,.55,p_sun.y)),0.))*cloudShade(vW.xz);' : 'sh=moonShade(vDirectionalShadowCoord[0])*cloudShade(vW.xz);'}
   #endif
 #else
   shy=0.;
