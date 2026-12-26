@@ -1,7 +1,7 @@
 /* Places worth walking to. Each has a model, its own light, and something to do there. */
 import * as THREE from 'three';
 import { L, lerp, clamp, hyp } from './mb.js';
-import { U, VT } from './gfx.js';
+import { U, VT, surf } from './gfx.js';
 import * as A from './build.js';
 import * as S from './spotwares.js';
 
@@ -63,7 +63,7 @@ export function buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, ro
   { const s = at('drum'), y = ground(s.x, s.z); geoAt(S.drumStand(), s.x, y, s.z); const g = S.drum(); g.rotateX(Math.PI / 2 - .22); out.drum = geoAt(g, s.x, y + 1.35, s.z); block(s.x, s.z, 1.2, 1.2); light(s.x, 1.8, s.z + .8, A.WARM, 1.2, 5, true); }
   /* spirit tree: a giant with lit wishes hanging from it */
   { const s = at('tree'), y = ground(s.x, s.z); geoAt(S.roots(), s.x, y, s.z);
-    B.add('sakura1', s.x, y - .3, s.z, [3.1, 2.7, 3.1], .4, [1.15, .95, 1.1]); block(s.x, s.z, 3.4, 3.4, 1.0); shade(s.x, s.z, 1.6, 1.6, .8); for (let i = 0; i < 24; i++) { const a = R() * 6.283, d = 2 + R() * 5.2, h = 3.1 + R() * 3 - d * .16; lant(s.x + Math.cos(a) * d, y + h, s.z + Math.sin(a) * d, i % 5 === 0 ? 1 : 2, .7 + R() * .5); mergedCords.cyl(s.x + Math.cos(a) * d, y + h, s.z + Math.sin(a) * d, .008, .008, 1.6, 0x2a1c16, L.plain, { seg: 4 }); if (i % 3 === 0) light(s.x + Math.cos(a) * d, 1.4, s.z + Math.sin(a) * d, i % 2 ? A.AMBER : [.35, 1, .75], 1.3, 6, true); } light(s.x, 2, s.z, [.3, 1, .7], 3, 13, true); for (let i = 0; i < 40; i++) { const a = R() * 6.283, d = 2.6 + R() * 5; plant(R() < .6 ? 'flower' : 'fern', s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, .8 + R() * .5); } A.andon && B.add('bench', -71.6, hAt(-71.6, 14.4), 14.4, 1, -2.4 + Math.PI); }
+    B.add('sakura1', s.x, y - .3, s.z, [3.1, 2.7, 3.1], .4, [1.15, .95, 1.1]); block(s.x, s.z, 3.4, 3.4, 1.0); shade(s.x, s.z, 1.6, 1.6, .8); for (let i = 0; i < 24; i++) { const a = R() * 6.283, d = 2 + R() * 5.2, h = 3.1 + R() * 3 - d * .16; lant(s.x + Math.cos(a) * d, y + h, s.z + Math.sin(a) * d, i % 5 === 0 ? 1 : 2, .7 + R() * .5); mergedCords.cyl(s.x + Math.cos(a) * d, y + h, s.z + Math.sin(a) * d, .013, .013, 3.4, 0x7d5d49, L.plain, { seg: 4 }); if (i % 3 === 0) light(s.x + Math.cos(a) * d, 1.4, s.z + Math.sin(a) * d, i % 2 ? A.AMBER : [.35, 1, .75], 1.3, 6, true); } light(s.x, 2, s.z, [.3, 1, .7], 3, 13, true); for (let i = 0; i < 40; i++) { const a = R() * 6.283, d = 2.6 + R() * 5; plant(R() < .6 ? 'flower' : 'fern', s.x + Math.cos(a) * d, s.z + Math.sin(a) * d, .8 + R() * .5); } A.andon && B.add('bench', -71.6, hAt(-71.6, 14.4), 14.4, 1, -2.4 + Math.PI); }
   const flat = (mat, geo) => { const o = new THREE.Mesh(geo, mat); o.layers.set(1); o.renderOrder = 2; scene.add(o); return o; }, pool = (x, y, z, r) => { const g = new THREE.CircleGeometry(r, 40).rotateX(-Math.PI / 2); g.setAttribute('fl', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); flat(flowM(true), g).position.set(x, y, z); };
   const ring = (x, z, r, gap, s0) => { for (let i = 0; i < r * 5.4; i++) { const a = i / (r * 5.4) * 6.283; if (Math.abs(Math.atan2(Math.sin(a - gap), Math.cos(a - gap))) < .42) continue; rockAt(x + Math.cos(a) * r, z + Math.sin(a) * r, s0 * (.7 + R() * .7), .85 + R() * .4, 1); } };
   /* hot spring */
@@ -84,6 +84,6 @@ export function buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, ro
   /* chimes in a field of moonflowers */
   { const s = at('chimes'), y0 = ground(s.x, s.z); for (let i = 0; i < 7; i++) { const a = i / 7 * 5.2 - 1, x = Math.cos(a) * 3, z = Math.sin(a) * 3; block(s.x + x, s.z + z, .3, .3); light(s.x + x * .7, 1.6, s.z + z * .7, [[.4, .8, 1], [1, .5, .75], [.55, 1, .5]][i % 3], 1.3, 5.5, true); } geoAt(S.glassBells(), s.x, y0, s.z); for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = 1.2 + Math.sqrt(R()) * 8.4, x = s.x + Math.cos(a) * d, z = s.z + Math.sin(a) * d; plant('flower', x, z, .9 + R() * .8); if (i % 14 === 0) B.add('herb0', x, hAt(x, z), z, 1.1, R() * 6); } light(s.x, 1.2, s.z, [.5, .8, 1], 1.6, 9, true); }
   /* fox */
-  { const s = at('fox'), y = ground(s.x, s.z); geoAt(S.fox(), s.x, y, s.z, Math.PI / 2); block(s.x, s.z, 1.2, 1.2); for (const k of [-1.5, 1.5]) { B.add('andon', s.x, y, s.z + k, 1); light(s.x + .4, 1.2, s.z + k, A.RED, 1.6, 6, true); block(s.x, s.z + k, .5, .5); } }
+  { const s = at('fox'), y = ground(s.x, s.z); geoAt(S.fox(), s.x, y, s.z, Math.PI / 2, surf('solid', { nocut: true, whole: true })); block(s.x, s.z, 1.2, 1.2); for (const k of [-1.5, 1.5]) { B.add('andon', s.x, y, s.z + k, 1); light(s.x + .4, 1.2, s.z + k, A.RED, 1.6, 6, true); block(s.x, s.z + k, .5, .5); } }
   return out;
 }

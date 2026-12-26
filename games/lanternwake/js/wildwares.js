@@ -17,7 +17,7 @@ const cup = (P, x, z, y0, s, c, k, g = 0, spots = 0, lean = .2) => {
   P.fx = [0, g * .5, 1.3, .2]; P.sheet(18, 1, (u, v) => { const a = -u * T, r = lerp(r0 * .97, .030 * s, v); return [cos(a) * r, -.030 * s + .040 * s * v, sin(a) * r]; }, (u, v) => tone(st, .72 + .26 * (Math.round(u * 18) % 2) - .12 * v));
   for (let i = 0; i < spots; i++) { const a = i * 2.4 + k, v = .14 + pow(i / spots, .8) * .56, r = R1(v), y = Y1(v), t = v / .78 * 1.571; P.at(cos(a) * r, y, sin(a) * r, -a + PI / 2, 0, 0).at(0, 0, 0, 0, t * .92, 0); const q = s * (.016 + .014 * ((i * 7) % 5) / 5); P.sheet(7, 1, (u, v) => { const b = u * T, w = q * (1 - v) * (1 + .12 * sin(b * 3 + i)); return [cos(b) * w, .003 + q * .34 * (1 - (1 - v) ** 2), sin(b) * w]; }, HUE.cream, { flip: true, pole: [0, 1, 0] }); P.out().out(); } P.out(); soft(P);
 };
-const RED = pair('#ee6f4c', '#8f324c'), ICE = pair('#9be9ff', '#5196dc'), TAN = pair('#f2c48a', '#98635f');
+const RED = pair('#ee6f4c', '#8f324c'), ICE = pair('#c9dfd6', '#7391b0'), TAN = pair('#f2c48a', '#98635f');
 export const shroom = k => draw(842 + k, (P, R) => {
   [[0, 0, 1.28], [.21, .08, .86], [-.18, .15, .72], [-.10, -.20, .62], [.13, -.21, .42], [.05, .27, .36], [-.31, -.04, .33]].forEach(([x, z, s], i) => cup(P, x, z, 0, s * (.94 + R() * .12), k ? tone(ICE, .92 + R() * .16) : tone(RED, .92 + R() * .16), i * 1.7 + k, k ? .28 : 0, i < 4 ? [9, 7, 6, 5][i] : 3, i ? .30 : .12));
   for (let i = 0; i < 3; i++) tuft(P, R, cos(i * 2.1) * .30, sin(i * 2.1) * .30, 4, .18); P.rock(.30, .02, -.16, [.08, .05, .07], 4, PAL.stone, .5, .7, 1);
