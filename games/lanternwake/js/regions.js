@@ -6,7 +6,8 @@ import { ledges } from './rocks.js';
 import { dress } from './roadside.js';
 import * as A from './build.js';
 import * as W from './farwares.js';
-import { T, H, N, BASE, FIELDS } from './ground.js';
+import { T, H, N, BASE, FIELDS, ROADS, inTown } from './ground.js';
+import { initSigns, forks } from './signs.js';
 import { PATHS, POOLS, POURS, white } from './lands.js';
 import { flowM, SPOTS, clearFar } from './spots.js';
 
@@ -21,13 +22,8 @@ export const WAYS = [
   ['city', 'Lantern City', 4.6, 24], ['harbor', 'Moonwater Harbor', 5, 82], ['shrine', 'Great Shrine Hill', -5, -46], ['land', 'Your Land', 47.8, -36], ['farms', 'Rice Village', 80, 28], ['hollow', 'The Hollow', 68, -61], ['forest', 'Whispering Forest', -75, -8], ['maple', 'Maple Lake', -55, 57], ['bamboo', 'Bamboo Deep', -62, -78],
   ['vale', 'Meltwater Vale', -28, -151], ['hut', 'Snowbell Heights', -9, -201], ['copper', 'Copper Steps', 162, -150], ['mill', 'Tansy Mill', 163, 10], ['coast', 'Saltglass Coast', 162, 136], ['point', 'Lamp Point', 186, 176], ['isles', 'Pearl String Isles', 5, 146], ['reeds', 'Reedwater', -186, 112], ['mere', 'Stillmere', -144, 56], ['oldroot', 'Oldroot Forest', -139, -31], ['elders', 'The Elder Grove', -208, -45],
 ];
-/* signposts: where, and what each arm points to */
-const SIGNS = [
-  [4.4, 40, ['Moonwater Harbor', 0, 90], ['Lantern City', 0, 20]], [50, 13.5, ['Rice Village', 70, 20], ['Tansy Mill', 172, 14], ['Your Land', 50, -29]], [-61, -2, ['Oldroot Forest', -126, -18], ['Maple Lake', -64, 60], ['Lantern City', 0, 0]], [-62, -62, ['Long White Fall', -52, -160], ['Great Shrine Hill', 0, -78]], [109, -11, ['Tansy Mill', 172, 10], ['The Hollow', 94, -55], ['Rice Village', 60, -7]],
-  [94, 33, ['Tansy Mill', 172, 14], ['Rice Village', 76, 22]], [61, 89, ['Saltglass Coast', 128, 140], ['Moonwater Harbor', 20, 88]], [-55, 86, ['Reedwater', -190, 116], ['Moonwater Harbor', -20, 87]], [-62, -142, ['Long White Fall', -52, -164], ['Snowbell Heights', 0, -190], ['Bamboo Deep', -64, -80]], [24, -176, ['Snowbell Heights', 0, -193], ['Copper Steps', 120, -148], ['Meltwater Vale', -10, -154]],
-  [101, -146, ['Copper Steps', 154, -147], ['The Hollow', 98, -90], ['Snowbell Heights', 20, -172]], [168, -13, ['Copper Steps', 168, -70], ['Tansy Mill', 172, 10], ['Lantern City', 110, -8]], [179, 67, ['Lamp Point', 190, 180], ['Tansy Mill', 172, 20]], [184, 146, ['Lamp Point', 192, 180], ['Saltglass Coast', 140, 140], ['Tansy Mill', 184, 100]], [121, 136, ['Pearl String Isles', 66, 166], ['Tansy Mill', 170, 142], ['Moonwater Harbor', 90, 100]],
-  [4, 156, ['East isles', 40, 166], ['West isles', -34, 166], ['Moonwater Harbor', 0, 110]], [-122, 108, ['Reedwater', -190, 116], ['Stillmere', -146, 70], ['Moonwater Harbor', -60, 90]], [-139, -21, ['Stillmere', -190, -40], ['Beck Gorge', -140, -120], ['Lantern City', -90, -12]], [-132, -109, ['Beck Gorge', -134, -140], ['Meltwater Vale', -70, -112], ['Oldroot Forest', -144, -60]], [-147, 64, ['Reedwater', -130, 104], ['Stillmere', -170, 58]],
-];
+/* where the boards of the signposts lead to: the end of your lane and the foot of the long stairs, not the waystones beside them */
+const GOALS = WAYS.map(([id, n, x, z]) => id === 'city' ? [n, 0, 0, 1] : id === 'land' ? [n, 50.5, -29] : id === 'shrine' ? [n, 0, -88] : [n, x, z]);
 /* nothing green stands on snow */
 const TENDER = { flower: 1, fern: 1, azalea: 1, redbush: 1, reed: 1 };
 const WEAR = { oldroot: 1, giants: 1 };
@@ -82,7 +78,9 @@ export function settle(K) {
   /* ---- waystones, signposts, stairs, lamps by the road ---- */
   const nook = (x, z, r0 = 0) => { for (let r = r0, a = 0; r < 12; a += 1.1, r += .16) { const u = Math.floor(x + Math.cos(a) * r) + .5, v = Math.floor(z + Math.sin(a) * r) + .5; let ok = inside(u, v) && slope(u, v) < .3 && hAt(u, v) > .5; for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) if (solid[idx(u + i, v + j)] || get(u + i, v + j) === T.water || get(u + i, v + j) === T.wood) ok = false; if (ok && (get(u, v) === T.paving ? Math.abs(u) > 3 && Math.abs(v) > 3.4 : roadDist(u, v) > 2.6)) return [u, v]; } return null; };
   const ways = WAYS.map(([id, n, x, z]) => { const p = nook(x, z); if (!p) return null; put('way', p[0], p[1], 1, id === 'land' ? Math.PI / 2 : 0); block(p[0], p[1], 1.4, 1.4, .8); glow(p[0], p[1], [.35, .85, 1], 1.7, 7); return { id, n, x: p[0], z: p[1] }; }).filter(Boolean);
-  const TINT = [[1.0, .86, .55], [.95, .62, .42], [.72, .86, .72], [.70, .82, .95]], signs = SIGNS.map(([x, z, ...arms]) => { const p = nook(x, z); if (!p) return null; put('finger', p[0], p[1], 1); block(p[0], p[1], .5, .5, .16); arms.forEach(([, tx, tz], i) => B.add('arm', p[0], hAt(...p) + 2.1 - i * .34, p[1], 1, Math.atan2(-(tz - p[1]), tx - p[0]), TINT[i % 4])); return { x: p[0], z: p[1], arms: arms.map(([n, tx, tz]) => [n, tx - p[0], tz - p[1]]) }; }).filter(Boolean);
+  /* a post stands on the verge, as near to the fork as there is room, never on your land */
+  const verge = s => { let best = null, bd = 1e9; for (let i = -18; i <= 18; i++) for (let j = -18; j <= 18; j++) { const u = Math.floor(s.x + i * .5) + .5, v = Math.floor(s.z + j * .5) + .5, d = Math.hypot(u - s.x, v - s.z); if (d > 9 || d * .7 >= bd || !inside(u, v) || solid[idx(u, v)] || slope(u, v) > .4 || hAt(u, v) < .5 || get(u, v) === T.water || get(u, v) === T.wood || (u > 49 && u < 103 && v > -41 && v < -9) || [.25, .5, .75].some(k => { const x = s.x + (u - s.x) * k, z = s.z + (v - s.z) * k; return get(x, z) === T.water || (!s.gate && get(x, z) === T.paving); })) continue; if (get(u, v) === T.paving ? Math.abs(u) < 3 || Math.abs(v) < 3 : roadDist(u, v) < 1.9) continue; let n = 0; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (inside(u + a, v + b) && solid[idx(u + a, v + b)]) n += 1 / (1 + a * a + b * b); /* one mostly looks north: what stands south of a post hides its boards */ for (let b = 1; b <= 7; b++) for (let a = -2; a <= 2; a++) if (inside(u + a, v + b) && solid[idx(u + a, v + b)]) n += .22; if (d * .7 + n * 2.6 < bd) { bd = d * .7 + n * 2.6; best = [u, v]; } } return best; };
+  const posts = initSigns(scene, forks([...ROADS, ...PATHS], GOALS, inTown).map(s => { const p = verge(s); if (!p) return null; block(p[0], p[1], .5, .5, .16); return { ...s, x: p[0], z: p[1] }; }).filter(Boolean), hAt), signs = posts.list.map(s => ({ x: s.x, z: s.z, arms: s.arms.map(([n, dx, dz, d]) => [n, dx * d, dz * d]) }));
   for (const r of PATHS) for (let i = 0; i < r.length - 1; i++) { const [ax, az, ay = 0] = r[i], [bx, bz, by = 0] = r[i + 1], l = Math.hypot(bx - ax, bz - az), up = by - ay; if (Math.abs(up) / l < .27) continue; if (Math.abs(hAt(lerp(ax, bx, .15), lerp(az, bz, .15)) - hAt(lerp(ax, bx, .85), lerp(az, bz, .85))) < Math.abs(up) * .4) continue; const n = Math.max(1, Math.round(Math.abs(up) / 1.25)), s = Math.sign(up), dx = (bx - ax) / l * s, dz = (bz - az) / l * s, x0 = up > 0 ? ax : bx, z0 = up > 0 ? az : bz, y0 = BASE + Math.min(ay, by); for (let k = 0; k < n; k++) if (hAt(x0 + dx * l * (k + .9) / n, z0 + dz * l * (k + .9) / n) - hAt(x0 + dx * l * (k + .1) / n, z0 + dz * l * (k + .1) / n) > l / n * .8 * .34) B.add('stairs', x0 + dx * l * k / n, y0 + Math.abs(up) * k / n + .03, z0 + dz * l * k / n, [.86, Math.abs(up) / n / 1.25, l / n / 3.2], Math.atan2(-dx, -dz)); }
   for (const r of PATHS) { let run = 5, side = 1; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += 13) { side = -side; const x = ax + dx * run - dz * 2.7 * side, z = az + dz * run + dx * 2.7 * side; if (free(x, z, 0) && landAt(x, z) !== 'old' && slope(x, z) < .5) (R() < .45 ? lamp : toro)(x, z); } run -= l; } }
 
@@ -158,6 +156,6 @@ export function settle(K) {
       D.position.set(b.x, hAt(b.x, b.z) + (go ? Math.abs(Math.sin(t * 9 + b.r + b.s * 40)) * .05 : 0), b.z); D.rotation.set(go ? Math.sin(t * 9 + b.s * 40) * .04 : b.k === 'crab' ? 0 : Math.max(0, Math.sin(t * .4 + b.s * 90)) * .10, b.ry, 0); D.scale.setScalar(b.s); D.updateMatrix(); m.setMatrixAt(m.count++, D.matrix); }
     for (const k in flocks) { const m = flocks[k]; m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; }
   }
-  return { ways, signs, fishing, crowds, moving, white, update, falls, beasts };
+  return { ways, signs, posts, fishing, crowds, moving, white, update, falls, beasts };
 }
 let sailGeo = null, fallM = null; const CREAM = 0xf0e4c8;

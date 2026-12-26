@@ -4,6 +4,7 @@ import { U } from './gfx.js';
 import { LAND } from './world.js';
 import { ic, I } from './icons.js';
 import { sfx } from './audio.js';
+import { HOME_CAT, freshHouse, settle, mendSite } from './homes.js';
 
 const W = [1, .5, .17], AM = [1, .62, .27], R = [1, .3, .13], lamp = (x, y, z, c, i, r) => [{ x, y, z, c, i, r }];
 /* m: model, w/d: footprint in metres, folk: residents, rent: coins a minute, core/pad: solid only in the middle */
@@ -39,9 +40,10 @@ export const CAT = {
   barrel: { n: 'Barrel', t: 'Decor', m: 'barrel', w: 1, d: 1, cost: { wood: 2 } },
   crate: { n: 'Crates', t: 'Decor', m: 'crate', w: 1, d: 1, cost: { wood: 2 } },
   g0: { n: 'Grass', t: 'Ground', g: 0, cost: {} }, g1: { n: 'Gravel path', t: 'Ground', g: 1, cost: {} }, g2: { n: 'Cobbles', t: 'Ground', g: 2, cost: {} }, g3: { n: 'Sand', t: 'Ground', g: 3, cost: {} }, g4: { n: 'Tilled soil', t: 'Ground', g: 4, cost: {} },
+  ...HOME_CAT,
 };
 const TABS = ['Homes', 'Garden', 'Lights', 'Decor', 'Ground'], SW = ['#6f8a3a', '#b08c66', '#a8a096', '#d8b684', '#6a452e'];
-export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0]], g: '0'.repeat(LAND.w * LAND.d), rent: 0 });
+export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0], freshHouse()], g: '0'.repeat(LAND.w * LAND.d), rent: 0 });
 /* The plot used to be 22 x 22 from the same corner. Its ground is one long row of digits, so an old row has to be laid out again on the wider plot. */
 export function fitGround(g) {
   const n = LAND.w * LAND.d; g = String(g ?? ''); if (!/^[0-4]*$/.test(g)) return '0'.repeat(n); if (g.length === n) return g; if (g.length !== 484) return g.padEnd(n, '0').slice(0, n);
@@ -50,8 +52,8 @@ export function fitGround(g) {
 /* shared land names each painted square; the old names counted along the old rows */
 export const fitKey = k => /^g\d+$/.test(k) && +k.slice(1) < 484 ? `g${k.slice(1) % 22},${Math.floor(k.slice(1) / 22)}` : k;
 export function mendLand(S) {
-  if (!S.land || typeof S.land !== 'object') S.land = freshLand(); if (!Array.isArray(S.land.items)) S.land.items = []; S.land.g = fitGround(S.land.g);
-  for (const s of Array.isArray(S.shares) ? S.shares : []) { if (s?.kind !== 'land') continue; if (s.doc?.land) s.doc.land.g = fitGround(s.doc.land.g); for (const k of Object.keys(s.M || {})) { const q = fitKey(k); if (q !== k) { if (!(q in s.M)) s.M[q] = s.M[k]; delete s.M[k]; } } s.dig = null; }
+  if (!S.land || typeof S.land !== 'object') S.land = freshLand(); if (!Array.isArray(S.land.items)) S.land.items = []; S.land.g = fitGround(S.land.g); settle(S.land, CAT); mendSite(S.land);
+  for (const s of Array.isArray(S.shares) ? S.shares : []) { if (s?.kind !== 'land') continue; if (s.doc?.land) { s.doc.land.g = fitGround(s.doc.land.g); if (s.got && Array.isArray(s.doc.land.items)) { settle(s.doc.land, CAT); mendSite(s.doc.land); } } for (const k of Object.keys(s.M || {})) { const q = fitKey(k); if (q !== k) { if (!(q in s.M)) s.M[q] = s.M[k]; delete s.M[k]; } } s.dig = null; }
 }
 export const homes = land => land.items.filter(i => CAT[i[0]]?.folk).length;
 
@@ -90,7 +92,7 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
     if (!moving) pay(c.cost); land.items.push(moving?.[4] ? [sel, x, z, rot, moving[4]] : [sel, x, z, rot]); sfx.chop(); const [w, d] = size(sel, rot); for (let i = 0; i < Math.min(8, w * d); i++) sparks.burst(LAND.x + x + Math.random() * w, world.base + .3, LAND.z + z + Math.random() * d, 0xffc060, 5, 2, .6, .22, 3);
     if (moving) { moving = null; pick(null); } apply(); save(); hud(); draw();
   }
-  function remove(i) { const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete home.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
+  function remove(i) { if (CAT[land.items[i][0]].home) return toast('This is your house. It can move, but it stays'); const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete home.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
   const pick = id => { if (moving) { land.items.push(moving); moving = null; apply(); } sel = id; tool = null; setGhost(); draw(); refresh(); };
   const turn = () => { rot = (rot + 1) % 4; refresh(); };
   function lift(i) { const it = land.items.splice(i, 1)[0]; apply(); sel = it[0]; rot = it[3]; moving = it; tool = null; setGhost(); draw(); refresh(); }

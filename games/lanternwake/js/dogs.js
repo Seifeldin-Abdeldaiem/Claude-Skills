@@ -47,11 +47,16 @@ export function initDogs(G) {
     TK.act = act; TK.on = false; TK.run = 0;
     if (was !== at) { const l = road(was, at), gone = sec * d.pace * 1.15; if (gone < l.len) { along(l, gone + .9, was > at); TK.on = true; return TK; } }
     const c = R[at]; TK.x = c[0] + o[0]; TK.z = c[1] + o[1];
+    if (cosy && at === 'hearth') { TK.x = cosy.s[d.i][0]; TK.z = cosy.s[d.i][1]; }
     if (act === 'patrol') { const k = Math.floor(S.time / 9), a = Math.sin(k * 12.9 + d.i) * 9, r = 1.5 + Math.abs(Math.sin(k * 7.3)) * 3.2; TK.x = c[0] + Math.sin(a) * r; TK.z = c[1] + Math.cos(a) * r; }
     else if (act === 'play') { const cyc = S.time % 46; if (cyc < 27) { const a = S.time * 4.3 / ringR + (d.id === 'heidi' ? .95 : 0); TK.x = Math.sin(a) * ringR; TK.z = 3.4 + Math.cos(a) * ringR; TK.run = 1; } }
     else if (act === 'lamp') { const k = Math.floor(S.time / 16) % 3, x = c[0] + (k - 1) * 4.6; if (at === 'north') { TK.x = x; TK.z = c[1] + .4; } }
     return TK;
   }
+
+  /* cushions of their own beside your steps: at night they go there instead of to the hearth in the town */
+  let cosy = null; const hearth0 = R.hearth;
+  function home(spots, a = 0) { if (!spots === !cosy && (!spots || (cosy.s[0][0] === spots[0][0] && cosy.s[0][1] === spots[0][1]))) return; cosy = spots && { s: spots, a }; R.hearth = spots ? world.snap(spots[1][0] + Math.sin(a) * .9, spots[1][1] + Math.cos(a) * .9) || hearth0 : hearth0; for (const k of [...legs.keys()]) if (k.includes('hearth')) legs.delete(k); }
 
   /* ---- moving ---- */
   const okay = (x, z) => world.walkable(x, z);
@@ -136,7 +141,7 @@ export function initDogs(G) {
     if (k.on || k.run) { reach(d, k.x, k.z, k.run ? Math.max(5, away * 2.2) : away > 2 ? Math.min(d.top * .75, d.pace + away * .9) : d.pace * 1.25, dt, k.run ? .15 : .3); if (k.run && (d.yell = (d.yell || 3) - dt) < 0) { d.yell = 5 + Math.random() * 6; bark(d, 1); } return; }
     if (!reach(d, k.x, k.z, away > 3 ? Math.min(d.top * .7, 1.4 + away * .6) : d.pace, dt, .35)) return;
     d.pose = { sleep: 'lie', lie: 'lie', sit: 'sit', beg: 'sit', watch: 'sit', lamp: 'sit', play: 'lie' }[k.act] || 'stand'; d.asleep = k.act === 'sleep'; if (k.act === 'sniff' || k.act === 'patrol') d.sniff = Math.sin(t * .37 + d.i) > .1; if (k.act === 'lamp') { d.up = 1; d.want = d.want ?? 0; } else d.up = 0; if (d.asleep && pd < 2.2 && player.go > .3) d.asleep = false;
-    if (k.act === 'beg') d.want = Math.atan2(R.hall[0] - d.x, -4 - d.z); if (k.act === 'watch') d.want = Math.atan2(-24.6 - d.x, -10.6 - d.z); if (d.asleep) d.want = Math.atan2(-10 - d.x, 15.5 - d.z);
+    if (k.act === 'beg') d.want = Math.atan2(R.hall[0] - d.x, -4 - d.z); if (k.act === 'watch') d.want = Math.atan2(-24.6 - d.x, -10.6 - d.z); if (d.asleep) d.want = cosy ? cosy.a + (d.i - 1) * .5 : Math.atan2(-10 - d.x, 15.5 - d.z);
     if (live && pd < 17 && !d.asleep && (d.fun -= dt) < 0) { d.fun = 17 + Math.random() * 26; const l = FUN[d.id]; for (let n = 0, j = Math.random() * l.length | 0; n < l.length; n++, j++) if (l[j % l.length](d)) break; }
   }
 
@@ -181,5 +186,5 @@ export function initDogs(G) {
   const card = () => S.dogs.out ? DOGS.findIndex(d => d.id === S.dogs.out) + 1 : 0;
   /* a dog out with a friend keeps to that friend. Yours stays yours. */
   function friends(ps) { for (const d of D) d.lead = null; for (const p of ps) { const d = D[(p.dog | 0) - 1]; if (d && !d.lead && S.dogs.out !== d.id && p.w[0] === 'o' && Number.isFinite(p.x)) d.lead = p; } }
-  return { D, by, rec, level, update, prompt, greet, scare, comfort, order, bark, voice, place, track, card, friends, pet, feed, join, part, near, geo: dogGeo, tick: dt => { for (const d of D) if (d.soft > 0) d.soft -= dt; } };
+  return { home, D, by, rec, level, update, prompt, greet, scare, comfort, order, bark, voice, place, track, card, friends, pet, feed, join, part, near, geo: dogGeo, tick: dt => { for (const d of D) if (d.soft > 0) d.soft -= dt; } };
 }
