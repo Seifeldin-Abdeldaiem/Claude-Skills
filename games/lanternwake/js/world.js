@@ -128,8 +128,8 @@ export function buildWorld(gfx, extraLights) {
   const andon = (x, z, y = hAt(x, z)) => { B.add('andon', x, y, z, 1, 0); light(x, 1.2, z, A.WARM, 1.5, 6.5, true); block(x, z, .5, .5); };
   const lamp = (x, z, y = hAt(x, z), ry = 0) => { B.add('lamp', x, y, z, 1, ry); light(x, 2.6, z, A.WARM, 2.6, 10, true); block(x, z, .5, .5, .2); };
   const geoAt = (geo, x, y, z, ry = 0, m = solidM) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; scene.add(o); statics.push(o); return o; };
-  const cords = new MB(21), poles = SW.stringPoles();
-  const string = (ax, az, bx, bz, y = 3.7, pole = true) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(3, Math.round(len / 2.3)), ya = hAt(ax, az) + y, yb = hAt(bx, bz) + y, pt = t => [lerp(ax, bx, t), lerp(ya, yb, t) - Math.sin(t * Math.PI) * len * .055, lerp(az, bz, t)]; cords.tube(Array.from({ length: 13 }, (_, i) => pt(i / 12)), .018, C(0x2a1c16), L.plain, 4); if (pole) for (const [x, z] of [[ax, az], [bx, bz]]) { { const g = hAt(x, z); const o = x === ax && z === az ? 1 : -1; poles.add(x, g, z, y, (bx - ax) / len * o, (bz - az) / len * o); } block(x, z, .3, .3); } for (let i = 1; i < n; i++) { const p = pt(i / n); lant(p[0], p[1], p[2], i % 4 === 0 ? 1 : i % 4 === 2 ? 2 : 0, .8 + (i % 3) * .14); if (i % 2 === 1) light(p[0], y - .5, p[2], i % 4 === 0 ? A.RED : A.WARM, .9, 6.5, true); } };
+  const cords = new MB(21), POLES = [0, 1, 2].map(k => kind('strpole' + k, SW.stringPole(k)));
+  const string = (ax, az, bx, bz, y = 3.7, pole = true) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(3, Math.round(len / 2.3)), ya = hAt(ax, az) + y, yb = hAt(bx, bz) + y, pt = t => [lerp(ax, bx, t), lerp(ya, yb, t) - Math.sin(t * Math.PI) * len * .055, lerp(az, bz, t)]; cords.tube(Array.from({ length: 13 }, (_, i) => pt(i / 12)), .018, C(0x2a1c16), L.plain, 4); if (pole) for (const [x, z] of [[ax, az], [bx, bz]]) { { const g = hAt(x, z); const o = x === ax && z === az ? 1 : -1; const v = Math.abs(Math.round(x * 3 + z * 5)) % POLES.length; B.add('strpole' + v, x, g, z, [1, y / 4.2, 1], Math.atan2(-(bz - az) * o, (bx - ax) * o)); } block(x, z, .3, .3); } for (let i = 1; i < n; i++) { const p = pt(i / n); lant(p[0], p[1], p[2], i % 4 === 0 ? 1 : i % 4 === 2 ? 2 : 0, .8 + (i % 3) * .14); if (i % 2 === 1) light(p[0], y - .5, p[2], i % 4 === 0 ? A.RED : A.WARM, .9, 6.5, true); } };
 
   const free2 = (x, z) => { const t = get(x, z); return t !== T.water && t !== T.wood && !solid[idx(x, z)]; };
   /* Terraced row: houses stand shoulder to shoulder with their fronts on the street line, facing S, N, E or W. */
@@ -292,7 +292,7 @@ export function buildWorld(gfx, extraLights) {
   const boatG = boat(), boats = [[-34, 118, 10, 6, .09], [34, 116, 12, 7, -.07], [56, 134, 15, 6, .05], [-64, 76, 9, 5, .12], [-178, 16, 17, 9, .05], [28, 188, 12, 6, -.05], [128, 180, 14, 7, .05]].map(([cx, cz, rx, rz, sp]) => ({ m: geoAt(boatG, cx, 0, cz, 0, noCut), cx, cz, rx, rz, sp, a: R() * 6 }));
   for (const [x, z, ry] of [[-4, 98, .1], [4, 101, -.1], [-17, 112, 0], [16.8, 110, .1]]) { const g = hAt(x, z), dry = g > .1, o = geoAt(boatG, x, dry ? g + .24 : 0, z, ry, noCut); if (dry) { o.rotation.z = x < 0 ? .16 : -.13; o.rotation.x = -.05; o.updateMatrix(); } light(x, dry ? g + 1.5 : 1.4, z + 1, A.WARM, 1.6, 6, true); }
 
-  geoAt(cords.geo(), 0, 0, 0, 0, noCut).castShadow = false; geoAt(poles.geo(), 0, 0, 0);
+  geoAt(cords.geo(), 0, 0, 0, 0, noCut).castShadow = false;
 
   /* ---- light field ---- */
 

@@ -75,14 +75,14 @@ export const nobori = k => draw(120 + k, (P, R) => {
 }, 1);
 
 /* what holds up a string of lamps: a cedar trunk with a bend in it, two short stakes lashed to its foot, a carved arm at the head, and a strip of dyed cloth that turns in the wind.
-   All of them go into one mesh. x, y, z: the foot; h: where the cord is tied; dx, dz: which way the cord runs */
-export const stringPoles = () => { const P = new Pen(), R = rng(22); return { geo: () => P.geo(1), add(x, y, z, h, dx, dz) {
-  const b = sin(x * 3 + z) * .07, c = cos(x * 2 - z) * .05, C = [HUE.lac, HUE.teal, HUE.ochre, HUE.rose][abs(Math.round(x * 3 + z * 5)) % 4], a = Math.atan2(-dz, dx); P.at(x, y, z, a); soft(P); const at = t => [b * sin(t * PI), t * (h + .10), c * sin(t * PI * 1.3)];
+   Drawn 4.2 m high (where the cord is tied); the cord runs off along +x. k: which of three */
+export const stringPole = k => draw(220 + k, (P, R) => { const x = k * 2.7 + 1, z = k * 1.9 + .6, h = 4.2;
+  const b = sin(x * 3 + z) * .07, c = cos(x * 2 - z) * .05, C = [HUE.lac, HUE.teal, HUE.ochre][k]; const at = t => [b * sin(t * PI), t * (h + .10), c * sin(t * PI * 1.3)];
   P.tube([0, .12, .4, .7, 1].map((t, i) => [...at(t), [.105, .084, .070, .060, .050][i]]), (u, v) => tone(HUE.wood, (v % .27 < .02 ? .74 : .90) + .22 * nz(cos(u * T) * 2 + x, v * 9 + z)), { nu: 8, nv: 12, rough: .14 }); turn(P, ...at(1), [[.050, -.02], [.082, .02], [.066, .07], [.022, .11], [.004, .20]], HUE.brass, { nu: 8 });
   for (const s of [-1, 1]) P.tube([[s * .03, -.12, s * .15, .055], [s * .02, .34, s * .115, .050], [0, .66 + s * .06, s * .098, .042]], tone(HUE.wood, .86), { nu: 6, nv: 3, end: HUE.cut }); for (const q of [.30, .345, .39]) P.tube(Array.from({ length: 9 }, (_, i) => { const w = i / 8 * T; return [cos(w) * .108 + b * .3, q + .012 * sin(w), sin(w) * .165, .015]; }), HUE.straw, { nu: 4, nv: 10, cap: false });
-  ringStones(P, R, 0, 0, 0, .23, 5, .12); const k = at(.90), l = .40; P.tube([[k[0] + .16, k[1] - .02, k[2], .024], [k[0] - l * .4, k[1] + .02, k[2], .030], [k[0] - l, k[1] + .11, k[2], .017]], HUE.wood, { nu: 6, nv: 5, end: HUE.cut }); P.tube([[k[0] - .02, k[1] - .30, k[2], .020], [k[0] - .20, k[1] - .16, k[2], .022], [k[0] - .29, k[1] + .03, k[2], .018]], HUE.wood, { nu: 5, nv: 4 });
-  const L = min(1.5, h * .33), X = k[0] - l + .15, Y = k[1] + .045; for (const f of [0, 1]) P.sheet(3, 10, (u, v) => [X + (u - .5) * .21 + .03 * sin(v * 4 + x), Y - v * L * (1 - .10 * abs(u - .5) * v), k[2] + .05 * sin(v * 5 + u * 2 + x) * v + (f ? -.003 : .003)], (u, v) => v > .80 && v < .88 || v < .05 ? HUE.cream : tone(C, .90 + .18 * v), { flip: !f, fx: (u, v) => [2 + v * v * .7, 0, 1.35, .3] });
-  P.out(); } }; };
+  ringStones(P, R, 0, 0, 0, .23, 5, .12); const K = at(.90), l = .40; P.tube([[K[0] + .16, K[1] - .02, K[2], .024], [K[0] - l * .4, K[1] + .02, K[2], .030], [K[0] - l, K[1] + .11, K[2], .017]], HUE.wood, { nu: 6, nv: 5, end: HUE.cut }); P.tube([[K[0] - .02, K[1] - .30, K[2], .020], [K[0] - .20, K[1] - .16, K[2], .022], [K[0] - .29, K[1] + .03, K[2], .018]], HUE.wood, { nu: 5, nv: 4 });
+  const L = min(1.5, h * .33), X = K[0] - l + .15, Y = K[1] + .045; for (const f of [0, 1]) P.sheet(3, 10, (u, v) => [X + (u - .5) * .21 + .03 * sin(v * 4 + x), Y - v * L * (1 - .10 * abs(u - .5) * v), K[2] + .05 * sin(v * 5 + u * 2 + x) * v + (f ? -.003 : .003)], (u, v) => v > .80 && v < .88 || v < .05 ? HUE.cream : tone(C, .90 + .18 * v), { flip: !f, fx: (u, v) => [2 + v * v * .7, 0, 1.35, .3] });
+});
 
 /* the mouth of the Hollow: old posts under a fallen beam, a rope with paper, roots, and cold light from below */
 export const hollowMouth = () => draw(50, (P, R) => {
