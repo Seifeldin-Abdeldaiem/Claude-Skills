@@ -22,6 +22,7 @@ import { restRows, SUN } from './day.js';
 import { SPOTS } from './spots.js';
 import { closeBy, nearest } from './near.js';
 import * as audio from './audio.js';
+import { initEarshot, mendVol } from './earshot.js';
 import { freshHome, mendHome, boon } from './homes.js';
 import { initHome } from './homelife.js';
 import { initBed } from './bed.js';
@@ -77,7 +78,7 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = Object.assign(freshEat(), S.eat); S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 mendHome(S);
 const keep = keeper(S, {
@@ -213,12 +214,12 @@ function settings() {
 <h3>Camera</h3>${row('Look speed', bar('s_speed', .3, 2.5, .1, S.cam.speed, 'Look speed'))}${row('Distance', bar('s_dist', 6, 24, .5, dist, 'Camera distance'))}${row('Turn with me as I walk', sw('s_follow', S.cam.follow))}${row('Flip up and down', sw('s_flip', S.cam.flip))}
 <h3>Story</h3>${row('Spooky moments<small>Strange things that happen late at night</small>', sw('s_spook', S.spook))}
 <h3>Help</h3>${row('Marker to the next thing<small>Shows the way in the world and at the edge of the screen</small>', sw('s_mark', S.mark !== false))}${started ? row('How to play', '<button class="alt" id="s_help">Read</button>') + row('Wardrobe<small>How you look</small>', '<button class="alt" id="s_look">Open</button>') : ''}${started && mode === 'surface' ? row('The first steps, once more', '<button class="alt" id="s_first">Start</button>') : ''}
-<h3>Sound</h3>${row('Sound', sw('s_mute', !mute))}${row('Music', bar('s_music', 0, 1, .05, S.vol.music, 'Music volume'))}${row('Effects', bar('s_fx', 0, 1, .05, S.vol.fx, 'Effects volume'))}`, () => {
+<h3>Sound</h3>${row('Sound', sw('s_mute', !mute))}${row('Music', bar('s_music', 0, 1, .05, S.vol.music, 'Music volume'))}${row('Places<small>Wind, water, birds, people, rain</small>', bar('s_air', 0, 1, .05, S.vol.air, 'Places volume'))}${row('Effects', bar('s_fx', 0, 1, .05, S.vol.fx, 'Effects volume'))}`, () => {
     const flip = (id, fn) => $(id).onclick = () => { const on = fn(); $(id).textContent = on ? 'On' : 'Off'; $(id).setAttribute('aria-pressed', on); save(); };
     $('s_q').value = String(pace.pick); $('s_q').onchange = e => { pace.set(e.target.value === 'auto' ? 'auto' : +e.target.value); label(); }; const label = () => $('s_fps').textContent = pace.pick === 'auto' ? ` now ${pace.level.n.toLowerCase()}` : ''; label();
     $('s_speed').oninput = e => { S.cam.speed = +e.target.value; }; $('s_dist').oninput = e => { S.cam.dist = dist = +e.target.value; }; flip('s_follow', () => S.cam.follow = !S.cam.follow); flip('s_flip', () => S.cam.flip = !S.cam.flip);
     flip('s_spook', () => S.spook = !S.spook); flip('s_mark', () => S.mark = S.mark === false); if ($('s_help')) { $('s_help').onclick = helpPanel; $('s_look').onclick = dressUp; } if ($('s_first')) $('s_first').onclick = () => { first.again(); closePanel(); };
-    flip('s_mute', () => { mute = !mute; setMuted(mute); return !mute; }); for (const k of ['music', 'fx']) $('s_' + k).oninput = e => { S.vol[k] = +e.target.value; audio.setVolume(S.vol); if (k === 'fx') sfx.tick(); };
+    flip('s_mute', () => { mute = !mute; setMuted(mute); return !mute; }); for (const k of ['music', 'air', 'fx']) $('s_' + k).oninput = e => { S.vol[k] = +e.target.value; audio.setVolume(S.vol); if (k === 'fx') sfx.tick(); };
   });
 }
 
@@ -259,7 +260,7 @@ function restPanel() { if (net.live().length) return restTogether(); openPanel(m
 function restFor(h) { const turn = () => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Day ${sky.night}`); sfx.get(); hud(); save(); }; if (!h && bed.go()) return; if (h || !homely.sleep(turn)) fadeSwap(turn); }
 /* with friends about, the clock belongs to everybody: a rest heals you, and only the whole island going to bed brings the morning */
 function restTogether() { openPanel('Go to bed', '<p>Morning comes when everybody on the island is in bed.</p><button class="big" id="tobed">Go to bed</button><button class="big alt" id="nap">Rest your eyes for a moment</button>', () => { $('tobed').onclick = () => { closePanel(); restFor(0); }; $('nap').onclick = () => { closePanel(); S.hp = maxHp(); sfx.get(); toast('That did you good'); hud(); save(); }; }); }
-const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: p => audio.chirp(p), homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
+const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: audio.chirp, homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
 const journal = () => night.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))), () => [quests.page(), el => el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { quests.follow(b.dataset.f); sfx.tick(); hud(); questT = performance.now() + 9000; journal(); })]);
 
 /* ---------- things to do at the quiet places ---------- */
@@ -641,16 +642,13 @@ const canStand = (x, z) => {
 /* what the place sounds like: its tune, the air, and feet on whatever is underfoot */
 addEventListener('click', e => { if (e.target.closest?.('button') && !e.target.closest('#bar,.act,#use,#close,#bMenu')) sfx.tick(); });
 let airT = 0, inX = 0, inZ = 0, inStep = 0;
-const close01 = (x, z, r) => Math.max(0, 1 - hyp(player.x - x, player.z - z) / r);
+const earshot = initEarshot({ world, player, sky, audio, sfx, inner, witch, people, get fest() { return fest; }, get yaw() { return view.sy; } });
 function underfoot() { if (mode === 'cave') return level.wild ? 'grass' : 'cave'; if (player.y < .32 && world.hAt(player.x, player.z) < .2) return 'water'; if (Math.abs(world.hAt(player.x, player.z) - world.groundY(player.x, player.z)) > .06) return 'wood'; if (sky.p.snow > .45) return 'snow'; return world.under(player.x, player.z); }
 function soundscape(dt) {
   audio.hear(player.x, player.z, view.sy); if (mode !== 'inside' && hero.b0?.hit && dt > 0 && !rest) footfall(hero.b0.hit);
   if (mode === 'inside') { inStep += hyp(inner.P.x - inX, inner.P.z - inZ); inX = inner.P.x; inZ = inner.P.z; if (inStep > 1.25) { inStep = 0; sfx.step('wood', .8); } }
   if ((airT -= dt) > 0) return; const el = .3; airT = el;
-  if (mode === 'cave') { let k = 0, boss = false; for (const z of level.zombies) if (z.state !== 'idle' && hyp(z.x - player.x, z.z - player.z) < 15) { k++; if (z.t.boss) boss = true; if (Math.random() < .03) audio.from(z.x, z.z, () => sfx.groan(z.t.scale)); } audio.setScene('cave', boss ? 1 : k ? Math.min(.85, .42 + k * .11) : 0, boss); return audio.air(level.wild ? { trees: .75 } : { cave: true, fire: .12 }, el); }
-  if (mode === 'inside') { audio.setScene(inner.room.eat && inner.shift ? 'kitchen' : 'home'); return audio.air({ inside: true, fire: inner.room.eat ? .35 : .1, crowd: inner.room.eat && inner.shift ? .8 : 0 }, el); }
-  const town = Math.max(close01(0, 0, 52), close01(76, 22, 30) * .5, close01(0, 90, 30) * .6), trees = Math.min(1, Math.max(close01(-74, -4, 46), close01(-66, -70, 38), close01(-68, 66, 38), close01(0, -84, 34)) * 2); let wet = 0; for (let i = 0; i < 8; i++) if (world.hAt(player.x + Math.sin(i * .785) * 13, player.z + Math.cos(i * .785) * 13) < -.1) wet++;
-  const out = Math.max(Math.abs(player.x), Math.abs(player.z)) > 74; audio.setScene(town > .18 ? 'town' : 'wild'); audio.air({ crowd: Math.min(1, town * 1.6), trees, sea: out ? wet / 6 : 0, brook: Math.max(out ? 0 : Math.min(.7, wet / 7), close01(-24, -65, 26) * 1.6), fire: close01(-29, 97, 14) * 1.2 }, el);
+  earshot(mode, level, el);
 }
 function stepInside(dt, ix, iz) {
   world.mood.place('cave'); world.mood.update(dt, 0, 0, sky.hour, null);
