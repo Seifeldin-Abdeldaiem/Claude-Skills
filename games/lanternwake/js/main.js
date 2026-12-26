@@ -75,9 +75,10 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
-mendLand(S); mendHome(S); mendTravel(S, !!data && Array.isArray(data.seen));
+mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
+mendHome(S);
 const keep = keeper(S, {
   before: s => { if (mode === 'surface' && !travelling && started) s.where = [+player.x.toFixed(1), +player.z.toFixed(1)]; },
   found: (w, yes, no) => { const ask = () => { openPanel('A newer world was found', `<p>${w.name || 'Your world'}, day ${w.night}, ${w.coins} coins, level ${w.lv}. It was saved with your account.</p><button class="big" id="wyes">Play that one</button> <button id="wno">Stay in this one</button>`, () => { $('wyes').onclick = yes; $('wno').onclick = () => { no(); closePanel(); }; }); }; if (started) ask(); else pending = ask; },
@@ -602,9 +603,10 @@ function camGoal(dt = 1) {
   if (build.on) { const k = build.cam.zoom * .82; look.set(build.cam.x, world.base, build.cam.z); return goal.set(build.cam.x, world.base + 21 * k, build.cam.z + 16.5 * k); }
   const snap = dt === 1, glide = k => snap ? 1 : 1 - Math.exp(-dt * k); view.sy += (view.yaw - view.sy) * glide(22); view.sp += (view.pitch - view.sp) * glide(22); view.dz = view.dz === undefined || snap ? dist : view.dz + (dist - view.dz) * glide(9);
   let yaw = view.sy, pitch = view.sp, d = view.dz * LENS * (innerWidth < innerHeight ? 1.1 : 1);
+  if (homely.show) { const f = homely.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); } else
   if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
   else if (eggs?.show) { const s = eggs.show, g = eggs.base; yaw = s.a + .55 + Math.sin(s.t * .3) * .12; pitch = .22; d = (s.t < 2.9 ? 5.6 - s.t * .45 : 4.6) * LENS; tgt.set((-10 + s.x) / 2, g + (s.t < 3.6 ? 1.25 : .95), (15.5 + s.z) / 2); }
-  else if (homely.show || fest?.on) { const f = homely.show ? homely.cam() : fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
+  else if (fest?.on) { const f = fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
   else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.55, rest.z); }
   else {
     /* on a soft spring: the hero sets off first, the view follows, settles a little ahead of where they are going, and draws back a touch at a run */
