@@ -124,12 +124,12 @@ export function mendCook(E) {
   E.fed = Math.round(num(E.fed, 0, 1e7, E.nights * 8)); E.board = [...new Set(list(E.board))].filter(id => E.menu.includes(id)).slice(0, 7); if (!E.board.length) E.board = board(E); return E;
 }
 
-/* ---- for the shops: what a cook may want to buy, and where it belongs. price in coins for one.
+/* ---- for the shops: what a cook may want to buy, and where it is sold (food: the id in shopdata.js, at the same price). price in coins for one.
    kind 'food' goes into the bag (S.inv[item]) and from there into the pantry. kind 'tool' is forged by the smith, in this order, and costs materials too (TOOL[item].cost);
    the smithy in the city already sells the tools, so a shop only needs to show them, or call forge(E, item) itself. tier: the tier of the dish that first needs it ---- */
 export const SOLD = [
-  { item: 'flour', where: 'miller', price: 6, tier: 2, kind: 'food' }, { item: 'eggs', where: 'farm', price: 7, tier: 2, kind: 'food' }, { item: 'persimmon', where: 'orchard', price: 10, tier: 3, kind: 'food' },
-  /* ghost pepper, moon truffle and black honey are not here on purpose: they multiply what a guest pays, so they only grow in the Gloamwood */
+  { item: 'flour', where: 'seeds', price: 6, tier: 2, kind: 'food' }, { item: 'eggs', where: 'pets', price: 7, tier: 2, kind: 'food' }, { item: 'persimmon', where: 'box', price: 10, tier: 3, kind: 'food' },
+  /* ghost pepper, moon truffle and black honey are not here on purpose: they multiply what a guest pays. They grow in the Gloamwood; a shop has one now and then, dearer */
   ...TOOLS.map((t, i) => ({ item: t.id, where: 'smith', price: t.cost.coins, tier: [2, 2, 3, 3, 4][i], kind: 'tool' })),
 ];
 

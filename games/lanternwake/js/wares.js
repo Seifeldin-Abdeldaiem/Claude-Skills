@@ -8,9 +8,9 @@ export const WARES = {
   rice: { n: 'Rice', d: 'Almost every dish starts with it. Eat some when you are hurt.', get: 'The paddies past the east gate', spirit: 9, nori: 5, heal: 10 },
   fish: { n: 'Fish', d: 'Grilled, or in a bowl. Eat one when you are hurt.', get: 'Cast a line at the blue ripples', spirit: 16, nori: 9, heal: 20 },
   ember: { n: 'Ember', d: 'A stronger staff and a brighter flame.', get: 'Crystals in the walls of the Hollow', nori: 11 },
-  flour: { n: 'Flour', d: 'Dumplings, noodles, buns and cakes begin here.', get: 'The High Windmill gives a cook some every day' },
-  eggs: { n: 'Eggs', d: 'For the rolled omelette, two at a time.', get: 'Order them from the pantry in your kitchen' },
-  persimmon: { n: 'Persimmon', d: 'Sweet, and best a little soft. For mochi, and for one old soup.', get: 'The Old Row Orchard, a few every day' },
+  flour: { n: 'Flour', d: 'Dumplings, noodles, buns and cakes begin here.', get: 'The High Windmill gives a cook some every day. The Green Cart and Auntie Pim sell it too' },
+  eggs: { n: 'Eggs', d: 'For the rolled omelette, two at a time.', get: 'Dot sells them at The Basket, or order them from the pantry in your kitchen' },
+  persimmon: { n: 'Persimmon', d: 'Sweet, and best a little soft. For mochi, and for one old soup.', get: 'The Old Row Orchard, a few every day, or the Honesty Box' },
   lantern: { n: 'Paper lantern', d: 'Spirits pay more for these than for anything else.', get: 'Make them at the workshop on the main street', spirit: 34 },
   ...Object.fromEntries(RK.map(k => [k, { n: RARE[k].n[0].toUpperCase() + RARE[k].n.slice(1), d: `A pinch on a finished dish makes it sell for ${RARE[k].mul} times as much.`, get: RARE[k].d }])),
 };

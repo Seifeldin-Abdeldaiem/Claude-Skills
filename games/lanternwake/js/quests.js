@@ -26,6 +26,7 @@ export function initQuests(G) {
     all = []; if (first) all.push(row('first', 'First steps', first, 'lantern', G.first.goal));
     const m = MAIN[main[0]] || (/^Relight/.test(main[0]) ? ['torii', () => { const s = W.SHRINES[S.lit.indexOf(false)]; return s && [s.x, s.z, 4]; }] : ['lantern', () => { const g = G.tale.goal(); return g && [g[0], g[1]]; }]);
     if (story) all.push(row('story', 'The long story', story, 'lantern', () => { const g = G.tale.goal(); return g && [g[0], g[1]]; })); if (nettle) all.push(row('nettle', 'Nettle', nettle, 'witch', () => { const g = G.witch.dots()[0]; return g && [g[0], g[1]]; }));
+    { const e = G.shops?.task(); if (e) all.push(row('shop', 'For a friend', e.q, 'bag', () => e.at)); }
     all.push(row('main', 'The island', main, m[0], m[1])); if (kitchen) all.push(row(...kitchen)); const p = G.person?.(); if (p) all.push(row('who', 'Somebody', [`Find ${p.f.n}`, p.hidden ? 'Not about at this hour.' : `${p.f.job}. ${'Follow the marker.'}`], 'pals', () => p.hidden ? null : [p.x, p.z, 3.2]));
     const hq = main[0] !== 'A place of your own' && G.homely?.quest(); if (hq) all.push(row('home', 'Your house', hq, 'home', G.homely.goal));
     const r = G.night?.list?.length ? G.night.rec : null; if (r) G.night.list.forEach((w, i) => { const q = WISHES[w.id]; if (r.g[i] < w.n) all.push(row('w:' + w.id, 'Today', [q.t(w.n), (w.id === 'fest' ? G.fest.where() : q.w) + (w.n > 1 ? ` (${r.g[i]}/${w.n})` : '')], q.i, SEEK[w.id] || (() => [W.CAVE.x, W.CAVE.z, 3.6]))); });

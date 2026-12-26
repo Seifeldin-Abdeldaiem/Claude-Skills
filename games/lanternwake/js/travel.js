@@ -33,7 +33,7 @@ export function initTravel(G) {
   const waysBy = closeBy(far.ways, 3, player), signsBy = closeBy(far.signs, 3, player);
   function prompt() {
     for (const w of waysBy()) if (near(w, 2.3)) return ['Travel by waystone', () => G.openMap()];
-    for (const s of signsBy()) if (near(s, 1.9)) return ['Read the signpost', () => openPanel('Signpost', `<div class="rows">${s.arms.map(([n, dx, dz]) => `<div class="row"><div class="i">${ic('map')}</div><div class="m"><b>${n}</b><small>${Math.max(10, Math.round(hyp(dx, dz) / 10) * 10)} metres, ${compass(dx, dz)}</small></div></div>`).join('')}</div>`)];
+    for (const s of signsBy()) if (near(s, 1.9)) return ['Read the signpost', () => openPanel('Signpost', `<div class="rows">${s.arms.concat(G.shopArms?.(s) || []).map(([n, dx, dz]) => `<div class="row"><div class="i">${ic('map')}</div><div class="m"><b>${n}</b><small>${Math.max(10, Math.round(hyp(dx, dz) / 10) * 10)} metres, ${compass(dx, dz)}</small></div></div>`).join('')}</div>`)];
     return null;
   }
   /* what the quiet places beyond the old coast do. The small gifts come once a night. */

@@ -67,6 +67,16 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - The purse grows with every kill, faster the more floors one trip has seen. Climbing out pays it; falling loses it.
 - Saved fields added for this: `wish, stamps, fest, odd, uggs, purse`, and `look.uggs` as the last entry of the look data.
 
+## Small shops
+
+- Thirteen shops stand around the island and a night wagon comes at 20:00, somewhere else every night. Each has a keeper, hours, a temper and something nobody else sells. One box has no keeper: pay what is fair, more, or later.
+- Stock, prices and the one thing a keeper wants badly today come from the shared day number (`stock`, `wants`, `pitchOf` in `shops.js`), so friends see the same counter; what each one buys is their own. A shop never buys what it sells for more than it asks.
+- At the counter: arrows or 1 to 9 choose, E or Enter takes, Q turns to selling, Esc leaves.
+- Three errands go from one keeper to another. Each leaves something that can be seen afterwards and a small daily gift.
+- Keepers are modelled when somebody first comes near, one at a time. A shop is one model and one draw call through `herd.js`, under 9 000 triangles.
+- `openShops` runs last in `world.js`: it clears the pitch and the trees in front of it, levels the ground and lays the path. Keep a new shop 8 m from a signpost and off the road.
+- Saved field: `shop` (`freshShop`, `mendShops`). Dyes from the tailor are appended to the colour list in `look.js`, since friends are sent colours, not places in the list.
+
 ## The interface
 
 - Two materials. Paper is for reading (the book, letters, shops, talking), indigo cloth lies over the world (clock, bar, objective, prompt, news). Vermilion is the one thing to press, brass is what is chosen. All styles are in `index.html` under THE KIT; the variables at the top hold colours, type and spacing. Text is never under 14 px and moves take under 180 ms.
@@ -92,6 +102,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `story.js` every word and step of the long story, `tale.js` runs it. `eerie.js` the small wrong things. `evening.js` what townspeople do together, rain, going home, what they remember of last night, placed sounds.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `cookery.js` facts and sums of the cooking journey (dishes, tools, stars, practice, next step, mender, `cookery` for other files, `SOLD` for shops). `stove.js` the hand steps. `kitchenware.js` tools, stars and props. `plates.js` dish models. `starnight.js` star evenings. `cookbook.js` lessons, pages, recipe book, board. `frontage.js` the eatery from the street.
+- `shops.js` counters, keepers, errands and what the goods do. `shopdata.js` every word and price. `shopfronts.js` the models and where they stand, `shopkit.js` the parts they are made of, `marks.js` the drawn signs, `goods.js` icons, lantern papers and dyes.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
 - `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` speed, arcs, skids and dash, which prompt wins, holding E to gather.
 - `map.js` the small and large map. `gloam.js` the wood: gate, foraging, losses. `wood.js` its models and theme. `rare.js` the three ingredients. `witch.js` Nettle's story.
