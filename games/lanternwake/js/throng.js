@@ -8,6 +8,8 @@ import { clamp, hyp, rng } from './mb.js';
 const G = 64, CS = 2, NEAR = 12, MID = 22, CAST = 25, TRIES = 3;
 /* where people live: x, z, how far around, how many. Twos and threes who stand and talk, and a few on their own, rather than a crowd */
 export const FOLK = [[0, 8, 17, 15], [0, -10, 26, 12], [0, 24, 28, 13], [28, 0, 14, 7], [-28, -4, 14, 7], [30, 24, 14, 5], [-28, 24, 14, 5], [0, -36, 16, 5], [0, 52, 16, 5], [0, 96, 24, 18], [68, -5, 16, 9], [80, 14, 14, 6], [-70, -4, 16, 6], [0, -74, 10, 5], [-64, 60, 12, 6]];
+/* does somebody stand on the line from the lens to the hero's back? */
+const between = (n, px, pz, v) => { const ax = px - v.x, az = pz - v.z, l = ax * ax + az * az || 1, k = ((n.x - v.x) * ax + (n.z - v.z) * az) / l; return k > 0 && k < .96 && Math.abs((n.x - v.x) * az - (n.z - v.z) * ax) < .5 * Math.sqrt(l); };
 export function gather(npcs, places, ok, looks, dyes) {
   const R = rng(4177), side = 1.62;
   for (const [hx, hz, hr, count] of places) for (let left = count; left > 0;) {
@@ -60,7 +62,7 @@ export class Throng {
       if (n.hold > 0) { n.hold -= dt; n.ry += turn(Math.atan2(px - n.x, pz - n.z) - n.ry) * Math.min(1, dt * 7); } else if (d < .2) { if (n.wait > 0) n.wait -= dt; else this.stroll(n); const c = n.mate; if (c) { const q = hyp(c.x - n.x, c.z - n.z); if (q < 3.4 && q > .1) n.ry += turn(Math.atan2(c.x - n.x, c.z - n.z) - n.ry) * Math.min(1, dt * 3); } }
       else { const s = Math.min(d, n.sp * dt); n.x += dx / d * s; n.z += dz / d * s; n.ry += turn(Math.atan2(dx, dz) - n.ry) * Math.min(1, dt * 8); n.go = 1; n.ph += dt * n.sp * 5.2; }
       if (n.cd < 1024) this.apart(n, px, pz, dt);
-      const pd = hyp(n.x - px, n.z - pz); if ((view.hush && pd < 4.2) || n.cd > 3364 || n.cd < (n.hold > 0 ? 3.6 : 12)) continue; /* nobody strolls right past the lens, unless one is talking to them */ sb.center.set(n.x, this.hAt(n.x, n.z) + 1, n.z); if (!see.intersectsSphere(sb)) continue;
+      const pd = hyp(n.x - px, n.z - pz); if ((view.hush && pd < 4.2) || n.cd > 3364 || n.cd < (n.hold > 0 ? 3.6 : 12) || (!(n.hold > 0) && pd > .3 && between(n, px, pz, view))) continue; /* nobody strolls right past the lens, unless one is talking to them */ sb.center.set(n.x, this.hAt(n.x, n.z) + 1, n.z); if (!see.intersectsSphere(sb)) continue;
       const cd = Math.sqrt(n.cd), k = cd < NEAR + (n.tier === 0 ? .6 : -.6) ? 0 : cd < MID + (n.tier < 2 ? .8 : -.8) ? 1 : 2; n.tier = k; num[k][n.g]++; n.pd = pd; on[seen++] = on[e];
     }
     const p = this.pose, umb = rain > .15, bob = Math.min(1, dt * 5);
