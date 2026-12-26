@@ -841,7 +841,7 @@ if (world.open(LOOK.x, LOOK.z)) { stage = data ? { x: player.x, z: player.z, yaw
 setInterval(() => started && save(), 8000);
 /* once per world: there is far more than the town */
 setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);
-window.__lw = { shops, get homely() { return homely; }, get bed() { return bed; }, armory, hero, weight, ramble, labor, litter, nudge, toys, bend,
+window.__lw = { shops, lairs, get homely() { return homely; }, get bed() { return bed; }, armory, hero, weight, ramble, labor, litter, nudge, toys, bend,
   panels: { smith: smithPanel, bench: benchPanel, shop: shopPanel, rest: restPanel, cave: cavePanel },
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
