@@ -25,6 +25,7 @@ export const DK = Object.keys(DISHES), TIER = ['', 'Home cooking', 'The neighbou
 /* what the pantry holds. The first three are older than the rest: friends are sent them in this order */
 export const STOCK = ['rice', 'herb', 'fish', 'flour', 'eggs', 'persimmon'], COST = { rice: 6, herb: 7, fish: 10, flour: 6, eggs: 7, persimmon: 10 };
 export const WORD = { rice: 'rice', herb: 'herbs', fish: 'fish', flour: 'flour', eggs: 'eggs', persimmon: 'persimmons', ember: 'ember', pepper: 'ghost pepper', honey: 'black honey' };
+export const word = (k, n = 2) => n === 1 ? WORD[k].replace(/(herb|egg|persimmon)s$/, '$1') : WORD[k];
 export const SPOT = { mill: 'the High Windmill', spring: 'the Bamboo Hot Spring', orchard: 'the Old Row Orchard', camp: 'the Shepherd\'s Fire', gloam: 'the Gloamwood' };
 
 /* ---- practice ---- */

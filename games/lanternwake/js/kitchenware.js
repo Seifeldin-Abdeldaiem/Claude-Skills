@@ -46,7 +46,7 @@ export const steamLid = () => lid ??= (() => { const m = new MB(94); m.lathe(0, 
 
 /* ---- what the stars bring ---- */
 /* a paper star with a light in it, or the bare frame that waits for one */
-function star(m, x, y, z, r, lit, gold) {
+export function star(m, x, y, z, r, lit, gold) {
   m.push(x, y, z); const n = 10, rim = [], c = C(gold ? 0xffc23a : 0xffdf9a), cr = C(0xd8502c); for (let i = 0; i < n; i++) { const a = Math.PI / 2 + i / n * TAU, q = i % 2 ? r * .46 : r; rim.push([Math.cos(a) * q, Math.sin(a) * q]); }
   if (lit) for (const s of [-1, 1]) { const o = m.vert(0, 0, s * r * .34, 0, 0, s, 0, 0, c, P, 2.1), ids = rim.map(([a, b], i) => m.vert(a, b, s * r * .03, a * .7, b * .7, s * .7, 0, 0, i % 2 ? c : tint(C(0xffb45a), .9), P, i % 2 ? 1.7 : 1.15)); for (let i = 0; i < n; i++) s > 0 ? m.ix.push(o, ids[i], ids[(i + 1) % n]) : m.ix.push(o, ids[(i + 1) % n], ids[i]); }
   for (let i = 0; i < n; i++) { const a = rim[i], b = rim[(i + 1) % n]; m.tube([[a[0], a[1], 0], [b[0], b[1], 0]], lit ? .0075 : .0055, lit ? (gold ? C(0xf0b030) : cr) : C(0x7a5a3a), P, 6, lit ? W : {}); } m.tube([[0, r, 0], [0, r + .34, 0]], .004, 0x4a3020, P, 4); if (lit) { m.lathe(0, -r * .62, 0, [[.010, -.05], [.016, -.02], [.006, 0]], 8, cr, L.cloth); m.tube([[0, -r * .62, 0], [0, -r * .46, 0]], .003, cr, P, 4); } m.pop();
