@@ -37,7 +37,7 @@ export const EYE = 'vec3 p_lin(vec3 c){ return -log(1.-min(pow(max(c,0.),vec3(2.
 export const DECL = /* glsl */`uniform vec3 p_key,p_shS,p_shA,p_back,p_sun; uniform float p_pool,p_out,p_dir; ${EYE}
 /* the meadow of the dusk picture: three greens, each a pair of light and shade, laid over each other in wide patches */
 vec3 meadowMix(vec2 p,vec3 a,vec3 b,vec3 c){ float n=vt(p*.055+40.),m=vt(p*.17+11.); return mix(mix(a,b,smoothstep(.42,.63,n*.7+m*.3)),c,smoothstep(.58,.78,vt(p*.040+90.)*.65+m*.35)); }
-vec3 meadowCol(vec2 p,vec3 cty){ return meadowMix(p,vec3(0.592,0.643,0.343),vec3(0.414,0.570,0.362),vec3(0.692,0.676,0.386))*mix(vec3(1.),sqrt(max(cty*2.,0.)),.85); }
+vec3 meadowCol(vec2 p,vec3 cty){ vec3 c=meadowMix(p,vec3(0.592,0.643,0.343),vec3(0.414,0.570,0.362),vec3(0.692,0.676,0.386))*mix(vec3(1.),sqrt(max(cty*2.,0.)),.85); /* in the copper country it is straw, not lemon */ return mix(c,vec3(.655,.520,.345)*(.80+.55*c.g),.72*smoothstep(.10,.22,cty.r-cty.g)); }
 vec3 meadowShade(vec2 p,vec3 cty){ return meadowMix(p,vec3(0.200,0.322,0.310),vec3(0.129,0.247,0.286),vec3(0.325,0.357,0.298))*mix(vec3(1.),sqrt(max(cty*2.,0.)),.6); }
 /* things made by hand (brush.js) bring their own shaded colour along, chosen for dusk; at other hours it moves with everything else */
 /* light through thin cloth takes some of the cloth's colour: a blue cloak has pale blue ridges, not pink ones */ vec3 p_B=vec3(1.); vec3 p_S=vec3(-1.); const vec3 p_K=vec3(1.10,.97,.79); vec3 ownShade(vec3 d,vec3 dk){ return p_S.x<0.?dk:dk*clamp(p_S/(d*vec3(.43,.46,.54)+vec3(.05,.04,.115)*(.75+.5*d)),.45,1.9); }
