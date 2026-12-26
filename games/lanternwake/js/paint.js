@@ -13,7 +13,9 @@ export const HOURS = {
   blue: { key: v(.70, .66, .80), shS: v(.33, .38, .53), shA: v(.035, .04, .115), back: v(.9, .55, .50), pool: 1, hor0: v(.42, .37, .55), hor1: v(.80, .50, .50), low0: v(.31, .31, .52), low1: v(.55, .37, .53), mid0: v(.18, .21, .41), mid1: v(.27, .25, .46), top: v(.075, .11, .27), cl0: v(.20, .20, .39), cl1: v(.52, .36, .50) },
   night: { key: v(.53, .66, .86), shS: v(.25, .32, .46), shA: v(.018, .034, .085), back: v(.45, .62, .95), pool: 1.05, hor0: v(.19, .26, .44), hor1: v(.26, .33, .50), low0: v(.13, .20, .38), low1: v(.17, .24, .42), mid0: v(.075, .125, .29), mid1: v(.09, .14, .31), top: v(.035, .062, .18), cl0: v(.10, .14, .30), cl1: v(.28, .35, .54) },
   /* rooms, the Hollow, the Gloamwood */
-  room: { key: v(1.08, .98, .82), shS: v(.62, .55, .56), shA: v(.055, .035, .06), back: v(0, 0, 0), pool: .85 },
+  room: { key: v(1.06, .99, .87), shS: v(.62, .57, .60), shA: v(.05, .04, .07), back: v(0, 0, 0), pool: .42 },
+  roomdusk: { key: v(1.12, .90, .66), shS: v(.54, .44, .50), shA: v(.05, .03, .075), back: v(0, 0, 0), pool: .72 },
+  roomnight: { key: v(.70, .58, .56), shS: v(.47, .37, .42), shA: v(.035, .025, .065), back: v(0, 0, 0), pool: .95 },
   cave: { key: v(.47, .57, .78), shS: v(.27, .30, .41), shA: v(.024, .028, .064), back: v(0, 0, 0), pool: 1.1 },
   wood: { key: v(.53, .64, .90), shS: v(.25, .30, .48), shA: v(.024, .028, .088), back: v(.3, .35, .6), pool: 1.1 },
 };
@@ -41,7 +43,7 @@ vec3 meadowShade(vec2 p,vec3 cty){ return meadowMix(p,vec3(0.200,0.322,0.310),ve
 vec3 p_S=vec3(-1.); const vec3 p_K=vec3(1.10,.97,.79); vec3 ownShade(vec3 d,vec3 dk){ return p_S.x<0.?dk:dk*clamp(p_S/(d*vec3(.43,.46,.54)+vec3(.05,.04,.115)*(.75+.5*d)),.45,1.9); }
 /* d: the thing's own colour as seen in plain light. nl: how it faces the light. sh: 0 in shadow. br: brushwork, -.5 to .5 */
 vec3 painted(vec3 d,vec3 N,vec3 V,float nl,float sh,float br,float thin,vec3 E,float shy){
-  float t=smoothstep(-.07,.07,nl-.10+br*.42)*smoothstep(.36,.64,sh+br*.30)*shy;
+  float t=smoothstep(-.07,.07,nl-.10+br*.42)*mix(smoothstep(.36,.64,sh+br*.30),.16+.84*smoothstep(.0,1.,sh+br*.10),step(.6,uCave)*step(uCave,.8))*shy;
   vec3 dk=ownShade(d,d*p_shS+p_shA*(.75+.5*d))*(.93+.18*N.y); dk+=vec3(.05,.015,-.01)*max(-N.y,0.)*d; dk*=1.+br*.13; vec3 lt=d*p_key*(1.+br*.10); lt=mix(lt,lt*mix(vec3(1.08,1.03,.94),vec3(1.02,1.,.97),smoothstep(.25,.6,p_sun.y))+p_key*.035,smoothstep(-.02,.10,nl-.66+br*.5));
   vec3 c=mix(dk,lt,t); float bk=pow(max(dot(-V,p_sun),0.),2.5)*p_out,rim=pow(1.-max(dot(N,V),0.),2.6); c+=max(1.-c,0.)*p_back*(thin*bk*(.12+.75*rim)*smoothstep(.3,.7,sh));
   /* lanterns: a warm pool in two steps, soft between */
@@ -61,6 +63,7 @@ const BODY = (solid, crowd) => /* glsl */`
   ${solid ? `if(vAux.z>20.5){ vec2 k=vM*1.1+300.; float a1=vt(k*.9)*.5+vt(k*2.3)*.3+vt(k*6.1)*.2,side=step(30.,vM.y); vec2 pc=floor(vM*(side>.5?9.:3.4)),pf=fract(vM*(side>.5?9.:3.4))-.5; float ph=h1(pc+17.),pr=mix(.06,.34,fract(ph*7.3)),pore=step(side>.5?.35:.62,ph)*smoothstep(pr,pr*.45,length(pf-(h2(pc)-.5)*.5)); float lace=smoothstep(.52,.70,a1)*.75+smoothstep(.60,.74,vt(k*4.4))*.3; if(side<.5) lc=mix(lc*1.12,lc*vec3(.52,.36,.22),lace); lc*=.86+.28*vt(vM*17.+90.); lc*=1.-pore*(side>.5?.42:.55); }
   if(ly==6.){ float ms=smoothstep(.45,.85,N.y+vt(vW.xz*2.)*.4-.25)*(1.-uCave); lc=mix(lc,vec3(.17,.24,.075)*(.7+.6*A1.a),ms*.8*smoothstep(2.4,1.5,vColor.r/max(vColor.b,.02))); }` : ''}
   d=p_rt(lc); float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.80)*vec3(1.03,1.,.96); d=.045+d*.955; thin=${crowd ? '1.' : '.55'}; E=lamps(vW,N);
+  /* a pale colour keeps its hue instead of running over into yellow */ d/=max(1.,max(d.r,max(d.g,d.b))*1.06);
   if(uDay>0.&&vAux.y>.75&&vAux.y<.85) d=mix(d,vec3(.36,.70,.70),uDay*.8);
   if(ly>29.5&&ly<32.){ d=vColor.rgb/p_K; p_S=vec3(vM.x,vAux.w,vM.y); thin=ly>30.5?1.3:.7; }`;
 const GROUND = /* glsl */`
@@ -103,7 +106,7 @@ void main(){
   shy=0.;
 #endif
   ${crowd ? 'vec2 bp=vM*3.;' : 'vec2 bp=abs(N.y)>.6?vW.xz:abs(N.x)>abs(N.z)?vW.zy:vW.xy;'}
-  float br=vt(bp*2.6)*.6+vt(bp*vec2(9.,5.)+17.)*.4-.5; ${ground ? 'br*=mix(1.,.30,smoothstep(.80,.55,N.y))*mix(1.,.45,smoothstep(30.,90.,distance(cameraPosition,vW)));' : ''} vec3 d; float open=step(uCave,.5);
+  float br=(vt(bp*2.6)*.6+vt(bp*vec2(9.,5.)+17.)*.4-.5)*(1.-.68*step(.6,uCave)*step(uCave,.8)); ${ground ? 'br*=mix(1.,.30,smoothstep(.80,.55,N.y))*mix(1.,.45,smoothstep(30.,90.,distance(cameraPosition,vW)));' : ''} vec3 d; float open=step(uCave,.5);
   ${ground ? GROUND : leaf ? /* glsl */`
   ${mode === 'leaf' ? 'vec4 tx=texture2D(map,vMapUv); float fw=max(fwidth(tx.a),.04); al=smoothstep(.42-fw*.5,.42+fw*.5,tx.a); if(al<.02&&vAux.x<29.5) discard; vec3 lc=vColor.rgb*mix(vec3(.62),tx.rgb,.35)*mix(1.,vAux.w,.45); d=p_rt(lc*1.9); { float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.84); d*=max(1.,.40/max(gy,.12)); d*=vec3(1.04,1.,.93); } if(vAux.x>28.5){ d=vColor.rgb/p_K; if(vAux.x>29.5){ al=1.; p_S=vec3(vM.x,vAux.w,vM.y); } else { p_S=vColor.rgb*mix(vec3(.40,.56,.78),vec3(.60,.47,.74),smoothstep(-.03,.14,vColor.r-vColor.g)); d*=.90+.16*tx.r; } }' : `vec3 cty=uSize>479.&&uCave<.5?texture2D(uLand,mapUV(vW.xz)).rgb:vec3(.5); float up=smoothstep(.15,1.,vAux.w); d=meadowCol(vW.xz,cty); vec3 own=p_rt(vColor.rgb*2.); p_S=meadowShade(vW.xz,cty); d=mix(d,vec3(.864,.825,.557),.30*up*up); p_S=mix(p_S*.92,mix(p_S,vec3(.42,.52,.46),.35),up); if(vColor.r>vColor.g*1.02||vColor.b>vColor.g*.8){ d=mix(d,own,.8*up); p_S=d*vec3(.42,.50,.62); } nl=.55; N=vec3(0.,1.,0.);`}
   thin=${mode === 'leaf' ? 'mix(.55,1.4,smoothstep(.60,.25,p_sun.y))' : '.62*up'}; E=vE*1.5;` : BODY(solid, crowd) + (solid ? '\n#ifdef USE_MAP\n { d=pow(texture2D(map,vMapUv).rgb,vec3(1./2.2))/p_K; p_S=d*vec3(.56,.48,.62); }\n#endif\n' : '')}
@@ -139,3 +142,7 @@ void main(){ vec3 v=normalize(d),c=skyBase(v); float s=distance(v,p_sun),sunny=s
 /* the hour of the day decides which two lights are mixed; the sun and the moon hand over while neither casts a shadow */
 export function atHour(h, cloud, rain) { let i = 0; while (i < CLOCK.length - 2 && h > CLOCK[i + 1][0]) i++; const [t0, a] = CLOCK[i], [t1, b] = CLOCK[i + 1]; let t = Math.max(0, Math.min(1, (h - t0) / (t1 - t0))); t = t * t * (3 - 2 * t); const dull = Math.max(0, (cloud - .3) / .7) * .8 + rain * .2; light(a, b, t, dull); const gap = x => Math.min(1, Math.max(0, (Math.abs(h - x) - .06) / .30)); TONE.p_dir.value = gap(6.5) * gap(11) * (1 - .9 * Math.min(1, dull)); TONE.p_out.value = 1; }
 export const within = name => { light(name, name, 0); TONE.p_out.value = 0; TONE.p_dir.value = 1; };
+
+/* a room follows the clock too: clear by day, amber when the sun is low, lamplight and dark corners at night */
+const INDOORS = [[0, 'room'], [3.9, 'room'], [5.3, 'roomdusk'], [6.1, 'roomdusk'], [7.2, 'roomnight'], [10.7, 'roomnight'], [11.7, 'room'], [12, 'room']];
+export function indoorHour(h) { let i = 0; while (i < INDOORS.length - 2 && h > INDOORS[i + 1][0]) i++; const [t0, a] = INDOORS[i], [t1, b] = INDOORS[i + 1], t = Math.max(0, Math.min(1, (h - t0) / (t1 - t0))); light(a, b, t * t * (3 - 2 * t)); TONE.p_dir.value = 1; TONE.p_out.value = 0; }
