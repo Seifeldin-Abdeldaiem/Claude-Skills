@@ -1,6 +1,7 @@
 /* Game rules, input, HUD and the frame loop. */
 import * as THREE from 'three';
 import { walk, stride, easeCells } from './step.js';
+import { AFLOAT, climb, initRamble } from './ramble.js';
 import { guide } from './guide.js';
 import { caveLod, pacer, steady, detailK, LEVELS, inOrder } from './speed.js';
 import { Gfx, U, Q } from './gfx.js';
@@ -614,6 +615,7 @@ Object.assign(REGION, FAR_AIR);
 let spotAt = -9; const eye = { x: 0, z: 0, fx: 0, fz: -1 };
 let last = clock, hudT = 0, mapT = 0, mapY = 0, place = '';
 const caveEase = (p, r) => { let d = 0; for (let i = 0; i < 3; i++) if ((d = easeCells(p, r, (x, z) => !level.walkable(x, z), 2)) < .004) break; return d; };
+const ramble = initRamble({ W: world, player, sfx, puff: (x, y, z) => decals.play(D.puff, x, y + .15, z, .8, 0xd8c8a8, .35, 0, 0, .8, .6) });
 const canStand = (x, z) => {
   const walk = mode === 'cave' ? level.walkable : world.walkable;
   return walk(x - .3, z - .3) && walk(x + .3, z - .3) && walk(x - .3, z + .3) && walk(x + .3, z + .3);
@@ -665,7 +667,7 @@ function step(dt) {
     if (keys.has('q')) turnView(-2.4 * dt * S.cam.speed, 0); if (keys.has('r')) turnView(2.4 * dt * S.cam.speed, 0); view.idle += dt;
     if (S.cam.follow && view.idle > .8 && len > .2 && !orb) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
     { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
-    const speed = RUN * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1);
+    const deep = mode === 'surface' && player.y < -.3 && !ramble.on ? Math.max(.5, 1 + player.y * .55) : 1, speed = deep * RUN * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1);
     let vx = ix * speed, vz = iz * speed;
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
     if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; }
@@ -674,7 +676,7 @@ function step(dt) {
       const g = (mode === 'cave' ? level : world).groundY, a = feel.way, sx = Math.sin(a), sz = Math.cos(a), up = (g(player.x + sx * .7, player.z + sz * .7) - g(player.x - sx * .3, player.z - sz * .3)); player.grade = (player.grade || 0) + (Math.max(-.8, Math.min(.8, up)) - (player.grade || 0)) * Math.min(1, dt * 9);
       const q = feel.run(ix, iz, dt, speed * ((mode === 'cave' && player.swing > .05) || player.doT > .1 ? .45 : 1), mode === 'cave' || stick.id !== null ? 1 : 0, player.grade); vx = q.x; vz = q.z; } feel.still(dt);
     if (player.lunge > 0) { player.lunge -= dt; vx = Math.sin(player.ry) * player.lungeV; vz = Math.cos(player.ry) * player.lungeV; }
-    const ox = player.x, oz = player.z; if (!rest) (player.dash > 0 || player.lunge > 0 ? walk : stride)(player, vx * dt, vz * dt, .3, mode === 'cave' ? caveEase : world.slide);
+    const ox = player.x, oz = player.z; if (!rest) { if (ramble.on) ramble.fly(dt); else { (player.dash > 0 || player.lunge > 0 ? walk : stride)(player, vx * dt, vz * dt, .3, mode === 'cave' ? caveEase : world.slide); if (mode === 'surface') { climb(player, ox, oz, world, world.slide); if (player.dash <= 0 && !build.on) ramble.push(Math.sin(feel.way), Math.cos(feel.way), len > .4 ? speed * dt * .5 : 0, hyp(player.x - ox, player.z - oz), dt); } } }
     const moved = hyp(player.x - ox, player.z - oz); if (player.dash <= 0 && !(player.lunge > 0)) feel.felt(moved, dt);
     if (dt > 0) { const k = Math.min(1, dt * 14), c = Math.min(1, 6.6 / Math.max(.1, moved / dt)) / dt; player.vx = (player.vx || 0) + ((player.x - ox) * c - (player.vx || 0)) * k; player.vz = (player.vz || 0) + ((player.z - oz) * c - (player.vz || 0)) * k; } dust(dt);
     player.step += moved * 2.1; player.go += ((moved > dt ? 1 : 0) - player.go) * Math.min(1, dt * 12);
@@ -687,7 +689,7 @@ function step(dt) {
     build.tick(dt);
   }
   if (mode === 'inside') return stepInside(dt, 0, 0);
-  const gy = mode === 'cave' ? 0 : tread(); player.y += (gy - player.y) * (1 - Math.exp(-dt * 20)); player.y = Math.max(gy - .16, Math.min(gy + .30, player.y));
+  const gy = mode === 'cave' ? 0 : Math.max(AFLOAT, tread()); if (!ramble.on) { const y0 = player.y; player.y += (gy - player.y) * (1 - Math.exp(-dt * 20)); if (player.y > gy + .30 && y0 - gy < 30) { player.fall = (player.fall || 4) + 24 * dt; player.y = Math.max(gy + .30, y0 - player.fall * dt); } else player.fall = 0; player.y = Math.max(gy - .16, Math.min(gy + 30, player.y)); }
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + seatAt(rest);
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
   world.mood.off = S.spook === false;
@@ -754,7 +756,7 @@ function loop(now) {
 }
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
-if (Array.isArray(S.where) && canStand(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
+if (Array.isArray(S.where) && world.open(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 setInterval(() => started && save(), 8000);
 /* once per world: there is far more than the town */
 setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);
