@@ -25,6 +25,8 @@ export function noise(x, y) {
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;
+/* a distance. Math.hypot is careful with huge numbers, but slow, and each call leaves a scrap of memory behind */
+export const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 const cc = new Map(), tmp = new THREE.Color();
 export function C(hex, mul = 1) {

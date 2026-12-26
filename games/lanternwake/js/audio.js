@@ -1,4 +1,5 @@
 /* All sound is made here, in code: a small band, tunes for each kind of place, the air around you, and effects built from several layers. */
+import { hyp } from './mb.js';
 let ac = null, E = null, muted = false, vols = { music: .8, fx: .9 }, P = null, ear = { x: 0, z: 0, yaw: 0 };
 const MG = 1.7, FG = 2.3, rnd = (a, b) => a + Math.random() * (b - a), N = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 const hz = n => { const m = /^([A-G]#?)(\d)$/.exec(n); return 440 * Math.pow(2, (N[m[1]] - 9 + (m[2] - 4) * 12) / 12); };
@@ -128,7 +129,7 @@ function daySong(a, dt) {
 }
 export const hear = (x, z, yaw) => { ear.x = x; ear.z = z; ear.yaw = yaw; };
 /* run f with its sounds placed at x, z in the world */
-export function from(x, z, f, reach = 16) { const dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz); if (d > reach * 1.6) return; P = { v: 1 / (1 + Math.pow(d / reach * 1.8, 2)), pan: d < .5 ? 0 : (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d * Math.min(.8, d / 6) }; try { f(); } finally { P = null; } }
+export function from(x, z, f, reach = 16) { const dx = x - ear.x, dz = z - ear.z, d = hyp(dx, dz); if (d > reach * 1.6) return; P = { v: 1 / (1 + Math.pow(d / reach * 1.8, 2)), pan: d < .5 ? 0 : (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d * Math.min(.8, d / 6) }; try { f(); } finally { P = null; } }
 
 /* pieces of sound that are worked out once and then only played back */
 function clip(key, secs, f) { const k = 'c:' + key; let b = E.strings.get(k); if (!b) { const sr = 22050, n = sr * secs | 0; b = E.c.createBuffer(1, n, sr); f(b.getChannelData(0), sr, n); E.strings.set(k, b); } return b; }
@@ -158,7 +159,7 @@ for (const [k, q] of Object.entries({ frog: 1.7, knock: 2.6, tip: 1.3, creak: 2.
 let talkK = 0, dreadK = 0;
 export function mix({ talk = 0, uneasy = 0, hour = 0, day = 0, done = false }, dt) { late = hour > 8.4; sunny = day; whole = done; if (!live()) return; if (talk !== talkK || Math.abs(uneasy - dreadK) > .01) { talkK = talk; dreadK = uneasy; E.duckM.gain.setTargetAtTime((talk ? .55 : 1) * (1 - uneasy * .92), now(), uneasy ? 1.4 : .5); E.duckA.gain.setTargetAtTime((talk ? .6 : 1) * (1 - uneasy * .35), now(), .8); } lev('dread', uneasy * .8, 1.6); void dt; }
 /* water close by, on the side it lies */
-export const lap = (v, dx = 0, dz = 0) => { if (live()) lev('lap', v * .055, .6, (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (Math.hypot(dx, dz) || 1) * .6); };
+export const lap = (v, dx = 0, dz = 0) => { if (live()) lev('lap', v * .055, .6, (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (hyp(dx, dz) || 1) * .6); };
 /* the band goes out of tune for a moment and finds its way back */
 export function wrong(secs = 6) { const t0 = Date.now(), f = () => { const k = (Date.now() - t0) / 1000 / secs; if (k >= 1) { sour = 0; return; } sour = -46 * Math.sin(Math.PI * k); setTimeout(f, 220); }; f(); }
 /* no music for a while, and then a fresh start */
@@ -176,6 +177,17 @@ const thud = (v, f = 120) => { osc(f, .16, v, { f2: f * .4, sl: .08 }); hiss(.03
 export const sfx = {
   /* fighting */
   swing: (k = 0) => { const f = [620, 760, 480][k] || 620; hiss(k === 2 ? .26 : .16, .20, { f: f * rnd(.92, 1.08), f2: f * 3.4, q: 1.4, a: k === 2 ? .07 : .035 }); hiss(.08, .05, { type: 'highpass', f: 5200, w: .05, a: .02 }); },
+  /* the other weapons, step 0 to 2 of the chain: steel, wood and rope, a cracked bell, paper, a string, a chain, water, ice */
+  arm: (id, k = 0) => { const b = k === 2, r = rnd(.95, 1.06); ({
+    twins: () => { for (let i = 0; i < (b ? 3 : 1); i++) { hiss(.09, .17, { w: .03 + i * .09, f: 1500 * r + i * 300, f2: 5200, q: 1.6, a: .02 }); osc((3100 + k * 260 + i * 200) * r, .13, .018, { w: .05 + i * .09, wet: .3 }); } },
+    harpoon: () => { hiss(b ? .20 : .12, .22, { w: b ? .10 : .03, f: 420, f2: 2600, q: 1.8, a: .03 }); osc(150 * r, .10, .12, { w: b ? .12 : .05, f2: 90 }); if (b) for (let i = 0; i < 4; i++) hiss(.03, .06, { w: .30 + i * .045, f: 900 + i * 120, q: 3 }); },
+    hammer: () => { hiss(b ? .34 : .26, .20, { f: 260, f2: 900, q: 1.1, a: b ? .16 : .10 }); const w = b ? .35 : .24; for (const [f, d, v] of [[196, 1.5, .13], [311, 1.1, .08], [523, .7, .045], [831, .4, .025]]) osc(f * (b ? .84 : 1) * r, d * (b ? 1.4 : 1), v * (b ? 1.3 : .8), { w, wet: .5 }); if (b) { osc(80, .5, .40, { w, f2: 30 }); hiss(.3, .20, { w, type: 'lowpass', f: 1200, f2: 180 }); } },
+    fan: () => { hiss(b ? .55 : .24, .24, { f: 340 * r, f2: b ? 1500 : 1000, q: .8, a: b ? .20 : .07, w: b ? .10 : 0 }); hiss(.05, .10, { type: 'highpass', f: 2600, w: b ? .20 : .06 }); if (b) hiss(.8, .08, { w: .25, f: 700, f2: 300, q: 1.2, a: .2 }); },
+    bow: () => { const w = b ? .24 : .15; osc(190 * r, .06, .03, { type: 'triangle', f2: 260, a: .04 }); osc((b ? 247 : 294) * r, .22, .12, { w, type: 'triangle', f2: 150, sl: .05 }); hiss(.16, .14, { w: w + .01, f: 1800, f2: 5600, q: 1.4, a: .01 }); hiss(.25, .05, { w: w + .04, f: 2400, a: .04 }); },
+    flail: () => { for (const w of b ? [.04, .30] : [0]) { hiss(.28, .19, { w, f: 340 * r, f2: 1500, q: 1.1, a: .10 }); for (let i = 0; i < 5; i++) osc(rnd(1700, 2900), .05, .016, { w: w + i * .035, wet: .2 }); } if (b) osc(130, .3, .16, { w: .46, f2: 60 }); },
+    scythe: () => { hiss(b ? .42 : .26, .22, { f: 520 * r, f2: 2300, q: 1.0, a: b ? .13 : .07 }); hiss(b ? .6 : .3, .07, { w: .10, f: 1400, f2: 480, q: .7, a: .06 }); osc(1480 * r, .3, .016, { w: .08, wet: .6 }); if (b) for (let i = 0; i < 5; i++) osc(rnd(500, 1200), .05, .025, { w: .22 + rnd(0, .28), f2: rnd(900, 1900) }); },
+    chime: () => { const w = b ? .20 : .09, f = [1175, 1319, 1568][k]; hiss(.10, .06, { f: 1200, f2: 3600, a: .02 }); osc(f, b ? 2.0 : 1.1, .085, { w, wet: .8 }); osc(f * 2.76, .6, .022, { w, wet: .8 }); osc(f * 1.5, b ? 1.6 : .7, .03, { w: w + .03, wet: .8 }); if (b) { hiss(.7, .06, { w, type: 'highpass', f: 5200, a: .02, wet: .4 }); for (let i = 0; i < 6; i++) hiss(.012, .07, { w: w + .03 + i * .035, f: rnd(3200, 6400), q: 3 }); } },
+  })[id]?.(); },
   hit: (w = .6, crit) => { const r = rnd(.93, 1.08); osc(150 * r, .12 + w * .08, .30 + w * .16, { f2: 46, sl: .07 }); hiss(.05, .22 + w * .12, { type: 'lowpass', f: 2600 * r }); hiss(.02, .20, { type: 'highpass', f: 3000 }); osc(420 * r, .05, .10, { type: 'triangle', f2: 210 }); if (crit) { osc(1760, .35, .07, { wet: .4 }); osc(2637, .3, .05, { w: .02, wet: .4 }); hiss(.12, .10, { type: 'highpass', f: 5000 }); } },
   parry: () => { osc(1320, .4, .10, { wet: .4 }); osc(1987, .35, .08, { wet: .4 }); hiss(.05, .18, { type: 'highpass', f: 3500 }); thud(.18, 180); },
   dash: () => { hiss(.20, .16, { f: 900, f2: 300, q: .9, a: .02 }); hiss(.10, .05, { type: 'highpass', f: 4200, a: .02 }); },

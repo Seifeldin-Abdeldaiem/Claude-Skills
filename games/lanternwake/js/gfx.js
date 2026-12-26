@@ -224,7 +224,7 @@ export class Gfx {
     m.render = (lights, scene, cam) => {
       if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod; if (!sh) { m.needsUpdate = false; return; }
       if (!L?.refill) { if (!sh.map) { sh.map = target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
-      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } if (!on && !L.stale) return;
+      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } if (!on && (ready || !L.stale)) return; /* what stands still waits for the next shadow frame, so that it never falls together with the mirror */
       if (L.stale || !ready) { L.refill(); sh.map = kept; m.needsUpdate = true; was.call(m, lights, L.shade, cam); ready = true; }
       sh.map = live; m.needsUpdate = true; r.clear = copy; L.light(); was.call(m, lights, scene, cam); L.back(); r.clear = clear;
     };
@@ -233,8 +233,11 @@ export class Gfx {
   /* build the shaders before they are needed, so that nothing stalls mid-walk */
   warm(scene, lod) {
     const r = this.r, was = []; scene.traverse(o => { if (!o.isMesh || o.isPoints) return; was.push([o, o.frustumCulled, o.visible, o.count, o.material]); if (o.geometry.attributes.position?.count) o.frustumCulled = false; o.visible = true; if (o.isInstancedMesh) { o.count = Math.min(1, o.instanceMatrix.count); o.userData.crowd?.copies(); } });
-    this.cam.layers.enable(1); this.cam.layers.enable(2); const l0 = this.lod; this.lod = lod; if (lod) lod.stale = true;
+    this.cam.layers.enable(1); this.cam.layers.enable(2);
+    this.main.viewport.set(0, 0, 8, 8); r.setRenderTarget(this.main); r.compile(scene, this.cam); /* a stamp-sized picture is enough, and all shaders are started together, so that they are worked on side by side */
+    const l0 = this.lod; this.lod = lod; if (lod) lod.stale = true;
     const ones = lod?.one || [], grass = lod?.grass || []; for (let k = 0; k < (lod ? 3 : 1); k++) { for (const e of ones) { e.o.geometry = e.l[k]; if (e.plain) e.o.material = k ? e.plain : e.mat; } for (const e of grass) e.o.geometry = e.l[k]; r.shadowMap.needsUpdate = true; r.setRenderTarget(this.main); r.render(scene, this.cam); }
+    this.main.viewport.set(0, 0, this.W, this.H);
     for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } r.setRenderTarget(null); this.fresh = true;
   }
   resize(w, h, pr) {

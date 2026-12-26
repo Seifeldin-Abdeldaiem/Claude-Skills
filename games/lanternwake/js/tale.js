@@ -5,6 +5,7 @@ import { figure, Crowd } from './chars.js';
 import { WARM } from './build.js';
 import { FOLK } from './folk.js';
 import { STEPS, LAMPS, CHAPTERS, PAGES, RECAP, MITSU, LETTERS } from './story.js';
+import { hyp } from './mb.js';
 
 /* lights that cancel the baked glow of a lamp that has gone out; the light field reads this list whenever it is baked */
 export const darkness = [];
@@ -13,11 +14,11 @@ export const mendTale = S => { const t = S.tale && typeof S.tale === 'object' &&
 
 export function initTale(G) {
   const { S, world, player, people, dogs, audio, sfx, sparks, toast, banner, save, hud, sky } = G; mendTale(S);
-  const Z = S.tale, face = (x, z) => Math.atan2(x - player.x, z - player.z), dist = (x, z) => Math.hypot(player.x - x, player.z - z), snap = p => world.snap(...p) || p;
+  const Z = S.tale, face = (x, z) => Math.atan2(x - player.x, z - player.z), dist = (x, z) => hyp(player.x - x, player.z - z), snap = p => world.snap(...p) || p;
 
   /* ---- street lamps ---- */
   const posts = world.things('lamp').map(h => ({ h, x: h.m.elements[12], z: h.m.elements[14] })), V3 = new THREE.Matrix4(), white = new THREE.Color(1, 1, 1), out = new THREE.Color(.10, .115, .15);
-  const lamps = LAMPS.map(([x, z]) => { let b = null, d = 1e9; for (const p of posts) { const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; b = p; } } return { x: b.x, z: b.z, all: posts.filter(p => Math.hypot(p.x - b.x, p.z - b.z) < .1) }; });
+  const lamps = LAMPS.map(([x, z]) => { let b = null, d = 1e9; for (const p of posts) { const q = hyp(p.x - x, p.z - z); if (q < d) { d = q; b = p; } } return { x: b.x, z: b.z, all: posts.filter(p => hyp(p.x - b.x, p.z - b.z) < .1) }; });
   /* the two hundred and seventh, by the mouth of the Hollow: there once the story is told */
   const LAST = world.snap(78.6, -68.4) || [78.6, -68.4], last = new THREE.InstancedMesh(...world.models('lamp')[0], 1); last.setMatrixAt(0, V3.makeTranslation(LAST[0], world.groundY(...LAST), LAST[1])); last.setColorAt(0, white); last.castShadow = true; last.computeBoundingSphere(); world.scene.add(last);
   let shown = '-', due = false;
@@ -34,11 +35,11 @@ export function initTale(G) {
   const ground = (x, z) => G.level ? 0 : world.groundY(x, z);
   function drawMitsu(dt, t) {
     if (M.mode === 'loom') { M.t += dt; const d = dist(M.x, M.z), f = Math.sin(player.ry) * (M.x - player.x) + Math.cos(player.ry) * (M.z - player.z); if (d < M.far || M.t > 45 || (M.t > 5 && f < 0)) { gone(); if (d < 24) sfx.pole(); T.warm(3.5); } }
-    let mv = 0; if (M.to) { const dx = M.to[0] - M.x, dz = M.to[1] - M.z, d = Math.hypot(dx, dz), s = Math.min(d, 1.5 * dt); if (d < .1) { M.to = null; if (M.mode === 'leave') gone(); } else { M.x += dx / d * s; M.z += dz / d * s; M.ry = Math.atan2(dx, dz); M.ph += s * 2.4; mv = 1; if ((M.tap = (M.tap || 0) - dt) < 0) { M.tap = 1.5; audio.from(M.x, M.z, () => sfx.pole(), 12); } } } else if (M.mode !== 'loom' && M.on && dist(M.x, M.z) < 7) M.ry = Math.atan2(player.x - M.x, player.z - M.z);
+    let mv = 0; if (M.to) { const dx = M.to[0] - M.x, dz = M.to[1] - M.z, d = hyp(dx, dz), s = Math.min(d, 1.5 * dt); if (d < .1) { M.to = null; if (M.mode === 'leave') gone(); } else { M.x += dx / d * s; M.z += dz / d * s; M.ry = Math.atan2(dx, dz); M.ph += s * 2.4; mv = 1; if ((M.tap = (M.tap || 0) - dt) < 0) { M.tap = 1.5; audio.from(M.x, M.z, () => sfx.pole(), 12); } } } else if (M.mode !== 'loom' && M.on && dist(M.x, M.z) < 7) M.ry = Math.atan2(player.x - M.x, player.z - M.z);
     M.k += ((M.on ? 1 : 0) - M.k) * Math.min(1, dt * (M.on ? 9 : 14)); M.go += (mv - M.go) * Math.min(1, dt * 8); let a = M.ry - M.face; a = Math.atan2(Math.sin(a), Math.cos(a)); M.face += a * Math.min(1, dt * 6); if (M.on) M.y += (ground(M.x, M.z) - M.y) * Math.min(1, dt * 12);
     const o = M.o ||= {}, talk = people.cur === M && people.talking; o.yaw = talk ? Math.sin(t * 1.7) * .09 : 0; o.pitch = M.mode === 'loom' ? -.12 : talk ? Math.sin(t * 3.1) * .05 : -.04 + Math.sin(t * .7) * .04; o.left = talk ? .3 + Math.sin(t * 2.1) * .22 : .05; o.mouth = talk ? .5 + .5 * Math.sin(t * 15) * Math.sin(t * 6.3) : 0;
     const home = G.level ? G.level.scene : world.scene; if (M.on && M.c.m.parent !== home) home.add(M.c.m);
-    M.c.begin(); if (M.k > .02 && Math.hypot(M.x - G.camera.position.x, M.z - G.camera.position.z) < 80 && G.mode !== 'inside') M.c.put(M.x, M.y, M.z, M.face, M.s * (.25 + .75 * M.k), M.ph, M.go, .16 + Math.sin(t * 1.1) * .03, 0, .05, o); M.c.end();
+    M.c.begin(); if (M.k > .02 && hyp(M.x - G.camera.position.x, M.z - G.camera.position.z) < 80 && G.mode !== 'inside') M.c.put(M.x, M.y, M.z, M.face, M.s * (.25 + .75 * M.k), M.ph, M.go, .16 + Math.sin(t * 1.1) * .03, 0, .05, o); M.c.end();
   }
 
   /* ---- a dog that shows you something: it runs ahead, waits, and looks back ---- */
@@ -46,7 +47,7 @@ export function initTale(G) {
   function leg() { const l = T.lead, p = l.pts[l.i]; dogs.order(l.d, { x: p[0], z: p[1], v: Math.min(4.6, l.d.top * .75), t: 9e9, act: 'sit', keep: true, stay: .4 }); l.d.path = world.path(l.d.x, l.d.z, ...p); }
   function lead(dt) {
     const l = T.lead, d = l.d, p = l.pts[l.i], pd = dist(d.x, d.z); if (pd > 60 || G.mode !== 'surface') { d.goal = null; T.lead = null; return; } if (!d.goal && !(d.pet > 0)) leg(); if (!d.goal) return;
-    const there = Math.hypot(d.x - p[0], d.z - p[1]) < .8; d.goal.v = pd > 12 ? .01 : pd > 8 ? 2.4 : Math.min(4.8, d.top * .75); if (pd > 11 && (l.b = (l.b || 0) - dt) < 0) { l.b = 4.5; dogs.bark(d, 1, 1); d.want = Math.atan2(player.x - d.x, player.z - d.z); }
+    const there = hyp(d.x - p[0], d.z - p[1]) < .8; d.goal.v = pd > 12 ? .01 : pd > 8 ? 2.4 : Math.min(4.8, d.top * .75); if (pd > 11 && (l.b = (l.b || 0) - dt) < 0) { l.b = 4.5; dogs.bark(d, 1, 1); d.want = Math.atan2(player.x - d.x, player.z - d.z); }
     if (there && pd < 5.5 && (l.t += dt) > .9) { l.t = 0; const i = l.i++; T.stopAt = p; if (l.i >= l.pts.length) { T.lead = null; } else T.after(1.6, () => T.lead === l && leg()); l.on(T, i, l.pts.length); }
   }
 
@@ -58,7 +59,7 @@ export function initTale(G) {
     talk: (v, text, o) => people.scene(v, text, o), speak: (text, o) => { M.to = null; M.ry = Math.atan2(player.x - M.x, player.z - M.z); player.ry = face(M.x, M.z); people.scene(M, text, o); }, back: t => people.back(t), stop: () => people.stop(), react: (v, k) => people.react(v, k),
     after: (s, f) => jobs.push([s, f]), eerie: (n, s) => G.eerie?.pulse(n, s), warm: (s = 2.5) => S.spook !== false && T.after(s, () => dogs.comfort()), calm: () => audio.quiet(14),
     lamp: i => [lamps[i].x, lamps[i].z], isDead: i => Z.dead.includes(i), deadCount: () => Z.dead.length, firstDead: () => { let b = null, m = 1e9; for (const i of Z.dead) { const d = dist(lamps[i].x, lamps[i].z); if (d < m) { m = d; b = i; } } return b === null ? null : T.lamp(b); },
-    loom: (x, z, far) => { if (S.spook === false) return; const p = snap([x, z]); put(...p, { mode: 'loom', far, s: 1.36, t: 0, ry: face(...p) }); T.eerie(.35, 9); }, murphy: (x, z) => { const p = snap([x, z]), m = dogs.by.murphy; dogs.order(m, { x: p[0], z: p[1], v: 4.4, t: 240, act: 'sit', keep: true, face: { x: p[0], z: p[1] - 9 } }); if (Math.hypot(m.x - p[0], m.z - p[1]) > 26 && dist(m.x, m.z) > 16) { const q = snap([p[0] + 1, p[1] + 3]); if (dist(...q) > 7) dogs.place(m, ...q); } m.happy = 9; },
+    loom: (x, z, far) => { if (S.spook === false) return; const p = snap([x, z]); put(...p, { mode: 'loom', far, s: 1.36, t: 0, ry: face(...p) }); T.eerie(.35, 9); }, murphy: (x, z) => { const p = snap([x, z]), m = dogs.by.murphy; dogs.order(m, { x: p[0], z: p[1], v: 4.4, t: 240, act: 'sit', keep: true, face: { x: p[0], z: p[1] - 9 } }); if (hyp(m.x - p[0], m.z - p[1]) > 26 && dist(m.x, m.z) > 16) { const q = snap([p[0] + 1, p[1] + 3]); if (dist(...q) > 7) dogs.place(m, ...q); } m.happy = 9; },
     follow, come: (x0, z0, x1, z1) => { put(...snap([x0, z0]), { ry: 0 }); M.to = [x1, z1]; M.mode = 'here'; }, away: () => { M.to = snap([M.x + .4, M.z - 13]); M.mode = 'leave'; }, leaveCave: () => { M.mode = 'leave'; M.to = [M.x + Math.sin(M.face + 2.6) * 2.2, M.z + Math.cos(M.face + 2.6) * 2.2]; },
     names: a => { const n = a.map(i => FOLK[i].n); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0] || 'The neighbours'; },
     choose: (text, title, list, f) => G.openPanel(title, `<p>${text}</p>${list.map((n, i) => `<button class="big" data-n="${i}">${n}</button>`).join('')}`, () => document.querySelectorAll('#panelBox [data-n]').forEach(b => b.onclick = () => { G.closePanel(); f(T, list[+b.dataset.n]); })),
@@ -86,7 +87,7 @@ export function initTale(G) {
     drawMitsu(dt, t);
   }
   /* the dead do not care for that lamp: they back off from it, and stand still while the two of you talk */
-  function wary(dt) { for (const z of G.level.zombies) { if (z.type === 'king' || z.net) continue; const dx = z.x - M.x, dz = z.z - M.z, d = Math.hypot(dx, dz) || 1; if (d < 6.5) { const x = z.x + dx / d * dt * 4.5, q = z.z + dz / d * dt * 4.5; if (G.level.walkable(x, q)) { z.x = x; z.z = q; } } if (d < 10 && (people.cur === M || d < 6.5)) { z.state = 'recover'; z.timer = .5; } } }
+  function wary(dt) { for (const z of G.level.zombies) { if (z.type === 'king' || z.net) continue; const dx = z.x - M.x, dz = z.z - M.z, d = hyp(dx, dz) || 1; if (d < 6.5) { const x = z.x + dx / d * dt * 4.5, q = z.z + dz / d * dt * 4.5; if (G.level.walkable(x, q)) { z.x = x; z.z = q; } } if (d < 10 && (people.cur === M || d < 6.5)) { z.state = 'recover'; z.timer = .5; } } }
   function tick() {
     if (Z.f.gone && M.on && M.mode !== 'loom' && (dist(M.x, M.z) > 11 || (Z.done && sky.night > Z.f.gone && people.cur !== M))) gone();
     if (!Z.at) { if (S.served >= 3 && people.met() >= 3) { Z.at = 'count'; Z.wait = S.time + 20; save(); } return; }
@@ -99,11 +100,11 @@ export function initTale(G) {
     if (l && s.cave && l.depth >= s.cave && !M.on) { meetAt = spot(l); if (meetAt) { put(...meetAt); audio.from(M.x, M.z, () => sfx.pole(), 20); } }
   }
   /* somewhere open, a few steps from the stairs: the more room round it, the better the camera sits */
-  function spot(l) { const c = byId[Z.at].cave === 1 ? player : l.down; let best = null, bs = 0; for (let r = 2.8; r < 10; r += .8) for (let i = 0; i < 12; i++) { const a = i * .52 + r, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (!l.walkable(x, z) || Math.hypot(x - l.down.x, z - l.down.z) < 2.6 || Math.hypot(x - l.up.x, z - l.up.z) < 2.6) continue; let n = 0; for (let j = 0; j < 8; j++) for (const q of [.6, 1.6, 2.8, 4]) if (l.walkable(x + Math.cos(j * .785) * q, z + Math.sin(j * .785) * q)) n++; else break; const s = n - r * .5; if (s > bs) { bs = s; best = [x, z]; } } return best; }
+  function spot(l) { const c = byId[Z.at].cave === 1 ? player : l.down; let best = null, bs = 0; for (let r = 2.8; r < 10; r += .8) for (let i = 0; i < 12; i++) { const a = i * .52 + r, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (!l.walkable(x, z) || hyp(x - l.down.x, z - l.down.z) < 2.6 || hyp(x - l.up.x, z - l.up.z) < 2.6) continue; let n = 0; for (let j = 0; j < 8; j++) for (const q of [.6, 1.6, 2.8, 4]) if (l.walkable(x + Math.cos(j * .785) * q, z + Math.sin(j * .785) * q)) n++; else break; const s = n - r * .5; if (s > bs) { bs = s; best = [x, z]; } } return best; }
 
   function prompt() {
     const s = T.step; if (T.playing || people.cur) return null;
-    if (M.on && M.k > .8 && !M.to && dist(M.x, M.z) < 2.6 && M.mode !== 'loom') { if (s?.meet && !Z.done) return [G.level && !Z.f.named ? 'Talk to whoever is counting' : 'Talk to Mitsu', () => s.meet(T)]; if (Z.done) return ['Talk to Mitsu', () => T.speak(MITSU[sky.night % MITSU.length], [['Goodnight, Mitsu.', () => { people.stop(); if (Z.f.said !== sky.night) { Z.f.said = sky.night; sfx.pet(); dogs.order(dogs.by.murphy, { x: M.x + 1, z: M.z + .3, v: 2.4, t: 20, act: 'lie', face: M }); } }]])]; }
+    if (M.on && M.k > .8 && !M.to && dist(M.x, M.z) < 2.6 && M.mode !== 'loom') { if (s?.meet && !Z.done) return [G.level && !Z.f.named ? 'Talk' : 'Talk to Mitsu', () => s.meet(T)]; if (Z.done) return ['Talk to Mitsu', () => T.speak(MITSU[sky.night % MITSU.length], [['Goodnight, Mitsu.', () => { people.stop(); if (Z.f.said !== sky.night) { Z.f.said = sky.night; sfx.pet(); dogs.order(dogs.by.murphy, { x: M.x + 1, z: M.z + .3, v: 2.4, t: 20, act: 'lie', face: M }); } }]])]; }
     if (G.mode === 'cave') { const k = s?.king && king(); return k && humT < 0 && hums < 3 && dist(k.x, k.z) < 11 ? ['Hum the song', hum] : null; }
     if (s) { const p = s.prompt?.(T); if (p) return p; }
     if (Z.f.wick) for (const i of Z.dead) if (dist(lamps[i].x, lamps[i].z) < 2.2) return ['Light the lamp', () => light(i)];

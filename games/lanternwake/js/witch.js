@@ -7,6 +7,7 @@ import { nettleGeo, enjuGeo, cartGeo, cupGeo, woodKit } from './wood.js';
 import { FOLK } from './folk.js';
 import { ic } from './icons.js';
 import { CART } from './places.js';
+import { hyp } from './mb.js';
 
 const pick = a => a[Math.random() * a.length | 0];
 const SHOUT = ['There is a MURDERER on this island!', 'Three gone! THREE! And you are buying noodles!', 'They did NOT take the early ferry!', 'Count your guests! Count them TWICE!', 'You! Yes, you. Do not walk home alone.', 'The kettle KNOWS what it did!', 'I am not mad! The frog agrees with me!', 'Ask who waved them off! ASK!'];
@@ -34,7 +35,7 @@ export const mendWitch = S => { const w = S.witch && typeof S.witch === 'object'
 
 export function initWitch(G) {
   const { S, world, player, people, audio, sfx, sparks, toast, banner, save, hud, sky } = G; mendWitch(S); const Z = S.witch;
-  const dist = (x, z) => Math.hypot(player.x - x, player.z - z), snap = (x, z) => world.snap(x, z) || [x, z], bubs = document.getElementById('bubs');
+  const dist = (x, z) => hyp(player.x - x, player.z - z), snap = (x, z) => world.snap(x, z) || [x, z], bubs = document.getElementById('bubs');
   const SQ = snap(-2.8, 20.6), cartAt = [CART.x, CART.z], TEA = snap(CART.x - .1, CART.z + 1.15);
   const actor = (id, geo, f, s) => { const el = document.createElement('div'); el.className = 'tag'; bubs.append(el); return { id, geo, f: { look: ['person'], plain: true, ...f }, c: new Crowd(geo, 1, world.scene), x: 0, z: 0, y: 0, ry: 0, face: 0, s, on: false, ph: 0, o: {}, el, arm: 0, em: 0 }; };
   const N = actor('nettle', nettleGeo(), { n: 'Nettle', job: 'Witch' }, 1.1), E = actor('enju', enjuGeo(), { n: 'Enju', job: 'Tea seller' }, 1.16), ACT = [N, E];
@@ -98,7 +99,7 @@ export function initWitch(G) {
   let call = 3, tagT = 0, seen = '';
   function draw(v, dt, t) {
     const home = G.level ? G.level.scene : world.scene; if (v.on && v.c.m.parent !== home) home.add(v.c.m); v.c.begin();
-    if (v.on && G.mode !== 'inside' && Math.hypot(v.x - G.camera.position.x, v.z - G.camera.position.z) < 75) {
+    if (v.on && G.mode !== 'inside' && hyp(v.x - G.camera.position.x, v.z - G.camera.position.z) < 75) {
       if (dist(v.x, v.z) < 7 || people.cur === v) v.ry = Math.atan2(player.x - v.x, player.z - v.z); let a = v.ry - v.face; a = Math.atan2(Math.sin(a), Math.cos(a)); v.face += a * Math.min(1, dt * 5); v.y = G.level ? 0 : world.groundY(v.x, v.z);
       const talk = people.cur === v && people.talking, wild = v === N && !Z.done && !G.level, o = v.o; v.em = Math.max(0, v.em - dt); const loud = v.em > 0 ? 1 : 0; v.arm += ((loud ? 1.9 + Math.sin(t * 9) * .35 : talk ? .5 + Math.sin(t * 3.2) * .3 : v === E ? .32 : .12) - v.arm) * Math.min(1, dt * 7);
       o.yaw = talk ? Math.sin(t * 2.2) * .1 : wild ? Math.sin(t * 1.3) * .5 * Math.max(0, Math.sin(t * .37)) : Math.sin(t * .5) * .12; o.pitch = loud ? -.16 : talk ? Math.sin(t * 3.7) * .06 : Math.sin(t * .8) * .04; o.left = loud ? 1.6 + Math.sin(t * 11) * .4 : v === E ? .5 : talk ? .3 + Math.sin(t * 2.4) * .25 : .06; o.mouth = talk || loud ? .5 + .5 * Math.sin(t * 16) * Math.sin(t * 6.7) : 0;
@@ -110,7 +111,7 @@ export function initWitch(G) {
     if (L) { E.on = false; N.on = false; if (L.wild === 'heart') clearing(dt); }
     else { N.on = Z.at < 6 || !!Z.done; E.on = Z.at < 6; if (!people.cur) { [N.x, N.z] = Z.done ? TEA : SQ; [E.x, E.z] = TEA; } left.visible = !Z.done && Z.at >= 6 && Z.at < 8; cart.visible = dist(...cartAt) < 70;
       /* she shouts, somebody answers her, nobody stops */
-      if (live && N.on && !Z.done && !people.cur && dist(N.x, N.z) < 17 && (call -= dt) < 0) { call = 9 + Math.random() * 5; N.em = 1.9; people.say(N, pick(SHOUT), 4); if (dist(N.x, N.z) < 12) audio.from(N.x, N.z, () => sfx.tick(), 14); const p = world.npcs.filter(n => Math.hypot(n.x - N.x, n.z - N.z) < 9 && !n.hold)[0]; if (p) G.after(3.4, () => { if (!people.cur && G.mode === 'surface') { p.hold = 2.6; people.say(p, pick(PASS), 3); } }); } }
+      if (live && N.on && !Z.done && !people.cur && dist(N.x, N.z) < 17 && (call -= dt) < 0) { call = 9 + Math.random() * 5; N.em = 1.9; people.say(N, pick(SHOUT), 4); if (dist(N.x, N.z) < 12) audio.from(N.x, N.z, () => sfx.tick(), 14); const p = world.npcs.filter(n => hyp(n.x - N.x, n.z - N.z) < 9 && !n.hold)[0]; if (p) G.after(3.4, () => { if (!people.cur && G.mode === 'surface') { p.hold = 2.6; people.say(p, pick(PASS), 3); } }); } }
     if (people.cur === N || people.cur === E) player.inv = Math.max(player.inv, 1);
     if (dt) for (const v of ACT) draw(v, dt, t);
     for (const v of ACT) { const near = v.on && G.mode === 'surface', k = v.f.n + (want(v) ? '!' : ''); if (near && v.tk !== k) { v.tk = k; v.el.innerHTML = `${want(v) ? '<i>!</i>' : ''}${v.f.n}`; } people.pin(v.el, v.x, v.y + 1.75 * v.s + (v === N ? .62 : .28), v.z, near && live && !people.cur && dist(v.x, v.z) < 13 && !people.busy(v)); }
@@ -122,8 +123,8 @@ export function initWitch(G) {
       /* the path the footprints took opens at the far end of the wood, for whoever is looking for her */
       if (L.wild === 'wood' && Z.at === 7 && dist(L.down.x, L.down.z) < 2.6) return ['Follow the two sets of footprints', () => G.goDown(700 + G.gloam.tier(true))]; return null; }
     if (G.mode !== 'surface') return null;
-    if (N.on && dist(N.x, N.z) < 2.4) return [Z.at || Z.done ? 'Talk to Nettle' : 'Talk to the shouting witch', nettle];
-    if (E.on && dist(E.x, E.z) < 2.4) return [Z.at === 5 ? 'Ask Enju about the tin' : 'Talk to the tea seller', enju];
+    if (N.on && dist(N.x, N.z) < 2.4) return [Z.at || Z.done ? 'Talk to Nettle' : 'Talk', nettle];
+    if (E.on && dist(E.x, E.z) < 2.4) return [Z.at === 5 ? 'Ask Enju about the tin' : 'Talk', enju];
     if (left.visible && Z.at === 6 && dist(...SQ) < 2.4) return ['Pick up the cup', note];
     return null;
   }

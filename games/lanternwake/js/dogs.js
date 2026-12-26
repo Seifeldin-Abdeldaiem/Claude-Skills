@@ -2,6 +2,7 @@
    Their day is a timetable read off the shared clock, so friends find the same dog on the same corner without a word sent between games. */
 import { DOGS, hound, dogGeo } from './hounds.js';
 import { ic } from './icons.js';
+import { hyp } from './mb.js';
 
 const pick = a => a[Math.random() * a.length | 0], clamp = (x, a, b) => Math.max(a, Math.min(b, x)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* corners the dogs like */
@@ -34,7 +35,7 @@ export function initDogs(G) {
 
   /* ---- the timetable ---- */
   const legs = new Map(); /* walks between corners, worked out once; both ways use the same road */
-  function road(a, b) { const k = a < b ? a + b : b + a; let l = legs.get(k); if (!l) { const [p, q] = a < b ? [R[a], R[b]] : [R[b], R[a]], pts = [p, ...(world.path(...p, ...q) || [q])], at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); legs.set(k, l = { pts, at, len: at.at(-1) }); } return l; }
+  function road(a, b) { const k = a < b ? a + b : b + a; let l = legs.get(k); if (!l) { const [p, q] = a < b ? [R[a], R[b]] : [R[b], R[a]], pts = [p, ...(world.path(...p, ...q) || [q])], at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); legs.set(k, l = { pts, at, len: at.at(-1) }); } return l; }
   /* tonight's roads before the first frame, tomorrow's while the machine has nothing better to do */
   const plan = n => DOGS.flatMap(d => { const p = DAY[d.id][n % 3]; return p.map((e, i) => [i ? p[i - 1][1] : DAY[d.id][(n + 2) % 3].at(-1)[1], e[1]]); }).filter(([a, b]) => a !== b);
   const idle = self.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 4000 }) : f => setTimeout(f, 700); let ahead = 0;
@@ -55,13 +56,13 @@ export function initDogs(G) {
   /* ---- moving ---- */
   const okay = (x, z) => world.walkable(x, z);
   function run(d, tx, tz, v, dt, stay = .25) {
-    const dx = tx - d.x, dz = tz - d.z, r = Math.hypot(dx, dz); if (r <= stay) { d.v = 0; return true; } const s = Math.min(r - stay * .5, v * dt), sx = dx / r * s, sz = dz / r * s; d.v = v; const x0 = d.x, z0 = d.z;
+    const dx = tx - d.x, dz = tz - d.z, r = hyp(dx, dz); if (r <= stay) { d.v = 0; return true; } const s = Math.min(r - stay * .5, v * dt), sx = dx / r * s, sz = dz / r * s; d.v = v; const x0 = d.x, z0 = d.z;
     if (okay(d.x + sx, d.z + sz) || !okay(d.x, d.z)) { d.x += sx; d.z += sz; } else if (okay(d.x + sx, d.z)) d.x += sx; else if (okay(d.x, d.z + sz)) d.z += sz;
-    d.stuck = Math.hypot(d.x - x0, d.z - z0) < s * .3 ? d.stuck + dt : 0; d.want = Math.atan2(dx, dz); return false;
+    d.stuck = hyp(d.x - x0, d.z - z0) < s * .3 ? d.stuck + dt : 0; d.want = Math.atan2(dx, dz); return false;
   }
   /* go somewhere that may be round a corner */
   function reach(d, tx, tz, v, dt, stay) {
-    const far = Math.hypot(tx - d.x, tz - d.z); if (d.path) { const e = d.path.at(-1); if (!e || Math.hypot(e[0] - tx, e[1] - tz) > 2.5) d.path = null; } if (!d.path && d.stuck > .35 && far > 1.6 && (d.plot = (d.plot || 0) - dt) < 0) { d.plot = 1.5; d.stuck = 0; d.path = world.path(d.x, d.z, tx, tz); }
+    const far = hyp(tx - d.x, tz - d.z); if (d.path) { const e = d.path.at(-1); if (!e || hyp(e[0] - tx, e[1] - tz) > 2.5) d.path = null; } if (!d.path && d.stuck > .35 && far > 1.6 && (d.plot = (d.plot || 0) - dt) < 0) { d.plot = 1.5; d.stuck = 0; d.path = world.path(d.x, d.z, tx, tz); }
     if (d.path?.length) { if (run(d, ...d.path[0], v, dt, .3)) d.path.shift(); if (!d.path.length) d.path = null; return false; } return run(d, tx, tz, v, dt, stay);
   }
   const place = (d, x, z) => { d.x = x; d.z = z; d.y = world.groundY(x, z); d.path = null; d.stuck = 0; };
@@ -69,11 +70,11 @@ export function initDogs(G) {
   for (const l of plan(sky.night)) road(...l); D.forEach(d => { const k = track(d); place(d, k.x, k.z); });
 
   /* ---- noises ---- */
-  const voice = (d, f, ...a) => { if (Math.hypot(d.x - player.x, d.z - player.z) < 26) audio.from(d.x, d.z, () => sfx[f]?.(d.v0 || DOGS[d.i].v, ...a), 13); };
+  const voice = (d, f, ...a) => { if (hyp(d.x - player.x, d.z - player.z) < 26) audio.from(d.x, d.z, () => sfx[f]?.(d.v0 || DOGS[d.i].v, ...a), 13); };
   function bark(d, n = 1, soft = 0) { d.yap = .16; for (let i = 0; i < n; i++) setTimeout(() => { d.yap = .16; voice(d, 'bark', soft); }, i * 240); }
-  const near = (d, x, z, r) => Math.hypot(d.x - x, d.z - z) < r;
+  const near = (d, x, z, r) => hyp(d.x - x, d.z - z) < r;
   const hearts = (d, n = 10) => sparks.burst(d.x, d.y + .8 * d.s, d.z, 0xff7a9a, n, 1.1, 1.1, .19, -1.2);
-  const who = (d, r) => { let b = null, m = r; for (const v of people.V) if (!v.hidden) { const q = Math.hypot(v.x - d.x, v.z - d.z); if (q < m) { m = q; b = v; } } for (const n of world.npcs) { const q = Math.hypot(n.x - d.x, n.z - d.z); if (q < m) { m = q; b = n; } } return b; };
+  const who = (d, r) => { let b = null, m = r; for (const v of people.V) if (!v.hidden) { const q = hyp(v.x - d.x, v.z - d.z); if (q < m) { m = q; b = v; } } for (const n of world.npcs) { const q = hyp(n.x - d.x, n.z - d.z); if (q < m) { m = q; b = n; } } return b; };
   const order = (d, goal) => { d.goal = { t: 6, v: d.top * .6, stay: .3, act: 'stand', ...goal }; d.path = null; };
 
   /* ---- friendship ---- */
@@ -111,20 +112,20 @@ export function initDogs(G) {
   /* ---- what each dog wants right now ---- */
   const carry = () => S.inv.fish > 0 || S.inv.rice > 0;
   function think(d, dt, t, live) {
-    const pd = Math.hypot(d.x - player.x, d.z - player.z), out = S.dogs.out === d.id, guest = d.lead; d.v = 0; d.pose = 'stand'; d.busy = false; d.sniff = false;
+    const pd = hyp(d.x - player.x, d.z - player.z), out = S.dogs.out === d.id, guest = d.lead; d.v = 0; d.pose = 'stand'; d.busy = false; d.sniff = false;
     if (d.pet > 0) { d.pet -= dt; d.want = Math.atan2(player.x - d.x, player.z - d.z); d.pose = d.id === 'murphy' ? 'sit' : 'stand'; d.happy = 1; d.busy = true; return; }
     if (d.eat > 0) { d.eat -= dt; d.sniff = true; d.happy = 1; d.busy = true; return; }
     if (d.fear > 0) { d.fear -= dt; d.busy = true; const f = d.dread; if (f) { d.want = Math.atan2(f.x - d.x, f.z - d.z); if (d.id === 'heidi' && (d.grr = (d.grr || 0) - dt) < 0) { d.grr = 1.7 + Math.random(); voice(d, 'growl'); } } if (d.fear <= 0) { d.shake = .9; voice(d, 'flap'); } return; }
     if (d.goal) { const g = d.goal; g.t -= dt; d.busy = true; if (g.follow) { g.x = g.follow.x; g.z = g.follow.z; } const there = reach(d, g.x, g.z, g.v, dt, g.stay); if (there) { d.pose = g.act === 'lie' || g.act === 'sit' ? g.act : 'stand'; d.sniff = g.act === 'sniff'; if (g.face) d.want = Math.atan2(g.face.x - d.x, g.face.z - d.z); if (g.end) { const e = g.end; g.end = null; e(); if (d.goal !== g) return; g.t = Math.max(g.t, 2.5); } } if (g.t < 0 && !g.keep) d.goal = null; return; }
     /* walking with a person: you, or a friend whose game says so */
     const lead = out && G.mode === 'surface' ? player : guest; if (lead) {
-      d.mode = 'out'; const side = d.i === 0 ? -1 : 1, f = lead.ry ?? 0, bx = lead.x - Math.sin(f) * .9 + Math.cos(f) * 1.15 * side, bz = lead.z - Math.cos(f) * .9 - Math.sin(f) * 1.15 * side, r = Math.hypot(bx - d.x, bz - d.z); if (r > 17) { place(d, lead.x - Math.sin(f) * 1.4, lead.z - Math.cos(f) * 1.4); if (!okay(d.x, d.z)) place(d, lead.x, lead.z); return; }
-      if (d.balk) { d.want = Math.atan2(d.balk.x - d.x, d.balk.z - d.z); d.pose = 'sit'; if (Math.hypot(lead.x - d.x, lead.z - d.z) > 16.5) { d.v = 0; } return; }
+      d.mode = 'out'; const side = d.i === 0 ? -1 : 1, f = lead.ry ?? 0, bx = lead.x - Math.sin(f) * .9 + Math.cos(f) * 1.15 * side, bz = lead.z - Math.cos(f) * .9 - Math.sin(f) * 1.15 * side, r = hyp(bx - d.x, bz - d.z); if (r > 17) { place(d, lead.x - Math.sin(f) * 1.4, lead.z - Math.cos(f) * 1.4); if (!okay(d.x, d.z)) place(d, lead.x, lead.z); return; }
+      if (d.balk) { d.want = Math.atan2(d.balk.x - d.x, d.balk.z - d.z); d.pose = 'sit'; if (hyp(lead.x - d.x, lead.z - d.z) > 16.5) { d.v = 0; } return; }
       const v = r > .7 ? Math.min(d.top * 1.15, 1.1 + (r - .6) * 3.1) : 0; if (v) { d.still = 0; reach(d, bx, bz, v, dt, .55); } else { d.still = (d.still || 0) + dt; d.want = Math.atan2(lead.x - d.x, lead.z - d.z); d.pose = G.resting && lead === player ? 'lie' : d.still > 9 ? 'lie' : d.still > 2.4 ? 'sit' : 'stand'; if (d.still > 1 && d.still < 2.3) d.sniff = true; }
       return;
     }
     if (d.mode === 'out') { d.mode = 'track'; }
-    d.mode = 'track'; const k = track(d), away = Math.hypot(k.x - d.x, k.z - d.z);
+    d.mode = 'track'; const k = track(d), away = hyp(k.x - d.x, k.z - d.z);
     if (away > 34 && (!seen(d) || pd > 40)) { place(d, k.x, k.z); return; }
     /* rain: Heidi will not have it */
     if (d.id === 'heidi' && sky.p.rain > .3 && k.act !== 'sleep' && !k.on) { const c = R.tea; if (!reach(d, c[0] - 1.4, c[1] - .6, 3.4, dt, .5)) return; d.pose = 'sit'; d.want = 0; d.cross = 1; return; } d.cross = 0;
@@ -145,7 +146,7 @@ export function initDogs(G) {
   /* ---- draw ---- */
   const PO = { yaw: 0, pitch: 0, left: 0, mouth: 0, dye: [0, 0, 0] };
   function show(d, dt, t, live) {
-    const cd = Math.hypot(d.x - G.camera.position.x, d.z - G.camera.position.z), vis = G.mode === 'surface' && cd < 74, pd = Math.hypot(d.x - player.x, d.z - player.z), e = k => Math.min(1, dt * k), v = d.v || 0;
+    const cd = hyp(d.x - G.camera.position.x, d.z - G.camera.position.z), vis = G.mode === 'surface' && cd < 74, pd = hyp(d.x - player.x, d.z - player.z), e = k => Math.min(1, dt * k), v = d.v || 0;
     const top = d.i === 0 ? 3.0 : 3.6, sp = v < .1 ? 0 : v < top ? .35 + v / top * .65 : 1 + Math.min(1, (v - top) / 2.4); d.go += (sp - d.go) * e(9); d.ph += v * dt * d.step * (v > top ? .56 : .82) / d.s; d.spin = Math.max(0, (d.spin || 0) - dt);
     let a = wrap((d.want ?? d.ry) - d.ry); d.ry += a * e(v > 3 ? 10 : 6) + (d.spin > 0 ? dt * 11 : 0); d.y += (world.groundY(d.x, d.z) - d.y) * e(13); const moving = d.go > .2;
     d.sit += ((d.pose === 'sit' && !moving ? 1 : 0) - d.sit) * e(5); d.lie += ((d.pose === 'lie' && !moving ? 1 : 0) - d.lie) * e(3.4);
@@ -167,8 +168,8 @@ export function initDogs(G) {
 
   /* ---- what the button offers ---- */
   function prompt(late) {
-    let b = null, bs = 2; for (const d of D) { const q = Math.hypot(d.x - player.x, d.z - player.z); if (q > 1.75) continue; const s = q + Math.abs(wrap(Math.atan2(d.x - player.x, d.z - player.z) - player.ry)) * .5; if (s < bs) { bs = s; b = d; } } if (!b || player.go > .6) return null;
-    for (const v of people.V) if (!v.hidden) { const q = Math.hypot(v.x - player.x, v.z - player.z); if (q < 2.5 && q + Math.abs(wrap(Math.atan2(v.x - player.x, v.z - player.z) - player.ry)) * .5 < bs + .1) return null; }
+    let b = null, bs = 2; for (const d of D) { const q = hyp(d.x - player.x, d.z - player.z); if (q > 1.75) continue; const s = q + Math.abs(wrap(Math.atan2(d.x - player.x, d.z - player.z) - player.ry)) * .5; if (s < bs) { bs = s; b = d; } } if (!b || player.go > .6) return null;
+    for (const v of people.V) if (!v.hidden) { const q = hyp(v.x - player.x, v.z - player.z); if (q < 2.5 && q + Math.abs(wrap(Math.atan2(v.x - player.x, v.z - player.z) - player.ry)) * .5 < bs + .1) return null; }
     const r = rec(b.id), H = ic('heart'); if (b.pet > 1.2 || b.eat > 0) return null; if (!r.met) return [`${H}Let the dog sniff your hand`, () => pet(b)]; if (S.dogs.out === b.id && !late) return null; if (r.pet === sky.night) { const k = snack(b); if (k) return [`Give ${b.n} ${k === 'fish' ? 'a fish' : k === 'rice' ? 'some rice' : 'a herb'} ${ITEMS[k]}`, () => feed(b, k)]; if (level(b.id) >= 2 && S.dogs.out !== b.id) return [`${H}Walk with ${b.n}`, () => join(b)]; if (late && S.dogs.out === b.id && b.soft > 0) return [`Send ${b.n} home`, () => part(b)]; } return late ? [`${H}Pet ${b.n}`, () => pet(b)] : null;
   }
   /* you waved, danced, clapped */
@@ -176,7 +177,7 @@ export function initDogs(G) {
   /* something is wrong over there */
   function scare(x, z, secs = 5, r = 22) { let n = 0; for (const d of D) if (near(d, player.x, player.z, r) && !(d.pet > 0)) { d.dread = { x, z }; d.fear = secs + d.i * .3; d.goal = null; d.asleep = false; n++; if (d.id === 'ketchup') voice(d, 'whine', 0); } return n; }
   /* and now it is all right again */
-  function comfort() { let b = null, m = 60; for (const d of [by.murphy, by.ketchup, by.heidi]) { const q = Math.hypot(d.x - player.x, d.z - player.z); if (q < m) { m = q; b = d; } } if (!b) return null; if (m > 24) { const a = player.ry + Math.PI, p = world.snap(player.x + Math.sin(a) * 13, player.z + Math.cos(a) * 13); if (p && !near(b, player.x, player.z, 34)) place(b, ...p); } b.fear = 0; b.goal = null; b.happy = 4; order(b, { follow: player, v: b.top * .8, stay: 1.05, t: 9, act: 'sit', face: player, end: () => { voice(b, 'whine', 1); hearts(b, 6); } }); return b; }
+  function comfort() { let b = null, m = 60; for (const d of [by.murphy, by.ketchup, by.heidi]) { const q = hyp(d.x - player.x, d.z - player.z); if (q < m) { m = q; b = d; } } if (!b) return null; if (m > 24) { const a = player.ry + Math.PI, p = world.snap(player.x + Math.sin(a) * 13, player.z + Math.cos(a) * 13); if (p && !near(b, player.x, player.z, 34)) place(b, ...p); } b.fear = 0; b.goal = null; b.happy = 4; order(b, { follow: player, v: b.top * .8, stay: 1.05, t: 9, act: 'sit', face: player, end: () => { voice(b, 'whine', 1); hearts(b, 6); } }); return b; }
   const card = () => S.dogs.out ? DOGS.findIndex(d => d.id === S.dogs.out) + 1 : 0;
   /* a dog out with a friend keeps to that friend. Yours stays yours. */
   function friends(ps) { for (const d of D) d.lead = null; for (const p of ps) { const d = D[(p.dog | 0) - 1]; if (d && !d.lead && S.dogs.out !== d.id && p.w[0] === 'o' && Number.isFinite(p.x)) d.lead = p; } }

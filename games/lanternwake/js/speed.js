@@ -62,3 +62,8 @@ export function pacer(apply, first = 1) {
 }
 /* even out small wobbles in frame time so that movement and camera glide at one speed */
 export function steady() { let a = 1 / 60; return raw => { raw = Math.min(.05, raw); if (Math.abs(raw - a) > a * .6) a += (raw - a) * .5; else a += (raw - a) * .12; return a; }; }
+
+/* The order things are drawn in: by material as always, and within one material the instanced, the dyed and the plain ones each together.
+   Each change between those three kinds makes the renderer look its program up anew, which used to happen fifteen times a frame. */
+const sort3 = o => (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0);
+export const inOrder = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || sort3(a.object) - sort3(b.object) || a.z - b.z || a.id - b.id;

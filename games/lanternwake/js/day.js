@@ -1,5 +1,6 @@
 /* The hour of the day for people: where the neighbours are, who is asleep, and words that fit the light.
    hour runs 0 to 12 from 08:00, two clock hours each: 0 to 5.2 day, sunset, 6.4 to 11.2 night, then dawn. */
+import { hyp } from './mb.js';
 /* [from hour, place]. null: at home and asleep (Aoi: not to be seen by daylight) */
 export const PLAN = {
   haru: [[0, 'smithy'], [2, 'tea'], [2.6, 'smithy'], [6.4, 'tea'], [7.6, 'smithy'], [8.6, null], [11.2, 'gate']],
@@ -19,7 +20,7 @@ export function placeAt(id, h) { const p = PLAN[id]; if (!p) return null; let k 
 /* somebody on the way to bed does not vanish in front of you: they stay as long as you stand there */
 export const homeOf = id => PLAN[id].find(p => p[1])[1];
 /* needed: the story is waiting for them, and nobody has to wait for morning because of that */
-export const upYet = (v, k, pl, needed) => k === null && v.id !== 'aoi' && needed ? homeOf(v.id) : k === null && v.id !== 'aoi' && !v.hidden && v.at && pl && Math.hypot(v.x - pl.x, v.z - pl.z) < 26 ? v.at : k;
+export const upYet = (v, k, pl, needed) => k === null && v.id !== 'aoi' && needed ? homeOf(v.id) : k === null && v.id !== 'aoi' && !v.hidden && v.at && pl && hyp(v.x - pl.x, v.z - pl.z) < 26 ? v.at : k;
 
 /* the same small talk by day. Only for passing remarks: what the stories say is left alone */
 const SWAP = [[/\bGood evening\b/g, 'Good $T'], [/\bgood evening\b/g, 'good $T'], [/^Evening([!.])/g, '$C$1'], [/\bEvening\.$/g, '$C.'], [/\bLovely night\b/g, 'Lovely day'], [/\bNice night\b/g, 'Nice day'], [/\bBest night\b/g, 'Best day'], [/\bGood night for it\. They are all good nights for it\b/g, 'Good day for it. They are all good days for it'], [/\bGood night\b/g, 'Good day'], [/\bclear night\b/g, 'clear day'], [/\bCold tonight\b/g, 'Cold today'], [/\btonight\b/g, 'today'], [/\bTonight\b/g, 'Today'], [/\bYou could count every star today\. Shio has\.$/g, 'Not a cloud. Shio is asleep somewhere, waiting for the stars.'], [/^A clear day\. Make a wish.*/g, 'You can see all the way to the edge of the sea today.'], [/^It is always night here!.*/g, 'If you nap in the day you get the night for free. I checked.'], [/^The frogs are loud today\..*/g, 'The frogs are saving their voices. Good sign. Good sign for frogs, anyway.']];
