@@ -320,9 +320,9 @@ function goDown(id) {
   if (mode === 'cave' && !travelling && !wild) night.did('stairs');
   fadeSwap(() => {
     trip.down(mode !== 'cave');
-    if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l', wild ? 1 : 0); level?.dispose(); fight.leave(); vault.leave(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(id) : undefined, wild, wild ? k => { try { return world.models(k); } catch { return null; } } : null); mode = 'cave'; net.arrived(); level.enter();
+    if (mode === 'inside') toTown(); else if (mode === 'surface') net.act('l', wild ? 1 : 0); level?.dispose(); fight.leave(); vault.leave(); stand(); people.stop(); level = buildLevel(depth, gfx, net.on ? net.seedFor(id) : undefined, wild, k => { try { return world.models(k); } catch { return null; } }); mode = 'cave'; net.arrived(); level.enter();
     vault.enter(level); level.scene.add(hero.m, slash, motes.m, sparks.m); motes.goal.set(level.theme.glow).multiplyScalar(.7);
-    player.x = level.up.x; player.z = level.up.z + .9; player.y = 0; player.inv = 1.5; eggs.floor(level);
+    player.x = level.up.to.x; player.z = level.up.to.z; player.y = 0; player.ry = player.face = level.up.look; view.yaw = level.up.look + Math.PI; view.pitch = .045; player.inv = 1.5; eggs.floor(level);
     if (!wild) S.deepest = Math.max(S.deepest, depth); setCave(true); sfx.stairs();
     banner(wild ? level.theme.name : level.boss ? 'The Hollow King' : `Floor ${depth}${level.mod ? ': ' + level.mod.n : ''}`); snapCamera(); hud(); save();
   });
@@ -619,7 +619,7 @@ function camGoal(dt = 1) {
     if (far) { view.x = player.x; view.z = player.z; view.vx = view.vz = 0; } else for (let h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; n > 0; n--) { view.vx += ((player.x + (player.vx || 0) * lead - view.x) * w * w - 2 * w * view.vx) * t; view.vz += ((player.z + (player.vz || 0) * lead - view.z) * w * w - 2 * w * view.vz) * t; view.x += view.vx * t; view.z += view.vz * t; }
     view.run += (Math.min(1, hyp(player.vx || 0, player.vz || 0) / 6.3) - view.run) * glide(1.4); d *= 1.20 + view.run * .09; view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
     tgt.set(view.x + Math.cos(yaw) * .45, view.y + 1.53, view.z - Math.sin(yaw) * .45);
-    if (mode === 'cave') { pitch = Math.max(level.wild ? .40 : .66, pitch); d *= 1.25; }
+    if (mode === 'cave') { pitch = Math.max(level.wild ? .16 : .24, pitch); d *= 1.12; }
     /* in a tight lane it rises a little to see over the roof, never sideways */
     else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = mode === 'cave' || people.cur || rest || eggs?.show ? clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d) : Math.max(2.1, Math.min(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
