@@ -112,12 +112,12 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
-  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', SW.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', SW.bed()); kind('box', SW.letterBox());
-  kind('toro', A.toro()); kind('andon', SW.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
+  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', SW.well()); kind('planter', SW.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', SW.bed()); kind('box', SW.letterBox());
+  kind('toro', SW.stoneLamp()); kind('andon', SW.andon()); kind('lamp', SW.lampPost(), solidM, { tinted: true }); kind('torii', SW.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
   for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', SW.signBoard()); kind('anvil', SW.anvil()); kind('workbench', SW.workbench());
-  { kind('barrel', barrel()); kind('crate', SW.crates()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
-  kind('stairs', A.stairs(RISE)); kind('fence', SW.fence());
+  { kind('barrel', barrel()); kind('crate', SW.crates()); kind('lant', SW.lant(), noCut, { cast: false }); }
+  kind('stairs', SW.stairs(RISE)); kind('fence', SW.fence());
 
   const LANT = [[1, .56, .20], [1, .34, .12], [1, .64, .28]];
   const lant = (x, y, z, k = 0, s = 1) => B.add('lant', x, y, z, s, 0, LANT[k]);
@@ -191,7 +191,7 @@ export function buildWorld(gfx, extraLights) {
     b.li.forEach(o => light(cx + o.x * co + o.z * si, o.y, cz - o.x * si + o.z * co, o.c, o.i, o.r, true)); for (const s of [-1, 1]) for (let d = .2; d < l; d += .45) shape(ax + dx * d + dz * s * (q.w + .24), az + dz * d - dx * s * (q.w + .24), .24, .24, .24); }
   /* water beside a bridge is still water: nobody stands there */
   for (const b of decks) if (b.q) for (let i = Math.floor(b.cx - b.len / 2 - 4); i < b.cx + b.len / 2 + 4; i++) for (let j = Math.floor(b.cz - b.len / 2 - 4); j < b.cz + b.len / 2 + 4; j++) { const x = i + .5, z = j + .5; if (get(x, z) !== T.wood || hAt(x, z) > .35 || DOCKS.some(([a, c, d, e]) => x > a - .5 && x < d + .5 && z > c - .5 && z < e + .5)) continue; let on = false; for (const q of decks) { const u = x - q.cx, v = z - q.cz, t = (u * q.dx + v * q.dz) / q.len + .5; if (t > -.05 && t < 1.05 && Math.abs(u * q.dz - v * q.dx) < (q.q ? q.q.w : q.w) + .45) { on = true; break; } } if (!on) { tile[idx(x, z)] = T.water; } }
-  for (const [x0, z0, x1, z1] of DOCKS) geoAt(A.dock(x1 - x0, z1 - z0), (x0 + x1) / 2, DECK, (z0 + z1) / 2);
+  for (const [x0, z0, x1, z1] of DOCKS) geoAt(SW.dock(x1 - x0, z1 - z0), (x0 + x1) / 2, DECK, (z0 + z1) / 2);
   /* the ends of a bridge reach out over the bank: stand on the planks there, not in them */
   const ramp = (x, z, h) => { let y = -.2; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .25 + 4) continue; const t = (u * b.dx + v * b.dz) / b.len + .5; if (t > 0 && t < 1 && Math.abs(u * b.dz - v * b.dx) < (b.q ? b.q.w + .2 : 1.95)) { const p = b.y + b.Y(t); if (p - h < 1) y = Math.max(y, p); } } return y; };
   const groundY = (x, z) => { if (get(x, z) !== T.wood) { const h = hAt(x, z); return Math.max(h, ramp(x, z, h)); } if (DOCKS.some(([a, b, c, e]) => x > a - .5 && x < c + .5 && z > b - .5 && z < e + .5)) return DECK; let y = DECK; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .36 + 9) continue; const t = (u * b.dx + v * b.dz) / b.len + .5, s = Math.abs(u * b.dz - v * b.dx); if (t > -.05 && t < 1.05 && s < b.w) y = b.y + b.Y(t); } return y; };
@@ -418,7 +418,7 @@ export function buildWorld(gfx, extraLights) {
   const map = document.createElement('canvas'); map.width = map.height = N * 2; const mg = map.getContext('2d'), img = mg.createImageData(N * 2, N * 2), MC = [[22, 62, 74], [186, 162, 116], [74, 108, 62], [42, 82, 50], [186, 148, 98], [152, 140, 134], [142, 100, 66], [150, 100, 64], [84, 118, 74]], ROOF = [150, 72, 56], TREE = [36, 66, 40], SNOW = [206, 216, 226];
   { const o = img.data, W2 = N * 2; for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const q = j * W2 + i, c = (j >> 1) * N + (i >> 1), t = tile[c], x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, a = HG[Math.max(0, j - 1) * HN + Math.max(0, i - 1)], b = HG[Math.min(HN - 1, j + 2) * HN + Math.min(HN - 1, i + 2)], h = h16[q], w = occ[q], sn = far.white(x, z) * (t === T.water ? 0 : .8); let k = 1 + clamp((a - b) * .26, -.38, .38) + (noise(x * .7, z * .7) - .5) * .12 + Math.min(.25, Math.max(0, h - 1) * .018), C3 = w > 242 ? ROOF : w > 102 ? TREE : MC[t]; if (t === T.water) { C3 = MC[0]; k *= 1.15 + clamp(h, -2, 0) * .3; } for (let e = 0; e < 3; e++) { const v = C3[e]; o[q * 4 + e] = (v + (SNOW[e] - v) * sn) * k; } o[q * 4 + 3] = 255; } } mg.putImageData(img, 0, 0);
 
-  const plotG = A.plotMark();
+  const plotG = SW.plotMark();
   const stallMeshes = STALLS.map((s, n) => { BARS.push([s.x, s.z, 1.9, 1.6]); const y = hAt(s.x, s.z), a = geoAt(stall(n, n % 2), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
