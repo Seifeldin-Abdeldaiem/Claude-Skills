@@ -1,4 +1,4 @@
-/* Grass for an island far too big to hold all of it at once. Patches of 24 metres are sown around the player a little every frame
+/* Grass for an island far too big to hold all of it at once. Patches of 16 metres are sown around the player a little every frame
    and reused when they fall behind. The same patch always grows the same grass. Among the paved streets of the city, where grass is only an edge,
    it is thinner and simpler; that comes and goes over a patch or two, so that no line shows. */
 import * as THREE from 'three';
@@ -6,7 +6,7 @@ import { rng, noise, hyp } from './mb.js';
 import { detailK } from './speed.js';
 import { inTown } from './ground.js';
 
-const CH = 24, TILES = CH * CH, REACH = 72, FADE = 40, CAP = 4700, STEP = 110, ROWS = 48, AHEAD = 24;
+const CH = 16, TILES = CH * CH, REACH = 72, FADE = 40, CAP = 2200, STEP = 110, ROWS = 48, AHEAD = 24;
 const ORDER = (() => { const R = rng(4711), a = Uint16Array.from({ length: TILES }, (_, i) => i); for (let i = TILES - 1; i > 0; i--) { const j = R() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; })();
 
 /* which way the wind has combed it here; the painted tufts of the ground (paint.js) ask the same waves */
@@ -23,8 +23,8 @@ export class Meadow {
   }
   sow(i, j) {
     const p = this.patch(), R = rng(i * 7919 + j * 104729 + 17), x0 = i * CH, z0 = j * CH; p.i = i; p.j = j; p.R = R; p.n = 0; p.pass = 0; p.at = 0; p.done = false; p.cx = x0 + CH / 2; p.cz = z0 + CH / 2; let lo = 1e9, hi = -1e9;
-    p.top = 0; p.row = 0; let c = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (inTown(p.cx + a * 9, p.cz + b * 9)) c++; p.city = Math.min(1, c / 20);
-    for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) { const h = this.hAt(x0 + a * 6, z0 + b * 6); if (h < lo) lo = h; if (h > hi) hi = h; } p.m.boundingSphere.center.set(p.cx, (lo + hi) / 2 + .4, p.cz); p.m.boundingSphere.radius = hyp(18.5, (hi - lo) / 2 + 2); p.m.visible = false; p.m.count = 0; return p;
+    p.top = 0; p.row = 0; let c = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (inTown(p.cx + a * CH * .37, p.cz + b * CH * .37)) c++; p.city = Math.min(1, c / 20);
+    for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) { const h = this.hAt(x0 + a * CH / 4, z0 + b * CH / 4); if (h < lo) lo = h; if (h > hi) hi = h; } p.m.boundingSphere.center.set(p.cx, (lo + hi) / 2 + .4, p.cz); p.m.boundingSphere.radius = hyp(CH * .75, (hi - lo) / 2 + 1.4); p.m.visible = false; p.m.count = 0; return p;
   }
   /* sow up to `most` tufts of a patch; true when it is full */
   grow(p, most) {
@@ -52,7 +52,7 @@ export class Meadow {
   }
   /* far patches have simpler blades and fewer of them */
   look(at) {
-    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * detailK.lens * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < .6 ? 0 : d < 10 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.30, Math.min(1, 1.04 - d / 30)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
+    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * detailK.lens * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), /* from the lens to the nearest corner of the patch */ d = hyp(Math.max(0, Math.abs(p.cx - at.x) - CH / 2), Math.max(0, Math.abs(p.cz - at.z) - CH / 2)), g = this.levels[d < 1.5 ? 0 : d < 11 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.28, Math.min(1, 1.12 - d / 34)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
   }
   /* the ground under some squares has changed */
   redo(x0, z0, x1, z1) { for (const [k, p] of [...this.live]) if (p.cx + CH / 2 > x0 && p.cx - CH / 2 < x1 && p.cz + CH / 2 > z0 && p.cz - CH / 2 < z1) { const i = this.queue.indexOf(p); if (i >= 0) this.queue.splice(i, 1); this.free.push(p); const q = this.sow(p.i, p.j); this.live.set(k, q); this.grow(q, 1e9); } this.list = [...this.live.values()]; }
