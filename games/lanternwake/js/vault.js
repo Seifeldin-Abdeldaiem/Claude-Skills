@@ -1,19 +1,14 @@
 /* Things to find in the Hollow besides trouble: rune floors that lock an old chest, and vents that spit fire.
    A rune floor is a one-line puzzle: light every tile, moving from one to the next, without stepping on a lit one twice. */
 import * as THREE from 'three';
-import { MB, C, L, rng, tint, hyp } from './mb.js';
+import { rng, hyp } from './mb.js';
+import { VAULT } from './deepwares.js';
 import { surf } from './gfx.js';
 import { D } from './decals.js';
 
 let KIT = null;
 function kit() {
-  if (KIT) return KIT; const g = f => { const m = new MB(41); f(m, m.R); return m.geo(); }, ST = C(0x8b8c98), DK = C(0x4b4a58), AU = 0xd9a441;
-  KIT = {
-    tile: g(m => { m.box(0, -.02, 0, 1.14, .12, 1.14, tint(ST, .9), L.rock); m.box(0, .035, 0, .98, .03, .98, tint(ST, 1.1), L.rock); }),
-    body: g(m => { m.box(0, .10, 0, 2.3, .22, 1.6, ST, L.rock); m.box(0, .30, 0, 1.95, .20, 1.3, tint(ST, .85), L.rock); m.box(0, .74, 0, 1.45, .70, .92, 0x3c2436, L.wood); for (const x of [-.72, 0, .72]) m.box(x, .75, 0, .10, .74, .98, AU, L.plain); m.box(0, 1.08, 0, 1.52, .07, .98, AU, L.plain); m.box(0, .42, 0, 1.52, .07, .98, AU, L.plain); for (const s of [-1, 1]) { m.lathe(s * 1.0, .40, .45, [[.13, 0], [.10, .06], [.08, .5], [.15, .58], [.15, .64], [0, .66]], 10, ST, L.rock); m.ball(s * 1.0, 1.16, .45, .09, .12, .09, 0x8fe8ff, L.plain, { e: 3, n: 6, seg: 9 }); } }),
-    lid: g(m => { m.push(0, 0, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.73, 0, [[0, 0], [.46, 0], [.46, 1.46], [0, 1.46]], 20, 0x4a2c42, L.wood); for (const y of [-.77, -.05, .67]) m.lathe(0, y, 0, [[.44, 0], [.49, 0], [.49, .10], [.44, .10]], 20, AU, L.plain); m.pop(); m.box(0, .02, .47, .30, .34, .08, 0xffd060, L.plain, { e: .5 }); m.ball(0, .06, .52, .06, .06, .03, 0x8fe8ff, L.plain, { e: 2.5 }); }),
-    vent: g((m, R) => { m.lathe(0, -.03, 0, [[.82, 0], [.80, .09], [.62, .12], [.58, .04], [0, .02]], 20, DK, L.rock); for (let i = -2; i <= 2; i++) m.box(i * .22, .09, 0, .07, .05, 2 * Math.sqrt(Math.max(.02, .36 - i * i * .0484)), 0x2c2a34, L.plain); for (let i = 0; i < 7; i++) { const a = R() * 6.28; m.ball(Math.cos(a) * .30, .03, Math.sin(a) * .30, .10, .03, .10, 0xff6a20, L.plain, { e: 1.6, n: 3, seg: 6 }); } }),
-  };
+  if (KIT) return KIT; KIT = Object.fromEntries(Object.entries(VAULT).map(([k, f]) => [k, f()]));
   KIT.mat = surf('solid', { nocut: true }); return KIT;
 }
 const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]], P = 1.24;

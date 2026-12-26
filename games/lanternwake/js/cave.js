@@ -1,7 +1,7 @@
 /* The Hollow: an organic cavern per floor, lit by torches, crystals and mushrooms.
    The Gloamwood is built here too: the same ground plan and the same dead, with trees for walls (wood.js). */
 import * as THREE from 'three';
-import { MB, C, L, rng, noise, Batcher, clamp, smooth, lerp, tint, mixc, hyp } from './mb.js';
+import { C, L, rng, noise, Batcher, clamp, smooth, lerp, tint, mixc, hyp } from './mb.js';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { rockGeo } from './flora.js';
 import { zombie, Crowd } from './chars.js';
@@ -10,6 +10,7 @@ import { TYPES, STATES, hits, crawler, wisp, puff, warden, elder, NEXT, PACKS, m
 import { WOOD, HEART, woodKit, enjuFoe } from './wood.js';
 import { RARE } from './rare.js';
 import { teaGeo, fontGeo } from './curios.js';
+import { KITS } from './deepwares.js';
 
 export const S = 44;
 const CS = 2, W = S * CS, toW = i => (i - S / 2 + .5) * CS;
@@ -23,18 +24,7 @@ const THEMES = [
 let KIT = null, WM = null; const WOODM = () => WM ??= surf('solid'), SHAFT = (() => { const g = new THREE.CylinderGeometry(.55, .95, 5.4, 20, 6, true), y = g.attributes.position, c = new Float32Array(y.count * 3); for (let i = 0; i < y.count; i++) c.fill(Math.pow(Math.max(0, .5 - y.getY(i) / 5.4), 1.5) * 1.6, i * 3, i * 3 + 3); return g.setAttribute('color', new THREE.BufferAttribute(c, 3)); })();
 function kit() {
   if (KIT) return KIT;
-  const g = (seed, f) => { const m = new MB(seed); f(m, m.R); return m.geo(); };
-  KIT = {
-    crystal: g(1, (m, R) => { for (let i = 0; i < 7; i++) { const a = R() * 6.28, d = R() * .5, h = .5 + R() * 1.3, r = .1 + R() * .12; m.lathe(Math.cos(a) * d, -.1, Math.sin(a) * d, [[r * .8, 0], [r, h * .72], [0, h]], 6, tint(C(0xffffff), .5 + R() * .5), L.plain, { e: 1.5, rx: Math.sin(a) * d * .9, rz: -Math.cos(a) * d * .9 }); } }),
-    mush: g(2, (m, R) => { for (let i = 0; i < 6; i++) { const a = R() * 6.28, d = R() * .55, h = .2 + R() * .55, r = .1 + R() * .17, x = Math.cos(a) * d, z = Math.sin(a) * d; m.tube([[x * .7, 0, z * .7], [x * .85, h * .6, z * .85], [x, h, z]], t => .045 - t * .015, C(0xd9cdb8), L.plain, 6); m.lathe(x, h - .04, z, [[r * .2, .0], [r, -.02], [r * .92, r * .35], [r * .5, r * .75], [0, r * .85]], 12, C(0xffffff), L.plain, { e: 1.1, cf: (q, c) => tint(c, .35 + (1 - q) * .8) }); } }),
-    torch: g(3, m => { m.box(0, .8, 0, .14, 1.7, .14, 0x4a3022); m.lathe(0, 1.55, 0, [[.05, 0], [.17, .16], [.19, .24], [0, .2]], 8, 0x3a3a40, L.plain); m.lathe(0, 1.72, 0, [[.13, 0], [.16, .1], [.09, .28], [0, .5]], 8, C(0xff8a30), L.plain, { e: 7 }); }),
-    mite: g(4, (m, R) => { for (let i = 0; i < 4; i++) { const a = R() * 6.28, d = i ? .35 + R() * .3 : 0, h = i ? .5 + R() * .6 : 1.7, r = i ? .2 : .42; m.lathe(Math.cos(a) * d, -.1, Math.sin(a) * d, [[r * 1.4, 0], [r, .15], [r * .75, h * .3], [r * .5, h * .55], [r * .28, h * .8], [0, h]], 9, 0x85868e, L.rock); } }),
-    bones: g(5, (m, R) => { const c = C(0xd9cfb0); m.ball(0, .16, 0, .17, .16, .19, c, L.plain); m.ball(-.07, .17, .16, .045, .05, .04, 0x14100c, L.plain); m.ball(.07, .17, .16, .045, .05, .04, 0x14100c, L.plain); m.box(0, .05, .13, .14, .06, .1, c, L.plain); for (let i = 0; i < 5; i++) { const a = R() * 6, x = .4 * Math.cos(a * 2), z = .4 * Math.sin(a * 2); m.tube([[x, .05, z], [x + Math.cos(a) * .45, .06, z + Math.sin(a) * .45]], .035, c, L.plain, 6); m.ball(x, .05, z, .055, .05, .055, c, L.plain, { n: 4, seg: 6 }); } }),
-    prop: g(6, m => { for (const x of [-1.5, 1.5]) m.box(x, 1.1, 0, .24, 2.3, .24, 0x4a3022); m.box(0, 2.25, 0, 3.5, .26, .3, 0x5a3a28); for (const s of [-1, 1]) m.box(s * 1.15, 1.85, 0, .9, .14, .16, 0x4a3022, L.wood, { rz: s * .8 }); A.chochin(m, 0, 2.12, 0, .2, 0xffc478, 5); }),
-    ember: g(7, m => { [[0, 0, .24, 1.35, 0], [.3, .1, .16, .85, -.45], [-.28, .08, .15, .8, .5], [.05, .3, .14, .6, .1], [-.1, -.28, .13, .7, 0]].forEach(([x, z, r, h, t], i) => m.lathe(x, -.05, z, [[r * .8, 0], [r, h * .7], [0, h]], 6, i % 2 ? 0xffb050 : 0xff6a20, L.plain, { e: 2.6, rz: t })); m.ball(0, 0, 0, .55, .16, .5, 0x5a4a44, L.rock); }),
-    chest: g(8, m => { m.box(0, .32, 0, 1.15, .62, .74, 0x7a4a2c); m.push(0, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.57, 0, [[.0, 0], [.37, 0], [.37, 1.14], [0, 1.14]], 16, 0x8a5632, L.wood); m.pop(); for (const x of [-.45, 0, .45]) { m.box(x, .34, .38, .1, .64, .04, 0xc9973f, L.plain); m.push(x, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.05, 0, [[.36, 0], [.395, 0], [.395, .1], [.36, .1]], 16, 0xc9973f, L.plain); m.pop(); } m.box(0, .62, .4, .22, .26, .07, 0xffd060, L.plain, { e: .5 }); }),
-    up: g(9, m => { for (let i = 0; i < 7; i++) m.box(0, .14 + i * .26, -.8 - i * .36, 2.2 - i * .06, .3, .44, 0x85868e, L.rock); for (const s of [-1, 1]) { m.box(s * 1.35, 1.5, -.7, .3, 3.2, .3, 0x6a4630); A.chochin(m, s * 1.35, 2.7, -.45, .2, 0xffcf86, 5); } m.box(0, 3.05, -.7, 3.4, .3, .4, 0x9c3a2c); }),
-    down: g(10, m => { m.box(0, .02, 0, 2.3, .05, 2.6, C(0x000000), L.plain); for (let i = 0; i < 5; i++) m.box(0, .08 - i * .01, 1.0 - i * .48, 2.1, .06, .36, tint(C(0x85868e), 1 - i * .19), L.rock); for (const s of [-1, 1]) { m.box(s * 1.32, .24, 0, .36, .55, 3.1, 0x85868e, L.rock); for (const z of [-1.4, 1.4]) { m.box(s * 1.32, .8, z, .4, .7, .4, 0x85868e, L.rock); m.ball(s * 1.32, 1.3, z, .16, .16, .16, C(0x60ffd0), L.plain, { e: 4 }); } } m.box(0, .24, -1.5, 3, .55, .36, 0x85868e, L.rock); }),
+  KIT = { ...Object.fromEntries(Object.entries(KITS).map(([k, f]) => [k, f()])),
     tea: teaGeo(), font: fontGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
