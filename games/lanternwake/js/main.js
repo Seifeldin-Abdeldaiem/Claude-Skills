@@ -218,7 +218,7 @@ const book = initBook({ sfx, get started() { return started; }, free: () => star
 const menu = () => book.menu();
 function settings() {
   const row = (n, c) => `<div class="row"><div class="m">${n}</div>${c}</div>`, sw = (id, on) => `<button id="${id}" class="sw2" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, bar = (id, a, b, st, v, n) => `<input type="range" id="${id}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${n}">`;
-  openPanel('Settings', `<h3>Picture</h3>${row(`Quality<small id="s_fps"></small>`, `<select id="s_q" aria-label="Picture quality"><option value="auto">Automatic</option>${LEVELS.map((l, i) => `<option value="${i}">${l.n}</option>`).join('')}</select>`)}
+  openPanel('Settings', `<h3>Picture</h3>${row(`Quality<small id="s_fps"></small>`, `<select id="s_q" aria-label="Picture quality"><option value="auto">Automatic</option>${LEVELS.map((l, i) => `<option value="${i}">${l.n}</option>`).join('')}</select>`)}${coarse ? '' : row('Full speed on fast screens<small>Up to 120 pictures a second. Uses more battery</small>', sw('s_full', pace.full))}${row('Show speed<small>Pictures a second, in the corner</small>', sw('s_meter', !!S.meter))}
 <h3>Camera</h3>${row('Look speed', bar('s_speed', .3, 2.5, .1, S.cam.speed, 'Look speed'))}${row('Distance', bar('s_dist', 6, 24, .5, dist, 'Camera distance'))}${row('Turn with me as I walk', sw('s_follow', S.cam.follow))}${row('Flip up and down', sw('s_flip', S.cam.flip))}
 <h3>Story</h3>${row('Spooky moments<small>Strange things that happen late at night</small>', sw('s_spook', S.spook))}
 <h3>Help</h3>${row('Marker to the next thing<small>Shows the way in the world and at the edge of the screen</small>', sw('s_mark', S.mark !== false))}${started ? row('How to play', '<button class="alt" id="s_help">Read</button>') + row('Wardrobe<small>How you look</small>', '<button class="alt" id="s_look">Open</button>') : ''}${started && mode === 'surface' ? row('The first steps, once more', '<button class="alt" id="s_first">Start</button>') : ''}
@@ -226,7 +226,7 @@ function settings() {
     const flip = (id, fn) => $(id).onclick = () => { const on = fn(); $(id).textContent = on ? 'On' : 'Off'; $(id).setAttribute('aria-pressed', on); save(); };
     $('s_q').value = String(pace.pick); $('s_q').onchange = e => { pace.set(e.target.value === 'auto' ? 'auto' : +e.target.value); label(); }; const label = () => $('s_fps').textContent = pace.pick === 'auto' ? ` now ${pace.level.n.toLowerCase()}` : ''; label();
     $('s_speed').oninput = e => { S.cam.speed = +e.target.value; }; $('s_dist').oninput = e => { S.cam.dist = dist = +e.target.value; }; flip('s_follow', () => S.cam.follow = !S.cam.follow); flip('s_flip', () => S.cam.flip = !S.cam.flip);
-    flip('s_spook', () => S.spook = !S.spook); flip('s_mark', () => S.mark = S.mark === false); if ($('s_help')) { $('s_help').onclick = helpPanel; $('s_look').onclick = dressUp; } if ($('s_first')) $('s_first').onclick = () => { first.again(); closePanel(); };
+    if ($('s_full')) flip('s_full', () => pace.full = !pace.full); flip('s_meter', () => { S.meter = !S.meter; meter(0); return S.meter; }); flip('s_spook', () => S.spook = !S.spook); flip('s_mark', () => S.mark = S.mark === false); if ($('s_help')) { $('s_help').onclick = helpPanel; $('s_look').onclick = dressUp; } if ($('s_first')) $('s_first').onclick = () => { first.again(); closePanel(); };
     flip('s_mute', () => { mute = !mute; setMuted(mute); return !mute; }); for (const k of ['music', 'air', 'fx']) $('s_' + k).oninput = e => { S.vol[k] = +e.target.value; audio.setVolume(S.vol); if (k === 'fx') sfx.tick(); };
   });
 }
@@ -807,9 +807,12 @@ function draw() {
   gfx.lod = cave ? caveLod : world.detail; if (!cave) world.detail.update(camera.position, build.on ? camAt : U.uHero.value, 1 / 60, gfx.fresh);
   gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur || fest.on || homely.show ? camAt : U.uHero.value), { water: !cave && world.seesWater(camera, clock) ? world.water : null, fog: src.fog, range: src.range });
 }
+/* the small number in the corner, for whoever wants it */
+let mEl = null, mAt = 0; function meter(raw) { if (!S.meter) { if (mEl) mEl.hidden = true; return; } if (!mEl) { mEl = document.createElement('div'); mEl.id = 'meter'; document.body.append(mEl); } mEl.hidden = false; if ((mAt += raw) < .5 && raw) return; mAt = 0; mEl.textContent = `${Math.round(pace.fps) || '…'} a second · slowest ${pace.slowest} ms · ${pace.level.n}`; }
 function loop(now) {
+  pace.rest = paused && started;
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);
-  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw);
+  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw); meter(raw);
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
