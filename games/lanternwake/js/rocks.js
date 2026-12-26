@@ -1,5 +1,6 @@
 /* Chiselled stone: big blocks with worn edges, dark at the foot and light along the upper rim, stacked into ledges, cliff faces and heaps. */
 import * as THREE from 'three';
+import { Pen, PAL, mixp, tone } from './brush.js';
 import { MB, C, L, rng, noise, clamp, tint, lerp } from './mb.js';
 
 const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), balls = {};
@@ -19,15 +20,11 @@ export function chunk(m, x, y, z, h, ry, c, o = {}) {
   m.pop();
 }
 const geo = (seed, f) => { const m = new MB(seed); f(m, m.R); return m.geo(); };
-/* A stretch of cliff, about 3 m wide and 2.4 m high, its face towards +z: two courses of blocks, the upper one set back. */
-export const face = k => geo(1500 + k, (m, R) => {
-  const c = C(0x8f8c8a), J = q => (R() - .5) * q, jt = () => tint(c, .84 + R() * .34);
-  const low = [[-1.05, .95], [.10, 1.15], [1.15, .85]], w = k % 2 ? 1 : -1;
-  for (const [x, s] of low) chunk(m, x * w + J(.2), .18 + J(.2), .25 + J(.35), [.70 * s, .82 + J(.25), .72], J(.4), jt());
-  for (const [x, s] of k < 2 ? [[-.62, 1.2], [.78, 1.0]] : [[.05, 1.55], [1.2, .7]]) chunk(m, x * w + J(.2), 1.42 + J(.18), -.32 + J(.2), [.74 * s, .62 + J(.14), .72], J(.3), jt());
-  if (k > 1) chunk(m, -.95 * w, 1.25, .05, [.42, .34, .42], R() * 3, jt(), { d: 1 }); chunk(m, .75 * w + J(.8), -.35, .95, [.40, .36, .36], R() * 3, jt(), { d: 1 });
-});
+/* A stretch of cliff, about 3 m wide and 2.4 m high, its face towards +z: a few big worn shapes that lean into each other, grass and moss creeping over the brow. */
+const pen = (seed, f) => { const p = new Pen(); p.fx = [0, 0, .7, .3]; f(p, rng(seed)); return p.geo(); };
+export const face = k => pen(1500 + k, (p, R) => { const J = q => (R() - .5) * q, w = k % 2 ? 1 : -1, hue = mixp(PAL.stone, PAL.earth, .12 + R() * .16);
+  p.rock(-.62 * w + J(.2), .62 + J(.2), -.10, [1.30, 1.22 + J(.2), .92], 90 + k * 3, hue, .95, .62, 4); p.rock(1.02 * w + J(.2), .34 + J(.2), .16, [1.02, .98 + J(.2), .84], 91 + k * 3, tone(hue, 1.04), .9, .60, 4); if (k > 1) p.rock(.35 * w, 1.42, -.42, [1.05, .62, .72], 92 + k * 3, tone(hue, .97), 1, .62, 3); });
 /* a heap at the foot: one big stone and its children */
-export const heap = k => geo(1520 + k, (m, R) => { const c = C(0x8f8c8a), J = q => (R() - .5) * q, jt = () => tint(c, .84 + R() * .34); chunk(m, 0, .34, 0, [.92, .72, .74], J(1), jt()); chunk(m, .98, .08, .25, [.46, .42, .5], J(3), jt()); chunk(m, -.75, .05, .55, [.40, .34, .36], J(3), jt(), { d: 1 }); if (k) chunk(m, -.25, 1.02, -.12, [.55, .36, .52], J(3), jt()); chunk(m, .35, -.02, .85, [.26, .22, .24], J(3), jt(), { d: 1 }); });
+export const heap = k => pen(1520 + k, (p, R) => { const J = q => (R() - .5) * q; p.rock(0, .30, 0, [.86, .66, .72], 31 + k, PAL.stone, .85, .58, 4); p.rock(.95, .10, .28, [.42, .36, .46], 41 + k, PAL.stone, .5, .56, 2); p.rock(-.78, .08, .52 + J(.2), [.34, .28, .32], 51 + k, PAL.stone, .4, .54, 2); });
 /* copper-coloured ledges, each a slab of its own */
 export const ledges = k => geo(850 + k, (m, R) => { let y = -.15, r = 1; const J = q => (R() - .5) * q; for (let i = 0; i < 4 + k; i++) { const h = .26 + R() * .14, c = tint(C([0xc4714a, 0xdda06a, 0xa8553a, 0xe6bd86][(i + k) % 4]), .9 + R() * .2), x = J(.34) + i * .07 * (k ? 1 : -1), z = J(.3); chunk(m, x, y + h, z, [.95 * r, h, .78 * r], J(1.2), c, { sq: .70 }); if (i < 2) chunk(m, x + (i ? -.8 : .85), y + h * .7, z + .45, [.40, h * .8, .38], R() * 3, tint(c, .9), { d: 1 }); y += h * 1.42; r *= .84; } });

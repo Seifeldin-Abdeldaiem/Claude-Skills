@@ -9,7 +9,7 @@ import * as W from './world.js';
 import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
-import { freshLook, wardrobe } from './look.js';
+import { freshLook, mendLook, wardrobe } from './look.js';
 import { armed, armN, mendArms } from './arms.js';
 import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
@@ -73,7 +73,7 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 const keep = keeper(S, {
   before: s => { if (mode === 'surface' && !travelling && started) s.where = [+player.x.toFixed(1), +player.z.toFixed(1)]; },
@@ -556,7 +556,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
-let clock = performance.now() / 1000; const LENS = .78; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .20, d: 8, idle: 9, sy: .55, sp: .20, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
+let clock = performance.now() / 1000; const LENS = .66; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .20, d: 8, idle: 9, sy: .55, sp: .20, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
 const LOW = () => mode === 'cave' ? .62 : .03;
 function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(LOW(), Math.min(1.25, view.pitch + b)); }
 function lookAhead() { let d = player.ry + Math.PI - view.yaw; view.yaw += Math.atan2(Math.sin(d), Math.cos(d)); view.idle = 0; }

@@ -48,7 +48,7 @@ export class Meadow {
   }
   /* far patches have simpler blades and fewer of them */
   look(at) {
-    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * detailK.lens * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < 8 * k ? 0 : d < 22 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.16, Math.min(1, 1.04 - d / 26)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
+    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * detailK.lens * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), d = Math.max(0, far - 14), g = this.levels[d < .6 ? 0 : d < 13 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.16, Math.min(1, 1.04 - d / 26)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
   }
   /* the ground under some squares has changed */
   redo(x0, z0, x1, z1) { for (const [k, p] of [...this.live]) if (p.cx + CH / 2 > x0 && p.cx - CH / 2 < x1 && p.cz + CH / 2 > z0 && p.cz - CH / 2 < z1) { const i = this.queue.indexOf(p); if (i >= 0) this.queue.splice(i, 1); this.free.push(p); const q = this.sow(p.i, p.j); this.live.set(k, q); this.grow(q, 1e9); } this.list = [...this.live.values()]; }
