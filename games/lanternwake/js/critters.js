@@ -20,45 +20,7 @@ export const KINDS = [
 ];
 export const kindOf = id => KINDS.find(k => k.id === id);
 
-/* ---------- eggs ---------- */
-const shape = t => { const a = Math.PI * t; return [.43 * Math.sin(a) * (1 + .15 * Math.cos(a)), .575 - .575 * Math.cos(a)]; }, on = (t, th, out = 0) => { const [r, y] = shape(t); return [Math.cos(th) * (r + out), y, Math.sin(th) * (r + out)]; };
-const W = (d, r, w = .016) => 1 - smooth(r - w, r + w, d), gap = (t, th, t2, th2) => { const a = on(t, th), b = on(t2, th2); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
-const spots = (seed, n, r0, r1) => { const R = rng(seed), a = []; for (let k = 0; k < 400 && a.length < n; k++) { const t = .14 + R() * .72, th = R() * 6.283, r = r0 + R() * (r1 - r0); if (a.every(s => gap(s[0], s[1], t, th) > (s[2] + r) * 1.12)) a.push([t, th, r]); } return a; };
-const near = (S, t, th) => { let b = 9, i = -1; S.forEach((s, k) => { const d = gap(s[0], s[1], t, th) / s[2]; if (d < b) { b = d; i = k; } }); return [b, i]; }, warpN = (t, th, k) => { const p = on(t, th); return noise(p[0] * k + p[1] * k * 1.7 + 9, p[2] * k + p[1] * k * .6 + 5); };
-const PAINT = {
-  moss(m) { const S = spots(3, 13, .05, .11), a = C(0x5d8f38), b = C(0x9ccc58), d = C(0xe8f2b0); return (t, th) => { const [k] = near(S, t, th); return mixc(mixc(a, b, warpN(t, th, 9)), d, W(k, .82, .12)); }; },
-  drip() { const S = spots(8, 16, .03, .095), a = C(0x1f6fc4), b = C(0x7fd4f4); return (t, th) => { const [k] = near(S, t, th), w = .5 + .5 * Math.sin(t * 26 + Math.sin(th * 3) * 1.6); return mixc(mixc(a, b, clamp(t * .75 + smooth(.72, .95, w) * .4)), C(0xf2fdff), Math.max(W(Math.abs(k - .86), .13, .06), W(k, .28, .1))); }; },
-  cloud() { const a = C(0x9fc4ec), b = C(0xffffff), p = C(0xffd9e6); return (t, th) => { const s = Math.sin(th * 2 + t * 13 + Math.sin(th * 3 + t * 5) * .9); return mixc(mixc(a, p, clamp(1.25 - t * 1.6)), b, smooth(-.12, .12, s + warpN(t, th, 6) * .7 - .35)); }; },
-  moon() { const a = C(0x1b1d58), b = C(0x4b3a9c), M = [[.52, 1.57, .165], [.42, 3.7, .12], [.6, 5.5, .13]]; return (t, th) => { let k = 0; for (const [q, h, r] of M) k = Math.max(k, W(gap(t, th, q, h), r) * (1 - W(gap(t, th, q + .05, h - .22), r * .92))); return mixc(mixc(b, a, clamp(t * 1.3 + warpN(t, th, 5) * .3 - .1)), C(0xfff0b8), k); }; },
-  nut() { const a = C(0xa8652e), b = C(0xd79a52), d = C(0x5a3a20), e = C(0x8a6034); return (t, th) => { if (t > .60 + Math.sin(th * 14) * .012) { const r = (t * 26 | 0), u = Math.abs(((th * 10 / 6.283 + (r % 2) * .5) % 1) - .5), q = Math.abs((t * 26 % 1) - .5); return mixc(e, d, smooth(.28, .5, Math.max(u, q))); } return mixc(a, b, .5 + .5 * Math.sin(th * 18 + warpN(t, th, 4) * 5) * (1 - t)); }; },
-  bloom() { const S = spots(21, 9, .09, .125), a = C(0xffe9ef), b = C(0xffb0ca); return (t, th) => { const [, i] = near(S, t, th), s = S[i], A = on(t, th), B = on(s[0], s[1]), up = A[1] - B[1], si = Math.atan2(Math.sin(th - s[1]), Math.cos(th - s[1])) * shape(s[0])[0], ang = Math.atan2(up, si) + s[2] * 40, r = hyp(up, si) / s[2], pet = .62 + .34 * Math.abs(Math.cos(ang * 2.5)); return mixc(mixc(mixc(b, a, t), C(0xf0527e), W(r, pet, .07)), C(0xffe27a), W(r, .24, .06)); }; },
-  coral() { const S = spots(5, 11, .075, .125), a = C(0xe2473c), b = C(0xff7d5e); return (t, th) => { const [k] = near(S, t, th); let c = mixc(a, b, clamp(t + warpN(t, th, 7) * .3 - .2)); c = mixc(c, C(0x8a1f2a), W(k, 1.02, .05)); c = mixc(c, C(0x59e0cc), W(k, .84, .05)); c = mixc(c, C(0x0f5a66), W(k, .52, .05)); return mixc(c, C(0xa8fff0), W(k, .22, .05)); }; },
-  spark() { const a = C(0xffcf2e), b = C(0xfff08a), z = C(0x5b2c9a); return (t, th) => { const zz = q => Math.abs(((th * 7 / 6.283 + q) % 1 + 1) % 1 - .5) * .22, d = Math.min(Math.abs(t - .30 - zz(0)), Math.abs(t - .52 - zz(.5)), Math.abs(t - .74 - zz(0))); return mixc(mixc(a, b, t), z, W(d, .036, .008)); }; },
-  stone() { const S = spots(13, 38, .10, .12), g = [0x6c7484, 0x8a92a2, 0xa4acba, 0x5a6172].map(c => C(c)); return (t, th) => { let b1 = 9, b2 = 9, i = 0; S.forEach((s, k) => { const d = gap(s[0], s[1], t, th); if (d < b1) { b2 = b1; b1 = d; i = k; } else if (d < b2) b2 = d; }); return mixc(C(0x3a3f4e), tint(g[i % 4], .9 + warpN(t, th, 16) * .3), smooth(.006, .030, b2 - b1)); }; },
-  ember() { const a = C(0x2a1512), b = C(0x7c2414); return (t, th) => mixc(b, a, clamp(t * 1.2 + warpN(t, th, 8) * .8 - .4)); },
-  frost() { const a = C(0x4f9fdc), b = C(0xd4f1ff), S = spots(31, 11, .12, .17); return (t, th) => { const [, i] = near(S, t, th), s = S[i], A = on(t, th), B = on(s[0], s[1]), u = A[1] - B[1], w = Math.atan2(Math.sin(th - s[1]), Math.cos(th - s[1])) * shape(s[0])[0], r = hyp(u, w) / s[2], n = ((Math.atan2(u, w) + s[2] * 30) / 1.0472 % 1 + 1.5) % 1 - .5, off = Math.abs(n) * 1.0472 * r, arm = W(off, .075, .03), twig = r > .3 ? W(Math.abs(off - ((r * 3.4) % 1) * .26), .055, .03) * step1(off, .30) : 1; return mixc(mixc(a, b, clamp(1.1 - t * 1.25 + warpN(t, th, 6) * .3)), C(0xffffff), Math.max(arm, twig) * step1(r, .96)); }; },
-  gold() { const r = C(0xb8231c), g = C(0xffc53a), d = C(0x7a1212); return (t, th) => { if (t < .13 || t > .87) return mixc(g, C(0xfff0a0), .5 + .5 * Math.sin(th * 20)); const rib = Math.abs((t * 9 % 1) - .5); return mixc(mixc(mixc(d, r, smooth(.0, .28, .5 - rib)), g, W(Math.abs(.5 - rib), .055, .02)), g, W(Math.abs(Math.sin(th * 1.5 + 1.57)) * .4 + Math.abs(t - .5) * .9, .15, .015)); }; },
-};
-const step1 = (r, k) => r < k ? 1 : 0;
-const EXTRA = {
-  moss(m, R) { for (let i = 0; i < 46; i++) { const th = R() * 6.28, t = .66 + R() * .34, p = on(t, th); m.ball(...p, .035 + R() * .045, .03 + R() * .03, .035 + R() * .045, tint(C(0x6fa03c), .75 + R() * .6), L.fur, { n: 4, seg: 7 }); } for (let i = 0; i < 5; i++) { const p = on(.80 + R() * .16, i * 1.3 + R(), .05); for (let k = 0; k < 5; k++) m.ball(p[0] + Math.cos(k * 1.257) * .032, p[1], p[2] + Math.sin(k * 1.257) * .032, .022, .012, .022, 0xfff3f6, L.plain, { n: 3, seg: 6 }); m.ball(p[0], p[1] + .008, p[2], .016, .014, .016, 0xffcf4a, L.plain, { n: 3, seg: 6, e: .4 }); } },
-  cloud(m, R) { for (let i = 0; i < 9; i++) { const a = i * .698; m.ball(Math.cos(a) * .36, .05 + R() * .05, Math.sin(a) * .36, .15, .10, .15, 0xffffff, L.fur, { n: 6, seg: 10, e: .12 }); } },
-  moon(m, R) { for (let i = 0; i < 26; i++) { const p = on(.1 + R() * .82, R() * 6.28, .001), s = .007 + R() * .011; m.ball(...p, s, s, s, 0xfff4c8, L.plain, { n: 4, seg: 6, e: 3.2 }); } },
-  nut(m) { m.tube([[0, 1.12, 0], [.02, 1.22, .01], [.06, 1.28, .02]], .034, C(0x5a3a20), L.bark, 7); },
-  spark(m) { for (const s of [-1, 1]) m.tube([[s * .02, 1.13, 0], [s * .10, 1.22, .02], [s * .05, 1.26, 0], [s * .15, 1.38, .02]], t => .024 - t * .018, C(0xfff07a), L.plain, 5, { e: 1.8 }); },
-  stone(m, R) { for (let i = 0; i < 9; i++) { const th = .9 + (R() - .5) * 1.5, t = .55 + (R() - .5) * .34, p = on(t, th, -.05), h = .12 + R() * .14; m.lathe(...p, [[.035, 0], [.045, h * .6], [0, h]], 6, tint(C(0xb48cff), .8 + R() * .5), L.plain, { e: 1.7, rx: Math.sin(th) * 1.3, rz: -Math.cos(th) * 1.3 }); } },
-  ember(m, R) { for (let i = 0; i < 9; i++) { let t = .12 + R() * .3, th = i * .7 + R() * .4; const pts = []; for (let k = 0; k < 7; k++) { pts.push(on(t, th, .001)); t += .05 + R() * .05; th += (R() - .5) * .5; if (t > .95) break; } m.tube(pts, q => .024 - q * .013, C(0xff8a2a), L.plain, 5, { e: 4 }); } },
-  frost(m, R) { for (let i = 0; i < 8; i++) { const a = i * .785 + R() * .3, h = .16 + R() * .16; m.lathe(Math.cos(a) * .30, .02, Math.sin(a) * .30, [[.05, 0], [.055, h * .6], [0, h]], 6, 0xd8f6ff, L.plain, { e: .8, rx: Math.sin(a) * .7, rz: -Math.cos(a) * .7 }); } },
-  gold(m) { m.lathe(0, 1.10, 0, [[.13, 0], [.13, .07], [.05, .09], [.05, .13], [0, .14]], 14, 0x3a1c12, L.wood); m.lathe(0, -.03, 0, [[.12, .08], [.12, 0], [0, 0]], 14, 0x3a1c12, L.wood); m.tube([[0, -.02, 0], [0, -.05, 0]], .03, C(0xffc53a), L.plain, 6); },
-};
-/* k: which egg. crack: 0 whole, 1 to 3 more and more cracks of light */
-export function eggGeo(id, crack = 0) {
-  const m = new MB(700 + id.length * 7 + crack), f = PAINT[id](m), n = 74, prof = Array.from({ length: n + 1 }, (_, i) => shape(i / n)); m.lathe(0, 0, 0, prof, 112, C(0xffffff), L.plain, { cf: (t, c, th) => f(t, th), e: id === 'gold' ? .8 : id === 'cloud' ? .10 : 0 }); EXTRA[id]?.(m, rng(55));
-  if (crack) { const R = rng(9); for (let i = 0; i < crack * 3; i++) { let t = .56 + R() * .12, th = i * 2.1 + R(); const pts = [on(t, th, .004)]; for (let k = 0; k < 6; k++) { t += (R() - .42) * .11; th += (R() - .5) * .62; pts.push(on(clamp(t, .1, .95), th, .004)); } m.tube(pts, q => .016 - q * .010, C(0xfff0b8), L.plain, 5, { e: 6 }); } }
-  return m.geo();
-}
-/* the two halves left behind */
-export function shellGeo(id, top) { const m = new MB(3), f = PAINT[id](m), n = 26, R = rng(4), z = Array.from({ length: 41 }, () => (R() - .5) * .07); z[40] = z[0]; const prof = Array.from({ length: n + 1 }, (_, i) => shape(top ? .52 + i / n * .48 : i / n * .52)); m.lathe(0, 0, 0, prof, 40, C(0xffffff), L.plain, { cf: (t, c, th) => f(top ? .52 + t * .48 : t * .52, th) }); return m.geo(); }
+export { eggGeo, shellGeo } from './eggwares.js';
 export { nestGeo, hearthGeo, flameGeo } from './festwares.js';
 
 /* ---------- companions ---------- */
