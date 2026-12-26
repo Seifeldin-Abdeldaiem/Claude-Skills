@@ -77,10 +77,10 @@ export function tiles(m, o) {
 }
 /* the same from far away: one mat for each course */
 function mats(m, o) {
-  const N = o.n, sd = o.seed || 0; for (let k = 0; k < N; k++) { const v0 = max(0, k / N - .05), v1 = (k + 1) / N, last = k === N - 1, a1 = o.hw(v1), lift = .09 + .028 * k, dn = last ? .22 : .125, bk = last ? .22 : .06, nu = last ? 4 : 3;
+  const N = o.n, sd = o.seed || 0; for (let k = 0; k < N; k++) { const v0 = max(0, k / N - .05), v1 = (k + 1) / N, last = k === N - 1, a1 = o.hw(v1), lift = last ? .15 : .05, dn = last ? .22 : .07, bk = last ? .22 : .06, nu = last ? 4 : 3;
     const at = (u, w) => { const v = lerp(v0, v1, w), th = .02 + lift * w; return [u * o.hw(v), o.y(v) + o.lift(u, v) + th * .9, o.z(v) + th * .5]; };
-    skin(m, nu, 1, (u, w) => at(u * 2 - 1, 1 - w), (u, w) => { const x = (u * 2 - 1) * a1, mo = ss(.60, .74, nz(x * .55 + k * .3 + 20 * sd + 60, k * .45 + sd * 3) * .84 + .20 * (1 - k / N)) * (last ? .15 : .80) * (o.moss ?? .8); return tone(mixp(mixp(o.col || HUE.straw1, HUE.straw2, nz(x * 2 + k * 9, sd + k)), GREEN, mo), w ? .84 : 1); });
-    skin(m, nu, 1, (u, w) => { const p = at(u * 2 - 1, 1); return [p[0], p[1] - dn * (1 - w), p[2] - bk * (1 - w)]; }, (u, w) => tone(HUE.lip, last ? .86 : .70)); }
+    skin(m, nu, 1, (u, w) => at(u * 2 - 1, 1 - w), (u, w) => { const x = (u * 2 - 1) * a1, mo = ss(.60, .74, nz(x * .55 + k * .3 + 20 * sd + 60, k * .45 + sd * 3) * .84 + .20 * (1 - k / N)) * (last ? .15 : .80) * (o.moss ?? .8); return tone(mixp(mixp(o.col || HUE.straw1, HUE.straw2, nz(x * 2 + k * 9, sd + k)), GREEN, mo), w ? .90 : 1.02); });
+    skin(m, nu, 1, (u, w) => { const p = at(u * 2 - 1, 1); return [p[0], p[1] - dn * (1 - w), p[2] - bk * (1 - w)]; }, (u, w) => tone(last ? HUE.lip : HUE.straw2, last ? .86 : .90)); }
 }
 /* A thatch is one thick, soft mass. Its courses only show as low swells with a little shade under them, the single stalks are drawn by the
    painter (a mark of 40 and more tells it how far across the slope it is), and loose straw hangs over every hem */
