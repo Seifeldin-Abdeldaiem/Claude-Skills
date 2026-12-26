@@ -35,7 +35,7 @@ uniform highp sampler2DArray uA; uniform vec3 uMean[23]; uniform sampler2D uLFA,
 uniform vec4 uDynP[${DYN}], uDynC[${DYN}]; uniform float uDay,uLit,uCld; uniform sampler2D uNz,uLand; uniform highp sampler2DShadow uSh; uniform float uShR,uLan; uniform vec4 uEer;
 varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn;
 ${NOISE} ${VT} ${EER} ${LAMP}
-float cloudShade(vec2 p){ return uCld<=0.?1.:1.-uCld*smoothstep(.50,.70,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }
+float cloudShade(vec2 p){ return uCld<=0.?1.:1.-uCld*smoothstep(.555,.635,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }
 /* moon shadow: four soft samples, compared by the graphics chip itself */
 float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0006; vec2 a=vec2(1.05,.42)*uShR*(uCave>.6&&uCave<.8?7.:1.),b=vec2(-a.y,a.x); return .25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -44,7 +44,7 @@ void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.2,2.0,n)
 /* whatever stands between the eye and the hero steps aside as a whole: roofs and boughs early, low things only when close */
 /* a lamp is small and lovely: it is never cut in half */
 void cutAt(float lamp,vec3 q,float th){ if(uCut<=0.) return; vec3 d=uHero+vec3(0.,.15,0.)-uCamP; float L=length(d),t=dot(q-uCamP,d)/(L*L),n=length(q-uCamP); float k=1.-smoothstep(.98,1.10,n); if(t>0.&&t<.93&&lamp<.05){ float r=length(q-uCamP-d*t),R=mix(.28,.66,t)*(1.-smoothstep(.86,.93,t)); /* no hole with an edge: it thins out like mist */ k=max(k,(1.-smoothstep(R*.45,R*1.45+.02,r))*step(uHero.y-.95,q.y)); } if(k>.03&&k*1.06>th) discard; }
-void cutout(float lamp){ cutAt(lamp,vW,ign(gl_FragCoord.xy)); }
+void cutout(float lamp){ cutAt(lamp,vW,.5+(vt(vec2(vW.x+vW.z*.7,vW.y*1.3+vW.z)*4.)-.5)*.7); /* the edge is torn paper, never a screen of dots */ }
 `;
 /* Characters are posed in the vertex shader. aAnim = walk phase, stride, right arm, flash. aPose = head yaw, head pitch, left arm, mouth.
    Parts: 1,2 feet · 3 left arm · 4 right arm · 5 head · 6 eyes · 7 ears · 8 tail · 9 loose cloth · 10 mouth */
