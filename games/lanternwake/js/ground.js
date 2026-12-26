@@ -45,6 +45,9 @@ export const hillX = z => z > -56 ? lerp(0, -2, clamp((-30 - z) / 26)) : lerp(-2
 export const FIELDS = [[140, 40, 160, 50], [206, -8, 226, 4], [180, 34, 192, 52], [146, -66, 160, -48]];
 const onLand = (x, z, m) => x > LAND.x - m && x < LAND.x + LAND.w + m && z > LAND.z - m && z < LAND.z + LAND.d + m;
 
+/* Your land is a meadow that swells and dips, with a low rise where the first house stands, so that the path climbs to a lit window */
+export const KNOLL = [66, -28];
+export const rise = (x, z) => { const i = Math.min(x - LAND.x, LAND.x + LAND.w - x, z - LAND.z, LAND.z + LAND.d - z); if (i <= 0) return 0; const d = Math.hypot(x - KNOLL[0], z - KNOLL[1]) + (noise(x * .3, z * .3) - .5) * 1.2, e = smooth(0, 4, i); return e * (1.35 * smooth(11.4, 4.4, d) + (noise(x * .11 + 4, z * .11) - .42) * .7 * smooth(5, 9, d)); };
 /* No road out here was drawn with a ruler. It wanders between its corners, and holds straight only where it meets a bridge, a gate or the town. */
 const wander = r => { const o = [r[0]]; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2)); for (let k = 1; k <= n; k++) { const t = k / n, x = lerp(ax, bx, t), z = lerp(az, bz, t), a = 3.4 * smooth(0, 9, Math.min(t, 1 - t) * l) * smooth(6, 14, canalSd(x, z)) * smooth(8, 15, Math.abs(x - riverX(z))) * (z < -46 && Math.abs(x) < 9 ? 0 : 1), w = noise(x * .085 + 31, z * .085 + 7) - .5; o.push([x - (bz - az) / l * w * a, z + (bx - ax) / l * w * a]); } } return o; };
 
@@ -55,6 +58,7 @@ export function makeGround() {
   const landOff = (x, z) => smooth(0, 5, Math.max(Math.abs(x - LAND.x - LAND.w / 2) - LAND.w / 2 - 2, Math.abs(z - LAND.z - LAND.d / 2) - LAND.d / 2 - 2));
   const old = (x, z, k, d) => {
     const rd = roads.d[k], rv = Math.abs(x - riverX(z)), cs = canalSd(x, z), lo = landOff(x, z), fl = flatten(x, z, smooth); let h = BASE + ((noise(x * .13, z * .13) - .5) * .4 + (noise(x * .055 + 8, z * .055) - .4) * 1.1) * smooth(1.5, 9, rd) * smooth(1, 7, cs) * lo * fl;
+    h += rise(x, z);
     let calm = smooth(3.2, 6, rd) * smooth(5, 11, cs) * lo * smooth(6, 10, rv) * smooth(.93, .86, d) * fl * (x > 48 && x < 106 && z > -18 && z < 60 ? 0 : 1) * (z < -52 && Math.abs(x) < 46 ? 0 : 1);
     if (calm > 0) { calm *= smooth(24, 34, Math.hypot(x, z - 88)) * smooth(1.2, 1.7, pond(LAKE, x, z)) * smooth(8, 12, Math.hypot(x - CAVE.x, z - CAVE.z - 5)); for (const s of SHRINES) if (calm > 0) calm *= smooth(7, 11, Math.hypot(x - s.x, z - s.z)); }
     if (calm > 0) { const p = noise(x * .046 + 3, z * .046) * .75 + noise(x * .1, z * .1 + 5) * .25; h += calm * (2.2 * smooth(.52, .565, p) + 2.0 * smooth(.66, .70, p)); const k = smooth(26, 10, Math.hypot(x - CAVE.x, z - CAVE.z + 9)); h += calm * k * 4.4 * smooth(-66, -76, z); }
