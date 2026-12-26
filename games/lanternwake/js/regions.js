@@ -145,6 +145,7 @@ export function settle(K) {
   for (const [x, z, a] of [[20.6, -165.4, .8], [19.6, -168.6, .55], [6.4, -179.6, .8], [-58.6, -183.4, 1.1]]) tree('pine', x, z, a);
   for (const [x, z, a] of [[18.9, -167.4, .8], [16.6, -167.4, .45], [10.0, -180.2, .8], [6.8, -181.9, .7], [-54.0, -180.2, .8], [-36.4, -180.0, .8]]) plant('bush', x, z, a);
 
+  K.kind('snowbank', wayGeo('snowbank'), undefined, { cast: false }); K.kind('print', wayGeo('print'), undefined, { cast: false });
   dress({ ...K, kind: (n, g, ...r) => K.kind(n, WAY[n] ? wayGeo(n) : g, ...r) }, { big, white });
 
   /* ---- waterfalls ---- */
