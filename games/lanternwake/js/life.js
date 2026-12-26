@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { U } from './gfx.js';
 import { rng, hyp } from './mb.js';
+import { SMOKE } from './build.js';
 
 const VT = `uniform sampler2D uNz; float vt(vec2 p){ vec2 i=floor(p),f=p-i; return texture2D(uNz,(i+f*f*(3.-2.*f)+.5)/256.).r; }`;
 const HEAD = `attribute vec4 a,b; uniform float uTime,uSize,uWind,uAmt; uniform vec3 uHero; uniform sampler2D uHgt,uLFA,uSea; varying vec2 q; varying vec4 v;
@@ -34,7 +35,7 @@ export class Life {
       'varying vec3 c; void main(){ vec2 w=q-.5; if(abs(w.x)>.46*(1.-4.*w.y*w.y)*(.7+.6*q.y)) discard; gl_FragColor=vec4(c*(.8+.4*q.y),1.); }', { uGo: { value: 0 }, uCA: { value: new THREE.Vector3(.8, .4, .4) }, uCB: { value: new THREE.Vector3(.8, .5, .3) } }, { solid: true, order: 2 }));
 
     /* steam and smoke: soft clouds that rise, spread and thin out */
-    const src = []; for (const e of of(/^stall\d/)) { const s = hyp(e[0], e[2]); for (const k of [-.7, .5]) src.push([e[12] + e[0] / s * k + e[8] / s * -.75 + e[8] / s * .9, e[13] + 1.35, e[14] + e[2] / s * k + e[10] / s * .15, .8]); } for (const e of of(/^hearth/)) src.push([e[12], e[13] + 1.6, e[14], .7]); for (const e of of(/^anvil/)) src.push([e[12] - 1.4, e[13] + 1, e[14], 1.1]); if (spring) for (let i = 0; i < 6; i++) { const w = i * 1.05; src.push([spring.x + Math.cos(w) * 1.7, spring.y + .1, spring.z + Math.sin(w) * 1.5, 2]); }
+    const src = []; for (const id in SMOKE) for (const e of of(new RegExp('^' + id + '$'))) { const [x, y, z] = SMOKE[id]; src.push([e[12] + e[0] * x + e[8] * z, e[13] + e[5] * y, e[14] + e[2] * x + e[10] * z, 2.1]); } for (const e of of(/^stall\d/)) { const s = hyp(e[0], e[2]); for (const k of [-.7, .5]) src.push([e[12] + e[0] / s * k + e[8] / s * -.75 + e[8] / s * .9, e[13] + 1.35, e[14] + e[2] / s * k + e[10] / s * .15, .8]); } for (const e of of(/^hearth/)) src.push([e[12], e[13] + 1.6, e[14], .7]); for (const e of of(/^anvil/)) src.push([e[12] - 1.4, e[13] + 1, e[14], 1.1]); if (spring) for (let i = 0; i < 6; i++) { const w = i * 1.05; src.push([spring.x + Math.cos(w) * 1.7, spring.y + .1, spring.z + Math.sin(w) * 1.5, 2]); }
     this.steam = add(flock(src.length * 5, i => { const s = src[i / 5 | 0]; return [s, [(i % 5) / 5 + R() * .1, R(), R(), .17 + R() * .06]]; }, `void main(){ q=position.xz+.5; float f=fract(uTime*b.w+b.x),r=(.16+f*.62)*(.7+.3*a.w); vec3 p=a.xyz+vec3((b.y-.5)*.3+f*f*uWind*.55+sin(uTime*.9+b.z*6.+f*4.)*.10*f,f*1.55*a.w,(b.z-.5)*.3+f*f*uWind*.18); vec4 e=viewMatrix*vec4(p,1.); float near=smoothstep(2.,5.,-e.z)*smoothstep(46.,34.,-e.z); e.xy+=position.xz*r*2.*step(.01,near); v=vec4(glow(p.xz)*.16+.012,smoothstep(0.,.16,f)*(1.-f)*(1.-f)*near); gl_Position=projectionMatrix*e; q+=vec2(b.y,b.z)*7.; }`,
       'void main(){ vec2 o=fract(q)*0.; vec2 w=v.w>0.?q:q; w=w; gl_FragColor=vec4(0.); }', {}, { order: 4 }));
     this.steam.material.fragmentShader = `precision highp float; varying vec2 q; varying vec4 v; varying vec2 r2; uniform float uTime; ${VT} void main(){ float d=length(r2)*2.; float n=vt(q*2.6-vec2(0.,uTime*.25))*.6+vt(q*6.)*.4; float k=smoothstep(1.,.15,d+(n-.5)*.7)*v.w; gl_FragColor=vec4((v.rgb+vec3(.010,.014,.016))*k*1.5,k*.22); }`;

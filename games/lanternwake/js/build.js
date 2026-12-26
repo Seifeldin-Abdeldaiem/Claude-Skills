@@ -26,7 +26,7 @@ function side(m, w, h, spec, o) {
     if (low && c !== 'B') { boards(m, q, .02, .035, in_, low, o.low); bar(m, q, low + .03, .05, in_, .06, .07, HUE.wood); } const y0 = low ? low + .08 : .12, y1 = h - .16, my = (y0 + y1) / 2;
     if (c === 'D') doorway(m, q, min(1.5, in_ - .1), min(1.95, h - .22), { cloth: o.cloth }); else if (c === 'd') doorway(m, q, min(1.9, in_ - .1), min(2.0, h - .22), {}); else if (c === 'S') shopfront(m, q, in_ - .06, min(2.08, h - .1), { cloth: o.cloth }); else if (c === 'B') boards(m, q, .02, .035, in_, h - .1, o.low || HUE.board);
     else if (c === 'R') roundWindow(m, q, min(my + .04, y1 - .58), min(.54, in_ * .40, (y1 - y0) * .44)); else if (c === 'W') { const wh = min(up ? 1.05 : 1.15, y1 - y0 - .22); squareWindow(m, q, my + .02, min(in_ - .2, 1.15), wh); } else if (c === 'K') { const wh = min(1.0, y1 - y0 - .24); barWindow(m, q, my + .04, min(in_ - .24, 1.0), wh); } }
-  const pc = o.post || HUE.post, r = o.r ?? .078; edge.forEach((e, i) => { if (i && i < edge.length - 1) beam(m, [e, -.02, .02], [e, h + .04, .03], r * .92, pc, 5, .03, false); }); beam(m, [-w / 2 - .12, h - .02, .03], [w / 2 + .12, h - .02, .03], r * 1.05, pc, 5, .02); beam(m, [-w / 2, .05, .03], [w / 2, .05, .03], r * .8, pc, 5, .01, false);
+  const pc = o.post || HUE.post, r = o.r ?? .078; edge.forEach((e, i) => { if (i && i < edge.length - 1 && (o.frame || /[DdS]/.test(spec[i - 1] + spec[i]))) beam(m, [e, -.02, .02], [e, h + .04, .03], r * .92, pc, 5, .03, false); }); beam(m, [-w / 2 - .12, h - .02, .03], [w / 2 + .12, h - .02, .03], r * 1.05, pc, 5, .02); beam(m, [-w / 2, .05, .03], [w / 2, .05, .03], r * .8, pc, 5, .01, false);
 }
 const SIDES = [[0, 0, 1], [PI, 0, -1], [PI / 2, 1, 0], [-PI / 2, -1, 0]];
 /* what each letter-less house gets, by its size */
@@ -36,13 +36,14 @@ export function house(seed, w, d, floors, o = {}) { const q = raise(new MB(seed)
 export function raise(m, seed, w, d, floors, o) {
   const n0 = m.p.length / 3, R = rng(seed * 31 + 7), li = [], F = .42, S = o.thatch, col = S ? PAL.thatch : hueOf(o.roof ?? ROOFS[seed % 5]), wall = o.wall?.[0]?.length ? o.wall : o.wall !== undefined ? duo(o.wall, .72) : [HUE.plaster, HUE.warm, HUE.rose, HUE.sand][seed % 4], ex = o.ex || {}, cloth = o.cloth || [HUE.indigo, HUE.madder, HUE.pine, HUE.ochre][seed % 4], post = o.post || HUE.post, fr = o.front || [];
   /* foot: stones in front, a plinth behind them, a porch of long boards */
-  const pl = pair('#b9a08f', '#7a6070'), a = w / 2 - .02, b = d / 2 - .02; for (const [p, q] of [[[-a, b], [a, b]], [[a, b], [a, -b]], [[a, -b], [-a, -b]], [[-a, -b], [-a, b]]]) quad(m, [p[0], -.7, p[1]], [q[0], -.7, q[1]], [q[0], F, q[1]], [p[0], F, p[1]], tone(pl, .75), pl);
+  const pl = pair('#8e6a5c', '#553e4c'), a = w / 2 - .20, b = d / 2 - .20; for (const [p, q] of [[[-a, b], [a, b]], [[a, b], [a, -b]], [[a, -b], [-a, -b]], [[-a, -b], [-a, b]]]) quad(m, [p[0], -.7, p[1]], [q[0], -.7, q[1]], [q[0], F, q[1]], [p[0], F, p[1]], tone(pl, .75), pl);
+  for (const s of [-1, 1]) for (const t of [-1, 0, 1]) pole(m, [[s * (w / 2 - .06), -.6, t * (d / 2 - .06), .085], [s * (w / 2 - .06), F, t * (d / 2 - .06), .080]], HUE.dark, 6, { cap: false }); for (const [p, q] of [[[-w / 2, b + .18], [w / 2, b + .18]], [[-w / 2, -b - .18], [w / 2, -b - .18]]]) beam(m, [p[0], F - .05, p[1]], [q[0], F - .05, q[1]], .07, HUE.post, 5, .01, false); for (const s of [-1, 1]) beam(m, [s * (w / 2), F - .05, -d / 2], [s * (w / 2), F - .05, d / 2], .07, HUE.post, 5, .01, false);
   const ns = round(w / .85); for (let i = 0; i < ns; i++) stone(m, -w / 2 + (i + .5) * w / ns, .08, d / 2 + .02, [.40 + R() * .06, .25, .2], seed + i, .3); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) stone(m, s * (w / 2 + .02), .08, -d / 2 + (i + .5) * d / 2.2, [.22, .26, .46 + R() * .1], seed + i * 3 + s, .45);
   const pw = w - .1, bays = fr[0] || guess(w, 0), sum = [...bays].reduce((q, c) => q + WIDE[c], 0); let dx = 0, ax = -w / 2; for (const c of bays) { const bw = WIDE[c] / sum * w; if (/[DdS]/.test(c)) dx = ax + bw / 2; ax += bw; }
   if (o.porch !== false) { planks(m, 0, F - .03, d / 2 + .47, pw, .78, 4, o.deck || HUE.wood); for (const x of [-.46, -.15, .16, .45]) pole(m, [[x * pw, -.4, d / 2 + .74, .07], [x * pw, F - .05, d / 2 + .74, .065]], HUE.dark, 6, { cap: false }); } stone(m, dx, .08, d / 2 + 1.08, [.52, .13, .24], seed + 3, .15); stone(m, dx + .05, -.02, d / 2 + 1.42, [.44, .09, .22], seed + 4, .1);
   let y = F, W = w, D = d;
   for (let f = 0; f < floors; f++) {
-    const h = f ? 1.95 : 2.25, last = f === floors - 1, up = f > 0, win = o.win;
+    const h = S ? f ? 1.60 : 2.08 : f ? 1.95 : 2.25, last = f === floors - 1, up = f > 0, win = o.win;
     SIDES.forEach(([ry, sx, sz], i) => { const fw = sx ? D : W, spec = sz === 1 ? fr[f] || (f ? fr[1] : null) || guess(W, f) : sz === -1 ? (o.back?.[f] ?? (up ? 'PWP' : 'PKP')) : (o.sides?.[f] ?? (up ? 'W' : i === 2 ? 'PW' : 'KP')), wv = win ?? (sz === 1 ? .85 : .5), pi = .9 * wv * min(3, fw / 2.2);
       m.push(sx * W / 2, y, sz * D / 2, ry); side(m, fw, h, fw < 1.9 ? spec.slice(0, 1) : spec, { wall: o.walls?.[f] || wall, up, low: o.low, lowH: o.lowH, cloth, post, r: o.r, fine: o.fine }); m.pop(); li.push({ x: sx * (W / 2 + 1), y: y + h * .55, z: sz * (D / 2 + 1), c: AMBER, i: pi * (sz === 1 ? 1.5 : .9), r: 7 }); });
     for (const x of [-1, 1]) for (const z of [-1, 1]) beam(m, [x * W / 2, y - .1, z * D / 2], [x * W / 2, y + h + .10, z * D / 2], (o.r ?? .078) * 1.15, post);
@@ -50,53 +51,56 @@ export function raise(m, seed, w, d, floors, o) {
     if (!f && o.porch !== false) { const z = d / 2 + .78, n = w > 6.5 ? 4 : w > 4.9 && floors > 1 ? 3 : 2, hy = y + h - (last ? .42 : .20); for (let i = 0; i < n; i++) { const x = (i / (n - 1) - .5) * (w - .35); beam(m, [x, -.1, z], [x + (R() - .5) * .06, hy + .06, z - .05], .064, o.post || HUE.wood); } beam(m, [-w / 2 - .1, hy, z - .05], [w / 2 + .1, hy, z - .05], .06, o.post || HUE.wood); }
     y += h; const T = y; li.push({ x: 0, y: y - .4, z: D / 2 + 1.1, c: WARM, i: 1.7, r: 8.5 }); if (!f) for (const s of [-1, 1]) li.push({ x: s * (W / 2 + .7), y: y - .3, z: D / 2 + .9, c: WARM, i: .8, r: 6 });
     if (last) top(m, W, D, T + .12, { ...o, col, S, wall, post, seed });
-    else { skirt(m, { a: W / 2 + .98, b: D / 2 + .98, a2: W * .4 + .03, b2: D * .4 + .03, yr: y + .74, ye: y - .20, col: o.skirtCol || (S ? HUE.moss : col), straw: S && o.straw2, curl: .20, p: 1.2, n: S && o.straw2 ? 2 : 3, w: o.tw, seed, rib: .07 }); if (o.rail) { const z = D * .4 + .30, x = W * .4 + .30, yy = y + .62, c = o.rail; for (const q of f ? [z] : [z]) { pole(m, [[-x - .1, yy + .52, q, .04], [x + .1, yy + .52, q, .04]], c, 5); pole(m, [[-x, yy + .26, q, .026], [x, yy + .26, q, .026]], c, 5); const k = max(3, round(x / .42)); for (let i = 0; i <= k; i++) pole(m, [[(i / k * 2 - 1) * x, yy - .1, q, .032], [(i / k * 2 - 1) * x, yy + .56, q, .032]], c, 5); } } }
+    else { skirt(m, { a: W / 2 + .98, b: D / 2 + .98, a2: W * .4 + .03, b2: D * .4 + .03, yr: y + .74, ye: y - .20, col: o.skirtCol || col, straw: S, curl: S ? .10 : .20, p: 1.2, n: S ? 2 : 3, w: S ? o.strand2 : o.tw, seed, rib: .07 }); if (o.rail) { const z = D * .4 + .30, x = W * .4 + .30, yy = y + .62, c = o.rail; for (const q of f ? [z] : [z]) { pole(m, [[-x - .1, yy + .52, q, .04], [x + .1, yy + .52, q, .04]], c, 5); pole(m, [[-x, yy + .26, q, .026], [x, yy + .26, q, .026]], c, 5); const k = max(3, round(x / .42)); for (let i = 0; i <= k; i++) pole(m, [[(i / k * 2 - 1) * x, yy - .1, q, .032], [(i / k * 2 - 1) * x, yy + .56, q, .032]], c, 5); } } }
     /* lanterns: few, and where the light falls from */
     const lamps = o.lamps?.[f] ?? (f ? [] : [-.46]); for (const u of lamps) paper(m, u * (W + .2), y - (last ? .34 : .16), D / 2 + .84, up ? .15 : .19, u > 0 && o.red ? [1, .52, .30] : [1, .78, .42], 4, .10);
-    if (!last) { y += .62; W *= .8; D *= .8; }
+    if (!last) { y += S ? .56 : .62; W *= .8; D *= .8; }
   }
   /* one or two things that say who lives here */
   if (ex.wood) firewood(m, (ex.wood < 0 ? -1 : 1) * (w / 2 + .34), 0, -.15, 4, min(7, d / .3 | 0)); if (ex.pots) { const s = ex.pots, x = s * (w / 2 - .42); jar(m, x, F, d / 2 + .40, .17, .34, HUE.indigo); jar(m, x - s * .36, F, d / 2 + .32, .115, .21, HUE.madder); } if (ex.jar) jar(m, ex.jar * (w / 2 + .34), 0, d / 2 + .72, .27, .52, PAL.earth); if (ex.broom) broom(m, ex.broom * (w / 2 - .3), F, d / 2 + .08);
-  if (ex.persimmon) { const [p, q, n] = ex.persimmon; persimmons(m, p, q, F + 2.25 - .28, d / 2 + .60, n); } if (ex.green) { shrub(m, ex.green * (w / 2 + .45), 0, d / 2 + .55, .42); } if (ex.barrel) { m.push(ex.barrel * (w / 2 + .42), 0, d / 2 + .5); barrel(m); m.pop(); }
+  if (ex.persimmon) { const [p, q, n] = ex.persimmon; persimmons(m, p, q, F + (S ? 2.08 : 2.25) - .20, d / 2 + .60, n, o.fine); } if (ex.green) { shrub(m, ex.green * (w / 2 + .45), 0, d / 2 + .55, .42); } if (ex.barrel) { m.push(ex.barrel * (w / 2 + .42), 0, d / 2 + .5); barrel(m); m.pop(); }
   if (ex.sign) { const s = ex.sign, x = s * (w / 2 + .06), sy = F + 1.9; pole(m, [[x, sy, d / 2 + .1, .03], [x, sy + .03, d / 2 + .9, .026]], HUE.wood, 5); const zz = d / 2 + .56; for (const f of [1, -1]) skin(m, 3, 6, (u, v) => [x + f * .012 + .02 * sin(v * 5), sy - .02 - (1 - v) * 1.1, zz - f * (u - .5) * .44], (u, v) => hypot((u - .5) * .44, (v - .66) * 1.1) < .14 || v < .1 ? PAL.cream : cloth, { k: (u, v) => (1 - v) * .4 + .002 }); }
-  if (ex.chimney) { const [cx, cz] = ex.chimney; chimney(m, cx, y + .55, cz, o.ch ?? 1.6); }
+  if (ex.chimney) { const [cx, cz] = ex.chimney; chimney(m, cx, y + .55, cz, o.ch ?? 1.6); } const smoke = ex.chimney ? [ex.chimney[0], y + .65 + (o.ch ?? 1.6), ex.chimney[1]] : ex.smoke ? [ex.smoke[0], y + 1.5, ex.smoke[1]] : null;
   /* nothing on this island was ever quite straight */
   const s0 = seed * 1.7, ln = (R() - .5) * (o.lean ?? .10), H = y; m.warp((X, Y, Z) => { const t = clamp(Y / H, 0, 1.4); return [X + ln * t * t + sin(Y * 1.4 + Z * .8 + s0) * .022, Y + sin(X * 1.0 + Z * .7 + s0) * .028 * t, Z + sin(Y * 1.6 + X * .7 + s0) * .022]; }, n0);
-  return { geo: o.part ? null : m.geo(), li, w: w + 1.6, d: d + 1.8, h: y };
+  return { geo: o.part ? null : m.geo(), li, smoke, w: w + 1.6, d: d + 1.8, h: y };
 }
-/* ---- who lives in the city ---- A street wants rhythm: heights, roof colours and gables take turns, and each house has one thing of its own */
+/* ---- who lives in the city ---- One roof makes the island: brown straw in thick courses over cream walls. Heights, windows and small things take turns; only the tall house of the merchants has tiles */
 const CITY = [
-  [4.2, 3.4, 1, { thatch: true, front: ['DR'], wall: HUE.plaster, cloth: HUE.indigo, ex: { pots: 1, persimmon: [.35, 1.55, 4] } }],
-  [4.8, 3.6, 2, { roof: HUE.slate, front: ['SK', 'WW'], wall: HUE.warm, cloth: HUE.indigo, rail: HUE.wood, ex: { sign: 1 } }],
-  [3.8, 3.2, 1, { roof: HUE.brick, turn: 1, front: ['DK'], sides: ['P'], wall: HUE.rose, low: HUE.board, cloth: HUE.pine, ex: { jar: 1 } }],
-  [5.0, 3.8, 2, { roof: HUE.brick, tw: .47, front: ['DS', 'WPW'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[-.46, .46]], ex: { barrel: -1 } }],
-  [4.4, 3.4, 1, { roof: HUE.moss, front: ['RD'], wall: HUE.sand, low: HUE.board, cloth: HUE.ochre, lamps: [[.46]], ex: { green: -1 } }],
-  [4.0, 3.4, 2, { roof: HUE.moss, turn: 1, front: ['KD', 'R'], wall: HUE.plaster, low: HUE.honey, cloth: HUE.madder, ex: { pots: -1 } }],
-  [3.6, 3.2, 3, { roof: HUE.plum, tw: .55, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
-  [5.4, 3.8, 1, { thatch: true, strand: .10, front: ['KDR'], wall: HUE.warm, low: HUE.board, cloth: HUE.pine, ex: { chimney: [1.5, -1.1], wood: 1 } }],
+  [4.2, 3.4, 1, { front: ['DR'], wall: HUE.plaster, cloth: HUE.indigo, ex: { pots: 1, persimmon: [.35, 1.65, 5], smoke: [.8, -.7] } }],
+  [4.8, 3.6, 2, { front: ['SR', 'WW'], wall: HUE.warm, cloth: HUE.indigo, rail: HUE.wood, ex: { sign: 1, jar: -1 } }],
+  [3.8, 3.2, 1, { turn: 1, front: ['DR'], sides: ['P'], wall: HUE.sand, cloth: HUE.pine, ex: { jar: 1 } }],
+  [5.0, 3.8, 2, { front: ['DS', 'WR'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[-.46, .46]], ex: { barrel: -1, jar: 1 } }],
+  [4.4, 3.4, 1, { front: ['RD'], wall: HUE.sand, cloth: HUE.ochre, lamps: [[.46]], ex: { green: -1, persimmon: [-1.7, -.5, 4], jar: 1 } }],
+  [4.0, 3.4, 2, { front: ['DR', 'W'], wall: HUE.plaster, cloth: HUE.madder, ex: { pots: 1, persimmon: [.4, 1.5, 4], smoke: [-.5, -.6] } }],
+  [3.6, 3.2, 3, { thatch: false, roof: HUE.moss, tw: .55, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
+  [5.4, 3.8, 1, { front: ['WDR'], wall: HUE.warm, cloth: HUE.pine, ex: { chimney: [1.5, -1.1], wood: 1, persimmon: [1.0, 2.2, 4], pots: 1 } }],
 ];
-export const cityHouses = () => CITY.map(([w, d, f, o], i) => house(500 + i, w, d, f, o));
-export const farmHouses = () => [[{ front: ['DK'], ex: { jar: 1, persimmon: [.5, 1.7, 4] } }], [{ front: ['KDP'], ex: { wood: 1, chimney: [1.2, -1.0] } }]].map(([o], i) => house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, wall: HUE.warm, low: HUE.honey, lowH: .9, cloth: [HUE.ochre, HUE.indigo][i], ...o }));
-/* thick white walls, few and small windows, a dark skirt against the rain */
-export const storeHouses = () => [0, 1].map(i => house(580 + i, 5.6 + i * .8, 4, 1 + i, { roof: HUE.slate, tw: .44, wall: HUE.white, low: HUE.plum, lowH: 1.0, win: .14, front: [i ? 'PdK' : 'PdP', 'KPK'], sides: ['PP', 'K'], back: ['PPP', 'PPP'], post: HUE.post, porch: i ? undefined : false, lamps: [[-.40]], ex: i ? {} : { barrel: 1 } }));
+/* where smoke goes up, by the name the world knows a house by: [x, y, z] beside its middle */
+export const SMOKE = {};
+const named = (id, l) => { l.forEach((h, i) => { if (h.smoke) SMOKE[id + i] = h.smoke; }); return l; };
+export const cityHouses = () => named('hv', CITY.map(([w, d, f, o], i) => house(500 + i, w, d, f, { thatch: true, ...o })));
+export const farmHouses = () => named('tv', [[{ front: ['DR'], ex: { jar: 1, persimmon: [.4, 1.8, 5], smoke: [-.8, -.7] } }], [{ front: ['WDR'], ex: { wood: 1, pots: 1, chimney: [1.2, -1.0], persimmon: [.9, 2.0, 4] } }]].map(([o], i) => house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, wall: [HUE.plaster, HUE.warm][i], cloth: [HUE.ochre, HUE.indigo][i], ...o })));
+/* storehouses: thick walls with few windows under the same straw */
+export const storeHouses = () => named('kv', [0, 1].map(i => house(580 + i, 5.6 + i * .8, 4, 1 + i, { thatch: true, wall: [HUE.white, HUE.plaster][i], front: [i ? 'RdK' : 'KdR', 'KK'], sides: ['P', 'K'], back: ['P', 'P'], porch: i ? undefined : false, lamps: [i ? [-.40, .40] : [-.40]], ex: i ? { jar: 1, persimmon: [-2.6, -1.4, 4] } : { barrel: 1, wood: -1 } })));
 export const landmarks = () => ({
-  hall: house(565, 8, 5, 2, { roof: HUE.brick, front: ['KWdWK', 'WWWW'], sides: ['KPK', 'WW'], wall: HUE.plaster, low: HUE.board, grand: 1, rail: HUE.wood, lamps: [[-.44, -.16, .16, .44]], lean: 0, ex: {} }),
+  hall: house(565, 8, 5, 2, { roof: HUE.moss, front: ['KWdWK', 'WWWW'], sides: ['KPK', 'WW'], wall: HUE.plaster, low: HUE.board, grand: 1, rail: HUE.wood, lamps: [[-.44, -.16, .16, .44]], lean: 0, ex: {} }),
   tea: house(560, 7, 5.4, 3, { roof: HUE.teal, front: ['RdS', 'WWW', 'WW'], sides: ['KPK', 'WW', 'W'], wall: HUE.warm, low: HUE.honey, cloth: HUE.pine, rail: HUE.red, grand: 1, lamps: [[-.46, .46], [-.40, .40]], lean: 0, ex: {} }),
-  smith: house(561, 6, 4, 1, { roof: HUE.brick, front: ['DS'], wall: HUE.warm, low: HUE.board, lowH: 1.1, cloth: HUE.madder, ch: 2.2, ex: { chimney: [1.7, -1.0], wood: -1 } }),
-  work: house(562, 6, 4, 1, { roof: HUE.moss, front: ['SD'], turn: 0, wall: HUE.plaster, low: HUE.honey, cloth: HUE.ochre, lamps: [[.46]], ex: { green: 1 } }),
+  smith: house(561, 6, 4, 1, { thatch: true, front: ['DS'], wall: HUE.warm, cloth: HUE.madder, ch: 2.2, ex: { chimney: [1.7, -1.0], wood: -1, jar: 1 } }),
+  work: house(562, 6, 4, 1, { thatch: true, front: ['SDR'], wall: HUE.plaster, cloth: HUE.ochre, lamps: [[.46]], ex: { green: 1, persimmon: [1.6, 2.6, 4] } }),
   pagoda: house(563, 5.6, 5.6, 5, { roof: HUE.teal, front: ['KdK', 'WPW', 'WW', 'W', 'R'], sides: ['KPK', 'WPW', 'WW', 'W', 'R'], back: ['KPK', 'WPW', 'WW', 'W', 'R'], wall: HUE.white, post: HUE.red, rail: HUE.red, pyr: true, lamps: [[-.46, .46], [-.46, .46], [-.46, .46]], lean: 0, ex: {} }),
   shrine: house(564, 9, 5, 2, { roof: HUE.moss, front: ['KWdWK', 'WWWW'], sides: ['KPK', 'WW'], wall: HUE.white, post: HUE.red, deck: HUE.honey, rail: HUE.red, grand: 1, red: 1, lamps: [[-.46, -.18, .18, .46]], lean: 0, ex: {} }),
 });
-export const millHouses = () => [[4.8, 3.8, 2, { roof: HUE.ochre, tw: .47, front: ['RD', 'WW'], wall: HUE.plaster, cloth: HUE.pine, low: HUE.honey, ex: { wood: 1 } }], [5.4, 4, 1, { thatch: true, front: ['WDK'], wall: HUE.sand, low: HUE.board, cloth: HUE.madder, ex: { pots: 1, chimney: [1.4, -1] } }], [4.4, 3.8, 2, { roof: HUE.brick, turn: 1, front: ['DK', 'W'], wall: HUE.plaster, low: HUE.honey, cloth: HUE.ochre, ex: { green: -1 } }]].map(([w, d, f, o], i) => house(700 + i, w, d, f, o));
+export const millHouses = () => named('mv', [[4.8, 3.8, 2, { front: ['RD', 'WW'], wall: HUE.plaster, cloth: HUE.pine, ex: { wood: 1, persimmon: [-1.9, -.6, 4], smoke: [.8, -.7] } }], [5.4, 4, 1, { front: ['WDR'], wall: HUE.sand, cloth: HUE.madder, ex: { pots: 1, chimney: [1.4, -1], persimmon: [1.0, 2.2, 4] } }], [4.4, 3.8, 2, { front: ['DR', 'W'], wall: HUE.warm, cloth: HUE.ochre, ex: { green: -1, jar: 1 } }]].map(([w, d, f, o], i) => house(700 + i, w, d, f, { thatch: true, ...o })));
 
 /* the roof over the last floor, and the gable walls under it */
 function top(m, W, D, T, o) {
   if (o.bare) return;
   if (o.pyr) { skirt(m, { a: W / 2 + 1, b: D / 2 + 1, a2: .1, b2: .1, yr: T + 1.75, ye: T - .24, col: o.col, p: 1.5, curl: .26, seed: o.seed }); finial(m, T + 1.8, 1.25); return; }
   if (o.grand) { hallRoof(m, { a: W / 2 + 1, b: D / 2 + 1, yr: T + (o.rh ?? 1.0 + D * .36), ye: T - .26, col: o.col, seed: o.seed, trim: o.trim }); return; }
-  const t = o.turn, w = t ? D : W, d = t ? W : D, over = o.over ?? .95, b = d / 2 + over, H = o.rh ?? b * .95, p = 1.5, v = d / 2 / b, ye = T + .10 - H * pow(1 - v, p), L = w / 2 + (o.end ?? .62), yr = ye + H; m.push(0, 0, 0, t ? PI / 2 : 0);
+  const t = o.turn, w = t ? D : W, d = t ? W : D, over = o.over ?? (o.S ? 1.05 : .95), b = d / 2 + over, H = o.rh ?? b * (o.S ? 1.0 : .95), p = 1.5, v = d / 2 / b, ye = T + .10 - H * pow(1 - v, p), L = w / 2 + (o.end ?? (o.S ? .74 : .62)), yr = ye + H; m.push(0, 0, 0, t ? PI / 2 : 0);
   const g = gable(m, { L, b, yr, ye, p, straw: o.S, col: o.col, seed: o.seed, w: o.strand ?? o.tw, n: o.courses, trim: o.trim, moss: o.moss });
-  for (const s of [1, -1]) { m.push(s * w / 2, T - .16, 0, s * PI / 2); const f = q => max(.02, g.y(abs(q) * d / 2 / b) + g.lift(1, abs(q) * v) - T + .02); skin(m, 10, 3, (u, k) => { const q = u * 2 - 1; return [q * d / 2, k * f(q), .015]; }, (u, k) => tone(o.wall, 1 - .10 * k)); beam(m, [0, 0, .04], [0, f(0) - .05, .04], .07, o.post); beam(m, [-d * .30, f(.6) * .72, .04], [d * .30, f(.6) * .72, .04], .055, o.post); if (t && s > 0 || o.gw) { m.push(0, f(0) * .42, .02); barWindow(m, 0, 0, .62, .46); m.pop(); } m.pop(); } m.pop();
+  for (const s of [1, -1]) { m.push(s * w / 2, T - .16, 0, s * PI / 2); const f = q => max(.02, g.y(abs(q) * d / 2 / b) + g.lift(1, abs(q) * v) - T + .02); skin(m, 10, 3, (u, k) => { const q = u * 2 - 1; return [q * d / 2, k * f(q), .015]; }, (u, k) => tone(o.wall, 1 - .10 * k)); if (!o.S) beam(m, [0, 0, .04], [0, f(0) - .05, .04], .07, o.post); if (t && s > 0 || o.gw) { m.push(0, f(0) * .42, .02); barWindow(m, 0, 0, .62, .46); m.pop(); } m.pop(); } m.pop();
 }
 
 /* ---- small things ---- */
