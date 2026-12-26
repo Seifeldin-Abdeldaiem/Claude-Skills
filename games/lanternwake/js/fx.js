@@ -32,12 +32,13 @@ export class Sparks {
     this.m.frustumCulled = false; this.m.layers.set(1);
   }
   burst(x, y, z, color, n = 14, speed = 3, life = .7, size = .28, grav = 5) {
-    const c = new THREE.Color(color);
+    this.hot = true; const c = new THREE.Color(color);
     for (let k = 0; k < n; k++) { const i = this.i = (this.i + 1) % this.n, a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), s = speed * (.4 + Math.random() * .8), l = life * (.6 + Math.random() * .6);
       this.p.set([x, y, z], i * 3); this.v[i] = [Math.sin(b) * Math.cos(a) * s, Math.cos(b) * s, Math.sin(b) * Math.sin(a) * s, l, l, grav, c.r, c.g, c.b, size]; }
   }
   update(dt) {
-    for (let i = 0; i < this.n; i++) { const v = this.v[i]; if (v[3] <= 0) continue; v[3] -= dt; if (v[3] <= 0) { this.p[i * 3 + 1] = -999; continue; } const d = 1 - dt * 1.4; v[1] -= v[5] * dt; for (let a = 0; a < 3; a++) { this.p[i * 3 + a] += v[a] * dt; v[a] *= d; } const f = v[3] / v[4]; this.c[i * 4] = v[6] * f; this.c[i * 4 + 1] = v[7] * f; this.c[i * 4 + 2] = v[8] * f; this.c[i * 4 + 3] = v[9] * (.5 + .5 * f); }
+    if (!this.hot) return; this.hot = false; /* no spark alive: nothing to move or send */
+    for (let i = 0; i < this.n; i++) { const v = this.v[i]; if (v[3] <= 0) continue; this.hot = true; v[3] -= dt; if (v[3] <= 0) { this.p[i * 3 + 1] = -999; continue; } const d = 1 - dt * 1.4; v[1] -= v[5] * dt; for (let a = 0; a < 3; a++) { this.p[i * 3 + a] += v[a] * dt; v[a] *= d; } const f = v[3] / v[4]; this.c[i * 4] = v[6] * f; this.c[i * 4 + 1] = v[7] * f; this.c[i * 4 + 2] = v[8] * f; this.c[i * 4 + 3] = v[9] * (.5 + .5 * f); }
     this.pa.needsUpdate = this.ca.needsUpdate = true;
   }
 }

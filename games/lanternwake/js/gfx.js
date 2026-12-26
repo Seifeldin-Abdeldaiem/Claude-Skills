@@ -211,7 +211,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     const l0 = this.lod; this.lod = lod; if (lod) lod.stale = true;
     const ones = lod?.one || [], grass = lod?.grass || []; for (let k = 0; k < (lod ? 3 : 1); k++) { for (const e of ones) { e.o.geometry = e.l[k]; if (e.plain) e.o.material = k ? e.plain : e.mat; } for (const e of grass) e.o.geometry = e.l[k]; r.shadowMap.needsUpdate = true; r.setRenderTarget(this.main); r.render(scene, this.cam); }
     this.main.viewport.set(0, 0, this.W, this.H);
-    for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } for (const o of shut) o.visible = false; scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); r.setRenderTarget(null); this.fresh = true;
+    for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } for (const o of shut) o.visible = false; scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); this.fs(this.P.comp, this.aux); this.fs(this.P.soft, null); r.setRenderTarget(null); this.fresh = true;
   }
   resize(w, h, pr) {
     this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); this.r.setSize(W, H, false); this.W = W; this.H = H; this.pr = pr;
@@ -237,8 +237,8 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
   }
   render(scene, focus, fx = {}) {
     const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
-    if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; } this.wet = !!fx.water;
-    c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c);
+    if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
+    c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); scene.matrixWorldAutoUpdate = true;
     P.aux.uniforms.uIVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); const F = P.final.uniforms, soft = F.uDof.value > .02 || F.uNear.value > .02 || F.uTilt.value > .02;
     P.aux.uniforms.tD.value = F.tD.value = this.main.depthTexture; const air = U.uLit.value > 0 || P.aux.uniforms.uLow.value > .01 || U.uEer.value.w > .002; if (air) { this.fs(P.aux, this.aux); P.blur.uniforms.tA.value = this.aux.texture; P.blur.uniforms.uR.value.set(this.aux.width, this.aux.height); this.fs(P.blur, this.aux2); this.clean = false; } else if (!this.clean) { const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.aux2); r.clear(); r.setClearColor(cc, ca); this.clean = true; }
     F.tC.value = this.main.texture; F.tX.value = this.aux2.texture; F.uFog.value.copy(fx.fog); F.uFogR.value.set(...fx.range); if (soft) { this.cmp ??= new THREE.WebGLRenderTarget(this.W, this.H, { type: THREE.HalfFloatType, depthBuffer: false }); this.fs(P.comp, this.cmp); F.tF.value = this.cmp.texture; }
