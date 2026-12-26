@@ -32,7 +32,7 @@ export const face = k => layered(d => pen(1500 + k, (p, R) => { const hue = mixp
 /* one great stone seen from close by: what stands beside the Hollow and round the hills. It is as big as it looks, so nothing is a small stone blown up */
 export const bluff = k => layered(d => pen(1540 + k, (p, R) => { const hue = mixp(PAL.stone, PAL.earth, .06 + R() * .14), q = k * 2.1 + .4, e = [1, 3, 6][d];
   /* three or four great worn planes, not a heap of chips: the mass, a shoulder that leans on it, a low step before it, and two that rolled off */
-  p.rock(0, .02, 0, [.60, .62, .54], 70 + k, tone(hue, 1), 1, .50, e); p.rock(Math.cos(q) * .40, -.10, Math.sin(q) * .40, [.42, .44, .40], 80 + k * 23, tone(mixp(hue, PAL.earth, .10), .95), .9, .52, e); p.rock(Math.cos(q + 2.5) * .46, -.24, Math.sin(q + 2.5) * .44, [.36, .28, .34], 90 + k * 23, tone(hue, 1.05), .8, .50, e);
+  p.rock(0, .02, 0, [.58, .60, .53], 70 + k, tone(hue, 1), .62, .57, e); p.rock(Math.cos(q) * .40, -.10, Math.sin(q) * .40, [.42, .44, .40], 80 + k * 23, tone(mixp(hue, PAL.earth, .10), .95), .55, .56, e); p.rock(Math.cos(q + 2.5) * .46, -.24, Math.sin(q + 2.5) * .44, [.36, .28, .34], 90 + k * 23, tone(hue, 1.05), .5, .54, e);
   for (const [a, r, s] of [[q + 1.2, .78, .15], [q + 3.9, .74, .19]]) p.rock(Math.cos(a) * r, -.36, Math.sin(a) * r, [s, s * .8, s * .9], 97 + k * 7 + (a * 10 | 0), tone(hue, .94), .5, .52, d); }));
 /* a heap at the foot: one big stone and its children */
 export const heap = k => pen(1520 + k, (p, R) => { const J = q => (R() - .5) * q; p.rock(0, .30, 0, [.86, .66, .72], 31 + k, PAL.stone, .85, .58, 3); p.rock(.95, .10, .28, [.42, .36, .46], 41 + k, PAL.stone, .5, .56, 2); p.rock(-.78, .08, .52 + J(.2), [.34, .28, .32], 51 + k, PAL.stone, .4, .54, 2); });

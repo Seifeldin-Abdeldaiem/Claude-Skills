@@ -1,9 +1,10 @@
 /* The gardener's last walk through the far country: a way cut through here, a great stone set there. Everything in it is placed by hand; no dice. */
 import { smooth } from './mb.js';
 
-/* ways to look and walk along: from, to, half the width, 1: the grass may stand. What had seeded itself there goes, and the grass stays low */
+/* ways to look and walk along: from, to, half the width, 1: the grass may stand, how far off a giant has to keep. What had seeded itself there goes, and the grass stays low */
 const WAYS = [
-  /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 1], [70.5, -56, 70.5, -57, 3.6, 1], /* between the elders */ [-211, -62, -225, -78, 2.8], [-208, -60, -214, -66, 2.2], [-209.6, -66, -209, -66.5, 1],
+  /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 1], [70.5, -56, 70.5, -57, 3.6, 1], /* between the elders */ [-211, -62, -225, -78, 2.8, 0, 3], [-205, -56, -214, -66, 2.2, 0, 4.5], [-209.6, -66, -209, -66.5, 1],
+  /* over the slabs of the court */ [-194, -34, -202.6, -34, 2.4],
   /* the way round Stillmere */ [-207.4, 84, -206, 69, 2.6], [-206, 69, -200, 60, 2.6], /* under the giants */ [-142, -87, -140.6, -99, 2.4], /* to the outflow bridge */ [-143, 60, -159, 61.5, 2.4], [-150, 63, -156, 65, 2.2], [-150, 65, -153, 73, 3.4], /* down to the lake */ [-128, 24.6, -153, 16.4, 3.4], /* the foot of the path to the house under the giants */ [-117, -108.6, -122, -109, 1.7, 1], /* to the shining pool */ [-94, -47, -101.5, -58, 2.7],
 ];
 /* ground that stood between the eye and the water, taken down to a lawn: from, to, half the width, how high it may be at each end */
@@ -26,6 +27,8 @@ export function glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, s
   const lie = (x, z) => { let y = 99; for (const w of DUG) { const d = off(w, x, z); if (d > w[4] + 5) continue; const u = w[2] - w[0], v = w[3] - w[1], t = Math.max(0, Math.min(1, ((x - w[0]) * u + (z - w[1]) * v) / (u * u + v * v))); y = Math.min(y, w[5] + (w[6] - w[5]) * t + 7 * smooth(w[4], w[4] + 5, d)); } return y; };
   for (const list of B.items.values()) for (const h of list) { const e = h.m.elements, y = lie(e[12], e[14]); if (y < 90) { const g = hAt(e[12], e[14]); if (g > y) e[13] += y - g; } }
   for (const w of DUG) for (let j = Math.floor((Math.min(w[1], w[3]) - 11 + H) * 2); j <= (Math.max(w[1], w[3]) + 11 + H) * 2; j++) for (let i = Math.floor((Math.min(w[0], w[2]) - 11 + H) * 2); i <= (Math.max(w[0], w[2]) + 11 + H) * 2; i++) { const x = i / 2 - H, z = j / 2 - H, t = get(x, z), q = j * HN + i; if (t !== T.wood && HG[q] > (t === T.water || t === T.road ? 1.15 : .55)) HG[q] = Math.min(HG[q], lie(x, z)); }
+  /* no giant but the three stands in the elders' way; its crown goes with it */ const felled = []; for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const e = list[i].m.elements; if (/^giant/.test(list[i].name) && WAYS.some(w => w[6] && off(w, e[12], e[14]) < w[4] + w[6])) { felled.push([e[12], e[14]]); list.splice(i, 1); } }
+  for (const [x, z] of felled) { for (const [k, l] of B.items) if (l.some(h => /^oak\dtop/.test(h.name) && Math.hypot(h.m.elements[12] - x, h.m.elements[14] - z) < 4.2)) B.items.set(k, l.filter(h => !/^oak\dtop/.test(h.name) || Math.hypot(h.m.elements[12] - x, h.m.elements[14] - z) >= 4.2)); for (const s of shapes.values()) for (let q = s.length - 1; q >= 0; q--) if (Math.abs(s[q].x - x) < .1 && Math.abs(s[q].z - z) < .1) s.splice(q, 1); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) solid[idx(x + a, z + b)] = own[idx(x + a, z + b)]; }
   const chip = new Set(chips.filter(c => c[1] % 7 % 3).map(c => c[0])), held = new Set(nodes.flatMap(n => n.handles)); /* a few stones before the Hollow, no field of chips */
   for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const h = list[i], e = h.m.elements, x = e[12], z = e[14], spare = chip.has(h) && !held.has(h); if (!spare && !SOWN.test(h.name)) continue; const big = BIG.test(h.name), r = big ? /^(rib|bluff|heap|face|wall|sleeper|ledges|crag)/.test(h.name) ? Math.hypot(e[0], e[2]) * .6 : .9 : .2; if (!spare && !WAYS.some(w => off(w, x, z) < w[4] + r)) continue; list.splice(i, 1);
     for (let k = nodes.length - 1; k >= 0; k--) if (nodes[k].handles.includes(h)) nodes.splice(k, 1);
