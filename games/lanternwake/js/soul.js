@@ -77,7 +77,7 @@ const HOMES = [
   [-7.1, 145.5, -14.1, 156, 1, null, 1, ['shoes', 'rod', 'skiff']], /* the only house on the first island; the boat is in, so everybody is home */
   [-68.5, -121.9, -68.5, -109.9, 2, 'oldmaple', -1, ['ladder', 'tea']], /* lamplight is all the sun this valley gets after four */
   [-57.5, -27.9, -57.5, -17.2, 0, 'oldoak', -1, ['basket', 'tea']], /* the charcoal burner sits outside until the first lantern shows between the trees */
-  [151, -159.5, 158, -147.5, 2, 'oldmaple', 1, ['ladder', 'hay']], /* down in the red canyon, where the evening arrives first */
+  [119.2, -157.5, 126.2, -147, 2, 'oldmaple', 1, ['ladder', 'hay']], /* down in the red canyon, where the evening arrives first */
   [-125.8, -116, -122.3, -104, 0, null, 1, ['basket', 'shoes']], /* someone small lives under very large trees and is not afraid */
 ];
 function prop(k) {
