@@ -254,25 +254,33 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
   const aim = e => { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(nd, camera); if (ray.ray.intersectPlane(floor, hit)) decor.cell = { x: hit.x + room.w / 2, z: hit.z + room.d / 2 }; };
   const cp = { x: 0, y: 0, d: 0, id: null };
   canvas.addEventListener('pointerdown', e => { if (!room.on) return; if (decor.on) { e.stopImmediatePropagation(); aim(e); refresh(); if (e.button === 2) return choose(null); if (decor.sel) { if (e.pointerType === 'mouse') putDown(); else decor.down = true; } else if (decor.cell) { const i = under(decor.cell.x, decor.cell.z); if (i >= 0) decor.tool ? clearOut(i) : liftUp(i); } return; } if (e.pointerType === 'mouse') { cp.x = e.clientX; cp.y = e.clientY; cp.d = 0; cp.id = e.pointerId; if (target?.hold && e.button === 0) press(); } }, true);
-  canvas.addEventListener('pointermove', e => { if (!room.on) return; if (decor.on) { if (e.pointerType === 'mouse' || decor.down) aim(e); refresh(); return; } if (cp.id !== null) cp.d += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0); if (locked()) look(-(e.movementX || 0) * .0023, (e.movementY || 0) * .0021); }, true);
+  canvas.addEventListener('pointermove', e => { if (!room.on) return; if (decor.on) { if (e.pointerType === 'mouse' || decor.down) aim(e); refresh(); return; } if (cp.id !== null) cp.d += Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0); if (locked()) { const mx = e.movementX || 0, my = e.movementY || 0; if (performance.now() - lockAt > 120 && Math.abs(mx) < 260 && Math.abs(my) < 260) look(-mx * .0023, my * .0021); } }, true);
   addEventListener('pointerup', e => { decor.down = false; if (!room.on || decor.on || cp.id === null || e.pointerId !== cp.id) return; cp.id = null; if (pouring) return stopPour(); if (cp.d < 7 && e.target === canvas && e.button === 0) { if (!locked()) lock(); press(); stopPour(); } });
   addEventListener('wheel', e => { if (decor.on) decor.zoom = clamp(decor.zoom + Math.sign(e.deltaY) * .08, .55, 1.25); }, { passive: true });
+  let lockAt = 0; document.addEventListener('pointerlockchange', () => lockAt = performance.now());
   const locked = () => document.pointerLockElement === canvas, unlock = () => { if (locked()) document.exitPointerLock?.(); }; function lock() { try { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* not allowed here: dragging still works */ } }
 
   /* ---- being there ---- */
   function look(a, b) { P.yaw += a; P.pitch = clamp(P.pitch + b, -.7, 1.25); if (lean > .5) { aimS.x = clamp(aimS.x - a * .35, -.12, .12); aimS.z = clamp(aimS.z + b * .35, -.12, .12); } }
   let target = null, prompts = [], near0 = .5, fov0 = 29, tScan = 0;
   function points() {
-    const L0 = room.eat ? kitchenPoints() : []; L0.push({ x: 0, y: 1.4, z: room.d / 2, r: .8, label: shift && !fol() && !net()?.partners() ? 'Close early and step out' : 'Step outside', act: leaveRoom });
+    const L0 = room.eat ? kitchenPoints() : []; if (room.eat) counter(L0); L0.push({ x: 0, y: 1.4, z: room.d / 2, r: .8, label: shift && !fol() && !net()?.partners() ? 'Close early and step out' : 'Step outside', act: leaveRoom });
     if (room.eat && !shift && !own) L0.push({ x: -1.6, y: 1.5, z: room.d / 2, r: .6, label: 'Open the doors to guests', act: openShift });
     if (!shift && !own) L0.push({ x: 1.6, y: 1.5, z: room.d / 2, r: .6, label: 'Decorate this room', act: () => decorate(true) });
     for (const g of guests) { if (g.st === 'wait') { const ok = held?.userData.id === g.want; L0.push({ x: g.x, y: .85, z: g.z, r: .45, d: 2.4, label: ok ? `Serve the ${DISHES[g.want].n.toLowerCase()}` : `Wants ${DISHES[g.want].n.toLowerCase()}`, act: () => { if (!ok) return; const d = held; hold(null); serve(g, d); } }); } else if (g.st === 'home') L0.push({ x: g.x, y: .9, z: g.z, r: .4, label: 'Say hello', act: () => { bubble(g, `<span>${pick(cosiness(room.data) > 28 ? ['I never want to leave this room.', 'Look what you have done with the place!', 'Sit, sit. The kettle is on.'] : ['It is a bit bare, but it is ours.', 'A rug would help. Or a cat.', 'Could we hang a lantern there?'])}</span>`, 'talk'); g.bt = 3.4; sfx.get(); } }); }
     for (const a of acts) { const lab = { koto: 'Play the koto', drum: 'Hit the drum', drums: 'Hit the drum', cat: 'Stroke the cat', futon: 'Lie down for a while', kotatsu: 'Warm your knees', irori: 'Warm your hands' }[a.id]; L0.push({ x: a.x, y: a.id === 'cat' ? .3 : .5, z: a.z, r: .42, label: lab, act: () => { if (a.id === 'koto') [0, 2, 4, 5, 4, 2, 3, 0].slice(Math.random() * 3 | 0).forEach((n, i) => setTimeout(() => audio.note(n), i * 230)); else if (a.id.startsWith('drum')) audio.drum(1); else if (a.id === 'cat') { sparks.burst(a.x, .55, a.z, 0xff7a9a, 8, .5, 1, .07, -.7); sfx.get(); toast(pick(['It purrs like a small boat', 'One eye opens, then closes', 'It has decided you may stay'])); } else if (a.id === 'futon') { rest(); } else { S.hp = Math.min(100 + S.up.heart * 25, S.hp + 20); hud(); toast('Warm all the way through'); } } }); }
     return L0;
   }
+  /* over the counter in one go: from the guests' side to the stove and back */
+  let hop = null; const over = z => () => { let x = clamp(P.x, -room.w / 2 + .8, room.w / 2 - .8), k = 0; while (!free(x, z) && k++ < 60) x += (x > 0 ? -.15 : .15); if (free(x, z)) { hop = { x, z }; sfx.step('wood', 1); } };
+  function counter(L0) {
+    const front = P.z > -2.3 && P.z < .5, back = P.z <= -2.3; if (!front && !back) return; const x = clamp(P.x, -4.6, 4.6);
+    L0.push({ x, y: 1.0, z: -2.3, r: .5, d: 2.4, low: true, label: front ? held ? 'Take it behind the counter' : 'Go behind the counter' : held ? 'Carry it out to the guests' : 'Go out to the guests', act: over(front ? -3.6 : -1.0) });
+  }
   const press = () => { const p = target; if (!p) return; if (!p.hold) target = null; tScan = 0; const was = room.eat && K ? STN.map(sig) : null; p.act(); if (was) STN.forEach((n, i) => { if (sig(n) !== was[i]) bump(n); }); };
   function step(dt, ix, iz, t, paused) {
-    if (!paused && !decor.on) {
+    if (hop && !paused) { const dx = hop.x - P.x, dz = hop.z - P.z, d = Math.hypot(dx, dz), m = Math.min(d, dt * 7.5); if (d < .03) hop = null; else { P.x += dx / d * m; P.z += dz / d * m; } P.bob += dt * 6; tScan = 0; }
+    if (!paused && !decor.on && !hop) {
       const syr0 = room.eat && K.grid.st === 'syrup' && !away(); lean += ((syr0 && Math.hypot(P.x - 1.07, P.z + 5) < 1.9 ? 1 : 0) - lean) * Math.min(1, dt * 3.4); if (lean < .5) { aimS.x = aimS.z = 0; if (pouring) stopPour(); }
       const sp = 2.9 * (1 + S.up.boots * .06) * (1 - lean), c = Math.cos(P.yaw), s = Math.sin(P.yaw), mx = (ix * c + iz * s) * sp * dt, mz = (-ix * s + iz * c) * sp * dt, ox = P.x, oz = P.z; if (free(P.x + mx, P.z) || !free(P.x, P.z)) P.x += mx; if (free(P.x, P.z + mz) || !free(P.x, P.z)) P.z += mz;
       for (const g of guests) if (g.mv) { const dx = P.x - g.x, dz = P.z - g.z, d = Math.hypot(dx, dz); if (d < .62 && d > .01) { const x = P.x + dx / d * (.62 - d), z = P.z + dz / d * (.62 - d); if (free(x, z)) { P.x = x; P.z = z; } } }
@@ -288,13 +296,13 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
     }
     camera.updateMatrixWorld();
     if ((tScan -= dt) < 0) { tScan = .06; prompts = points(); }
-    target = null; if (!decor.on && !paused) { const d = camera.getWorldDirection(v2); let best = 1e9; for (const p of prompts) { v.set(p.x, p.y, p.z).sub(camera.position); const l = v.length(), flat = Math.hypot(p.x - P.x, p.z - P.z); if (flat > (p.d || 2.05) + p.r * .5) continue; const a = Math.acos(clamp(v.dot(d) / l, -1, 1)) - Math.atan(p.r / l), w = a + flat * .03; if (a < .16 && w < best) { best = w; target = p; } } if (lean > .6) target = prompts.find(p => p.hold) || target; }
+    target = null; if (!decor.on && !paused) { const d = camera.getWorldDirection(v2); let best = 1e9; for (const p of prompts) { v.set(p.x, p.y, p.z).sub(camera.position); const l = v.length(), flat = Math.hypot(p.x - P.x, p.z - P.z); if (flat > (p.d || 2.05) + p.r * .5) continue; const a = Math.acos(clamp(v.dot(d) / l, -1, 1)) - Math.atan(p.r / l), w = a + flat * .03 + (p.low ? .5 : 0); if (a < .4 && w < best) { best = w; target = p; } } if (lean > .6) target = prompts.find(p => p.hold) || target; }
     const bar = target?.bar?.(), el = $('meter'); el.style.display = bar ? 'block' : 'none'; if (bar) { el.style.setProperty('--v', clamp(bar[0]) * 100 + '%'); el.style.setProperty('--a', bar[1] * 100 + '%'); el.style.setProperty('--b', bar[2] * 100 + '%'); el.style.top = lean > .5 ? '76%' : ''; document.body.classList.toggle('lean', lean > .5); el.classList.toggle('hot', bar[0] >= bar[1] && bar[0] <= bar[2]); }
     U.uHero.value.set(P.x, 1, P.z);
     dayIn.update(sky, room);
   }
   function lens() { camera.near = decor.on ? .3 : .045; camera.far = decor.on ? 60 : 40; camera.fov = decor.on ? 34 : innerWidth < innerHeight ? 74 : 60; camera.updateProjectionMatrix(); }
-  const toDoor = () => { P.x = 0; P.z = room.d / 2 - .9; P.yaw = 0; P.pitch = .12; };
+  const toDoor = () => { hop = null; P.x = 0; P.z = room.d / 2 - .9; P.yaw = 0; P.pitch = .12; };
   function enter(kind, key, name, visit, sid) {
     if (kind !== 'eat' && !Object.hasOwn(HOMES, kind)) return; swap(() => {
       if (room.on) quit(); own = visit?.tag || null; boss = null; const q = own ? { id: visit.d.at || own, key: visit.d.pk || String(key) } : net().share.room(kind, key ?? 'eat', sid) || {}; at_ = q.id; pkey = q.key; room.key = String(key ?? 'eat'); ver = {}; wr = {}; const vd = visit?.d; E = own && kind === 'eat' ? { name, stock: { rice: 0, herb: 0, fish: 0 }, menu: vd.menu.filter(k => DK.includes(k)), price: vd.price, rep: 0, nights: 1, best: 0, helper: false, room: vd.room } : q.E || S.eat; room.rev = own ? net().pals.get(own)?.blobs[room.key]?.n : 0; room.was = own ? JSON.stringify(vd.room || vd) : '';

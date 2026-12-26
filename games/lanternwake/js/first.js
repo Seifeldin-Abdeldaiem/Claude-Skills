@@ -18,7 +18,7 @@ export function initFirst(G) {
   ];
   /* somebody who is already far into things does not need this */
   const past = () => S.served > 3 || S.deepest > 0 || S.eat.nights > 0 && S.intro < 5;
-  const on = () => S.intro < STEPS.length, early = () => on() && S.intro < 2;
+  const on = () => S.intro < STEPS.length, early = () => on() && S.intro < 2 && G.mode === 'surface';
   function draw() {
     const e = early(); body.toggle('early', e); hint.classList.toggle('on', e && !G.scene && !G.paused); if (shown === S.intro) return; shown = S.intro; if (!e) return;
     hint.innerHTML = `<b>${STEPS[S.intro].d}</b><button type="button">Skip</button>`; hint.querySelector('button').onclick = skip;
