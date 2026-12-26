@@ -29,7 +29,7 @@ const SOWN = /^(rib|fruit|sakura|maple|gold|oak|pine|bamboo|bush|azalea|redbush|
 const off = ([a, b, c, d], x, z) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - u * t, z - b - v * t); };
 /* how high the grass stands: a soft lawn along a way that was cut, and it rises again over a few paces, so that no wall of blades begins at an edge */
 let near = null; /* how far the next road is, once there is one */
-export const trim = (x, z) => { let k = near && !(x > -48 && x < 104 && z > -47 && z < 47) ? .5 + .5 * smooth(1.8, 7.2, near.at(x, z) + .6 * Math.sin(x * .9 + z * .7)) : 1; for (const w of LAWN) if (!w[5] && x > Math.min(w[0], w[2]) - 8 && x < Math.max(w[0], w[2]) + 8 && z > Math.min(w[1], w[3]) - 8 && z < Math.max(w[1], w[3]) + 8) k = Math.min(k, (w[7] || .36) + (1 - (w[7] || .36)) * smooth(w[4] - .8, w[4] + 3.6, off(w, x, z) + .5 * Math.sin(x * 1.3 + z * .9))); return k; };
+export const trim = (x, z) => { let k = near && !(x > -48 && x < 104 && z > -47 && z < 47) ? .40 + .60 * smooth(1.6, 6.4, near.at(x, z) + .6 * Math.sin(x * .9 + z * .7)) : 1; for (const w of LAWN) if (!w[5] && x > Math.min(w[0], w[2]) - 8 && x < Math.max(w[0], w[2]) + 8 && z > Math.min(w[1], w[3]) - 8 && z < Math.max(w[1], w[3]) + 8) k = Math.min(k, (w[7] || .60) + (1 - (w[7] || .60)) * smooth(w[4] - 1.6, w[4] + 5.2, off(w, x, z) + .5 * Math.sin(x * 1.3 + z * .9))); return k; };
 
 /* kind, x, z, size, turn, how far it is sunk, how high for its size */
 const DRY = [.80, .86, 1.06], WET = [.60, .68, .92], STONES = [
