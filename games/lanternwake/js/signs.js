@@ -85,5 +85,6 @@ export function initSigns(scene, list, hAt) {
   const made = new Map();
   /* called now and then: at most one new post is built each time */
   function tick(x, z) { let one = false; for (const s of list) { const d = hyp(s.x - x, s.z - z), on = d < 62; let o = made.get(s); if (on && !o && !one) { one = true; if (!drawn) { drawn = 1; paint(); } made.set(s, o = build(s)); } if (!o) continue; if (on && !o.parent) scene.add(o); else if (!on && o.parent) o.removeFromParent(); } }
+  /* the first one is carved before anybody sets out, so that no step on the road has to wait for it */ if (list[0]) { const o = build(list[0]); made.set(list[0], o); scene.add(o); }
   return { tick, list, made };
 }

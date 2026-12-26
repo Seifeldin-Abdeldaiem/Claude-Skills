@@ -91,7 +91,7 @@ export function buildWorld(gfx, extraLights) {
   }
 
   /* ---- scatter helpers ---- */
-  const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), slimM = surf('solid', { nocut: true, whole: true, slim: 1.3 }), F = makeFlora(surf('solid', { nocut: true, whole: true, slim: 1.15 }), noCut, surf('solid', { nocut: true, whole: true })), farM = surf('solid', { far: true });
+  const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), slimM = surf('solid', { nocut: true, whole: true, slim: 1.75 }), F = makeFlora(surf('solid', { nocut: true, whole: true, slim: 1.15 }), noCut, surf('solid', { nocut: true, whole: true })), farM = surf('solid', { far: true });
   /* how far off a thing is still drawn, by kind */
   const FAR = { grit: 26, flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 76, kerbB: 76, rock: 108, ropepost: 80, rope: 80, wash: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100, vine: 60, face: 128, rib: 260, heap: 80, pots: 70, picnic: 70, mile: 60, pinwheels: 80 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
   for (const v of F.rock) { const g = v[0][0]; g.userData.far = lite(g, .3); } /* small stones far off and in the water */
