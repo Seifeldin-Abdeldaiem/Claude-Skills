@@ -325,11 +325,11 @@ export function buildWorld(gfx, extraLights) {
   const walkable = (x, z) => inside(x, z) && !solid[idx(x, z)] && tile[idx(x, z)] !== T.water;
   /* ease a round body out of whatever it touches, so it slides along instead of stopping. Returns how deep it still is. */
   const RIM = H - 3, hard = (x, z) => x < -RIM || x > RIM || z < -RIM || z > RIM || own[idx(x, z)] || tile[idx(x, z)] === T.water && hAt(x, z) < WADE;
-  const slide = (p, r) => {
+  const slide = (p, r, y = -99) => {
     let deep = 0; for (let it = 0; it < 4; it++) {
       deep = easeCells(p, r, hard, 1);
       const l = shapes.get(Math.floor(p.x / 4) * 1000 + Math.floor(p.z / 4)); if (l) for (const s of l) {
-        if (s.n?.until || s.n?.gone) continue; let dx = p.x - s.x, dz = p.z - s.z;
+        if (s.n?.until || s.n?.gone || y > s.top - .24) continue; let dx = p.x - s.x, dz = p.z - s.z;
         if (s.r) { const d = Math.hypot(dx, dz), o = s.r + r - d; if (o <= 0) continue; if (d < 1e-4) { dx = 1; dz = 0; } const k = o / (d || 1); p.x += dx * k; p.z += dz * k; deep = Math.max(deep, o); continue; }
         const qx = Math.max(-s.hw, Math.min(s.hw, dx)), qz = Math.max(-s.hd, Math.min(s.hd, dz)), ex = dx - qx, ez = dz - qz, d = Math.hypot(ex, ez); if (d >= r) continue;
         if (d > 1e-4) { const k = (r - d) / d; p.x += ex * k; p.z += ez * k; deep = Math.max(deep, r - d); } else { const ox = s.hw + r - Math.abs(dx), oz = s.hd + r - Math.abs(dz); if (ox < oz) p.x += ox * (dx < 0 ? -1 : 1); else p.z += oz * (dz < 0 ? -1 : 1); deep = Math.max(deep, Math.min(ox, oz)); }
@@ -338,6 +338,8 @@ export function buildWorld(gfx, extraLights) {
     }
     return deep;
   };
+  /* the top of a crate or a rock, for feet that have already got up there (weight.js measures s.top; without one a thing cannot be stood on) */
+  const topAt = (x, z, y) => { let t = -99; const l = shapes.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)); if (l) for (const s of l) if (s.top != null && y > s.top - .26 && s.top > t && !s.n?.until && !s.n?.gone && (s.r ? (x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < (s.r + .1) * (s.r + .1) : Math.abs(x - s.x) < s.hw + .12 && Math.abs(z - s.z) < s.hd + .12)) t = s.top; return t; };
   const ringG = new THREE.RingGeometry(.5, .6, 28).rotateX(-Math.PI / 2);
   const fishing = [[-1.4, 111], [1.4, 113], [-19.6, 109], [19.6, 109], [-21.4, 113], [-52, 76], [-72, 63], [riverX(20) + 5, 20], [riverX(-28) - 5, -28], [riverX(38) + 5, 38], [-10, 106], [-20, -10], [30, 35.6], ...far.fishing].map(([x, z]) => {
     let px = x, pz = z; for (let r = 0; r < 24 && !walkable(px, pz); r++) { px = x + Math.cos(r * 2.4) * r * .35; pz = z + Math.sin(r * 2.4) * r * .35; }
@@ -426,7 +428,7 @@ export function buildWorld(gfx, extraLights) {
   const hill = (x, y, z, dx, dy, dz, d) => { for (let t = 2; t <= d; t += .6) if (hAt(x + dx * t, z + dz * t) > y + dy * t + .15) return Math.max(3.2, t - .9); return d; };
   /* for whoever leaves the road */
   const onRoad = (x, z) => { const t = get(x, z); return t === T.road || t === T.paving || t === T.wood; }, tall = (x, z) => occ[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)] > 216, qo = { x: 0, z: 0 }, open = (x, z) => { qo.x = x; qo.z = z; return inside(x, z) && slide(qo, .28) < .02 && Math.hypot(qo.x - x, qo.z - z) < .05; };
-  return { shops, onRoad, tall, open, hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => things.filter(h => h.name === name), base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, throng, cheer: v => { throng.cheer = Math.max(throng.cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
+  return { shops, onRoad, tall, open, hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => name ? things.filter(h => h.name === name) : things, shapes, snowy: far.white, topAt, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, throng, cheer: v => { throng.cheer = Math.max(throng.cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };
