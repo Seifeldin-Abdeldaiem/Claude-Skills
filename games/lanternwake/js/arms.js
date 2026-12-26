@@ -19,7 +19,7 @@ export const ARMS = {
   hammer: { n: 'Temple Bell Hammer', d: 'A cracked bell on a long handle. Slow, and nobody stays standing when it rings.', good: 'Best against shields and brutes', at: 'The smithy, once you have seen floor 4', c: 0xffd27a, stat: [5, 1, 3],
     r: 2.55, cos: -.1, m: [2.05, 2.05, 3.15], d: [.60, .60, .84], hit: [.25, .25, .36], cool: [.68, .68, 1.02], push: [9, 9, 13], heavy: 1, close: 1.6, leap: 4.6 },
   fan: { n: 'Storm Fan', d: 'Paper, bamboo and a bad temper. The gust throws the dead into walls and into each other.', good: 'Best when there are too many', at: 'A gift from the town for three stamps', c: 0xbdf0e0, stat: [2, 4, 4],
-    r: 4.0, cos: .55, m: [.86, .86, 1.3], d: [.34, .34, .60], hit: [.10, .10, .23], cool: [.36, .36, .72], push: [13, 13, 12], close: 0, leap: 0 },
+    r: 4.0, cos: .55, m: [.86, .86, 1.3], d: [.34, .34, .60], hit: [.10, .10, .23], cool: [.36, .36, .72], push: [14, 14, 14], close: 0, leap: 0 },
   bow: { n: 'Firefly Bow', d: 'The arrows light themselves. Three at once when you take your time.', good: 'Best from far away', at: 'In a chest in the Gloamwood', c: 0xffb040, stat: [2, 3, 5],
     r: 11.5, shot: 1, m: [.82, .82, .60], d: [.42, .42, .58], hit: [.16, .16, .25], cool: [.46, .46, .74], push: [4, 4, 6], close: 0, leap: 0 },
   flail: { n: 'Stray Lantern', d: 'It broke its chain and followed somebody home. Drags the dead together, then goes round twice.', good: 'Best for gathering a crowd', at: 'In a chest on floor 3 of the Hollow, or deeper', c: 0xffa050, stat: [3, 2, 4],

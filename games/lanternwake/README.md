@@ -86,6 +86,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `travel.js` waystones, signposts, the clouds over unwalked country, and what the far quiet places do. Saved as `S.ways`, `S.fog`, `S.spotN`; `mendTravel` fills them in for older worlds. `mendLand` in `land.js` lays an old 22 x 22 plot out on the 52 x 30 one.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.
 - `share.js` places owned together and how two edits are merged.
+- `arms.js` the nine weapons: numbers, shapes, icons, and joining one to a body so it costs no extra draw. `moves.js` how each is swung and held. `brawl.js` whom it reaches and the light it makes. `armory.js` finding, forging, choosing. A new weapon is an entry in `ARMS`, a shape, a move, a `SHOW` and a sound in `sfx.arm`; append it at the end, its place in the list is what friends are sent.
 - `fight.js` swings, abilities, targets, levels. `foes.js` enemy types and attack shapes. `decals.js` every combat shape in one draw call.
 - `eggs.js` nests, hearth, hatching, companions, treasure. `critters.js` the twelve eggs and creatures. `vault.js` rune floors and vents. `trades.js` ranks.
 - `land.js` building outside. `cave.js` the Hollow. `fx.js`, `audio.js`, `icons.js`, `mb.js` particles and water, sound, icons, mesh building.
