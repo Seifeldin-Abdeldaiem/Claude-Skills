@@ -97,7 +97,7 @@ export function buildWorld(gfx, extraLights) {
   for (const v of F.rock) { const g = v[0][0]; g.userData.far = lite(g, .3); } /* small stones far off and in the water */
   const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb', 'vine']);
   for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: k === 'grass' ? 1 : 0, vary: VARY[k], tinted: k !== 'rock' }));
-  const kind = (n, geo, m = solidM, o) => B.kind(n, [[geo, m]], o);
+  const kind = (n, geo, m = solidM, o) => { if (F[n] || named.has(n)) console.error('two models are called ' + n); named.add(n); return B.kind(n, [[geo, m]], o); }, named = new Set();
   const lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   const occ = new Uint8Array(SN * SN);
   const shade = (x, z, w, d, v = 1) => { v *= 255; for (let a = Math.floor((x - w / 2 + H) * 2); a < (x + w / 2 + H) * 2; a++) for (let b = Math.floor((z - d / 2 + H) * 2); b < (z + d / 2 + H) * 2; b++) if (a >= 0 && b >= 0 && a < SN && b < SN) occ[b * SN + a] = Math.max(occ[b * SN + a], v); };
