@@ -6,7 +6,7 @@ export const HOME_KEY = 999999;
 const LW = 52, LD = 30;
 /* foot: metres outside, room: metres inside, need: what the pile takes, opens: what one feels the morning after */
 export const STAGES = [
-  { id: 'home0', n: 'Lean-to', a: 'a lean-to', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A mat and a chest', 'Sleep here, and look in the chest each morning.'] },
+  { id: 'home0', n: 'Lean-to', a: 'a lean-to', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
   { id: 'home1', n: 'Cottage', a: 'a cottage', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
   { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
   { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
@@ -126,7 +126,7 @@ export const boon = (S, night, dish) => !!S.home && S.home.ate === night && S.ho
 /* ---- the room ---- */
 /* pieces every stage brings, with the corner they like best. They may be moved, never sold */
 const BRINGS = [
-  [['mat', .5, .5, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0]],
+  [['mat', 0, 0, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0]],
   [['stove', 4, 0, 0], ['fern', 0, 5, 0]],
   [['rug', 3, 3.5, 0], ['ikebana', 7.5, 0, 0]],
   [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0]],
@@ -136,6 +136,6 @@ const BRINGS = [
 export const OWN = ['mat', 'keep', 'stove', 'pantry', 'guest', 'ladder'];
 /* add what a stage brings to a room that may already be full of things. put(room, piece, w, d) finds the nearest free place, or null */
 export function furnish(data, from, to, put) {
-  let n = 0; for (let s = from + 1; s <= to; s++) { const [w, d] = STAGES[s].room; if (s === 1) for (const i of data.items) if (i[0] === 'mat') i[0] = 'futon'; for (const p of BRINGS[s]) { if (OWN.includes(p[0]) && data.items.some(i => i[0] === p[0])) continue; const q = put(data.items, p, w, d); if (q) { data.items.push(q); n++; } } }
+  let n = 0; for (let s = from + 1; s <= to; s++) { const [w, d] = STAGES[s].room; if (s === 1) for (const i of data.items) if (i[0] === 'mat') i[0] = 'dbed'; for (const p of BRINGS[s]) { if (OWN.includes(p[0]) && data.items.some(i => i[0] === p[0])) continue; const q = put(data.items, p, w, d); if (q) { data.items.push(q); n++; } } }
   return n;
 }

@@ -23,6 +23,7 @@ import { closeBy, nearest } from './near.js';
 import * as audio from './audio.js';
 import { freshHome, mendHome, boon } from './homes.js';
 import { initHome } from './homelife.js';
+import { initBed } from './bed.js';
 import { initInside, freshEat, HALL, freshRoom } from './inside.js';
 import { initNet } from './net.js';
 import { Decals, D } from './decals.js';
@@ -252,8 +253,10 @@ function shopPanel() {
   const rows = [['wood', 5, 2], ['stone', 6, 3], ['herb', 14, 6], ['rice', 12, 5], ['fish', 20, 9], ['ember', 26, 11]];
   openPanel('Nori\'s crates', `<p class="purse">You have ${S.coins} ${COIN}</p>${rows.map(([k, b, v]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${k} <small>You have ${S.inv[k]}</small></div><button data-b="${k}" ${S.coins >= b ? '' : 'disabled'}>Buy ${b}</button><button class="alt" data-s="${k}" ${S.inv[k] ? '' : 'disabled'}>Sell ${v}</button></div>`).join('')}`, () => $('panelBox').querySelectorAll('[data-b],[data-s]').forEach(el => el.onclick = () => { const k = el.dataset.b || el.dataset.s, r = rows.find(q => q[0] === k); if (el.dataset.b) { if (S.coins < r[1]) return; S.coins -= r[1]; S.inv[k]++; } else { if (!S.inv[k]) return; S.inv[k]--; S.coins += r[2]; } sfx.coin(); save(); hud(); const at = $('panelBox').scrollTop; shopPanel(); $('panelBox').scrollTop = at; }));
 }
-function restPanel() { openPanel(mode === 'inside' ? 'Sleep a while' : 'Nine rooms', '<p>Resting heals you. Time moves on, and so do the neighbours.</p>' + restRows(sky), () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); restFor(+b.dataset.h); })); }
-function restFor(h) { const turn = () => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Day ${sky.night}`); sfx.get(); hud(); save(); }; if (h || !homely.sleep(turn)) fadeSwap(turn); }
+function restPanel() { if (net.live().length) return restTogether(); openPanel(mode === 'inside' ? 'Sleep a while' : 'Nine rooms', '<p>Resting heals you. Time moves on, and so do the neighbours.</p>' + restRows(sky), () => $('panelBox').querySelectorAll('[data-h]').forEach(b => b.onclick = () => { closePanel(); restFor(+b.dataset.h); })); }
+function restFor(h) { const turn = () => { S.time = h ? S.time + h * NIGHT / 12 : (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); net.slept(); if (h !== 1) { const k = Object.keys(WEATHER); sky.set(k[Math.random() * k.length | 0], 140, true); } banner(h ? 'Rested' : `Day ${sky.night}`); sfx.get(); hud(); save(); }; if (!h && bed.go()) return; if (h || !homely.sleep(turn)) fadeSwap(turn); }
+/* with friends about, the clock belongs to everybody: a rest heals you, and only the whole island going to bed brings the morning */
+function restTogether() { openPanel('Go to bed', '<p>Morning comes when everybody on the island is in bed.</p><button class="big" id="tobed">Go to bed</button><button class="big alt" id="nap">Rest your eyes for a moment</button>', () => { $('tobed').onclick = () => { closePanel(); restFor(0); }; $('nap').onclick = () => { closePanel(); S.hp = maxHp(); sfx.get(); toast('That did you good'); hud(); save(); }; }); }
 const people = initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has, pay, toast, banner, save, hud, sparks, sfx, chirp: p => audio.chirp(p), homes: () => homes(S.land), services: { smith: () => smithPanel(), bench: () => benchPanel(), rest: restPanel, shop: shopPanel } });
 const journal = () => night.journal((html, wire) => openPanel('Journal', html, () => wire($('panelBox'))), () => [quests.page(), el => el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { quests.follow(b.dataset.f); sfx.tick(); hud(); questT = performance.now() + 9000; journal(); })]);
 
@@ -339,7 +342,7 @@ function die() {
 /* ---------- friends ---------- */
 const hop = (x, z, name, by) => fadeSwap(() => { if (mode === 'cave') { trip.home(); gloam.home(); } stand(); people.stop(); toTown(); let a = x, b = z; for (let r = by ? 1.3 : 0, t = 0; r < 12 && !canStand(a = x + Math.sin(t) * r, b = z + Math.cos(t) * r); t += .9, r += .12); player.x = a; player.z = b; player.y = world.groundY(a, b); player.ry = player.face = Math.atan2(x - a, z - b) || 0; eggs.warp(); snapCamera(); if (name) banner(name); hud(); });
 const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, sparks, toast, banner, openPanel, closePanel, save, hud, give, ITEMS, player, kill: (z, i) => kill(z, i), land: (...a) => fight.land(...a), fx: (...a) => fight.friend(...a), goDown, ring: ringSpot,
-  get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
+  bed: () => bed, get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
   busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !fishing && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
   moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
   fest: (...a) => fest?.heard(...a),
@@ -350,7 +353,7 @@ const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, s
   lamp: (i, p) => { const q = U.uDynP.value[i]; if (!p) { q.w = 0; return; } q.set(p.x, p.y + 1.9, p.z, level ? 11 : 7.5); level ? U.uDynC.value[i].set(2.7, 1.62, .73, 0) : U.uDynC.value[i].set(.95, .52, .19, 0); },
   motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: armN(S.arm) << 4, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0) | armN(S.arm) << 4, held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
 if (S.landAt) build.use(net.share.home(), net.share.split());
-let homely = { sleep: () => false, faint: () => false, fed: () => false, prompt: () => null, quest: () => null, tick() {}, show: null };
+let bed = null, homely = { sleep: () => false, faint: () => false, fed: () => false, prompt: () => null, quest: () => null, tick() {}, show: null };
 
 /* ---------- actions ---------- */
 /* something done with the whole body for a moment: chop, pick, reel (see rig.js). It starts partway into the wind-up, so it answers at once */
@@ -480,6 +483,8 @@ const vault = initVault({ decals, sparks, sfx, toast, banner, player, hurt, from
 fest = initFest({ S, world, player, sparks, decals, sfx, audio, camera, toast, banner, save, hud, COIN, mode: () => mode, did: k => night.did(k), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), still: () => { keys.clear(); stick.x = stick.y = 0; stick.id = null; $('joy').style.display = 'none'; document.exitPointerLock?.(); } });
 night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN, maxHp, mode: () => mode, night: () => net.night, rest: () => rest, land: () => build.land.items.length, fest: () => fest, odd: () => odd, spots: SPOTS.length });
 homely = initHome(Object.assign(Object.create(teller, {}), { W, build, net, inner, HALL, ITEMS, COIN, has, pay, costText, maxHp, fresh: !data, swap: f => fadeSwap(f), leaveAll: () => { stand(); people.stop(); toTown(); player.go = 0; }, snap: () => snapCamera(), warp: () => eggs.warp(), refresh: () => build.use(net.share.home(), net.share.split()), rest: () => restPanel(), sleep: () => restFor(0), follow: id => { quests.follow(id); questT = performance.now() + 14000; hud(); }, sell: () => quests.stall(), busy: () => paused || travelling || build.on || !!people.cur || !!rest || !!fest?.on || inner.decor.on || !!inner.shift || !!level }));
+bed = initBed(Object.assign(Object.create(teller, {}), { inner, net, homely, swap: f => fadeSwap(f), travelling: () => travelling, warp: () => eggs.warp(), grows: () => !!homely.plan?.ready && !inner.own, grown: () => homely.grown(), leaveAll: () => { stand(); people.stop(); toTown(); player.go = 0; }, outdoors: () => { const q = world.snap(player.x, player.z + 1); if (q) { player.x = q[0]; player.z = q[1]; } snapCamera(); }, weather: () => Math.random() * Object.keys(WEATHER).length | 0,
+  morning: kd => { S.time = (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); sky.set(Object.keys(WEATHER)[kd], 140, true); banner(`Day ${net.night}`); sfx.get(); hud(); save(); } }));
 const quests = initQuests({ S, W, world, player, spirits, tale, witch, homely, get people() { return people; }, get eggs() { return eggs; }, get night() { return night; }, get fest() { return fest; }, get first() { return first; }, face: id => people.face(id), person: () => S.track === 'who' && people.by[S.who] });
 const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on || homely.show), wear: () => armory.dress(), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
@@ -521,6 +526,7 @@ function dash() { if (mode !== 'inside' && !paused && !people.cur && !rest && pl
 const keys = new Set(), stick = { x: 0, y: 0, id: null, ox: 0, oy: 0 };
 addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.key !== 'Escape') return; if (book.key(e, e.key.toLowerCase()) || !started) return; if (e.key === 'Enter' && !paused && !people.cur && !build.on && !inner.decor.on) { e.preventDefault(); return net.chat(); }
+  if (bed.on && !paused && /^(e|escape)$/i.test(e.key)) { e.preventDefault(); if (!e.repeat) bed.up(); return; }
   if (mode === 'inside' && !paused) { const q = e.key.toLowerCase(); if (q.startsWith('arrow') || q === ' ') e.preventDefault(); keys.add(q); if (!e.repeat) { const t = TABS.find(t => t[3].toLowerCase() === q); if (q === 'tab' || q === 'escape') { e.preventDefault(); inner.decor.on ? inner.key(q) : menu(); } else if (t && !inner.decor.on) book.toggle(t[0]); else inner.key(q); } return; }
   if (people.cur) { const q = e.key.toLowerCase(); e.preventDefault(); if (e.repeat) return; if (q === 'escape') people.stop(); else if (q === 'e' || q === 'enter' || q === ' ') people.enter(); else if (q === 'w' || q === 'arrowup' || q === 'a' || q === 'arrowleft') people.move(-1); else if (q === 's' || q === 'arrowdown' || q === 'd' || q === 'arrowright') people.move(1); else if (+q > 0) people.choose(+q - 1); return; }
   if (build.on) { const q = e.key.toLowerCase(); if (q.startsWith('arrow')) e.preventDefault(); keys.add(q); if (!e.repeat) build.key(q); return; }
@@ -654,7 +660,7 @@ function tread() {
 const sole = (x, z) => { if (mode === 'cave') return 0; const y = world.groundY(x, z); return y < player.y - .30 ? player.y : y; };
 function step(dt) {
   const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
-  homely.tick(paused ? 0 : dt, !paused && !build.on && !people.cur && !travelling);
+  bed?.tick(real); homely.tick(paused ? 0 : dt, !paused && !build.on && !people.cur && !travelling);
   if (!paused) {
     S.time = (S.time || 0) + dt;
     let ix = stick.x, iz = stick.y;
@@ -767,7 +773,7 @@ else if (homely.at.on && !S.landAt) { homely.stand(2.2); snapCamera(); }
 setInterval(() => started && save(), 8000);
 /* once per world: there is far more than the town */
 setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);
-window.__lw = { get homely() { return homely; }, armory, hero,
+window.__lw = { get homely() { return homely; }, get bed() { return bed; }, armory, hero,
   panels: { smith: smithPanel, bench: benchPanel, shop: shopPanel, rest: restPanel, cave: cavePanel },
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,

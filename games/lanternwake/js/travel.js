@@ -26,7 +26,7 @@ export function initTravel(G) {
   const { world, S, player, sfx, audio, sparks, toast, banner, hop, sit, openPanel, save, hud, near } = G, far = world.far, fog = new Fog(S.fog); let t = 0, dirty = 0;
   const known = () => far.ways.filter(w => S.ways.includes(w.id)), known1 = id => S.ways.includes(id);
   function tick(dt) {
-    if ((t -= dt) > 0) return; t = .4; if (fog.lift(player.x, player.z, 37)) { S.fog = fog.text(); if (++dirty > 12) { dirty = 0; save(); } }
+    if ((t -= dt) > 0) return; t = .4; far.posts.tick(player.x, player.z); if (fog.lift(player.x, player.z, 37)) { S.fog = fog.text(); if (++dirty > 12) { dirty = 0; save(); } }
     for (const w of far.ways) if (Math.abs(w.x - player.x) < 3.4 && Math.abs(w.z - player.z) < 3.4 && !S.ways.includes(w.id)) { S.ways.push(w.id); audio.chime(); for (let i = 0; i < 3; i++) sparks.burst(w.x, player.y + .6 + i * .6, w.z, 0x8fe8ff, 22, 2.4, 1.2, .22, -.6); banner('Waystone lit'); toast(`${w.n}: tap this stone on the map to come back here`); save(); }
   }
   function go(id) { const w = far.ways.find(q => q.id === id); if (!w || !S.ways.includes(id)) return; audio.chime(); hop(w.x, w.z, w.n, true); }

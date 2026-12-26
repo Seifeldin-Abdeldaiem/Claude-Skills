@@ -105,9 +105,9 @@ export function initHome(G) {
   let news = null, show = null; /* news: the page about a new house, shown once you have looked at it. show: the view while you look */
   /* close to the door first, then back and up until all of it is in the picture, with everybody who helped in front */
   const C = { yaw: 0, pitch: 0, d: 0, x: 0, y: 0, z: 0 }, ease = u => u * u * (3 - 2 * u);
-  function cam() { const u = ease(Math.min(1, show.t / 4.4)), [w, d] = STAGES[show.st].foot, big = Math.max(w, d) + show.st * .55, tall = innerWidth < innerHeight ? 1.45 : 1; C.yaw = at.a + side * (.10 + .42 * u); C.pitch = .16 + .20 * u; C.d = (5.2 + (big * 1.32 + 4.6 - 5.2) * u) * tall; const p = out(-d * .30 * u + .6 * (1 - u), side * .6 * u); C.x = p.x; C.z = p.z; C.y = world.base + 1.35 + (.35 + show.st * .36) * u; return C; }
-  function reveal(st) { show = { t: 0, st }; document.body.classList.add('scenic'); stand(3.6, true); const p = out(4.6, side * .9); player.x = p.x; player.z = p.z; player.ry = player.face = Math.atan2(at.x - p.x, at.z - p.z); people.reset();
-    crew.forEach((id, i) => { const v = people.by[id], q = out(3.5 + (i % 2) * .8, [-2.4, 2.9, -3.6, 4.1][i] * side), s = world.snap(q.x, q.z); if (!s) return; v.x = s[0]; v.z = s[1]; v.ry = Math.atan2(at.x - v.x, at.z - v.z) + (i % 2 ? .5 : -.5); });
+  function cam() { const u = ease(Math.min(1, show.t / 4.4)), [w, d] = STAGES[show.st].foot, big = Math.max(w, d) + show.st * .55, tall = innerWidth < innerHeight ? 1.45 : 1; C.yaw = at.a + side * (.10 + .42 * u); C.pitch = .14 + .17 * u; C.d = (6.4 + (big * 1.5 + 6.6 - 6.4) * u) * tall; const p = out(.9 + (.5 - d * .12) * u, side * .6 * u); C.x = p.x; C.z = p.z; C.y = world.base + 1.35 + (.35 + show.st * .36) * u; return C; }
+  function reveal(st) { show = { t: 0, st }; document.body.classList.add('scenic'); stand(3.6, true); const p = out(4.4, side * 1.5); player.x = p.x; player.z = p.z; player.ry = player.face = Math.atan2(at.x - p.x, at.z - p.z); people.reset();
+    crew.forEach((id, i) => { const v = people.by[id], q = out(3.5 + (i % 2) * .8, [-1.6, 3.2, -3.4, 4.7][i] * side), s = world.snap(q.x, q.z); if (!s) return; v.x = s[0]; v.z = s[1]; v.ry = Math.atan2(at.x - v.x, at.z - v.z) + (i % 2 ? .5 : -.5); });
     G.snap(); sfx.shrine(); }
   function shown_(dt) { const a = show.t; show.t += dt; const pass = s => a < s && show.t >= s; if (pass(.9)) for (const id of crew) people.react(people.by[id], ['cheer', 'clap', 'dance'][id.length % 3], 3.2); if (pass(1.2) || pass(2) || pass(2.9)) { for (const s of [-1, 1]) { const p = out(.6, s * STAGES[show.st].foot[0] * .5); sparks.burst(p.x, world.base + 2.5, p.z, [0xffd070, 0xff8a50, 0xff9ab8][Math.random() * 3 | 0], 26, 3.4, 1.4, .2, 2); } sfx.clink?.(.5); } if (show.t > 6.4) { show = null; document.body.classList.remove('scenic'); const g = news?.g; news = null; if (g) tell(g); } }
   function raise() {
@@ -117,7 +117,7 @@ export function initHome(G) {
   function goIn(then) { const h = it(); if (!h) return false; h[4] = HOME_KEY; G.inner.enter(h[0], HOME_KEY, 'Your house', null, null, then); return true; }
   /* beside the bed, with the window in front of you */
   function bedside() {
-    const R = G.inner.room, P = G.inner.P, b = R.data.items.find(i => i[0] === 'mat' || i[0] === 'futon'); if (!b) return; const r = b[3] % 2, w = r ? 2.5 : 1.5, d = r ? 1.5 : 2.5, cx = b[1] + w / 2 - R.w / 2, cz = b[2] + d / 2 - R.d / 2;
+    const R = G.inner.room, P = G.inner.P, b = R.data.items.find(i => i[0] === 'mat' || i[0] === 'dbed'); if (!b) return; const r = b[3] % 2, w = r ? 2.5 : 2, d = r ? 2 : 2.5, cx = b[1] + w / 2 - R.w / 2, cz = b[2] + d / 2 - R.d / 2;
     for (const [x, z] of [[cx + w / 2 + .35, cz + .3], [cx, cz + d / 2 + .4], [cx - w / 2 - .35, cz], [cx, cz - d / 2 - .4]]) if (G.inner.free(x, z)) { P.x = x; P.z = z; P.yaw = Math.atan2(x * .4 - 0, z - R.d / 2) + .0; P.pitch = .04; return; }
   }
   /* sleeping until morning, anywhere on the island: you wake in your own bed. turn: moves the clock. False when there is no bed of your own to go to */
@@ -126,12 +126,14 @@ export function initHome(G) {
     if (q?.ready && room(land(), build.CAT, q.st)) { G.swap(() => { G.leaveAll(); turn(); H.full = 0; raise(); reveal(q.st); banner(`Your ${STAGES[q.st].n.toLowerCase()}`); }); return true; }
     return goIn(() => { turn(); stand(1.3); G.warp(); bedside(); dawn(); });
   }
+  /* everybody was in bed: true if a new house stands there this morning */
+  function grown() { const q = mine() && it() && site(land()); if (!q?.ready || !room(land(), build.CAT, q.st) || (G.inner.room.on && G.inner.own)) return false; G.leaveAll(); H.full = 0; raise(); reveal(q.st); banner(`Your ${STAGES[q.st].n.toLowerCase()}`); return true; }
   const faint = () => { if (G.net.view) G.net.seeLand(null); return !!it() && goIn(() => { stand(1.3); G.warp(); bedside(); }); };
   /* once a day: the pantry sends its share to the kitchen */
   function dawn() { if (lv() < 3 || H.sent >= night()) return; H.sent = night(); const e = eat(); for (const k in PANTRY) e.stock[k] = (e.stock[k] || 0) + PANTRY[k]; toast(`Your pantry sent ${Object.entries(PANTRY).map(([k, v]) => `${v} ${ITEMS[k]}`).join(' ')} to your kitchen`); save(); }
 
   /* ---- things in the room ---- */
-  const LABEL = { mat: 'Lie down for a while', keep: () => H.chest === night() ? 'Look into your chest' : 'Open the parcel in your chest', stove: () => H.ate === night() ? 'Warm your hands' : 'Cook breakfast', pantry: 'Look at the pantry', guest: own => own ? 'Sleep in your bed here' : 'Straighten the guest bed', ladder: () => H.dark ? 'Light the lamp in the tower' : 'Put the lamp out' };
+  const LABEL = { mat: 'Go to bed', dbed: 'Go to bed', keep: () => H.chest === night() ? 'Look into your chest' : 'Open the parcel in your chest', stove: () => H.ate === night() ? 'Warm your hands' : 'Cook breakfast', pantry: 'Look at the pantry', guest: 'Go to bed', ladder: () => H.dark ? 'Light the lamp in the tower' : 'Put the lamp out' };
   const label = (id, own) => { const l = LABEL[id]; return typeof l === 'function' ? l(own) : l; };
   const who = id => S.folk[id]?.met ? FOLK[id].n : `The ${FOLK[id].job.toLowerCase()}, whom you have not met`;
   function breakfast() {
@@ -144,9 +146,9 @@ export function initHome(G) {
     openPanel('A parcel', `<div class="row"><img class="face" alt="" src="${people.face(id)}"><div class="m">${who(id)}<small>“${note}”</small></div></div><p class="cost">${Object.entries(g).map(([k, n]) => `<span class="nb">${k === 'coins' ? COIN : ITEMS[k]} +${n}</span>`).join('  ')}</p><button class="big" id="hok">Thank you</button>`, () => $('hok').onclick = closePanel);
   }
   function use(id, own) {
-    if (id === 'mat' || (id === 'guest' && own)) return G.rest(); if (own) return toast('Better not touch it without asking');
+    if (id === 'mat' || id === 'dbed' || id === 'guest') return G.rest(); if (own) return toast('Better not touch it without asking');
     if (id === 'stove') return H.ate === night() ? (S.hp = Math.min(G.maxHp(), S.hp + 20), hud(), toast('Warm all the way through')) : breakfast(); if (id === 'keep') return parcel();
-    if (id === 'pantry') return toast(`Every morning it sends ${Object.entries(PANTRY).map(([k, v]) => `${v} ${ITEMS[k]}`).join(' ')} to your kitchen`); if (id === 'guest') return toast('Made up and ready. A friend who visits can sleep here');
+    if (id === 'pantry') return toast(`Every morning it sends ${Object.entries(PANTRY).map(([k, v]) => `${v} ${ITEMS[k]}`).join(' ')} to your kitchen`);
     if (id === 'ladder') { H.dark = !H.dark; sfx[H.dark ? 'snuff' : 'wick']?.(); toast(H.dark ? 'The tower is dark. The house feels smaller' : 'It burns. They can see you from the harbour'); save(); hud(); }
   }
   /* a friend who stayed the night sits at your table in the morning */
@@ -191,5 +193,5 @@ export function initHome(G) {
   /* a world from before there were houses is told once */
   const hello = () => { if (H.told) return; H.told = 1; if (!G.fresh && at.on) setTimeout(() => { if (!G.busy()) toast(`${ic('home')} There is a small house of your own on your land now. You wake there from today`); }, 5200); save(); };
   const start = () => { if (G.fresh && S.intro < 3) return 'This is your land'; hello(); return S.landAt || !at.on || hyp(player.x - at.x, player.z - at.z) > 30 ? 'Lantern City' : 'Home'; };
-  return { start, tick, prompt, quest, goal, page, sleep, faint, use, label, entered, status, fed, stand, raise, carryIn, goIn, bedside, step, at, get plan() { return plan; }, get stage() { return lv(); }, get crew() { return crew; }, get porch() { return porch; }, get flying() { return air.length > 0; }, get news() { return news; }, get show() { return show; }, cam, glow, pile, beds };
+  return { start, tick, prompt, quest, goal, page, sleep, dawn, grown, faint, use, label, entered, status, fed, stand, raise, carryIn, goIn, bedside, step, at, get plan() { return plan; }, get stage() { return lv(); }, get crew() { return crew; }, get porch() { return porch; }, get flying() { return air.length > 0; }, get news() { return news; }, get show() { return show; }, cam, glow, pile, beds };
 }

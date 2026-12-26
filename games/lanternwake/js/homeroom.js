@@ -11,6 +11,6 @@ export function put(items, [id, x0, z0, r], W, D) {
 }
 /* a room always has what its stage brings, whatever became of the save it was in */
 export function outfit(data, stage, from = null) {
-  if (!data) return 0; const has = id => data.items.some(i => i[0] === id || (id === 'mat' && i[0] === 'futon')); let n = 0; if (from !== null) n = furnish(data, from, stage, put); else if (!data.items.length) n = furnish(data, -1, stage, put);
-  const [W, D] = STAGES[stage].room; OWN.forEach((id, k) => { if ([0, 0, 1, 3, 4, 5][k] > stage || has(id)) return; const q = put(data.items, [id === 'mat' && stage ? 'futon' : id, .5, .5, 0], W, D); if (q) { data.items.push(q); n++; } }); return n;
+  if (!data) return 0; const has = id => data.items.some(i => i[0] === id || (id === 'mat' && i[0] === 'dbed')); let n = 0; if (from !== null) n = furnish(data, from, stage, put); else if (!data.items.length) n = furnish(data, -1, stage, put);
+  const [W, D] = STAGES[stage].room; OWN.forEach((id, k) => { if ([0, 0, 1, 3, 4, 5][k] > stage || has(id)) return; const q = put(data.items, [id === 'mat' && stage ? 'dbed' : id, .5, .5, 0], W, D); if (q) { data.items.push(q); n++; } }); return n;
 }
