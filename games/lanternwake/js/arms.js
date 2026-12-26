@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { MB, C, L, tint } from './mb.js';
 import { GRIP, HOLD, PIVOT, pipe, fine } from './body.js';
+import { rightHand, pivot } from './cast.js';
 import { heroGeo } from './look.js';
 import { detail } from './sculpt.js';
 import { I } from './icons.js';
@@ -108,7 +109,7 @@ const BACK = -.150;
 const HANG = { staff: PIVOT.staff, twins: [0, .1, 0], harpoon: [0, .74, .03], hammer: [0, .6, 0], fan: [0, -.10, 0], bow: [0, 0, BACK], flail: [0, .385, 0], scythe: [0, .74, -.03], chime: [0, .625, 0] };
 const kept = {};
 /* flat: standing by itself in the world and not in a hand */
-export function armGeo(id, lo = false, flat = false) { return kept[id + lo + flat] ??= (() => { const m = new MB(600 + armN(id)); m.flat = flat; if (!flat) { m.push(...GRIP); m.fk = 31; } if (id === 'staff') HOLD.staff(m, fine({ res: .03, far: lo })); else SHAPE[id](m, lo); if (!flat) m.pop(); else for (let i = 2; i < m.a.length; i += 4) m.a[i] = 0; return m.geo(); })(); }
+export function armGeo(id, lo = false, flat = false) { return kept[id + lo + flat] ??= (() => { const m = new MB(600 + armN(id)); m.flat = flat; if (!flat) { m.push(...GRIP); m.fk = 31; } if (id === 'staff') HOLD.staff(m, fine({ res: .03, far: lo })); else SHAPE[id](m, lo); if (!flat) m.pop(); else for (let i = 2; i < m.a.length; i += 4) m.a[i] = 0; const g = m.geo(); return flat ? g : rightHand(g); })(); }
 
 /* ---- a body and a weapon as one model ---- the body is kept, so another weapon is only a matter of joining lists */
 /* tools for work: no weapons, but carried in the same hand */
@@ -129,7 +130,7 @@ function bodyOf(look, res) { const key = JSON.stringify(look) + res + detail.k; 
 /* somebody as they look, with a weapon in hand */
 export function armed(look, id = 'staff', res = .026) {
   const b = bodyOf(look, res), g = join(b.g, armGeo(id)), p = HANG[id];
-  g.userData = { ...b.g.userData, mid: undefined, hold: WORK[id] ? 'staff' : id, piv: [GRIP[0] + p[0], GRIP[1] + p[1], GRIP[2] + p[2]], copies: small => { b.lods ??= (() => { const a = b.g.userData.mid(); return [a, small(a, .046)]; })(); return b.lods.map(q => join(q, armGeo(id, true))); } }; return g;
+  g.userData = { ...b.g.userData, mid: undefined, hold: WORK[id] ? 'staff' : id, piv: pivot(p), copies: small => { b.lods ??= (() => { const a = b.g.userData.mid(); return [a, small(a, .046)]; })(); return b.lods.map(q => join(q, armGeo(id, true))); } }; return g;
 }
 void HOLDS;
 

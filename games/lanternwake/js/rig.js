@@ -7,7 +7,12 @@ export const PEL = 0, CHE = 1, HEA = 2, THA = 3, SHA = 4, FOA = 5, THB = 6, SHB 
 /* resting joints: A is the -x side, B the +x side, which carries things */
 export const REST = [[0, .80, 0], [0, .90, 0], [0, 1.195, -.008], [-.082, .775, 0], [-.082, .425, 0], [-.082, .092, 0], [.082, .775, 0], [.082, .425, 0], [.082, .092, 0],
   [-.150, 1.105, -.008], [-.200, .880, -.014], [-.226, .672, .018], [.150, 1.105, -.008], [.200, .880, -.014], [.226, .672, .018], [.232, .610, .040], [.232, 1.10, .20]];
-const NB = 17, TW = 36, ROWS = 640, R0 = Float64Array.from(REST.flat()), Q = new Float64Array(NB * 4), P = new Float64Array(NB * 3);
+/* the same for the slim bodies of cast.js: shoulders and hips closer in, everything else as it was */
+let OUT = .16; const SHORT = .05; /* and a shorter forearm */
+export const NARROW = REST.map(([x, y, z], b) => [Math.sign(x) * (Math.abs(x) - (b > 2 && b < 9 ? .012 : [9, 12].includes(b) ? .024 : [10, 13].includes(b) ? .034 : b > 8 ? .042 : 0)), b === 11 || b === 14 ? y + SHORT : y, z]);
+/* those bodies carry things on the -x side, their right. They are worked out like all the others, as in a mirror, and turned over when it is written down */
+const SWAP = [0, 1, 2, 6, 7, 8, 3, 4, 5, 12, 13, 14, 9, 10, 11, 15, 16];
+const NB = 17, TW = 48, ROWS = 640, WIDE = Float64Array.from(REST.flat()), SLIM = Float64Array.from(NARROW.flat()); let R0 = WIDE; const Q = new Float64Array(NB * 4), P = new Float64Array(NB * 3);
 let size = 64, data = new Float32Array(TW * 4 * size), top = 1, stamp = 0; const owner = [null], used = new Float64Array(ROWS);
 export const poses = new THREE.DataTexture(data, TW, size, THREE.RGBAFormat, THREE.FloatType); poses.needsUpdate = true;
 for (let b = 0; b < NB; b++) data[b * 8 + 3] = 1;
@@ -35,8 +40,9 @@ const t4 = new Float64Array(4);
 const AX = new Float64Array(9); /* three axes, for basis() to turn into a quaternion in t4 */
 function basis() { const xx = AX[0], xy = AX[1], xz = AX[2], yx = AX[3], yy = AX[4], yz = AX[5], zx = AX[6], zy = AX[7], zz = AX[8], tr = xx + yy + zz; let s; if (tr > 0) { s = .5 / Math.sqrt(tr + 1); t4[3] = .25 / s; t4[0] = (yz - zy) * s; t4[1] = (zx - xz) * s; t4[2] = (xy - yx) * s; } else if (xx > yy && xx > zz) { s = 2 * Math.sqrt(1 + xx - yy - zz); t4[3] = (yz - zy) / s; t4[0] = .25 * s; t4[1] = (yx + xy) / s; t4[2] = (zx + xz) / s; } else if (yy > zz) { s = 2 * Math.sqrt(1 + yy - xx - zz); t4[3] = (zx - xz) / s; t4[0] = (yx + xy) / s; t4[1] = .25 * s; t4[2] = (zy + yz) / s; } else { s = 2 * Math.sqrt(1 + zz - xx - yy); t4[3] = (xy - yx) / s; t4[0] = (zx + xz) / s; t4[1] = (zy + yz) / s; t4[2] = .25 * s; } }
 /* the resting arm slants outward a little: undo that before a solved direction is applied */
-const FIX = {}; for (const [b, c] of [[UPA, FRA], [FRA, HAA], [UPB, FRB], [FRB, HAB]]) { const d = [0, 1, 2].map(i => REST[c][i] - REST[b][i]), l = Math.hypot(...d), q = [d[2] / l * -1, 0, d[0] / l, 1 - d[1] / l], n = Math.hypot(...q); FIX[b] = q.map(v => v / n); FIX[b].l = l; }
-const LA = FIX[UPA].l, LB = FIX[FRA].l, TH = .35, SH = .333, TOL = .0001;
+/* turns a bone from the way it was drawn to straight down. The dead keep the crooked arms they were posed with (k = -1) */
+const mend = (REST, k) => { const FIX = {}; for (const [b, c] of [[UPA, FRA], [FRA, HAA], [UPB, FRB], [FRB, HAB]]) { const d = [0, 1, 2].map(i => REST[c][i] - REST[b][i]), l = Math.hypot(...d), q = [d[2] / l * k, 0, -d[0] / l * k, 1 - d[1] / l], n = Math.hypot(...q); FIX[b] = q.map(v => v / n); FIX[b].l = l; } return FIX; }, FIXW = mend(REST, -1), FIXN = mend(NARROW, 1); let FIX = FIXW, LA = FIXW[UPA].l, LB = FIXW[FRA].l;
+const TH = .35, SH = .333, TOL = .0001;
 const quat = new Float64Array(8);
 /* two bones from joint b to a target, bending towards the pole (both left in AIM). g: 1 for a knee, -1 for an elbow. Leaves both turns in quat[0..7] */
 const AIM = new Float64Array(6); /* target, then pole */
@@ -55,12 +61,12 @@ function towards(b, k) { const i = b * 4, f = Q[i] * t4[0] + Q[i + 1] * t4[1] + 
 const PATH = [[-1.2, .30, .84, -.30], [-.5, .27, .72, -.16], [0, .235, .655, .02], [.35, .215, .74, .20], [.7, .18, .87, .30], [1.0, .155, .90, .345], [1.25, .145, .895, .365], [1.45, .15, 1.06, .36], [1.75, .20, 1.24, .30], [2.1, .38, 1.40, .17], [2.65, .37, 1.475, .06], [3.4, .24, 1.55, -.02]];
 function path(a) { let i = 0; while (i < PATH.length - 2 && a > PATH[i + 1][0]) i++; const p = PATH[i], q = PATH[i + 1], t = clamp((a - p[0]) / (q[0] - p[0]), 0, 1); T9[3] = mix(p[1], q[1], t); T9[4] = mix(p[2], q[2], t); T9[5] = mix(p[3], q[3], t); }
 /* how each thing is carried: h hand at rest, r hand at a run, d and e which way it points (at rest, at a run), k how firmly the arm is given to it, two: the other hand helps, up: stays upright */
-const pole = { h: [.245, .845, .175], r: [.262, .80, .03], d: [.02, 1, .03], e: [.06, .80, .60], k: .95, kr: .80, up: 1 }, small = { h: [.205, .80, .195], r: [.21, .90, .20], d: [.05, 1, .20], e: [.05, 1, .35], k: .9, kr: .55, up: .6 };
+const pole = { h: [.208, .996, .270], r: [.208, .996, .270], d: [.08, 1, 0], e: [.08, 1, 0], k: .97, kr: .96, up: 1 }, small = { h: [.205, .80, .195], r: [.21, .90, .20], d: [.05, 1, .20], e: [.05, 1, .35], k: .9, kr: .55, up: .6 };
 export const CARRY = {
   staff: pole, bellstaff: pole, spear: { ...pole, d: [.03, 1, .0] }, parasol: { ...pole, h: [.185, .90, .17], r: [.19, .92, .17], d: [-.05, 1, -.12], e: [-.05, 1, .05], kr: .95 }, balloon: { ...pole, h: [.21, .88, .16], r: [.22, .94, .14], d: [0, 1, 0], e: [0, 1, -.25], kr: .7 },
   broom: { ...pole, h: [.14, .92, .20], d: [.16, 1, -.10], two: [-.02, .74, .235], kr: .6 }, lamp: { ...pole, h: [.236, .715, .115], r: [.24, .84, .16], d: [0, 1, 0], e: [0, 1, .1] },
   tray: { h: [.17, .875, .225], r: [.17, .90, .225], d: [0, 1, 0], e: [0, 1, 0], k: 1, kr: 1, up: 1, two: [-.115, .860, .245] }, abacus: { h: [.12, .90, .235], r: [.20, .88, .20], d: [0, .9, -.45], e: [0, 1, 0], k: 1, kr: .7, up: 1, two: [-.10, .905, .245] },
-  flute: { h: [.175, 1.268, .150], r: [.20, .88, .20], d: [0, 1, .02], e: [0, 1, .3], k: 1, kr: .7, up: 1, two: [.055, 1.262, .185], face: 1 }, rod: { ...pole, h: [.17, .90, .20], r: [.2, .92, .16], d: [.0, .82, .60], e: [.05, .8, -.62], two: [.03, .80, .24], kr: .9 },
+  flute: { h: [.175, 1.165, .165], r: [.20, .88, .20], d: [0, 1, .02], e: [0, 1, .3], k: 1, kr: .7, up: 1, two: [.055, 1.160, .200], face: 1 }, rod: { ...pole, h: [.17, .90, .20], r: [.2, .92, .16], d: [.0, .82, .60], e: [.05, .8, -.62], two: [.03, .80, .24], kr: .9 },
   hammer: { h: [.235, .76, .13], r: [.24, .84, .14], d: [0, .35, 1], e: [0, .5, 1], k: .8, kr: .5, up: 0 }, brush: { ...small, d: [-.2, 1, .55] }, knife: { h: [.215, .84, .19], r: [.24, .86, .02], d: [0, .75, .75], e: [.1, .3, -1], k: .95, kr: .95, up: 1 }, scope: { h: [.185, .83, .20], r: [.21, .88, .18], d: [0, 1, 0], e: [0, 1, 0], k: .9, kr: .6, up: .3 },
   pike: { h: [.235, .76, .06], r: [.24, .80, .02], d: [0, .50, .95], e: [0, .55, .95], k: 1, kr: 1, up: 1 },
   pinwheel: small, apple: small, skewer: small, fan: { ...small, h: [.15, .96, .22], d: [-.10, 1, .12] }, fishbag: { ...small, h: [.20, .84, .20], d: [0, 1, 0], up: 1 },
@@ -87,9 +93,9 @@ function step(ph, d, A, run, lift, reachF) {
 const REACTS = { swing: 1, pick: 1, chop: 1, fish: 1, dash: 1, reel: 1, skid: 1 };
 /* o: { yaw, pitch, left, mouth, act, e, n, sit, slope, ga, gb } */
 /* piv: where the lantern hangs, if the thing in the hand has one */
-export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean, flash, o, hold, G) {
-  let dt = now - st.t; if (st.t < 0 || dt < 0 || dt > .25) dt = 0; const cold = st.t < 0; st.t = now; used[r] = ++stamp;
-  const legs = s / 1.1 * G.pace, C0 = hold ? CARRY[hold] : null;
+export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean, flash, o, hold, G, turned = 0, tails = 0) {
+  R0 = turned ? SLIM : WIDE; FIX = turned ? FIXN : FIXW; LA = FIX[UPA].l; LB = FIX[FRA].l; const wx = x, wry = ry; if (turned) { x = -x; ry = -ry; } let dt = now - st.t; if (st.t < 0 || dt < 0 || dt > .25) dt = 0; const cold = st.t < 0; st.t = now; used[r] = ++stamp;
+  const legs = s / 1.1 * G.pace * (turned ? .86 : 1), C0 = hold ? CARRY[hold] : null; OUT = turned > 1 ? .62 : .16;
   /* ---- what is this body really doing? ---- */
   let mx = x - st.x, mz = z - st.z, d = Math.sqrt(mx * mx + mz * mz); let dr = ry - st.ry; dr = Math.atan2(S(dr), K(dr)); st.x = x; st.z = z; st.ry = ry;
   if (cold || d > 1.6) { d = mx = mz = 0; dr = 0; if (cold) { st.y = y; st.v = stride > .5 ? 1.2 : 0; } st.y = y; }
@@ -112,9 +118,9 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   /* standing about: weight from one leg to the other, breath, a look round */
   const still = (1 - m) * (1 - seat) * (1 - ak), sw = clamp(S(now * .31 + sd) * 2.6 + S(now * .13 + sd * 2) * .7, -1, 1) * still, br = S(now * 1.75 + sd * 3), drift = S(now * .73 + sd * 2) * .5 + S(now * .41 + sd) * .5;
   let py = (-.012 + bob * .014 * G.bounce * (1 - run)) * m + (-.052 - bob * .034 * G.bounce) * run * m - .010 * (1 - m) - st.land * .10 * S(Math.min(1, st.land) * 3.14) - dash * .10 - up * up * .03, pxx = (-K(w2 * (ph - D / 2)) * mix(.017, .006, run) * G.sway) * m + sw * .044, pz = .012 * run * m;
-  let pYaw = ps * mix(.09, .15, run) * m * G.sway ** .3, pRoll = -K(w2 * (ph - D / 2)) * .040 * m * (1 - run * .6) * G.sway + sw * .085, pPit = mix(.03, .10, run) * m + G.stoop * .25;
-  let sPit = mix(.02, .075, run) * m + G.stoop * .75 + clamp(st.ac * .0115, -.30, .24) * (1 - seat) + br * .010 + up * .35 * m, sYaw = -ps * mix(.17, .34, run) * m * mix(1, G.arm, .5) - pYaw * .4 + clamp(st.tu * .035, -.22, .22) * m, sRoll = -pRoll * 1.25 - sw * .03 - clamp(st.tu * v * .014, -.26, .26);
-  pRoll -= clamp(st.tu * v * .009, -.17, .17); let hPit = 0, hYaw = o?.yaw || 0, hRoll = drift * .03 * still; const hl = -(o?.pitch || 0); let le = st.le;
+  const tw = turned > 1 && C0?.d === pole.d ? .4 : 1; let pYaw = ps * mix(.09, .15, run) * m * tw * G.sway ** .3, pRoll = -K(w2 * (ph - D / 2)) * .040 * m * (1 - run * .6) * G.sway + sw * .085, pPit = mix(.03, .10, run) * m + G.stoop * .25;
+  let sPit = mix(.02, .075, run) * m + G.stoop * .75 + clamp(st.ac * .0115, -.30, .24) * (1 - seat) + br * .010 + up * .35 * m, sYaw = -ps * mix(.17, .34, run) * m * tw * mix(1, G.arm, .5) - pYaw * .4 + clamp(st.tu * .035, -.22, .22) * m, sRoll = -pRoll * 1.25 - sw * .03 - clamp(st.tu * v * .014, -.26, .26);
+  pRoll -= clamp(st.tu * v * .009, -.17, .17); let hPit = 0, hYaw = (o?.yaw || 0) * (turned ? -1 : 1), hRoll = drift * .03 * still; const hl = -(o?.pitch || 0); let le = st.le;
   /* leaning from the hips, not from the heels: a bow folds the body */
   const fold = Math.max(0, le - .18); pPit += Math.min(le, .18) * .5 + fold * .75; sPit += Math.min(le, .18) * .5 + fold * .45; pz -= fold * .13; py -= fold * .05;
   if (flash > .3 && !foul) { sPit -= .22; hPit += .15; }
@@ -122,9 +128,9 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   const lift = mix(.045 + .02 * G.bounce, .235, run) * sst(0, .5, m), narrow = mix(.066, .046, run) + (G.wide || 0), rf = 1 - .55 * sst(0, 1, Math.max(0, -st.lz));
   let ax, ay, az, ap, aw, bx, by, bz, bp, bw; const cx = st.lx, cz = st.lz, limp = foul * .35;
   step(ph, D, A, run, lift, rf); ax = -narrow + T9[6] * cx; ay = T9[7]; az = T9[6] * cz; ap = T9[8]; aw = -.10 - st.tu * .03; step((ph + .5) % 1, D, A * (1 - limp * .5), run, lift * (1 - limp), rf); bx = narrow + T9[6] * cx; by = T9[7]; bz = T9[6] * cz; bp = T9[8] + limp * .3; bw = .10 - st.tu * .03;
-  { const j = 1 - m, q = m * j, w = G.wide || 0; const X = -.094 - w + Math.max(0, sw) * -.012, Y = .098 + w + Math.min(0, sw) * -.012; const da = Math.abs(az - .028) + Math.abs(ax - X), db = Math.abs(bz + .020) + Math.abs(bx - Y); ax = mix(X, ax, m); az = mix(.028 + Math.max(0, sw) * .02, az, m); ay = mix(H0, ay, m) + q * Math.min(.5, da) * .5; ap = mix(0, ap, m); aw = mix(-.24, aw, m); bx = mix(Y, bx, m); bz = mix(-.020 + Math.max(0, -sw) * .03, bz, m); by = mix(H0, by, m) + q * Math.min(.5, db) * .5; bp = mix(0, bp, m); bw = mix(.30, bw, m); }
+  { const j = 1 - m, q = m * j, w = (G.wide || 0) - (turned ? .013 : 0); const X = -.094 - w + Math.max(0, sw) * -.012, Y = .098 + w + Math.min(0, sw) * -.012; const da = Math.abs(az - .028) + Math.abs(ax - X), db = Math.abs(bz + .020) + Math.abs(bx - Y); ax = mix(X, ax, m); az = mix(.028 + Math.max(0, sw) * .02, az, m); ay = mix(H0, ay, m) + q * Math.min(.5, da) * .5; ap = mix(0, ap, m); aw = mix(-.24, aw, m); bx = mix(Y, bx, m); bz = mix(-.020 + Math.max(0, -sw) * .03, bz, m); by = mix(H0, by, m) + q * Math.min(.5, db) * .5; bp = mix(0, bp, m); bw = mix(.30, bw, m); }
   /* ground that is not flat: each foot finds its own height, and the hips come down to the lower one */
-  if (o?.ground) { const c = K(ry), q = S(ry), w = 1 - Math.exp(-dt * 26); let a = o.ground(x + (c * ax + q * az) * s, z + (c * az - q * ax) * s) - y, b = o.ground(x + (c * bx + q * bz) * s, z + (c * bz - q * bx) * s) - y; a = clamp(a, -.34, .34); b = clamp(b, -.34, .34); st.ga += (a - st.ga) * w; st.gb += (b - st.gb) * w; const ga = st.ga / s, gb = st.gb / s; ay += ga; by += gb; py += Math.min(0, Math.min(ga, gb)) * .8 + Math.max(0, Math.min(ga, gb)) * .6; }
+  if (o?.ground) { const c = K(ry), q = S(ry), w = 1 - Math.exp(-dt * 26); let tn = turned ? -1 : 1, a = o.ground((x + (c * ax + q * az) * s) * tn, z + (c * az - q * ax) * s) - y, b = o.ground((x + (c * bx + q * bz) * s) * tn, z + (c * bz - q * bx) * s) - y; a = clamp(a, -.34, .34); b = clamp(b, -.34, .34); st.ga += (a - st.ga) * w; st.gb += (b - st.gb) * w; const ga = st.ga / s, gb = st.gb / s; ay += ga; by += gb; py += Math.min(0, Math.min(ga, gb)) * .8 + Math.max(0, Math.min(ga, gb)) * .6; }
   /* ---- things done with the whole body ---- */
   let W = null, ik = 0, ikx = 0, iky = 0, ikz = 0, il = 0, ilx = 0, ily = 0, ilz = 0, dx = 0, dy = 1, dz = 0, dk = 0;
   if (ak > .002 && REACTS[act]) {
@@ -161,14 +167,16 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   leg(THA, ax, ay, az, ap, aw); leg(THB, bx, by, bz, bp, bw);
   /* arms: first the swing of a walk, then whatever they are really for */
   hang(UPA, CHE); hang(UPB, CHE); const sa = mix(.40, .82, run) * G.arm * m, el = mix(.20, 1.32, run) * m + .20 * (1 - m), ea = mix(.20, .42, run) * G.arm * m;
-  arm(UPA, -1, -pl * sa - .02 + mix(0, -.06, run) * m + .03 * drift * still, mix(.055, .13, run) * m + .02 + br * .012, mix(.10, .42, run) * m + .1, el - K(w2 * (ph - .10)) * ea); arm(UPB, 1, pl * sa - .02 + mix(0, -.06, run) * m - .03 * drift * still, mix(.055, .13, run) * m + .02 + br * .012, mix(.10, .42, run) * m + .1, el + K(w2 * (ph - .10)) * ea);
+  /* under a cloak the free arm simply hangs, and swings from the shoulder */
+  if (turned > 1) arm(UPA, -1, -pl * .32 * m + .09 * m + .02 + .02 * drift * still, .030 * (1 - m) + br * .008, .10, .22 + .10 * m); else arm(UPA, -1, -pl * sa - .02 + mix(0, -.06, run) * m + .03 * drift * still, mix(.055, .13, run) * m + .02 + br * .012, mix(.10, .42, run) * m + .1, el - K(w2 * (ph - .10)) * ea);
+  arm(UPB, 1, pl * sa - .02 + mix(0, -.06, run) * m - .03 * drift * still, mix(.055, .13, run) * m + .02 + br * .012, mix(.10, .42, run) * m + .1, el + K(w2 * (ph - .10)) * ea);
   /* the free arm of somebody who just stands: on the hip, low in front, behind the back, or simply hanging; each has a habit, and not all the time */
-  if (still > .05 && !foul && !G.shield && !C0?.two && st.la < .3) { const way = sd * 1.7 % 4 | 0, q = still * sst(-.35, .15, S(now * .19 + sd * 3)) * (1 - sst(.06, .3, Math.abs(st.la))); if (way === 1) hand(UPA, .172, .868, .035, q * .96, -1); else if (way === 2) hand(UPA, .035, .775, .165, q * .94, -1); else if (way === 3) hand(UPA, .045, .835, -.175, q * .92, -1); }
+  if (still > .05 && !foul && !G.shield && !C0?.two && st.la < .3) { const way = turned > 1 ? 0 : sd * 1.7 % 4 | 0, q = still * sst(-.35, .15, S(now * .19 + sd * 3)) * (1 - sst(.06, .3, Math.abs(st.la))); if (way === 1) hand(UPA, .172, .868, .035, q * .96, -1); else if (way === 2) hand(UPA, .035, .775, .165, q * .94, -1); else if (way === 3) hand(UPA, .045, .835, -.175, q * .92, -1); }
   let la = st.la, ra = st.ra; if (C0?.up === 1 && !C0.two && ra > 1.7 && la < 1) { la = ra; ra = .1; } let wa = sst(.12, .5, Math.abs(la)), wb = sst(.16, .55, Math.abs(ra)), wave = 0;
   if (foul) { const u = clamp(la / 1.1, -.2, 1), q = 1 - m * .15; hand(UPA, .17 + u * .06, mix(.93, 1.40, u) + S(now * 1.7 + sd) * .03, mix(.35, .16, u), q, -1); hand(UPB, .15 + u * .06, mix(.86, 1.36, u) + S(now * 1.4 + sd * 2) * .04, mix(.31, .16, u), q, 1); wa = wb = 0; }
   if (G.shield) { const c = clamp(-la, 0, .7) / .7; hand(UPA, mix(.05, .34, c), mix(.90, .74, c), mix(.30, .10, c), 1, -1); wa = 0; }
   if (C0 && !foul) {
-    const h = C0.h, q = C0.r, g = run * m, k = mix(C0.k, C0.kr, g) * (1 - wb * (C0.up === 1 ? .25 : 1)), sy = C0 === pole || C0.d === pole.d ? pl * .055 * m : pl * .02 * m; hand(UPB, mix(h[0], q[0], g), mix(h[1], q[1], g) + Math.max(0, pl) * .02 * m + br * .003, mix(h[2], q[2], g) + sy, k * (1 - ik), 1);
+    const h = C0.h, q = C0.r, g = run * m, k = mix(C0.k, C0.kr, g) * (1 - wb * (C0.up === 1 ? .25 : 1)), sy = C0 === pole || C0.d === pole.d ? pl * .034 * m : pl * .02 * m; hand(UPB, mix(h[0], q[0], g), mix(h[1], q[1], g) + Math.max(0, pl) * .02 * m + br * .003, mix(h[2], q[2], g) + sy, k * (1 - ik), 1);
     if (C0.two && la < 1.9 && !(C0.face && wb < .5 && ra > -.5 && ra < .6 && m > .3)) hand(UPA, -C0.two[0], C0.two[1] + br * .003, C0.two[2], (1 - g * .8) * (1 - il), -1); if (C0.two) wa *= C0.face ? 0 : .3;
     if (C0.up === 1 && (hold === 'tray' || C0.face || hold === 'abacus')) wb = 0;
   }
@@ -177,8 +185,8 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   if (seat > .01 && !C0?.two) { if (wa < .3) hand(UPA, .115, .78, .22, seat * (1 - wa), -1); if (wb < .3 && !C0) hand(UPB, .115, .78, .22, seat * (1 - wb), 1); }
   if (ik > .01) hand(UPB, ikx, iky, ikz, ik, 1); if (il > .01) hand(UPA, -ilx, ily, ilz, il, -1);
   /* ---- the thing in the hand, and whatever dangles from it ---- */
-  on(HAB, R0[ITEM * 3], R0[ITEM * 3 + 1], R0[ITEM * 3 + 2]); P[ITEM * 3] = T9[0]; P[ITEM * 3 + 1] = T9[1]; P[ITEM * 3 + 2] = T9[2];
-  if (C0) { const g = run * m, k = C0.up; let X = mix(C0.d[0], C0.e[0], g) + S(now * 1.1 + sd) * .012, Y = mix(C0.d[1], C0.e[1], g), Z = mix(C0.d[2], C0.e[2], g) + pl * .07 * m * (k ? 1 : 0); if (seat > .01 && C0.d === pole.d) { X += .10 * seat; Z -= .1 * seat; } if (dk > .001) { X = mix(X, dx, dk); Y = mix(Y, dy, dk); Z = mix(Z, dz, dk); }
+  on(HAB, R0[ITEM * 3], R0[ITEM * 3 + 1] + (turned ? SHORT : 0), R0[ITEM * 3 + 2]); P[ITEM * 3] = T9[0]; P[ITEM * 3 + 1] = T9[1]; P[ITEM * 3 + 2] = T9[2];
+  if (C0) { const g = run * m, k = C0.up; let X = mix(C0.d[0], C0.e[0], g) + S(now * 1.1 + sd) * .012, Y = mix(C0.d[1], C0.e[1], g), Z = mix(C0.d[2], C0.e[2], g) + pl * (C0.d === pole.d ? .02 : .07) * m * (k ? 1 : 0); if (seat > .01 && C0.d === pole.d) { X += .10 * seat; Z -= .1 * seat; } if (dk > .001) { X = mix(X, dx, dk); Y = mix(Y, dy, dk); Z = mix(Z, dz, dk); }
     if (wb > .02 && k < 1) { rot(HAB, 0, -.55, .85); X = mix(X, T9[0], wb * (1 - k)); Y = mix(Y, T9[1], wb * (1 - k)); Z = mix(Z, T9[2], wb * (1 - k)); }
     if (W && dk > .5) { const a = W[12], b = W[13], c = K(W[14]), q = S(W[14]); point(ITEM, X, Y, Z, c * S(a) * S(b) + q * K(a), c * K(a) * S(b) - q * S(a), -c * K(b)); } else point(ITEM, X, Y, Z, Math.abs(dk) > .5 ? 0 : S(sYaw * .5), 1); } else { const i = HAB * 4; set(ITEM, Q[i], Q[i + 1], Q[i + 2], Q[i + 3]); }
   if (piv) { R0[LAMP * 3] = piv[0]; R0[LAMP * 3 + 1] = piv[1]; R0[LAMP * 3 + 2] = piv[2]; } on(ITEM, R0[LAMP * 3], R0[LAMP * 3 + 1], R0[LAMP * 3 + 2]); P[LAMP * 3] = T9[0]; P[LAMP * 3 + 1] = T9[1]; P[LAMP * 3 + 2] = T9[2]; eul(LAMP, -1, 0, st.px, st.pz);
@@ -188,10 +196,27 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   if (W && W[24] > .02) { const i = (C0?.stiff ? LAMP : ITEM) * 3, j = UPA * 3; rot(ITEM, 0, W[23], 0); let X = P[i] + T9[0], Y = P[i + 1] + T9[1], Z = P[i + 2] + T9[2], a = X - P[j], b = Y - P[j + 1], c = Z - P[j + 2], l = 1 - .055 / (Math.sqrt(a * a + b * b + c * c) || 1); grab(UPA, P[j] + a * l, P[j + 1] + b * l, P[j + 2] + c * l, W[24] * ak, -1); }
   if (G.shield) { on(HAA, R0[HAA * 3], R0[HAA * 3 + 1] - .06, R0[HAA * 3 + 2] + .06); P[LAMP * 3] = T9[0]; P[LAMP * 3 + 1] = T9[1]; P[LAMP * 3 + 2] = T9[2]; const c = clamp(-la, 0, .7); mul(LAMP, CHE, S(-c * .5), S(-.10 - c), 0, K(c)); const i = LAMP * 4, l = Math.hypot(Q[i], Q[i + 1], Q[i + 2], Q[i + 3]); for (let j = 0; j < 4; j++) Q[i + j] /= l; }
   /* ---- write it down ---- */
-  const O = r * TW * 4; for (let b = 0; b < NB; b++) { const i = b * 4, j = b * 3, k = O + b * 8; rot(b, R0[j], R0[j + 1], R0[j + 2]); data[k] = Q[i]; data[k + 1] = Q[i + 1]; data[k + 2] = Q[i + 2]; data[k + 3] = Q[i + 3]; data[k + 4] = P[j] - T9[0]; data[k + 5] = P[j + 1] - T9[1]; data[k + 6] = P[j + 2] - T9[2]; }
-  const E = O + NB * 8; data[E] = st.tx; data[E + 1] = st.tz; data[E + 2] = m * mix(.35, 1, run); data[E + 3] = sd; data[E + 4] = o?.mouth || 0; data[E + 5] = br; data[E + 6] = seat; data[E + 7] = 0;
+  const O = r * TW * 4, sn = turned ? -1 : 1; for (let b = 0; b < NB; b++) { const i = b * 4, j = b * 3, k = O + (turned ? SWAP[b] : b) * 8; rot(b, R0[j], R0[j + 1], R0[j + 2]); data[k] = Q[i]; data[k + 1] = Q[i + 1] * sn; data[k + 2] = Q[i + 2] * sn; data[k + 3] = Q[i + 3]; data[k + 4] = (P[j] - T9[0]) * sn; data[k + 5] = P[j + 1] - T9[1]; data[k + 6] = P[j + 2] - T9[2]; }
+  const E = O + NB * 8; data[E] = st.tx * sn; data[E + 1] = st.tz; data[E + 2] = m * mix(.35, 1, run); data[E + 3] = sd; data[E + 4] = o?.mouth || 0; data[E + 5] = br; data[E + 6] = seat; data[E + 7] = -ps * m * .035 * sn;
+  if (tails) ropes(st, O + (NB * 2 + 2) * 4, wx, y, z, wry, s, now, dt);
   /* a foot has just come down: whoever asked gets told (dust, splashes, sounds) */
   const side = ph < .5 ? 0 : 1; st.hit = 0; if (side !== st.foot) { st.foot = side; st.hit = m > .5 && act !== 'dash' ? side + 1 : 0; } poses.needsUpdate = true;
+}
+/* the two tails of a scarf: ropes of six knots each, that hang, blow and are dragged along. Kept in the world, handed over in the body's own measure */
+const KN = 6, HANG = [.030 * .935, 1.235 * .935, -.108 * .935], GAP = .05 * .935, LONG = [.50 * .935, .41 * .935];
+function ropes(st, at, x, y, z, ry, s, now, dt) {
+  const R = st.rope ??= new Float64Array(KN * 12), k1 = 8, c = K(ry), q = S(ry), wind = .30;
+  const a0 = st.anchor ??= new Float64Array(9); { const d = data, o = at - (NB * 2 + 2) * 4 + k1, X = d[o], Y = d[o + 1], Z = d[o + 2], W = d[o + 3]; for (let t = 0; t < 3; t++) { const px = t === 1 ? 1 : t ? 0 : HANG[0], py = t ? 0 : HANG[1], pz = t === 2 ? 1 : t ? 0 : HANG[2], ux = 2 * (Y * pz - Z * py), uy = 2 * (Z * px - X * pz), uz = 2 * (X * py - Y * px), f = t ? 0 : 1; a0[t * 3] = px + W * ux + Y * uz - Z * uy + f * d[o + 4]; a0[t * 3 + 1] = py + W * uy + Z * ux - X * uz + f * d[o + 5]; a0[t * 3 + 2] = pz + W * uz + X * uy - Y * ux + f * d[o + 6]; } }
+  /* the way out of the back, along the ground */
+  const bl = Math.hypot(a0[6], a0[8]) || 1, bx = -(c * a0[6] + q * a0[8]) / bl, bz = -(c * a0[8] - q * a0[6]) / bl, first = !(st.roped > 0) || now - st.roped > .5 || now < st.roped, n = first ? 24 : dt > .034 ? 2 : 1, h = first ? .016 : Math.min(.034, dt / n); st.roped = now;
+  for (let k = 0; k < 2; k++) { const w = (k - .5) * GAP, L = LONG[k] / (KN - 1) * s, o = k * KN * 6; const la = a0[0] + a0[3] * w, ld = a0[2] + a0[5] * w, ax = x + (c * la + q * ld) * s, ay = y + (a0[1] + a0[4] * w) * s, az = z + (c * ld - q * la) * s;
+    if (first || Math.abs(R[o] - ax) + Math.abs(R[o + 2] - az) > 1.5) for (let j = 0; j < KN; j++) { const i = o + j * 6; R[i] = R[i + 3] = ax + bx * j * .02; R[i + 1] = R[i + 4] = ay - j * L; R[i + 2] = R[i + 5] = az + bz * j * .02; }
+    if (h > 0) for (let e = 0; e < n; e++) {
+      for (let j = 1; j < KN; j++) { const i = o + j * 6, hold = Math.pow(.93, h * 60), vx = (R[i] - R[i + 3]) * hold, vy = (R[i + 1] - R[i + 4]) * hold, vz = (R[i + 2] - R[i + 5]) * hold, g = .9 + wind * 3.2; R[i + 3] = R[i]; R[i + 4] = R[i + 1]; R[i + 5] = R[i + 2]; R[i] += vx + (.9 * g + S(now * 3.1 + j * 1.4 + k * 2 + st.seed) * .8 * g) * h * h; R[i + 2] += vz + (.55 * g + K(now * 2.3 + j * 1.8 + st.seed) * .7 * g) * h * h; R[i + 1] += vy - (6.2 + Math.min(6, st.v) * 1.6) * h * h; }
+      for (let it = 0; it < 4; it++) { R[o] = ax; R[o + 1] = ay; R[o + 2] = az;
+        for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z) || 1, f = j === 1 ? L / l - 1 : (L / l - 1) * .5; R[i] += X * f; R[i + 1] += Y * f; R[i + 2] += Z * f; if (j > 1) { R[p] -= X * f; R[p + 1] -= Y * f; R[p + 2] -= Z * f; } }
+        for (let j = 1; j < KN; j++) { const i = o + j * 6, d = (R[i] - ax) * bx + (R[i + 2] - az) * bz, need = (.030 + j * .034) * s; if (d < need) { R[i] += bx * (need - d); R[i + 2] += bz * (need - d); } if (R[i + 1] < y + .03) R[i + 1] = y + .03; } } }
+    for (let j = 0; j < KN; j++) { const i = o + j * 6, e = at + (k * KN + j) * 4, X = (R[i] - x) / s, Z = (R[i + 2] - z) / s; data[e] = c * X - q * Z; data[e + 1] = (R[i + 1] - y) / s; data[e + 2] = q * X + c * Z; } }
 }
 function leg(b, x, y, z, pitch, yaw) {
   /* knees point where the toes do */
@@ -208,7 +233,7 @@ function hand(b, x, y, z, k, side) {
 }
 /* the same for a place that is already known */
 function grab(b, tx, ty, tz, k, side) {
-  AIM[0] = tx; AIM[1] = ty; AIM[2] = tz; rot(CHE, side * .55, -.62, -.70); AIM[3] = T9[0]; AIM[4] = T9[1]; AIM[5] = T9[2]; reach(b, LA, LB, -1); const n = b === UPA ? UPA : UPB;
+  AIM[0] = tx; AIM[1] = ty; AIM[2] = tz; rot(CHE, side * (R0 === SLIM ? OUT : .55), R0 === SLIM ? -.88 : -.62, R0 === SLIM ? -.35 + OUT * .5 : -.70); AIM[3] = T9[0]; AIM[4] = T9[1]; AIM[5] = T9[2]; reach(b, LA, LB, -1); const n = b === UPA ? UPA : UPB;
   fixed(0, FIX[n]); towards(b, k); fixed(4, FIX[n + 1]); towards(b + 1, k); hang(b + 1, b); hang(b + 2, b + 1); const i = (b + 1) * 4; set(b + 2, Q[i], Q[i + 1], Q[i + 2], Q[i + 3]);
 }
 /* aim bone b so that its own up points along (x, y, z), keeping its front as far forward as it will go */
@@ -216,7 +241,8 @@ function point(b, x, y, z, fx, fz0, fy) { const l = Math.sqrt(x * x + y * y + z 
 
 /* ---- the shader's half ----
    Parts: 20 clothes · 21,22 legs · 23,24 arms · 25 head · 26 eyes · 27 ears · 28 tail · 29 loose cloth · 30 mouth · 31 in the hand · 32 hanging from it
-   33 loose hair · 34 on the hips · 36 neck · 37,38 hands · 39,40 feet */
+   33 loose hair · 34 on the hips · 36 neck · 37,38 hands · 39,40 feet
+   41 cloak · 42,43 scarf tails · 44 braid */
 export const RIG_FN = /* glsl */`uniform highp sampler2D uPose; vec3 rigP;
   vec4 rT(int i){ return texelFetch(uPose,ivec2(i,int(aPose.x+.5)),0); }
   vec3 rQ(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
@@ -226,7 +252,7 @@ export const RIG_FN = /* glsl */`uniform highp sampler2D uPose; vec3 rigP;
     if(k==20){ p.xz*=1.+.010*F.y*smoothstep(.86,.98,y);
       if(y>.80) rM(0,1,smoothstep(.82,1.0,y),p,n);
       else { vec3 q,qn,a,an,b,bn; rB(0,p,n,q,qn); rB(3,p,n,a,an); rB(6,p,n,b,bn); float lo=(1.-smoothstep(.30,.50,y))*.72; if(lo>.01){ vec3 c,cn; rB(4,p,n,c,cn); a=mix(a,c,lo); an=mix(an,cn,lo); rB(7,p,n,c,cn); b=mix(b,c,lo); bn=mix(bn,cn,lo); }
-        float w=(1.-smoothstep(.62,.80,y))*.94,sd=smoothstep(-.10,.10,p.x),fr=clamp(p.z*11.,-1.,1.); vec3 l=mix(a,b,sd); l.z=mix(l.z,fr>0.?max(a.z,b.z):min(a.z,b.z),abs(fr)*.62); n=mix(qn,mix(an,bn,sd),w); float d=max(0.,.78-y);
+        float w=(1.-smoothstep(.66,.83,y))*.96,sd=smoothstep(-.10,.10,p.x),fr=clamp(p.z*11.,-1.,1.); vec3 l=mix(a,b,sd); l.z=mix(l.z,fr>0.?max(a.z,b.z):min(a.z,b.z),abs(fr)*.80); l.x=mix(l.x,q.x,.65); n=mix(qn,mix(an,bn,sd),w); float d=max(0.,.78-y);
         p=mix(q,l,w); p.xz+=E.xy*d*vec2(.30,.34)*(1.-F.z); p.x+=sin(uTime*2.3+p.y*7.+E.w)*d*.022*(.4+E.z*1.6); p.z+=sin(uTime*7.+p.x*9.+E.w)*d*d*.10*E.z; } }
     else if(k==21||k==22) rM(k==21?3:6,k==21?4:7,(1.-smoothstep(.370,.485,y)),p,n);
     else if(k==39||k==40) rM(k==39?4:7,k==39?5:8,(1.-smoothstep(.105,.175,y)),p,n);
@@ -237,10 +263,20 @@ export const RIG_FN = /* glsl */`uniform highp sampler2D uPose; vec3 rigP;
     else if(k==28){ rM(0,0,0.,p,n); float d=clamp(-position.z-.10,0.,.7); p.x+=sin(uTime*2.4+E.w-d*4.)*d*.26+E.x*d*.4; p.y+=sin(uTime*1.7+E.w)*d*.06+E.z*d*.22; }
     else if(k==34){ rM(0,0,0.,p,n); p.y+=abs(E.z)*sin(uTime*13.+E.w)*.006; }
     else if(k==29){ float w=(1.-smoothstep(.62,1.06,y))*.85; rM(1,0,w,p,n); float d=max(0.,1.10-y); p.xz+=E.xy*d*vec2(.40,.62); p.y+=length(E.xy)*d*d*.30; p.x+=sin(uTime*2.1+y*6.+E.w)*d*.030*(1.+E.z*2.); p.z-=abs(sin(uTime*(2.+E.z*5.)+p.x*7.+y*5.+E.w))*d*d*.10*(.25+E.z); }
+    else if(k==41){ /* the cloak: the picture's own cloth, moved the way it moves there */
+      vec3 r=p/.935; float w=(1.-smoothstep(.62,1.06,y))*.85,v0=clamp((1.292-r.y)/.69,0.,1.),h=mix(.57,.88,v0); vec2 q=normalize(vec2(r.x*h,r.z)+1e-5); float hem=.60-.13*max(0.,-q.y)+.16*max(0.,q.y)+.05*q.x,v=clamp((1.292-r.y)/(1.292-hem),0.,1.),v2=v*v,a=atan(q.y,q.x),b=max(0.,-q.y),bk=clamp(-E.y,-.10,1.25)*(1.-F.z)+.05,sw=(F.w+E.x*.30)*(1.-F.z),t=uTime+E.w; bk+=.06*sin(t*6.+a*6.)*min(1.,abs(E.y)*2.);
+      p.x+=.935*(sw*v2+.012*v*sin(t*1.7+a*2.)); p.y+=.935*bk*v2*.22*b; p.z+=.935*(-bk*v2*(.30+.22*b)+.012*v*cos(t*1.4+a*3.)); n=normalize(n+vec3(-sw*v*n.y*2.,0.,bk*v*n.y*1.2)); rM(1,0,w,p,n);
+      /* sitting down, it spreads out behind */
+      float un=max(0.,.030+.02*sin(a*5.)-p.y)*F.z; p.y+=un*.96; p.xz*=1.+un*vec2(.34,.62); }
+    else if(k==42||k==43){ /* scarf tails: along the ropes of rig.js */
+      float side=float(k-42),len=.935*mix(.50,.41,side),u=clamp((1.154725-y)/len,0.,1.)*5.,fl=min(floor(u),4.),f=u-fl; int j=36+(k-42)*6+int(fl),lo=36+(k-42)*6; vec3 p0=rT(max(j-1,lo)).xyz,p1=rT(j).xyz,p2=rT(j+1).xyz,p3=rT(min(j+2,lo+5)).xyz,m1=(p2-p0)*.5,m2=(p3-p1)*.5; if(fl<.5) m1=p2-p1; if(fl>3.5) m2=p2-p1;
+      vec3 c=p1+f*(m1+f*(3.*(p2-p1)-2.*m1-m2+f*(2.*(p1-p2)+m1+m2))),tn=normalize(mix(m1,m2,f)+1e-5),sd=rQ(rT(2),vec3(1.,0.,0.)); float tw=.35*sin(uTime*1.9+u*.9+side*2.+E.w); sd=normalize(sd-tn*dot(sd,tn)); vec3 up=cross(tn,sd); sd=sd*cos(tw)+up*sin(tw); up=cross(tn,sd); float dx=p.x-(.02805+(side-.5)*.04675); p=c+sd*dx; n=up*(n.z<0.?-1.:1.); p+=n*.003; }
     else { if(k==26){ float bl=smoothstep(.965,1.,sin(uTime*.83+E.w*1.7))+smoothstep(.982,1.,sin(uTime*1.31+E.w)); p.y=mix(p.y,uv.x,min(bl,1.)*.90); }
       if(k==30) p.y=uv.x+(p.y-uv.x)*(1.+F.x*4.6);
       if(k==27){ float tw=smoothstep(.93,.97,sin(uTime*.7+E.w*3.)); p.x+=tw*sin(uTime*26.)*.05*max(0.,p.y-1.44)*2.; p.z+=E.y*max(0.,p.y-1.48)*.35; }
-      rM(2,2,0.,p,n); if(k==33){ float d=max(0.,1.36-y); d*=d*1.6+.35; p.xz+=E.xy*d*vec2(.55,.50); p.y+=length(E.xy)*d*.14; p.x+=sin(uTime*2.2+y*8.+E.w)*d*.045; } }
+      rM(2,2,0.,p,n); if(k==33){ float d=max(0.,1.36-y); d*=d*1.6+.35; p.xz+=E.xy*d*vec2(.55,.50); p.y+=length(E.xy)*d*.14; p.x+=sin(uTime*2.2+y*8.+E.w)*d*.045; }
+      /* a braid is heavier: it swings, and does not fly */
+      if(k==44){ float d=max(0.,1.21-y); p.x+=E.x*d*.55+F.w*d*3.+sin(uTime*1.6+E.w)*d*.03; p.z+=min(.0,E.y)*d*.42; p.y+=length(E.xy)*d*d*.35; } }
     rigP=p; return n; }`;
 
 /* ---- the same on the processor, for portraits and pictures: the model caught in a pose ---- */
@@ -248,10 +284,10 @@ const cat = (g, i) => g.attributes.position.array.subarray(i * 3, i * 3 + 3);
 export function caught(geo, r) {
   const O = r * TW * 4, n = geo.attributes.position.count, out = new Float32Array(n * 3), nor = new Float32Array(n * 3), X = geo.attributes.aux.array, N = geo.attributes.normal.array; const a = [0, 0, 0], b = [0, 0, 0];
   const go = (bn, p, t, o) => { const k = O + bn * 8, qx = data[k], qy = data[k + 1], qz = data[k + 2], w = data[k + 3], ux = 2 * (qy * p[2] - qz * p[1]), uy = 2 * (qz * p[0] - qx * p[2]), uz = 2 * (qx * p[1] - qy * p[0]); o[0] = p[0] + w * ux + qy * uz - qz * uy + t * data[k + 4]; o[1] = p[1] + w * uy + qz * ux - qx * uz + t * data[k + 5]; o[2] = p[2] + w * uz + qx * uy - qy * ux + t * data[k + 6]; };
-  const pair = (y, k) => k === 20 ? y > .8 ? [0, 1, sst(.82, 1, y)] : null : k === 21 ? [3, 4, sst(-.485, -.37, -y)] : k === 22 ? [6, 7, sst(-.485, -.37, -y)] : k === 39 ? [4, 5, sst(-.175, -.105, -y)] : k === 40 ? [7, 8, sst(-.175, -.105, -y)] : k === 23 ? [9, 10, sst(-.935, -.83, -y)] : k === 24 ? [12, 13, sst(-.935, -.83, -y)] : k === 37 ? [10, 11, sst(-.69, -.65, -y)] : k === 38 ? [13, 14, sst(-.69, -.65, -y)] : k === 36 ? [1, 2, sst(1.13, 1.25, y)] : k === 31 ? [15, 15, 0] : k === 32 ? [16, 16, 0] : k === 28 || k === 34 ? [0, 0, 0] : k === 29 ? [1, 0, sst(-1.06, -.62, -y) * .85] : [2, 2, 0];
-  for (let i = 0; i < n; i++) { const p = cat(geo, i), q = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], k = Math.floor(X[i * 4 + 2] + .5); let w = pair(p[1], k); for (const [v, t, to] of [[p, 1, out], [q, 0, nor]]) { if (w) { go(w[0], v, t, a); if (w[2] > 0) { go(w[1], v, t, b); for (let j = 0; j < 3; j++) a[j] = mix(a[j], b[j], w[2]); } } else { const s0 = sst(-.10, .10, p[0]), y = p[1], u = sst(-.8, -.62, -y) * .94, r0 = [0, 0, 0]; go(0, v, t, r0); go(3, v, t, a); go(6, v, t, b); for (let j = 0; j < 3; j++) a[j] = mix(r0[j], mix(a[j], b[j], s0), u); } to[i * 3] = a[0]; to[i * 3 + 1] = a[1]; to[i * 3 + 2] = a[2]; } }
+  const pair = (y, k) => k === 20 ? y > .8 ? [0, 1, sst(.82, 1, y)] : null : k === 21 ? [3, 4, sst(-.485, -.37, -y)] : k === 22 ? [6, 7, sst(-.485, -.37, -y)] : k === 39 ? [4, 5, sst(-.175, -.105, -y)] : k === 40 ? [7, 8, sst(-.175, -.105, -y)] : k === 23 ? [9, 10, sst(-.935, -.83, -y)] : k === 24 ? [12, 13, sst(-.935, -.83, -y)] : k === 37 ? [10, 11, sst(-.69, -.65, -y)] : k === 38 ? [13, 14, sst(-.69, -.65, -y)] : k === 36 ? [1, 2, sst(1.13, 1.25, y)] : k === 31 ? [15, 15, 0] : k === 32 ? [16, 16, 0] : k === 28 || k === 34 ? [0, 0, 0] : k === 29 || k === 41 ? [1, 0, (1 - sst(.62, 1.06, y)) * .85] : k === 42 || k === 43 ? [1, 1, 0] : [2, 2, 0];
+  for (let i = 0; i < n; i++) { const p = cat(geo, i), q = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], k = Math.floor(X[i * 4 + 2] + .5); if (k === 42 || k === 43) p[2] -= Math.min(.13, (1.155 - p[1]) * .62); /* in a portrait the tails lie on the cloak */ let w = pair(p[1], k); for (const [v, t, to] of [[p, 1, out], [q, 0, nor]]) { if (w) { go(w[0], v, t, a); if (w[2] > 0) { go(w[1], v, t, b); for (let j = 0; j < 3; j++) a[j] = mix(a[j], b[j], w[2]); } } else { const s0 = sst(-.10, .10, p[0]), y = p[1], u = sst(-.83, -.66, -y) * .96, r0 = [0, 0, 0]; go(0, v, t, r0); go(3, v, t, a); go(6, v, t, b); for (let j = 0; j < 3; j++) a[j] = mix(r0[j], mix(a[j], b[j], s0), u); } to[i * 3] = a[0]; to[i * 3 + 1] = a[1]; to[i * 3 + 2] = a[2]; } }
   const aux = X.slice(); for (let i = 2; i < aux.length; i += 4) aux[i] = 0; const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setAttribute('aux', new THREE.BufferAttribute(aux, 4)); g.setAttribute('position', new THREE.BufferAttribute(out, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(geo.index); return g;
 }
 /* standing easy, for the wardrobe and for portraits. Kept with the model it was made from */
 const still = new WeakMap(), sitter = {}; let sat = 0;
-export function portrait(geo) { let g = still.get(geo); if (!g) { sat ||= row(sitter); if (!owns(sat, sitter)) sat = row(sitter); const b = body(); b.seed = 2.2; pose(sat, b, geo.userData.piv, 0, 0, 0, 0, 1.1, 1.2, 0, 0, 0, 0, 0, null, geo.userData.hold, GAIT[geo.userData.rig] || GAIT.plain); still.set(geo, g = caught(geo, sat)); geo.addEventListener('dispose', () => g.dispose()); } return g; }
+export function portrait(geo) { let g = still.get(geo); if (!g) { sat ||= row(sitter); if (!owns(sat, sitter)) sat = row(sitter); const b = body(); b.seed = 2.2; pose(sat, b, geo.userData.piv, 0, 0, 0, 0, 1.1, 1.2, 0, 0, 0, 0, 0, null, geo.userData.hold, GAIT[geo.userData.rig] || GAIT.plain, geo.userData.right); still.set(geo, g = caught(geo, sat)); geo.addEventListener('dispose', () => g.dispose()); } return g; }

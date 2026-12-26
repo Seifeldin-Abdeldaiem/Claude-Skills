@@ -80,7 +80,7 @@ export function initFight(G) {
     if (player.cool > 0) { if (player.cool < .2) want = ['swing', .25]; return; }
     combo = comboT > 0 ? (combo + 1) % 3 : 0; const l = L(), k = combo, big = k === 2, R = 2.55 + S.up.staff * .16 + (big ? .55 : 0); comboT = big ? 0 : .85; if (ARMS[S.arm]?.m) { comboT = big ? 0 : ARMS[S.arm].cool[k] + .55; return brawl.strike(S.arm, k); } player.cool = big ? .50 : .33; player.swing = player.swingD = big ? .38 : .25; player.swingK = k; sfx.swing(k); G.act('s', k);
     if (l) { pick(); if (target) { face(target); const d = hyp(target.x - player.x, target.z - player.z), r = 1.2 + target.t.scale * .4; if (d > r && d < 5.2) { player.lunge = .11; player.lungeV = Math.min(17, (d - r) / .11); } } }
-    decals.play(D.slash, player.x, player.y + .85, player.z, R + .25, big ? 0xffc04a : 0xffa53c, big ? .42 : .30, player.ry, big ? 3 : k ? -1 : 1); if (big) decals.play(D.ring, player.x, player.y + .13, player.z, R + .4, 0xffb84a, .38); if (!l) { const R2 = R; later_(.055, () => G.thump?.(o => inArc(o, R2, o.r || .4, big), big)); return; }
+    decals.play(D.slash, player.x, player.y + .85, player.z, R + .25, big ? 0xffc04a : 0xffa53c, big ? .42 : .30, player.ry, big ? 3 : k ? 1 : -1); if (big) decals.play(D.ring, player.x, player.y + .13, player.z, R + .4, 0xffb84a, .38); if (!l) { const R2 = R; later_(.055, () => G.thump?.(o => inArc(o, R2, o.r || .4, big), big)); return; }
     later_(.055, () => { let n = 0; for (const z of [...l.zombies]) if (inArc(z, R, z.t.scale * .35, big)) { n++; const d = hyp(z.x - player.x, z.z - player.z) || 1, f = big ? 12 : 6; hit(z, big ? 1.55 : 1, (z.x - player.x) / d * f, (z.z - player.z) / d * f, big); } for (const s of l.shots) if (!s.mine && inArc(s, R, .8, big)) { s.mine = true; s.vx *= -1.7; s.vz *= -1.7; s.life = 2; decals.play(D.star, s.x, 1, s.z, 1.1, 0xfff0a0, .2); sfx.parry(); say(player.x, 2.4, player.z, 'Returned!', 'note'); } G.chip(o => inArc(o, R, .3, big)); flush(); if (big && n) refund(n); });
   }
   /* a full chain that connects gives your abilities back sooner */
@@ -103,7 +103,7 @@ export function initFight(G) {
   /* ---- what friends do, seen from here ---- */
   function friend(p, k, x, z) {
     if (k < 3 && ARMS[armAt(p.arm)].m) return brawl.friend(p, k, armAt(p.arm));
-    if (k < 3) { p.swing = p.swingD = k === 2 ? .38 : .25; p.swingK = k; decals.play(D.slash, p.x, p.y + .85, p.z, k === 2 ? 3.3 : 2.8, p.hue, k === 2 ? .42 : .3, p.ry, k === 2 ? 3 : k ? -1 : 1, .85); return; }
+    if (k < 3) { p.swing = p.swingD = k === 2 ? .38 : .25; p.swingK = k; decals.play(D.slash, p.x, p.y + .85, p.z, k === 2 ? 3.3 : 2.8, p.hue, k === 2 ? .42 : .3, p.ry, k === 2 ? 3 : k ? 1 : -1, .85); return; }
     if (!L()) return; const X = (+x || 0) / 10, Z = (+z || 0) / 10; if (k === 10) { const a = (+x || 0) / 100; p.swing = p.swingD = .28; p.swingK = 0; bolts.push({ x: p.x, z: p.z, y: 1.05, vx: Math.sin(a) * 15, vz: Math.cos(a) * 15, life: 1, mine: false }); } if (k === 11) { p.swing = p.swingD = .55; p.swingK = 3; for (const t of [0, .22]) later_(t, () => decals.play(D.slash, p.x, p.y + .6, p.z, 3.9, p.hue, .36, p.ry + t * 9, 3, .85)); } if (k === 12 && hyp(X - p.x, Z - p.z) < 6) well(X, Z, false); if (k === 13 && hyp(X - p.x, Z - p.z) < 20) star(X, Z, false);
   }
 

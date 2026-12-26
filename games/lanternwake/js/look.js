@@ -19,10 +19,10 @@ const T = {
 const ROWS = Object.values(T).flat(), okay = (o, v) => Array.isArray(o) ? o.includes(v) : typeof v === 'string' && Object.hasOwn(o, v);
 export const packLook = l => ROWS.map(([k]) => l[k]);
 export const openLook = a => { const l = freshLook(); if (Array.isArray(a)) ROWS.forEach(([k, , o], i) => { if (okay(o, a[i])) l[k] = a[i]; }); return l; };
-export const heroGeo = (l, res = .026, bare = false) => { const o = { ...l, seed: 9, res, hold: 'staff', gaiter: 0x7a5038, shoe: 0x5e3c2a }; if (bare) delete o.hold; for (const k of ['fur', 'coat', 'scarf', 'cape', 'bag', 'hat', 'face']) if (!o[k]) delete o[k]; if (o.face === 'freckles') { o.freckles = true; delete o.face; } if (o.kind !== 'person') { delete o.style; } return figure(o); };
+export const heroGeo = (l, res = .026, bare = false) => { const o = { ...l, seed: 9, res, hold: 'staff', hero: true, pants: 0x6a4a63 }; if (bare) delete o.hold; for (const k of ['fur', 'coat', 'scarf', 'cape', 'bag', 'hat', 'face']) if (!o[k]) delete o[k]; if (o.face === 'freckles') { o.freckles = true; delete o.face; } if (o.kind !== 'person') { delete o.style; } return figure(o); };
 
 export function wardrobe({ S, gfx, openPanel, wear, sfx, form = heroGeo }) {
-  let tab = 'Body', turn = .25, geo = null; const l = S.look, box = document.getElementById('panelBox'), mat = surf('solid', { nocut: true });
+  let tab = 'Body', turn = -.45, geo = null; const l = S.look, box = document.getElementById('panelBox'), mat = surf('solid', { nocut: true });
   const css = c => '#' + c.toString(16).padStart(6, '0'), who = () => l.kind === 'person' ? 'person' : 'beast';
   const picture = () => { const c = gfx.thumb([[geo, mat]], 300, 'full', turn); const v = document.getElementById('me'); v.getContext('2d').clearRect(0, 0, 300, 300); v.getContext('2d').drawImage(c, 0, 0, 300, 300); };
   const build = () => { geo?.dispose(); detail.k = 1.25; geo = form(l, .03); detail.k = 1; };
