@@ -17,7 +17,7 @@ function fewer(geo, every, grow) {
   const p = g.attributes.position.array; for (let q = 0; q < m; q++) for (let c = 0; c < 3; c++) { let s = 0; for (let v = 0; v < 4; v++) s += p[(q * 4 + v) * 3 + c]; s /= 4; for (let v = 0; v < 4; v++) p[(q * 4 + v) * 3 + c] = s + (p[(q * 4 + v) * 3 + c] - s) * grow; }
   const ix = new Uint16Array(m * 6); for (let q = 0; q < m; q++) ix.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = geo.boundingSphere; const l = thin.get(geo) || {}; l[every] = g; thin.set(geo, l); return g;
 }
-const copies = (geo, leaf) => leaf ? [geo, fewer(geo, 2, 1.36), fewer(geo, 3, 1.62)] : lods(geo);
+export const copies = (geo, leaf) => leaf ? [geo, fewer(geo, 2, 1.36), fewer(geo, 3, 1.62)] : lods(geo);
 /* parts that wear the same coat are sewn together, so that they are drawn in one go */
 const sewn = new WeakMap();
 function sew(a, b) {
