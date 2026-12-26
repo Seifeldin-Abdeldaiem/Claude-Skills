@@ -57,7 +57,7 @@ export function makeFlora(wood, stone, block = stone) {
   const tuft1 = (seed, n, h, sp, c0, c1, w) => { const m = new MB(seed), R = rng(seed); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * sp; blade(m, Math.cos(a) * d, Math.sin(a) * d, a + (R() - .5), h * (.62 + R() * .55), w * (.8 + R() * .5), .05 + R() * .19, c0, mixc(c1, tint(c1, 1.5), R() * .5), .1 + .9 * ((i * .618) % 1)); } return m.geo(); };
   /* near: many fine blades. Further off fewer and wider ones with fewer bends: five triangles a blade, then three, then one */
   const tuft = (seed, n, h, sp, c0, c1, w = .022) => { const g = tuft1(seed, n, h, sp, c0, c1, w), i0 = []; for (let b = 0; b < n; b++) for (const i of [0, 1, 4, 1, 5, 4, 4, 5, 6]) i0.push(b * 8 + i); g.setIndex(i0); g.userData.blades = [[[0, 1, 4, 1, 5, 4, 4, 5, 6], .72, 1.3], [[0, 1, 6], .46, 2.4]].map(([t, q, k]) => { const c = Math.max(4, Math.round(n * q)), f = tuft1(seed, c, h, sp, c0, c1, w * k), ix = []; for (let b = 0; b < c; b++) for (const i of t) ix.push(b * 8 + i); f.setIndex(ix); return f; }); return g; };
-  out.grass = [[[tuft(1, 34, .33, .52, C(0x123a14), C(0x6fa02a), .0155), grassM]], [[tuft(2, 28, .46, .46, C(0x123a14), C(0x8fae34), .015), grassM]]];
+  out.grass = [[[tuft(1, 32, .33, .54, C(0x123a14), C(0x6fa02a), .0162), grassM]], [[tuft(2, 28, .46, .46, C(0x123a14), C(0x8fae34), .015), grassM]]];
   out.reed = [[[reeds(), cover]]];
   out.rice = [[[ricePlant(), cover]]];
   put('oldmaple', oldMaple()); for (const k of ['gold', 'sakura', 'oak']) put('old' + k, oldMaple(k)); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
