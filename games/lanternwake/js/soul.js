@@ -51,13 +51,16 @@ export function compose(K) {
     });
   }
   for (const [k, l] of B.items) if (l.some(h => gone.has(h))) B.items.set(k, l.filter(h => !gone.has(h)));
+  /* what grows at their feet keeps to the colour of the stand: pink under the cherries, red under the maples, green under the rest */
+  const UNDER = { sakura: 'azalea', maple: 'redbush', gold: 'bush', oak: 'bush', pine: 'bush' }, mains = new Map([...stands].map(([id, l]) => [id, l.find(t => !gone.has(t.h))?.k])); let bushes = 0;
+  for (const list of B.items.values()) for (const h of list) { const k = /^(bush|azalea|redbush)\d/.exec(h.name); if (!k || held.has(h)) continue; const e = h.m.elements, x = e[12], z = e[14]; if (land(x, z) || far(x, z) || inTown(x, z)) continue; const to = UNDER[mains.get(standOf(x, z))]; if (!to || to === k[1] || noise(x * 3.1, z * 3.7) > .80) continue; h.name = to + (Z() * F[to].length | 0); bushes++; }
   /* ---- fences of rope, where a road bends or somebody once feared for a child ---- posts as they were found, ropes that sag, and an end that nobody finished */
   let runs = 0; const last = []; for (const r of roads) for (let i = 2; i < r.length - 3; i++) {
     const [x, z] = r[i], [px, pz] = r[i - 2], [nx, nz] = r[i + 2], ax = x - px, az = z - pz, bx = nx - x, bz = nz - z, la = hyp(ax, az) || 1, lb = hyp(bx, bz) || 1, turn = (ax * bz - az * bx) / la / lb; if (Math.abs(turn) < .16 || hyp(x, z) < 46 || land(x, z) || get(x, z) !== T.road || last.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 900)) continue;
     const side = (turn > 0 ? 1 : -1) * (Z() < .7 ? 1 : -1), P = []; let d = 0, k = i, n = 4 + (Z() * 3 | 0), off = 2.3 + Z() * .5; while (P.length < n && k < r.length - 1) { const [u, v] = r[k], [u1, v1] = r[k + 1], l = hyp(u1 - u, v1 - v) || 1; if (d < l) { const f = d / l, o = side * (off + .5 * sin(P.length * 1.3 + x)), a = u + (u1 - u) * f + (v1 - v) / l * o, b = v + (v1 - v) * f - (u1 - u) / l * o; if (!free(a, b, 0) || roadDist(a, b) < 1.85 || hAt(a, b) < .5) break; P.push([a, b]); d += 1.5 + Z() * 1.2; } else { d -= l; k++; } }
     if (P.length < 3) continue; last.push([x, z]); runs++; paling(K, Z, P, side, Z() < .5, !/snow|copper|coast/.test(landAt(x, z)));
   }
-  return { felled: gone.size, stands: stands.size, runs };
+  return { felled: gone.size, bushes, stands: stands.size, runs };
 }
 
 /* ---- somebody's evening ----
@@ -173,9 +176,9 @@ export class Soul {
   /* somebody built, moved or grew a house on the land: its chimney is there now */
   hearths(l) { for (let i = 0; i < OWN; i++) { const s = l[i]; for (let k = 0; k < PUFF; k++) s ? this.A.setXYZW(i * PUFF + k, s[0], s[1], s[2], .02) : this.A.setXYZW(i * PUFF + k, 0, -99, 0, 1); } this.A.needsUpdate = true; }
   play(name, g, cam) {
-    const T = TIMES.find(t => t[0] === name); if (!T) return false; const { x, z, y } = g, e = cam.matrixWorld.elements; let fx = -e[8], fz = -e[10]; const el = clamp(Math.asin(clamp(-e[9], -1, 1)) + .23, .05, .34), l = hyp(fx, fz) || 1; fx /= l; fz /= l; const sx = -fz, sz = fx, side = noise(x * 3.1 + this.night, z * 3.7) < .5 ? 1 : -1, bu = this.birds.u, au = this.air.u, up = d => cam.position.y + Math.tan(el) * d;
+    const T = TIMES.find(t => t[0] === name); if (!T) return false; const { x, z, y } = g, e = cam.matrixWorld.elements; let fx = -e[8], fz = -e[10]; const el = clamp(Math.asin(clamp(-e[9], -1, 1)) + .285, .08, .40), l = hyp(fx, fz) || 1; fx /= l; fz /= l; const sx = -fz, sz = fx, side = noise(x * 3.1 + this.night, z * 3.7) < .5 ? 1 : -1, bu = this.birds.u, au = this.air.u, up = d => cam.position.y + Math.tan(el) * d;
     const fly = (mode, n, big, d, h) => { this.birds.visible = true; bu.uMode.value = mode; bu.uN.value = n; bu.uBig.value = big; bu.uAt.value.set(x + fx * d - sx * side * d * .8, h, z + fz * d - sz * side * d * .8, 0); bu.uDir.value.set(sx * side * .97 + fx * .2, sz * side * .97 + fz * .2, 0); const k = hyp(bu.uDir.value.x, bu.uDir.value.y); bu.uDir.value.x /= k; bu.uDir.value.y /= k; }, air = (m, X, Y, Z, w = 0) => { this.air.visible = true; au.uMode.value = m; au.uT.value = 0; au.uAt.value.set(X, Y, Z, w); };
-    if (name === 'geese') fly(0, 17, .62, 62, up(62)); else if (name === 'starlings') { fly(1, 150, .34, 66, up(62)); bu.uAt.value.x += sx * side * 34; bu.uAt.value.z += sz * side * 34; } else if (name === 'heron') { fly(2, 1, .85, 15, y + 2.2); }
+    if (name === 'geese') fly(0, 17, .80, 66, up(66)); else if (name === 'starlings') { fly(1, 150, .42, 66, up(60)); bu.uAt.value.x += sx * side * 34; bu.uAt.value.z += sz * side * 34; } else if (name === 'heron') { fly(2, 1, 1.0, 15, y + 2.6); }
     else if (name === 'seeds') air(0, x + fx * 6, 0, z + fz * 6); else if (name === 'dust') air(1, x, y, z); else if (name === 'petals') { if (!g.tree) return false; air(2, ...g.tree); } else if (name === 'flies') air(3, x, y, z); else if (name === 'light') air(4, x + fx * 74 + sx * side * 16, y + 3, z + fz * 74 + sz * side * 16);
     else if (name === 'boat') { if (!g.wet) return false; const b = this.boat; b.visible = true; b.position.set(g.wet[0], .02, g.wet[1]); b.userData.d = side; } else if (name === 'kite') { const k = this.kite; k.visible = true; k.position.set(x + fx * 26 - sx * side * 17, up(26), z + fz * 26 - sz * side * 17); k.userData.d = [sx * side, sz * side]; }
     this.on = { n: name, t: 0, d: T[1], stars: 3 }; return true;
