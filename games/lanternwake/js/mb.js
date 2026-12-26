@@ -150,7 +150,7 @@ export class MB {
 /* Instanced props, split into map chunks so off-screen ones are culled. */
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 /* One wind has blown over the island for years: what stands outdoors leans with it, more in some places than in others, and never by quite the same amount */
-const LEAN = { lamp: .055, toro: .03, fence: .06, ropepost: .10, reed: .16, fern: .12, flower: .12, bush: .07, azalea: .07, sakura: .075, maple: .075, oak: .06, gold: .07, pine: .035, bamboo: .10, mile: .06 }, WIND = [.856, .518], AX = new THREE.Vector3(WIND[1], 0, -WIND[0]), TILT = new THREE.Quaternion();
+const LEAN = { lamp: .055, toro: .03, fence: .06, ropepost: .10, reed: .16, fern: .12, flower: .12, bush: .07, azalea: .07, sakura: .075, maple: .075, oak: .06, gold: .07, pine: .035, bamboo: .10, mile: .06, andon: .045, nobori: .06, palm: .15, giant: .03, pillar: .05, scare: .09, grave: .10, rice: .10, stump: .05, sign: .03, pinwheels: .08, oldmaple: 0 }, WIND = [.856, .518], AX = new THREE.Vector3(WIND[1], 0, -WIND[0]), TILT = new THREE.Quaternion();
 const lean = (name, x, z, q) => { const l = LEAN[name.replace(/\d+$/, '')]; if (l) q.premultiply(TILT.setFromAxisAngle(AX, l * (.2 + 1.5 * noise(x * .05, z * .05) + 1.7 * (noise(x * 3.7, z * 3.7) - .5)))); return q; };
 export class Batcher {
   constructor(chunk = 24) { this.chunk = chunk; this.kinds = {}; this.items = new Map(); }

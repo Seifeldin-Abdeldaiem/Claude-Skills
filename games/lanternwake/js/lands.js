@@ -157,7 +157,10 @@ function bend(l, n = 5, keep = null) {
 }
 /* where bridges stand, tiles are wood */
 const span = (x, z, more = 0) => { for (let i = 0; i < BRIDGES.length; i++) { const B = BRIDGES[i], ax = B.a[0], az = B.a[1], dx = B.b[0] - ax, dz = B.b[1] - az; if (Math.abs(x - ax - dx / 2) > Math.abs(dx) / 2 + 4 + more || Math.abs(z - az - dz / 2) > Math.abs(dz) / 2 + 4 + more) continue; const l = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / l, s = Math.abs((x - ax) * dz - (z - az) * dx) / l; if (t > -more && t < l + more && s < B.w + .75 + more) return B; } return null; };
-export const PATHS = NEW_ROADS.map(r => bend(r, 4, (x, z) => span(x, z, 1))), RIVERS = BROOKS.map(r => bend(r, 6));
+/* Feet made these roads, not a plan: every bend drifts a little to one side or the other. Two roads that meet drift together, and what is built stays where it was built. */
+const PINS = [...LEVEL.map(([x, z, r]) => [x, z, r - 2]), ...BRIDGES.flatMap(b => [[...b.a, 2], [...b.b, 2]]), [111, -2.6, 5], [-134.6, 104, 5], [180.4, 131.6, 5], [-32.6, -155, 5], [-121.2, 116, 4], [187, 84.4, 5], [-24, -206, 4], [212, 18, 6], [27.6, -167.3, 5], [93.4, -146.7, 5]];
+const drift = r => r.map(([x, z, ...y]) => { let a = smooth(.62, .86, old4(x, z)) * 8.5; for (const [u, v, q] of PINS) a *= smooth(q, q + 9, Math.hypot(x - u, z - v)); return [x + (noise(x * .062 + 13, z * .062 + 3) - .5) * a, z + (noise(x * .062 + 57, z * .062 + 41) - .5) * a, ...y]; });
+export const PATHS = NEW_ROADS.map(r => drift(bend(r, 4, (x, z) => span(x, z, 1)))), RIVERS = BROOKS.map(r => bend(r, 6));
 
 /* the whole surface. old: how the old island was shaped, as a function of place and what the arrays already know. */
 export function survey(oldRoads) {

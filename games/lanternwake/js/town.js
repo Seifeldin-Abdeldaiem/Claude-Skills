@@ -3,6 +3,7 @@
    This runs after everything else has been set down, so that nothing on the rest of the island moves because of it. */
 import { rng, smooth, lerp, noise } from './mb.js';
 import { T, H, N, BASE } from './ground.js';
+import { bend } from './soul.js';
 import { HN, pond } from './lands.js';
 
 const GONE = [[6.8, 24.4], [5.8, 30.7], [12, 30.4], [-6.8, 30.7], [16, 6], [16.2, 12], [6.8, -23.6], [28.9, -23.6], [-12.6, -23.3], [28.8, -14.7], [21.4, 30.7], [29.6, 15.4]];
@@ -31,19 +32,19 @@ export function openTown(K, bridge) {
 
   /* ---- the pond garden south of the square ---- */
   for (let j = (POOL.z - 5 + H) * 2 | 0; j < (POOL.z + 5 + H) * 2; j++) for (let i = (POOL.x - 7 + H) * 2 | 0; i < (POOL.x + 7 + H) * 2; i++) { const x = i / 2 - H, z = j / 2 - H, p = pond(POOL, x, z) + (noise(x * .7, z * .7) - .5) * .14; HG[j * HN + i] = lerp(HG[j * HN + i], -.95, smooth(1.22, .76, p)); }
-  path([[10.5, 21], [10.5, 24.4]], .95); path([[10.5, 31], [10.5, 33.4]], .95);
+  path([[9.5, 21], [10.1, 22.6], [10.5, 24.4]], .95); path([[10.5, 31], [10.8, 32.2], [11.5, 33.4]], .95);
   floor(3, 23, 16, 32, T.water, 2, (x, z) => hAt(x, z) < .12);
   { const g = bridge(SPAN, 2.3, .85); geoAt(g.geo, POOL.x, BASE, POOL.z, 0); decks.push({ cx: POOL.x, cz: POOL.z, dx: 0, dz: 1, len: SPAN, Y: g.Y, y: BASE, w: 3 }); for (const x of [9.5, 10.5, 11.5]) for (let z = 23.5; z < 32; z++) if (get(x, z) === T.water || Math.abs(z - POOL.z) < SPAN / 2 - .6) tile[idx(x, z)] = x === 10.5 ? T.wood : T.water; for (const s of [-1, 1]) for (let z = -SPAN / 2; z < SPAN / 2; z += .4) shape(POOL.x + s * 1.2, POOL.z + z, .16, .22); }
-  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283 + R() * .1, k = 1.06 + R() * .2, x = POOL.x + Math.cos(a) * POOL.rx * k, z = POOL.z + Math.sin(a) * POOL.rz * k, r = R(); if (Math.abs(x - POOL.x) < 1.7) continue; if (r < .42) B.add('heap' + (R() * 2 | 0), x, hAt(x, z) - .08, z, .26 + R() * .3, R() * 6, [1, 1.02, .98]); else put(['reed', 'azalea', 'fern', 'flower', 'azalea'][R() * 5 | 0], x, z, .6 + R() * .4); }
+  for (let i = 0; i < 44; i++) { const a = bend(i / 44 * 6.283, 7), k = 1.05 + R() * .26, x = POOL.x + Math.cos(a) * POOL.rx * k, z = POOL.z + Math.sin(a) * POOL.rz * k, r = R(); if (Math.abs(x - POOL.x) < 1.7) continue; if (r < .42) B.add('heap' + (R() * 2 | 0), x, hAt(x, z) - .08, z, .26 + R() * .3, R() * 6, [1, 1.02, .98]); else put(['reed', 'azalea', 'fern', 'flower', 'azalea'][R() * 5 | 0], x, z, .6 + R() * .4); }
   for (const [a, b, s] of [[-2.9, .5, .8], [-2.0, -1.0, .6], [2.6, .9, .8], [3.2, -.5, .6]]) B.add('lily0', POOL.x + a, 0, POOL.z + b, s, R() * 6);
   tree('sakura', 14.9, 22.6, .62);
   toro(8.6, 23.2); toro(12.6, 32.3); light(POOL.x, 1, POOL.z, [1, .66, .36], 1.4, 8, true);
   for (const [x, z, r] of [[3.6, 27.4, Math.PI / 2], [13.6, 23.5, Math.PI]]) { B.add('bench', x, hAt(x, z), z, 1, r); block(x, z, .6, 1.2); }
 
   /* ---- the cherry walk east of the square ---- */
-  path([[16.6, 2.4], [16.4, 7], [16.9, 11], [16.5, 18.2]], .85); for (const z of [5.0, 10.4, 15.6]) path([[13, z], [16.6, z]], .7);
+  path([[16.9, 2.4], [16.0, 5.2], [16.2, 7.6], [17.2, 10.2], [17.3, 12.4], [16.4, 15], [16.5, 18.2]], .85); path([[13, 5.0], [14.6, 5.6], [16.2, 6.6]], .7); path([[13, 14.6], [14.8, 15.1], [16.5, 14.8]], .7);
   for (const [x, z, s] of [[18.9, 3.9, .72], [14.5, 7.7, .66], [14.5, 13.0, .7], [19.2, 9.2, .5]]) tree('sakura', x, z, s);
-  for (const z of [7.0, 11.6, 16.4]) { B.add('bench', 18.3, hAt(18.3, z), z, 1, -Math.PI / 2); block(18.3, z, .6, 1.2); } andon(15.3, 9.0); andon(15.4, 16.9);
+  for (const [x, z, r] of [[18.2, 6.6, -1.75], [18.7, 13.2, -1.32]]) { B.add('bench', x, hAt(x, z), z, 1, r); block(x, z, .6, 1.2); } andon(15.3, 9.0); andon(15.4, 16.9);
 
   /* ---- the raked garden, and lawns by the canal ---- */
   floor(26, -17, 32, -12.2, T.sand, 2, (x, z) => ((x - 29) / 2.8) ** 2 + ((z + 14.6) / 2.2) ** 2 < 1 + (noise(x, z) - .5) * .2);
@@ -54,7 +55,7 @@ export function openTown(K, bridge) {
   for (let i = 0; i < 3; i++) { const z = 13.7 + i * 1.5; floor(27.2, z - .5, 32.4, z + .5, T.grass, 5); for (let x = 27.6; x < 32.4; x += .62) put(['flower', 'flower', 'azalea', 'flower'][i % 2 ? 0 : R() * 4 | 0], x, z, .6 + R() * .3); }
 
   /* something soft on the bare stones of the square: two round flower beds, and a mat where somebody has set out tea */
-  for (const [x, z, r] of [[2.5, 21.0, .85], [-3.2, 12.0, .8]]) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; B.add('rock0', x + Math.cos(a) * r, hAt(x, z) + .02, z + Math.sin(a) * r, [.2, .16, .2], a * 3); } floor(x - r, z - r, x + r, z + r, get(x, z), 5, (u, v) => Math.hypot(u - x, v - z) < r - .1); put('azalea', x, z, .62); for (let i = 0; i < 6; i++) put('flower', x + Math.cos(i * 1.05 + .4) * r * .62, z + Math.sin(i * 1.05 + .4) * r * .62, .62); block(x, z, 1, 1, r); }
+  for (const [x, z, r] of [[2.5, 21.0, .85], [-3.2, 12.0, .8]]) { for (let i = 0; i < 10; i++) { const a = bend(i / 10 * 6.283, x), q = r * (.94 + R() * .16), s = .15 + R() * .12; B.add('rock0', x + Math.cos(a) * q, hAt(x, z) + .02, z + Math.sin(a) * q, [s, s * .8, s], a * 3); } floor(x - r, z - r, x + r, z + r, get(x, z), 5, (u, v) => Math.hypot(u - x, v - z) < r - .1); put('azalea', x, z, .62); for (let i = 0; i < 6; i++) put('flower', x + Math.cos(i * 1.05 + .4) * r * .62, z + Math.sin(i * 1.05 + .4) * r * .62, .62); block(x, z, 1, 1, r); }
   if (B.kinds.picnic) B.add('picnic', -2.7, hAt(-2.7, 21.4), 21.4, .82, .5);
 
   /* one shape of each bush and tree is enough among the houses, turned and tinted: many shapes side by side cost far more than many plants */
@@ -74,5 +75,5 @@ export function tidy(K) {
   const E = [214.4, 20.4]; for (const l of B.items.values()) for (const h of l) { const x = h.m.elements[12], z = h.m.elements[14], d = Math.hypot(x - E[0], z - E[1]); if (!held.has(h) && (d < 2.6 || (d < 8 && x + z > E[0] + E[1] - 2 && /^(sakura|maple|gold|oak|pine)/.test(h.name)))) { drop.add(h); out(x, z, .2); } }
   for (const [k, l] of B.items) if (l.some(h => drop.has(h))) B.items.set(k, l.filter(h => !drop.has(h)));
   const put = (k, x, z, s, ry) => B.add(k, x, hAt(x, z), z, s, ry); put('pergola', 213.0, 19.0, 1.15, Math.PI / 4); put('shrinelet', E[0] + .8, E[1] + .8, 1.25, -Math.PI * .75); block(E[0] + .8, E[1] + .8, 1.2, 1.2); toro(212.6, 21.4); toro(215.6, 18.4); put('bench', 210.9, 20.4, 1, Math.PI * .75); block(210.9, 20.4, .8, .8);
-  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; put(i % 3 ? 'flower' + (i % 2) : 'azalea0', E[0] + .6 + Math.cos(a) * 2.6, E[1] + .6 + Math.sin(a) * 2.6, .75, a); }
+  for (let i = 0; i < 14; i++) { const a = bend(i / 14 * 6.283, 2), q = 2.1 + (i * .37 % 1) * 1.1; put(i % 3 ? 'flower' + (i % 2) : 'azalea0', E[0] + .6 + Math.cos(a) * q, E[1] + .6 + Math.sin(a) * q, .55 + (i * .61 % 1) * .4, a); }
 }
