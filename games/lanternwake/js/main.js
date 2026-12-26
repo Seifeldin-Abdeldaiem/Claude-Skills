@@ -671,7 +671,7 @@ function camGoal(dt = 1) {
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = mode === 'cave' || people.cur || rest || eggs?.show ? clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d) : Math.max(2.1, Math.min(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
   if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
 }
-function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); }
+function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); U.uCamP.value.copy(camPos); }
 player.y = world.groundY(player.x, player.z); snapCamera();
 
 const REGION = { 'Whispering Forest': 0x9cff50, 'Edge of the Gloamwood': 0x7f8cff, 'Bamboo Deep': 0x9cff50, 'Great Shrine Hill': 0xff9ab8, 'Maple Lake': 0xffa050, 'The Hollow': 0x60ffb0, 'Moonwater Harbor': 0x70c8ff, 'Your Land': 0xd8ff70, 'Lantern City': 0xffa040, 'Rice Village': 0xe8e060 };
