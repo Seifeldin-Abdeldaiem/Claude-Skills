@@ -31,6 +31,14 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 - Five stars. Feed enough guests and a special guest announces the evening: Tome, Captain Oda, Madam Plume, Old Goro, then the whole street. Serve the wish well and the star flies up to the counter. Each star changes the hall and the street front, and brings more guests.
 - The recipe book lies on the counter. One next step stands in the journal, the ledger and the corner of the screen.
 
+## The twelve lairs
+
+- Every wild part of the island has one: a mouth in the rocks with two lamps, marked on the map. Behind it are three chambers of that place's own creature, a spring, and a hall where its ruler waits.
+- A ruler has three attacks and a second set below half health, when the few that only watched join in. Beating it the first time gives a power kept for good and its statue under Trophies in the land builder.
+- `lairdata.js` holds all of it as one table: door, light, floor, creature, ruler, both sets of attacks, gift. `lairs.js` is the door, the wake-up, the reward and the statue. `lairbeasts1.js` and `lairbeasts2.js` are the bodies. `cave.js` digs the ground from `LAIRMAP`.
+- Level ids 800 and up: `800 + lair * 14 + strength - 1`. Strength grows with your level; with a friend inside, theirs counts. `level.lair` is the table entry, `level.woody` says the walls are trees (`level.wild` is the Gloamwood only).
+- Attack shapes: `line` and `bolt` take `n` and `gap` for fans and crosses, `rain` takes `n`.
+
 ## The Gloamwood and the witch
 
 - The Gloamwood is a dark wood west of the city, entered through an arch off the forest road. It uses the cave's combat with its own layout and foes, and gets darker towards the far end. Level ids: below 500 are Hollow floors, 500 and up the wood, 700 and up its heart.

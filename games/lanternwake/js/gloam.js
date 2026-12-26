@@ -9,8 +9,9 @@ import { D } from './decals.js';
 import { hyp } from './mb.js';
 
 /* a level's number says what it is: under 500 a floor of the Hollow, 500 and up the wood, 700 and up the clearing in the middle */
-export const kindOf = id => id >= 700 ? 'heart' : id >= 500 ? 'wood' : null, depthOf = id => id >= 700 ? id - 700 : id >= 500 ? id - 500 : id;
-export const levelName = id => ({ heart: 'The heart of the Gloamwood', wood: 'The Gloamwood' })[kindOf(id)] || `The Hollow, floor ${id}`;
+import { lairOf, lairDepth, LAIR0 } from './lairdata.js';
+export const kindOf = id => id >= LAIR0 ? null : id >= 700 ? 'heart' : id >= 500 ? 'wood' : null, depthOf = id => id >= LAIR0 ? lairDepth(id) : id >= 700 ? id - 700 : id >= 500 ? id - 500 : id;
+export const levelName = id => lairOf(id)?.n || ({ heart: 'The heart of the Gloamwood', wood: 'The Gloamwood' })[kindOf(id)] || `The Hollow, floor ${id}`;
 
 export function initGloam(G) {
   const { S, world, player, sfx, audio, sparks, toast, W } = G, AT = W.WOOD, near = (o, r) => hyp(player.x - o.x, player.z - o.z) < r;
