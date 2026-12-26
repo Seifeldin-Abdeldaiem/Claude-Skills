@@ -47,7 +47,7 @@ vec3 painted(vec3 d,vec3 N,vec3 V,float nl,float sh,float br,float thin,vec3 E,f
   vec3 dk=ownShade(d,d*p_shS+p_shA*(.75+.5*d))*(.93+.18*N.y); dk+=vec3(.05,.015,-.01)*max(-N.y,0.)*d; dk*=1.+br*.13; vec3 lt=d*p_key*(1.+br*.10); lt=mix(lt,lt*mix(vec3(1.08,1.03,.94),vec3(1.02,1.,.97),smoothstep(.25,.6,p_sun.y))+p_key*.035,smoothstep(-.02,.10,nl-.66+br*.5));
   vec3 c=mix(dk,lt,t); float bk=pow(max(dot(-V,p_sun),0.),2.5)*p_out,rim=pow(1.-max(dot(N,V),0.),2.6); c+=max(1.-c,0.)*p_back*(thin*bk*(.12+.75*rim)*smoothstep(.3,.7,sh));
   /* lanterns: a warm pool in two steps, soft between */
-  float m=max(E.r,max(E.g,E.b)); if(m>.004){ float w=1.-exp(-m*1.25)+br*.07*min(1.,m*4.); float q=w*.52+.22*smoothstep(.17,.25,w)+.24*smoothstep(.50,.60,w); vec3 hue=mix(vec3(1.),E/m,.80)*vec3(1.05,1.02,1.12); c+=max(vec3(1.)-c*vec3(.92,1.,1.05),0.)*mix(d,vec3(.5),.10)*hue*q*p_pool*(1.-t*.55*p_out); }
+  float m=max(E.r,max(E.g,E.b)); if(m>.004){ float w=1.-exp(-m*1.25)+br*.07*min(1.,m*4.); float q=w*.52+.22*smoothstep(.17,.25,w)+.24*smoothstep(.50,.60,w); vec3 hue=mix(vec3(1.),E/m,.80)*vec3(1.05,1.02,1.12); /* the sun outshines a lantern; the moon does not. By night the pool is one warm patch, and moon shadows drown in it */ float nm=smoothstep(.0,.28,p_key.b-p_key.r)*p_out; c=mix(c,mix(dk,lt,.42),nm*smoothstep(.06,.40,w)); c+=max(vec3(1.)-c*vec3(.92,1.,1.05),0.)*mix(d,vec3(.5),.10)*hue*q*p_pool*(1.-mix(t*.55,.20,nm)*p_out); }
   return c; }
 `;
 /* a lit paper lamp or window: pale in the middle, deep at the rim */
@@ -95,7 +95,7 @@ const GROUND = /* glsl */`
     d*=1.+big*((vh-.5)*.40+(smoothstep(.40,.62,vt(vec2(vb.x*.9+vh*37.,vb.y*4.6)))-.5)*.20+(vt(vec2(vb.x*2.1,vb.y*9.+vh*21.))-.5)*.12); d=mix(d,d*(vh<.4?vec3(1.10,.98,.88):vec3(.90,.98,1.12)),big*.6);
     float line=smoothstep(.055+.045*r2,.012,ck2),lip=smoothstep(.045,.085,ck2)*smoothstep(.20,.11,ck2),mo=smoothstep(.52,.70,vt(vW.xz*.23+60.)); d*=1.+.20*lip*big; d=mix(d,mix(d*vec3(.42,.40,.52),vec3(.33,.43,.22),mo*.8),line*big*.9); d=mix(d,mix(d,vec3(.36,.47,.25),.8),big*mo*smoothstep(.62,.72,vt(vW.xz*2.7+3.))*smoothstep(.30,.06,ck2)*.8); d*=1.-.26*fr*smoothstep(.62,.74,vt(vW.xz*.31+17.)); }
   if(uCave<.5&&cd<46.&&N.y>.9&&vW.y>.4){ /* leaves that have come down */ float dens=smoothstep(.48,.72,vt(vW.xz*.13+70.)); if(dens>.02) for(int k=0;k<2;k++){ vec2 lp=vW.xz*(k==0?2.3:3.1)+float(k)*17.3,lc=floor(lp),lh=vec2(ign(lc*3.+.5),ign(lc.yx*7.+2.5)); if(lh.x>dens*.5) continue; vec2 lf=fract(lp)-.5-(vec2(ign(lc*5.+1.5),ign(lc*11.+4.5))-.5)*.55; float la=lh.y*6.283; lf=mat2(cos(la),-sin(la),sin(la),cos(la))*lf; float ld=length(lf*vec2(1.,1.9))+abs(lf.y)*.35; d=mix(d,lh.y<.34?vec3(.90,.58,.27):lh.y<.62?vec3(.80,.38,.25):vec3(.90,.64,.62),smoothstep(.115,.085,ld)*.9); } }
-  /* a path in shade is plum; a wall of rock in shade is slate blue, or whole valleys would go pink */ p_S=mix(d*mix(vec3(.607,.490,.646),vec3(.515,.520,.690),smoothstep(.35,.65,w[6])*step(uCave,.5)),meadowShade(vW.xz,cty.rgb),gr); nl+=.06; E=lamps(vW,N);`;
+  /* a path in shade is plum; a wall of rock in shade is slate blue, or whole valleys would go pink */ p_S=mix(d*mix(vec3(.607,.490,.646),vec3(.515,.520,.690),step(uCave,.5)*max(smoothstep(.35,.65,w[6]),smoothstep(-.05,.28,p_key.b-p_key.r)))*(1.-.10*step(uCave,.5)*smoothstep(-.05,.28,p_key.b-p_key.r)),meadowShade(vW.xz,cty.rgb),gr); nl+=.06; E=lamps(vW,N);`;
 
 export function fragment(mode, o, COMMON, SHADES) {
   const leaf = mode === 'leaf' || mode === 'grass', solid = mode === 'solid', crowd = mode === 'crowd', ground = mode === 'ground';
