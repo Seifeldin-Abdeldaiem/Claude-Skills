@@ -18,7 +18,7 @@ export function reshape({ HG, roads }, K) {
     const q = e * lerp(.12, m, smooth(a, b, rd + (noise(x * .11 + 3, z * .11) - .5) * 5)); return lerp(h, y + Math.max(Math.min(e, .6), step(q, 2.6)), w); });
   for (const [cx, cz, rx, rz, m, y0, p] of LOW) box(cx - rx, cz - rz, cx + rx, cz + rz, (x, z, h, k) => { const w = smooth(3, 9, roads.d[k]) * smooth(1, .66, Math.sqrt(Math.hypot(((x - cx) / rx) ** 2, ((z - cz) / rz) ** 2))); if (w <= 0) return h; const e = h - BASE - y0; return e < .5 ? h : lerp(h, BASE + y0 + step(e * m + p * peak(x, z) * smooth(.5, 7, e), 3.05, .3, 1), w); });
   /* the long string of islands: the first beach bulges out in to the shallow, it does not run dead straight */
-  for (const [cx, cz, rx, rz, up] of [[47, 151.6, 11, 6, .62], [56, 153, 7, 5, .4]]) box(cx - rx, cz - rz, cx + rx, cz + rz, (x, z, h) => Math.min(Math.max(h, .75), h + up * smooth(1, .1, Math.hypot((x - cx) / rx, (z - cz) / rz)) * (.7 + .6 * noise(x * .3, z * .3))), 1);
+  for (const [cx, cz, rx, rz, up] of [[47, 151.6, 11, 6, .62], [56, 153, 7, 5, .4], [42, 186.5, 7, 5, .75], [32.5, 178, 5, 4, -.6]]) box(cx - rx, cz - rz, cx + rx, cz + rz, (x, z, h) => Math.min(Math.max(h, .75), h + up * smooth(1, .1, Math.hypot((x - cx) / rx, (z - cz) / rz)) * (.7 + .6 * noise(x * .3, z * .3))), 1);
   if (!K) return was;
   const { B, statics, hAt, tile, solid, own, T } = K, before = HG.slice(); for (const [k, h] of was) before[k] = h;
   const old = (x, z) => { const u = clamp((x + H) * 2, 0, HN - 1.001), v = clamp((z + H) * 2, 0, HN - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * HN + i; return lerp(lerp(before[k], before[k + 1], f), lerp(before[k + HN], before[k + HN + 1], f), g); }, by = (x, z) => hAt(x, z) - old(x, z);
