@@ -22,10 +22,10 @@ function wash(k) {
 }
 /* posts and rope along the points P; lazy: the last post has given up */
 function paling(K, Z, P, side, lazy, red) {
-  const { B, F, hAt, free, roadDist, shape } = K;
+  const { B, F, hAt, free, roadDist, shape } = K; /* K.landAt: what country this is */
   P.forEach(([a, b], j) => { const s = .86 + Z() * .26, end = j === P.length - 1 && lazy; end ? B.add('ropepost0', a, hAt(a, b) - .06, b, s, Z() * 6, null, .30, .12) : B.add('ropepost0', a, hAt(a, b), b, s, Z() * 6); shape(a, b, 0, 0, .09); const w = P[j + 1]; if (!w || j === P.length - 2 && lazy) return; const l = hyp(w[0] - a, w[1] - b), y0 = hAt(a, b), y1 = hAt(...w); B.add('rope0', a, y0, b, [hyp(l, y1 - y0), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(y1 - y0, l) || .001); });
-  /* red lilies come up along it, thick in the middle and thin at the ends; tall grass behind */
-    for (let q = 0; q < 26; q++) { const f = (Z() + Z() + Z()) / 3 * (P.length - 1), j = Math.min(P.length - 2, f | 0), e = f - j, w = .5 + Z() * Z() * 2.2, l = hyp(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1, a = P[j][0] + (P[j + 1][0] - P[j][0]) * e + (P[j + 1][1] - P[j][1]) / l * side * w, b = P[j][1] + (P[j + 1][1] - P[j][1]) * e - (P[j + 1][0] - P[j][0]) / l * side * w; if (!free(a, b, 0) || roadDist(a, b) < 1.9) continue; const s = .75 + Z() * .55; if (q > 19) B.add('reed' + (Z() * F.reed.length | 0), a, hAt(a, b), b, s * 1.25, Z() * 6.283); else if (red) B.add('flower2', a, hAt(a, b), b, s, Z() * 6.283); }
+  /* red lilies come up along it, thick in the middle and thin at the ends; ferns or reeds between them */
+    for (let q = 0; q < 26; q++) { const f = (Z() + Z() + Z()) / 3 * (P.length - 1), j = Math.min(P.length - 2, f | 0), e = f - j, w = .5 + Z() * Z() * 2.2, l = hyp(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1, a = P[j][0] + (P[j + 1][0] - P[j][0]) * e + (P[j + 1][1] - P[j][1]) / l * side * w, b = P[j][1] + (P[j + 1][1] - P[j][1]) * e - (P[j + 1][0] - P[j][0]) / l * side * w; if (!free(a, b, 0) || roadDist(a, b) < 1.9) continue; const s = .75 + Z() * .55; if (q > 19) { const k = K.landAt(a, b) === 'reeds' ? 'reed' : 'fern'; B.add(k + (Z() * F[k].length | 0), a, hAt(a, b), b, s, Z() * 6.283); } /* cattails want wet feet */ else if (red) B.add('flower2', a, hAt(a, b), b, s, Z() * 6.283); }
 }
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
@@ -79,7 +79,7 @@ const HOMES = [
   [-92.6, 86.7, -89.1, 98.7, 2, 'oldmaple', 1, ['shoes', 'rod']], /* the reed cutter and a very small helper */
   [-140.2, 145.5, -133.2, 156, 1, 'oldsakura', -1, ['tea', 'skiff']], /* a visitor is expected: the second cup is still upside down */
   [-7.1, 145.5, -14.1, 156, 1, null, 1, ['shoes', 'rod', 'skiff']], /* the only house on the first island; the boat is in, so everybody is home */
-  [-68.5, -121.9, -68.5, -109.9, 2, 'oldmaple', -1, ['ladder', 'tea']], /* lamplight is all the sun this valley gets after four */
+  [-80.5, -121.5, -78, -108.6, 2, 'oldmaple', -1, ['ladder', 'tea']], /* lamplight is all the sun this valley gets after four */
   [-57.5, -27.9, -57.5, -17.2, 0, 'oldoak', -1, ['basket', 'tea']], /* the charcoal burner sits outside until the first lantern shows between the trees */
   [119.2, -157.5, 126.2, -147, 2, 'oldmaple', 1, ['ladder', 'hay']], /* down in the red canyon, where the evening arrives first */
   [-125.8, -116, -122.3, -104, 0, null, 1, ['basket', 'shoes']], /* someone small lives under very large trees and is not afraid */

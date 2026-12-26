@@ -294,7 +294,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);
-  const floats = [], FG = [0, 1].map(k => { const m = new THREE.InstancedMesh(floatLantern(k), noCut, 160); m.count = 0; m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; });
+  const floats = [], FG = [0, 1].map(k => { const m = new THREE.InstancedMesh(lite(floatLantern(k), .03), noCut, 160); m.count = 0; m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; });
   for (let i = 0; i < 90; i++) floats.push({ k: 0, river: true, z: -100 + R() * 200, off: (R() - .5) * 4, sp: .3 + R() * .5, ph: R() * 6 });
   const still = (x, z, k) => { if (get(x, z) !== T.water || hAt(x, z) > -.25) return; floats.push({ k, x, z, ph: R() * 6 }); light(x, .4, z, k ? [1, .35, .45] : A.WARM, k ? .8 : 1.1, 4.5, true); };
   for (const p of PONDS) { const big = p === LAKE; for (let i = 0; i < (big ? 46 : 22); i++) { const a = R() * 6.28, r = Math.sqrt(R()) * .9; still(p.x + Math.cos(a) * p.rx * r, p.z + Math.sin(a) * p.rz * r, R() < .5 ? 1 : 0); } for (let i = 0; i < (big ? 26 : 9); i++) { const a = R() * 6.28, r = Math.sqrt(R()) * .92, x = p.x + Math.cos(a) * p.rx * r, z = p.z + Math.sin(a) * p.rz * r; if (get(x, z) === T.water && hAt(x, z) < -.2) B.add('lily0', x, 0, z, .7 + R() * .5, R() * 6); } }
