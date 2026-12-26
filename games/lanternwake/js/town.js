@@ -101,7 +101,7 @@ export function weed(K) {
   const L = [[194.6, 176.6], [195.2, 179.6], [195.5, 182.6], [195.6, 185.6], [195.4, 188.4]]; L.forEach(([a, b], j) => { put('ropepost0', a, b, 1, j * 2.1); block(a, b, .3, .3, .1); const w = L[j + 1]; if (!w) return; const l = Math.hypot(w[0] - a, w[1] - b), h = hAt(...w) - hAt(a, b); B.add('rope0', a, hAt(a, b), b, [Math.hypot(l, h), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(h, l) || .001); });
   put('skiff', 198.6, 183.4, .9, 2.5, null, .1); block(198.6, 183.4, 1.6, 2.6, .9); for (const [x, z, k] of [[196.6, 180.2, 1.5], [196.2, 183.8, 1.2], [194.2, 178.9, 1.3], [193.9, 184.4, 1.4], [189.6, 180.3, 1.2]]) put('shell', x, z, k, x * 7);
   /* something to come to in places that had nothing: a boat and nets at the landing below the old road, a warm corner in the snow, logs and a cart by the way */
-  for (const [k, x, z, s, r, w] of THERE) { put(k, x, z, s, r, null, k === 'skiff' ? .06 : k === 'grit' ? -.02 : 0); if (w) block(x, z, w, w, .5); if (k === 'icelamp') lights.push({ x, y: hAt(x, z) + .5, z, c: [1, .66, .32], i: 1.5, r: 5 }); if (k === 'brazier') lights.push({ x, y: hAt(x, z) + 1, z, c: [1, .60, .28], i: 2.6, r: 8 }); }
+  for (const [k, x, z, s, r, w] of THERE) { put(k, x, z, s, r, null, k === 'skiff' ? .06 : k === 'grit' ? -.02 : 0); if (w) block(x, z, w, w, .5); if (k === 'icelamp') lights.push({ x, y: hAt(x, z) + .5, z, c: [1, .66, .32], i: 1.5, r: 5 }); if (k === 'andon') lights.push({ x, y: hAt(x, z) + 1.2, z, c: [1, .62, .30], i: 1.9, r: 7 }); if (k === 'brazier') lights.push({ x, y: hAt(x, z) + 1, z, c: [1, .60, .28], i: 2.6, r: 8 }); }
 }
 const THERE = [
   /* turf and low bushes hang over the edge of the cutting by the copper smith */ ['redbush0', 103.4, -146.5, .8, 1], ['fern1', 102.4, -146.6, .8, 2], ['redbush1', 104.7, -146.3, .75, 4], ['fern1', 105.4, -146.2, .9, 3], ['redbush0', 105.8, -145.7, .65, 5], ['fern1', 104.1, -145.9, .7, 0],
@@ -113,6 +113,7 @@ const THERE = [
   ['cart', -153.8, 108.3, 1, 2.2, 1.5], ['flower0', -152.6, 109.3, 1.1, 0], ['flower1', -153.4, 109.9, .9, 1], ['azalea1', -155.4, 107.6, .7, 2], ['flower1', -150.4, 114.8, 1.1, 0], ['flower0', -151.2, 115.6, 1, 2],
   ['flower0', -121.3, -109.3, 1.1, 0], ['flower1', -120.6, -108.7, 1, 2], ['flower0', -121.0, -108.2, .9, 4], ['fern2', -121.8, -109.2, .9, 1], ['fern2', -121.7, -108.0, 1, 3], ['fern2', -123.2, -109.2, .8, 5], ['azalea2', -120.6, -110.2, .8, 1], ['fern2', -123.2, -107.6, .8, 2],
   ['skiff', 121.4, 140.6, .95, 2.0, 1.8], ['nets', 118.6, 139.8, .9, 1.2, 1.1], ['reed0', 120.2, 141.6, .9, 1],
+  /* a lamp by the gable of the house at the crossing */ ['andon', 20.2, -13.0, 1, 0, .5],
   ['oldgold0', 203.1, 98.4, 1, 1.2, 1.6], ['ladder', 202.2, 97.0, 1, 2.4], ['cart', 204.6, 94.6, 1, .7, 1.5], ['basket', 203.0, 94.4, 1, 1], ['basket', 201.6, 96.0, 1.1, 2],
   ['skiff', 17.6, 160.7, .9, .7, 1.8], ['drift', 15.4, 159.5, .8, 1.2],
   ['fern0', 188.9, 176.6, 1, 0], ['fern0', 188.2, 175.4, .85, 2], ['fern0', 189.5, 178.0, 1.1, 4], ['reed0', 188.4, 177.4, .8, 1], ['fern2', 189.4, 176.3, 1, 1], ['drift', 187.6, 178.6, .8, 2.3], ['fern2', 188.8, 174.9, .9, 3],
@@ -140,13 +141,14 @@ const MOVED = [
   [/^pots/, 48.9, -32.4, 48.7, -24.5, .3, .8], /* jars by the letter box */
 ];
 export function move(K) {
-  const { B, hAt, shapes, solid, own, idx, lights, nodes } = K, held = new Set(nodes.flatMap(n => n.handles));
+  const { B, hAt, shapes, solid, own, idx, lights, nodes, occ } = K, held = new Set(nodes.flatMap(n => n.handles));
   for (const [what, x, z, u, v, r, clear, turn = 0] of MOVED) {
     const h = [...B.items].flatMap(([, l]) => l).find(h => what.test(h.name) && Math.hypot(h.m.elements[12] - x, h.m.elements[14] - z) < .5); if (!h) continue; const e = h.m.elements, dx = u - e[12], dz = v - e[14], dy = hAt(u, v) - hAt(e[12], e[14]), X = e[12], Z = e[14];
     for (const l of B.items.values()) for (let i = l.length - 1; i >= 0; i--) { const q = l[i], a = q.m.elements; if (q !== h && !held.has(q) && /^(bush|azalea|redbush|flower|fern|reed|rock|herb|pine|gold|maple|sakura)/.test(q.name) && Math.hypot(a[12] - u, a[14] - v) < clear + (/^(bush|azalea|redbush|pine|gold|maple|sakura)/.test(q.name) ? .6 : 0)) l.splice(i, 1); }
     for (let i = nodes.length - 1; i >= 0; i--) if (!nodes[i].handles.includes(h) && Math.hypot(nodes[i].x - u, nodes[i].z - v) < clear) { const gone = new Set(nodes[i].handles); for (const l of B.items.values()) for (let k = l.length - 1; k >= 0; k--) if (gone.has(l[k])) l.splice(k, 1); for (const [k, l] of shapes) shapes.set(k, l.filter(s => s.n !== nodes[i])); nodes.splice(i, 1); }
     e[12] += dx; e[13] += dy; e[14] += dz; if (turn) h.m.multiply(h.m.clone().makeRotationY(turn));
     const go = new Set(); for (const l of shapes.values()) for (const s of l) if (Math.hypot(s.x - X, s.z - Z) < .15) go.add(s); for (const [k, l] of shapes) if (l.some(s => go.has(s))) shapes.set(k, l.filter(s => !go.has(s)));
+    /* a house keeps the lamplight out where it stands now, not where it stood */ if (r > 4) { const at = (a, b) => Math.floor((b + H) * 2) * (HN - 1) + Math.floor((a + H) * 2), kept = []; for (const s of go) for (let a = s.x - (s.r || s.hw) + .25; a < s.x + (s.r || s.hw); a += .5) for (let b = s.z - (s.r || s.hd) + .25; b < s.z + (s.r || s.hd); b += .5) if (occ[at(a, b)]) { kept.push([a, b, occ[at(a, b)]]); occ[at(a, b)] = 0; } for (const [a, b, q] of kept) occ[at(a + dx, b + dz)] = q; }
     for (const s of go) { const ex = s.r || s.hw, ez = s.r || s.hd, cells = f => { for (let a = Math.floor(s.x - ex + .1); a < s.x + ex - .1; a++) for (let b = Math.floor(s.z - ez + .1); b < s.z + ez - .1; b++) f(idx(a + .5, b + .5)); }; cells(i => { solid[i] = own[i]; }); s.x += dx; s.z += dz; cells(i => { solid[i] = 1; }); for (let a = Math.floor((s.x - ex - 1) / 4); a <= Math.floor((s.x + ex + 1) / 4); a++) for (let b = Math.floor((s.z - ez - 1) / 4); b <= Math.floor((s.z + ez + 1) / 4); b++) { const k = a * 1000 + b; shapes.has(k) ? shapes.get(k).push(s) : shapes.set(k, [s]); } }
     for (const l of lights) if (Math.hypot(l.x - X, l.z - Z) < r) { l.x += dx; l.z += dz; l.y += dy; } for (const n of nodes) if (n.handles.includes(h)) { n.x += dx; n.z += dz; }
   }
