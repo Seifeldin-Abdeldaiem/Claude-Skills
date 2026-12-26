@@ -128,10 +128,11 @@ export const boon = (S, night, dish) => !!S.home && S.home.ate === night && S.ho
 const BRINGS = [
   [['mat', 0, 0, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0]],
   [['stove', 4, 0, 0], ['fern', 0, 5, 0]],
-  [['rug', 3, 3.5, 0], ['ikebana', 7.5, 0, 0]],
-  [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0]],
-  [['guest', 9, 3, 0], ['screen', 6, 3, 0], ['andonI', 10.5, 6, 0]],
-  [['ladder', 8.5, 0, 0], ['pend', 5, 6, 0]],
+  [['rug', 3, 3.5, 0], ['ikebana', 7.5, 0, 0], ['tansu', 0, 3, 1], ['scroll', 0, 3.25, 1]],
+  [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0], ['long', 6.5, 2, 0], ['bonsai', 0, 6.5, 0]],
+  /* paper walls make a room of its own in the corner, with a way in beside the wall */
+  [['part', 7.5, 5, 0], ['part', 7, 5, 1], ['part', 7, 7, 1], ['guest', 9, 6, 0], ['andonI', 8, 6, 0], ['shelf', 8, 0, 0], ['bamboo', 10.5, 0, 0]],
+  [['ladder', 11, 0, 0], ['irori', 3, 7, 0], ['pend', 3.25, 7.75, 0], ['cat', 5, 7, 0], ['koto', 0, 8.5, 1], ['maple', 11, 3, 0]],
 ];
 export const OWN = ['mat', 'keep', 'stove', 'pantry', 'guest', 'ladder'];
 /* add what a stage brings to a room that may already be full of things. put(room, piece, w, d) finds the nearest free place, or null */
