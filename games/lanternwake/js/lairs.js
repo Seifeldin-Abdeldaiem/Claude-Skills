@@ -17,12 +17,12 @@ export const beast = t => made[t] ??= (GEO[t] || crawler)();
 /* ---- the door ---- old stones leaning on each other over a way down, a lamp on each side, and somebody looking out */
 const STONE = [[pair('#c3bd9f', '#54606a'), .95], [pair('#dcb78f', '#6b5162'), .15], [pair('#bcccd2', '#4d6280'), .30], [pair('#c98f78', '#5a3a4a'), .05], [pair('#bdb0d2', '#4e4470'), .20]], rgb = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 export function doorGeo(l) {
-  const P = new Pen(), R = rng(880 + l.kit * 7 + (l.wood || 0)), [st, moss] = STONE[l.kit], c = rgb(l.c), glow = [c.map(v => lerp(v, 1, .35)), c]; soft(P);
+  const P = new Pen(), R = rng(880 + l.kit * 7 + (l.wood ? 1 : 0)), [st, moss] = STONE[l.kit], c = rgb(l.c), glow = [c.map(v => lerp(v, 1, .35)), c]; soft(P);
   /* the hill it goes in to: broad stones, all of them behind the mouth, sinking away */
   for (const [x, y, z, a, b, d] of [[0, 1.05, -2.15, 1.95, 1.75, 1.1], [-1.75, .55, -1.35, .95, 1.25, .95], [1.8, .5, -1.4, .95, 1.15, .95], [-.7, .25, -3.0, 1.4, .95, .9], [1.0, .3, -2.9, 1.2, .9, .9]]) P.rock(x, y, z, [a, b, d], 40 + x * 3 + z, tone(st, .84 + R() * .12), moss, .5, 4);
   /* a short dark way in, so that nothing behind it shows, then the ring: big upright stones, one laid across, one that has slipped */
   P.fx = [0, .015, 1, 0]; const ink = pair('#140d1c', '#08050f'), mouth = (u, k = 1) => { const a = PI * u; return [cos(a) * 1.22 * k, pow(Math.max(0, sin(a)), .72) * 2.02 * k]; };
-  P.sheet(20, 5, (u, v) => { const [x, y] = mouth(u, 1 + .06 * (1 - v)); return [x, y - .06, .20 - v * .75]; }, (u, v) => mixp(tone(st, .5), ink, ss(0, .7, v)), { nor: (u, v) => [-cos(PI * u) * .8, -sin(PI * u) * .6, .4] }); P.sheet(20, 7, (u, v) => { const [x, y] = mouth(u, 1 - v); return [x, y - .06 + .05 * v, -.55]; }, ink, { nor: () => [0, 0, 1] });
+  P.sheet(20, 5, (u, v) => { const [x, y] = mouth(u, 1 + .06 * (1 - v)); return [x, y - .06, .20 - v * .75]; }, (u, v) => mixp(tone(st, .5), ink, ss(0, .7, v)), { nor: p => { const k = hyp(p[0], p[1]) || 1; return [-p[0] / k * .85, -p[1] / k * .6, .4]; } }); P.sheet(20, 7, (u, v) => { const [x, y] = mouth(u, 1 - v); return [x, y - .06 + .05 * v, -.55]; }, ink, { nor: () => [0, 0, 1] });
   soft(P); for (const [x, y, w, h, d, s] of [[-1.42, .55, .42, .78, .46, 3], [-1.34, 1.52, .38, .56, .42, 9], [1.44, .50, .44, .74, .46, 14], [1.30, 1.44, .36, .60, .42, 21], [-.86, 2.10, .46, .34, .42, 27], [.02, 2.30, .62, .30, .50, 33], [.84, 2.06, .42, .36, .42, 38]]) P.rock(x, y, .02 + (R() - .5) * .14, [w, h, d], 70 + s, tone(st, 1.02 + R() * .16), moss * (y > 1.7 ? 1 : .35), .5, 3);
   /* its own light, far down, and two eyes that found you first */
   P.fx = [0, .55, 1, 0]; P.sheet(16, 6, (u, v) => { const a = PI * u, k = 1 - v; return [cos(a) * .78 * k, sin(a) * .42 * k * (1 + .12 * sin(u * 17)) + .0, -.50 - .01 * v]; }, (u, v) => tone(glow, .06 + .60 * v * v), { nor: () => [0, 0, 1] });
