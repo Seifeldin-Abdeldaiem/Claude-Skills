@@ -81,7 +81,7 @@ export function surf(mode, o = {}) {
   const leaf = mode === 'leaf' || mode === 'grass';
   const m = new THREE.MeshStandardMaterial({ vertexColors: mode !== 'ground', roughness: .9, metalness: 0, side: leaf || o.double ? THREE.DoubleSide : THREE.FrontSide });
   if (mode === 'leaf') { m.map = leafMap; m.alphaTest = .42; m.alphaToCoverage = Q.msaa > 0; }
-  m.customProgramCacheKey = () => mode + (o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
+  m.customProgramCacheKey = () => mode + (o.slim ? 'l' : o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -126,7 +126,7 @@ export function surf(mode, o = {}) {
       #endif
       ${o.whole ? `/* a stone that stands before the hero goes as a whole; half a stone is no stone */ vHide=0.;
       #ifdef USE_INSTANCING
-      { float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); }
+      ${o.slim ? `/* a post right before the lens, or between it and the hero, is left out altogether */ vec2 ce=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz-uCamP.xz,ax=uHero.xz-uCamP.xz; float at=dot(ce,ax)/max(.01,dot(ax,ax)); vHide=1.-smoothstep(2.0,2.8,length(ce)); if(at>0.&&at<.94) vHide=max(vHide,1.-smoothstep(.45,.80,length(ce-ax*at)));` : `{ float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); /* nor does a boulder ever lean on the lens */ vHide=max(vHide,1.-smoothstep(rr*1.5+.5,rr*1.5+1.2,length(ce))); }`}
       #else
       { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); vHide=max(vHide,1.-smoothstep(2.1,2.9,length(ce.xz))); }
       #endif` : ''}
