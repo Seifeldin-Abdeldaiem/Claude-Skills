@@ -30,7 +30,7 @@ import { makeBridge } from './bridges.js';
 import { openTown, gone, tidy, weed } from './town.js';
 import { openShops, SITES, PITCHES } from './shopfronts.js';
 import { glades, trim } from './glades.js';
-import { homestead, trail, vista } from './homestead.js';
+import { homestead, trail, vista } from './homestead.js'; import { reshape } from './relief.js';
 import { homeGeo } from './homegeo.js'; import { STAGES, crop } from './homes.js';
 import { settle, FAR_PLACES } from './regions.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
@@ -302,7 +302,7 @@ export function buildWorld(gfx, extraLights) {
   glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
-  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways });
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); reshape(G0, { B, statics, hAt, tile, solid, own, T });
 
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);
