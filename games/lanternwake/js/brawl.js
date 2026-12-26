@@ -84,7 +84,7 @@ export function initBrawl(F) {
       else if (f.k === 'arrow') { /* an arrow climbs a little and comes down */ f.y0 ??= f.y; f.y = f.y0 + 1.5 * e * (1 - e) - .62 * e * e; decals.hold(D.orb, f.x, f.y, f.z, .22, 0xfff0b0); for (let j = 1; j < 5; j++) decals.hold(D.orb, f.x - S6(f.a) * j * .17, f.y, f.z - C6(f.a) * j * .17, .19 - j * .03, f.c, 0, 0, 0, .8 - j * .14); if ((f.tr = (f.tr || 0) - dt) < 0) { f.tr = .03; puff(f.x, f.y, f.z, 0xff8a30, .15); } if (l && !l.walkable(f.x, f.z)) gone = true; }
       if (l && f.mine) {
         /* the whirlwind carries the light ones along with it */
-        if (f.k === 'whirl' && !l.slave) for (const z of f.got) if (z.hp > 0 && z.t.scale < 1.3 && hyp(z.x - f.x, z.z - f.z) < 1.5) { z.kx = S6(f.a) * 10; z.kz = C6(f.a) * 10; }
+        if (f.k === 'whirl' && !l.slave) for (const z of f.got) if (z.t && z.hp > 0 && z.t.scale < 1.3 && hyp(z.x - f.x, z.z - f.z) < 1.5) { z.kx = S6(f.a) * 10; z.kz = C6(f.a) * 10; }
         for (const z of [...l.zombies]) { const w = f.k === 'arrow' ? .32 : f.k === 'cut' ? 1.35 : 1.15, d = hyp(z.x - f.x, z.z - f.z); if (d > w + z.t.scale * .38 || f.got?.has(z)) continue; f.got?.add(z); const p = f.push; F.hit(z, f.m, S6(f.a) * p, C6(f.a) * p, f.big || f.k === 'whirl', f.c, 0); if (f.k === 'arrow') { gone = true; if (f.big) for (const q of [...l.zombies]) if (q !== z && hyp(q.x - f.x, q.z - f.z) < 1.4) F.hit(q, .35, S6(f.a) * 3, C6(f.a) * 3, false, f.c, 0); break; } }
         if (f.k !== 'arrow') for (const s of l.shots) if (!s.mine && hyp(s.x - f.x, s.z - f.z) < 1.4) F.back(s); F.chip(o => !f.got?.has(o) && hyp(o.x - f.x, o.z - f.z) < (f.k === 'arrow' ? .75 : 1.2) && (f.got ? f.got.add(o) : gone = true, true)); F.flush();
       }
