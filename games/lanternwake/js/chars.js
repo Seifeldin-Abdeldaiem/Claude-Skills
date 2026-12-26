@@ -5,7 +5,7 @@ import { C, L, tint } from './mb.js';
 import { surf, crowdShade, U } from './gfx.js';
 import { front } from './sculpt.js';
 import { figure, farFigure, FUR, PATS } from './body.js';
-import { GAIT, body, pose, row, owns, kept } from './rig.js';
+import { GAIT, body, pose, row, owns, kept, SPIN } from './rig.js';
 import { whittle } from './whittle.js';
 
 export { figure, farFigure, PATS };
@@ -50,7 +50,7 @@ export function emote(k, t) {
 /* the whole body only turns for the big swings (k 2 a full turn, 3 two turns; e runs 0 to 1). The small ones come from hips, shoulders and arms: rig.js */
 export const busy = (swing, d, k, dash, fish) => { if (swing > 0) { DO.act = 'swing'; DO.e = 1 - swing / (d || .25); DO.n = k || 0; } else if (dash) { DO.act = 'dash'; DO.e = .5; } else if (fish) { DO.act = 'fish'; DO.e = fish; DO.n = 0; } else return null; return DO; };
 const DO = { act: '', e: 0, n: 0 };
-export const swingTurn = (k, e) => { if (k < 2) return 0; const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? q * 6.283 : q * 12.566; };
+export const swingTurn = (k, e) => { if (k > 7) return SPIN[k]?.(e) || 0; if (k < 2) return 0; const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? q * 6.283 : q * 12.566; };
 /* Instanced actors: one draw call per look, each instance with its own pose and dye. A model with a skeleton (userData.rig) keeps a body per person, so that
    everyone walks at their own rhythm; the rest are posed by the four plain numbers of aAnim and aPose. */
 /* people are sculpted again more coarsely for the usual distance; from that, and for the dead, a mesh is thinned for shadows and far-off crowds. Those
@@ -80,7 +80,7 @@ export class Crowd {
   dress(geo) { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aAnim', this.a); g.setAttribute('aPose', this.p); g.setAttribute('aDye', this.d); return g; }
   swap(geo) { this.back(); this.lod?.forEach(g => g.dispose()); this.m.geometry.dispose(); this.m.geometry = this.dress(geo); this.base = geo; this.rig = geo.userData.rig ? geo.userData : null; this.lod = null; }
   /* a light copy with the same moving parts, for shadows and reflections, and for the crowd itself when far off */
-  copies() { if (this.lod) return this.lod; let l; if (this.rig) { l = slim.get(this.base); if (!l) { const a = this.rig.mid ? this.rig.mid() : small(this.base, .026), b = small(a, .046); slim.set(this.base, l = [a, b]); } } else l = lods(this.base, true).slice(1); return this.lod = [this.m.geometry, ...l.map(g => g === this.base ? this.m.geometry : this.dress(g))]; }
+  copies() { if (this.lod) return this.lod; let l; if (this.rig) { l = slim.get(this.base); if (!l && this.rig.copies) slim.set(this.base, l = this.rig.copies(small)); if (!l) { const a = this.rig.mid ? this.rig.mid() : small(this.base, .026), b = small(a, .046); slim.set(this.base, l = [a, b]); } } else l = lods(this.base, true).slice(1); return this.lod = [this.m.geometry, ...l.map(g => g === this.base ? this.m.geometry : this.dress(g))]; }
   light() { if (!this.held) { this.held = this.m.geometry; this.m.geometry = this.copies()[2]; } }
   back() { if (this.held) { this.m.geometry = this.held; this.held = null; } }
   /* somebody drawn by another crowd, here only for their shadow */

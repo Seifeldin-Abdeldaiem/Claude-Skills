@@ -301,6 +301,6 @@ export function figure(o = {}) {
 }
 /* gait and what is in the hand travel with the model */
 export function done(m, o) { const g = m.geo(), p = PIVOT[o.hold]; g.userData = { rig: o.gait || (o.age === 'old' ? 'old' : o.age === 'kid' || o.small ? 'kid' : o.build || 'plain'), hold: HOLD[o.hold] ? o.hold : null, piv: p ? [GRIP[0] + p[0], GRIP[1] + p[1], GRIP[2] + p[2]] : null }; return g; }
-export { dress, fine, hair, neck, HATS, EXTRA };
+export { dress, fine, hair, neck, HATS, EXTRA, HOLD };
 /* a lighter copy for people further away, with the same silhouette and its small parts drawn plainly */
 export const farFigure = o => { const k = detail.k; detail.k = 1; const g = figure({ ...o, far: true }); detail.k = k; return g; };

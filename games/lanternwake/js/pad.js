@@ -11,6 +11,6 @@ export function initPad(G) {
     if (G.talking) { if (hit(12)) send('w', 'keydown'); if (hit(13)) send('s', 'keydown'); if (hit(0)) send('e', 'keydown'); if (hit(1)) send('Escape', 'keydown'); return; }
     if (x || y || out.x || out.y) { G.stick.x = out.x = x; G.stick.y = out.y = y; } if (rx || ry) G.look(rx * dt * 3, ry * dt * 1.8);
     for (const i in KEYS) { const k = G.inside && HALL[i] || KEYS[i], n = b(i); if (n !== !!was[i]) { was[i] = n; send(k, n ? 'keydown' : 'keyup'); } }
-    if (hit(4)) G.cycle(-1); if (hit(5)) G.cycle(1); if (hit(12)) G.zoom(.85); if (hit(13)) G.zoom(1.18);
+    if (hit(4)) G.cycle(-1); if (hit(5)) G.cycle(1); if (hit(6)) G.arm(-1); if (hit(7)) G.arm(1); if (hit(12)) G.zoom(.85); if (hit(13)) G.zoom(1.18);
   };
 }
