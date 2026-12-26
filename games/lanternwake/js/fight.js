@@ -3,6 +3,8 @@ import { U } from './gfx.js';
 import { D } from './decals.js';
 import { hits, rain } from './foes.js';
 import { I } from './icons.js';
+import { initBrawl, SLOW, FREEZE } from './brawl.js';
+import { ARMS, armAt } from './arms.js';
 
 export const ABIL = [
   { id: 'bolt', n: 'Ember Shot', d: 'A bolt that follows your target and bursts.', lv: 1, cd: 3.2, c: 0xffa040 },
@@ -42,20 +44,22 @@ export function initFight(G) {
   let told = [], floor0 = null, clinkT = 0;
   /* a warden's shield: from the front only a heavy blow gets through, and that one opens him up */
   const guarded = z => { if (!z.t.guard || z.state === 'recover') return false; const dx = player.x - z.x, dz = player.z - z.z, d = Math.hypot(dx, dz) || 1; return (dx * Math.sin(z.ry) + dz * Math.cos(z.ry)) / d > Math.cos(z.t.guard); };
-  function hit(z, mul, kx, kz, heavy = false, c = 0xffb040) {
+  function hit(z, mul, kx, kz, heavy = false, c = 0xffb040, fx = 0) {
     const l = L(); if (!l || !l.zombies.includes(z)) return; const block = guarded(z), nap = z.state === 'idle', sure = edge > 0 || (nap && l.mod?.id === 'sleep'); if (block) { if (!heavy) { mul *= .12; kx *= .15; kz *= .15; } else mul *= .7; } const crit = (sure && (!block || heavy)) || (!block || heavy) && Math.random() < .08 + (G.pet('gold') ? .05 : 0) + (S.stamps >= 20 ? .05 : 0); if (sure) edge = 0; const n = Math.max(1, Math.round(power() * mul * (G.pet('ember') ? 1.12 : 1) * (.92 + Math.random() * .16) * (crit ? 1.9 : 1))), h = z.t.scale * 1.1 + (z.type === 'wisp' ? .4 : 0);
     say(z.x, h + .5, z.z, n, crit ? 'crit' : heavy ? 'big' : ''); decals.play(D.star, z.x, h * .85, z.z, crit ? 1.25 : heavy ? 1 : .72, crit ? 0xffe27a : c, crit ? .26 : .19, Math.random() * 1.57); if (crit || heavy) decals.play(D.ring, z.x, .15, z.z, 1.5 * z.t.scale, crit ? 0xffd860 : c, .32); sparks.burst(z.x, h * .85, z.z, c, crit ? 16 : 9, crit ? 7 : 5, .32, .15, 9);
     if (block) { const a = z.ry, sx = z.x + Math.sin(a) * .6, sz = z.z + Math.cos(a) * .6; sparks.burst(sx, .9, sz, 0xffe6b0, heavy ? 30 : 12, heavy ? 7 : 4.5, .35, .12, 7); if (heavy) { sfx.slam(); say(z.x, h + 1.0, z.z, 'Guard broken', 'note'); decals.play(D.ring, z.x, .15, z.z, 2.6, 0xffe0a0, .4); } else { sfx.parry(); if ((clinkT -= 1) < 0) { clinkT = 2; say(z.x, h + 1.0, z.z, 'Blocked', 'pal'); } } }
-    sfx.hit(heavy || crit ? 1 : .55, crit); G.shake(crit ? .20 : heavy ? .15 : .07); stop = Math.max(stop, crit || heavy ? .075 : .035); lastFoe = z; foeT = 5; z.flash = .1; if (z.state === 'idle') z.state = 'chase'; if (G.pet('frost')) z.slowT = 1.6;
-    if (l.slave) told.push([z.id, n, +kx.toFixed(1), +kz.toFixed(1), heavy ? 1 : 0]); else land(z, n, kx, kz, heavy);
+    sfx.hit(heavy || crit ? 1 : .55, crit); G.shake(crit ? .20 : heavy ? .15 : .07); stop = Math.max(stop, crit || heavy ? .075 : .035); lastFoe = z; foeT = 5; z.flash = .1; if (z.state === 'idle') z.state = 'chase'; if (G.pet('frost')) z.slowT = 1.6; if (fx) chill(z, fx);
+    if (l.slave) told.push([z.id, n, +kx.toFixed(1), +kz.toFixed(1), (heavy ? 1 : 0) | fx << 1]); else land(z, n, kx, kz, heavy);
   }
   const flush = () => { while (told.length) G.act('h', told.splice(0, 10)); };
   /* a blow landing in the game that moves the dead: from this player or a friend */
-  function land(z, n, kx, kz, heavy, by) {
-    const l = L(), i = l.zombies.indexOf(z); if (i < 0) return; z.hp -= n; z.flash = .1; if (by) say(z.x, z.t.scale * 1.1 + .3, z.z, n, 'pal'); const w = 1 / (z.t.scale * z.t.scale); z.kx = kx * w; z.kz = kz * w; if (Math.hypot(z.kx, z.kz) > 5) z.thrown = new Set([z.id]); if (heavy && z.t.guard && z.state !== 'recover') { z.state = 'recover'; z.timer = 1.7; z.stag = true; } if (z.state === 'idle') z.state = 'chase';
+  function land(z, n, kx, kz, heavy, by, fx = 0) {
+    const l = L(), i = l.zombies.indexOf(z); if (i < 0) return; if (fx) chill(z, fx); z.hp -= n; z.flash = .1; if (by) say(z.x, z.t.scale * 1.1 + .3, z.z, n, 'pal'); const w = 1 / (z.t.scale * z.t.scale); z.kx = kx * w; z.kz = kz * w; if (Math.hypot(z.kx, z.kz) > 5) z.thrown = new Set([z.id]); if (heavy && z.t.guard && z.state !== 'recover') { z.state = 'recover'; z.timer = 1.7; z.stag = true; } if (z.state === 'idle') z.state = 'chase';
     /* a light blow interrupts once. After that they grit their teeth: step out of the mark, or finish with the big one */
     if (z.state === 'windup' && ((z.t.scale < 1.2 && (heavy || !z.firm)) || (heavy && (z.type === 'brute' || z.t.elder)))) { z.firm = true; z.state = 'recover'; z.timer = .45; z.stag = true; } if (z.hp <= 0) G.kill(z, i);
   }
+  /* cold: slower for a while, or stopped where they stand. Kings only shiver */
+  function chill(z, fx) { z.slowT = Math.max(z.slowT || 0, fx === FREEZE ? 2.6 : 1.7); if (fx === FREEZE && !z.t.boss) { z.state = 'recover'; z.timer = 1.4; z.stag = true; decals.play(D.beam, z.x, 0, z.z, .8 * z.t.scale, 0xbfe8ff, .5, 0, 0, .7); decals.play(D.disc, z.x, .12, z.z, .8 * z.t.scale, 0xbfe8ff, 1.3, 0, 0, .7); } }
   /* thrown into a wall, or into somebody else: both feel it */
   function bump(z, o) { const l = L(); if (!l || l.slave) return; const n = Math.round(power() * .45); if (o) { const kx = z.kx * .7, kz = z.kz * .7; z.kx *= .4; z.kz *= .4; decals.play(D.star, (z.x + o.x) / 2, .9, (z.z + o.z) / 2, .8, 0xffe0b0, .16); say(o.x, o.t.scale * 1.1 + .4, o.z, n); land(o, n, kx, kz, false); } else { decals.play(D.ring, z.x, .15, z.z, 1.5, 0xd8c8a8, .3); sparks.burst(z.x, .7, z.z, 0xb0a490, 12, 3.5, .5, .18, 8); say(z.x, z.t.scale * 1.1 + .4, z.z, n, 'big'); sfx.hit(.8); stop = Math.max(stop, .05); land(z, n, 0, 0, false); if (l.zombies.includes(z) && z.t.scale < 1.3) { z.state = 'recover'; z.timer = .7; z.stag = true; } } }
   /* something is about to burst: the ring on the ground says when */
@@ -66,10 +70,14 @@ export function initFight(G) {
   const face = o => { if (o) player.ry = Math.atan2(o.x - player.x, o.z - player.z); };
   const light = (c, k) => { glowC = c; glow = k; };
 
+  /* every other weapon: see arms.js and brawl.js */
+  const brawl = initBrawl({ S, player, decals, sparks, sfx, get level() { return L(); }, get target() { return target; }, hit, pick, face, flush, refund: n => refund(n), later: later_, act: G.act, shake: G.shake, chip: f => G.chip(f), thump: (f, big) => G.thump?.(f, big),
+    back: s => { s.mine = true; s.vx *= -1.7; s.vz *= -1.7; s.life = 2; decals.play(D.star, s.x, 1, s.z, 1.1, 0xfff0a0, .2); sfx.parry(); say(player.x, 2.4, player.z, 'Returned!', 'note'); },
+    heal: k => { const n = Math.min(Math.ceil(G.maxHp() * k), Math.ceil(G.maxHp() - S.hp)); if (S.hp > 0 && n > 0) { S.hp += n; say(player.x, 2.3, player.z, '+' + n, 'heal'); G.hud(); } } });
   /* ---- the staff: right, left, then a full turn ---- */
   function swing() {
     if (player.cool > 0) { if (player.cool < .2) want = ['swing', .25]; return; }
-    combo = comboT > 0 ? (combo + 1) % 3 : 0; const l = L(), k = combo, big = k === 2, R = 2.55 + S.up.staff * .16 + (big ? .55 : 0); comboT = big ? 0 : .85; player.cool = big ? .50 : .33; player.swing = player.swingD = big ? .38 : .25; player.swingK = k; sfx.swing(k); G.act('s', k);
+    combo = comboT > 0 ? (combo + 1) % 3 : 0; const l = L(), k = combo, big = k === 2, R = 2.55 + S.up.staff * .16 + (big ? .55 : 0); comboT = big ? 0 : .85; if (ARMS[S.arm]?.m) { comboT = big ? 0 : ARMS[S.arm].cool[k] + .55; return brawl.strike(S.arm, k); } player.cool = big ? .50 : .33; player.swing = player.swingD = big ? .38 : .25; player.swingK = k; sfx.swing(k); G.act('s', k);
     if (l) { pick(); if (target) { face(target); const d = Math.hypot(target.x - player.x, target.z - player.z), r = 1.2 + target.t.scale * .4; if (d > r && d < 5.2) { player.lunge = .11; player.lungeV = Math.min(17, (d - r) / .11); } } }
     decals.play(D.slash, player.x, player.y + .85, player.z, R + .25, big ? 0xffc04a : 0xffa53c, big ? .42 : .30, player.ry, big ? 3 : k ? -1 : 1); if (big) decals.play(D.ring, player.x, player.y + .13, player.z, R + .4, 0xffb84a, .38); if (!l) { const R2 = R; later_(.055, () => G.thump?.(o => inArc(o, R2, o.r || .4, big), big)); return; }
     later_(.055, () => { let n = 0; for (const z of [...l.zombies]) if (inArc(z, R, z.t.scale * .35, big)) { n++; const d = Math.hypot(z.x - player.x, z.z - player.z) || 1, f = big ? 12 : 6; hit(z, big ? 1.55 : 1, (z.x - player.x) / d * f, (z.z - player.z) / d * f, big); } for (const s of l.shots) if (!s.mine && inArc(s, R, .8, big)) { s.mine = true; s.vx *= -1.7; s.vz *= -1.7; s.life = 2; decals.play(D.star, s.x, 1, s.z, 1.1, 0xfff0a0, .2); sfx.parry(); say(player.x, 2.4, player.z, 'Returned!', 'note'); } G.chip(o => inArc(o, R, .3, big)); flush(); if (big && n) refund(n); });
@@ -93,6 +101,7 @@ export function initFight(G) {
 
   /* ---- what friends do, seen from here ---- */
   function friend(p, k, x, z) {
+    if (k < 3 && ARMS[armAt(p.arm)].m) return brawl.friend(p, k, armAt(p.arm));
     if (k < 3) { p.swing = p.swingD = k === 2 ? .38 : .25; p.swingK = k; decals.play(D.slash, p.x, p.y + .85, p.z, k === 2 ? 3.3 : 2.8, p.hue, k === 2 ? .42 : .3, p.ry, k === 2 ? 3 : k ? -1 : 1, .85); return; }
     if (!L()) return; const X = (+x || 0) / 10, Z = (+z || 0) / 10; if (k === 10) { const a = (+x || 0) / 100; p.swing = p.swingD = .28; p.swingK = 0; bolts.push({ x: p.x, z: p.z, y: 1.05, vx: Math.sin(a) * 15, vz: Math.cos(a) * 15, life: 1, mine: false }); } if (k === 11) { p.swing = p.swingD = .55; p.swingK = 3; for (const t of [0, .22]) later_(t, () => decals.play(D.slash, p.x, p.y + .6, p.z, 3.9, p.hue, .36, p.ry + t * 9, 3, .85)); } if (k === 12 && Math.hypot(X - p.x, Z - p.z) < 6) well(X, Z, false); if (k === 13 && Math.hypot(X - p.x, Z - p.z) < 20) star(X, Z, false);
   }
@@ -128,17 +137,18 @@ export function initFight(G) {
   function update(dt, real) {
     const l = L(); document.body.classList.toggle('fight', !!l); comboT -= dt; edge -= dt; glow = Math.max(0, glow - dt * 3.2); for (let i = 0; i < 4; i++) { const was = cds[i]; cds[i] = Math.max(0, cds[i] - dt * (l?.mod?.id === 'clear' ? 2 : 1)); const b = bar.children[i]; if (l && b && (was > 0 || b.dataset.d)) { b.style.setProperty('--p', cds[i] / ABIL[i].cd); b.children[b.children.length - 2].textContent = cds[i] > 0 ? Math.ceil(cds[i]) : ''; b.dataset.d = cds[i] > 0 ? '1' : ''; if (was > 0 && !cds[i]) { b.classList.remove('ready'); void b.offsetWidth; b.classList.add('ready'); sfx.ready(); } } }
     for (let i = later.length - 1; i >= 0; i--) { const q = later[i]; if (q.l !== l) later.splice(i, 1); else if ((q.t -= dt) <= 0) { later.splice(i, 1); q.f(); } }
-    if (want && (want[1] -= dt) < 0) want = null; else if (want && !G.busy()) { const w = want[0]; if (w === 'swing' ? player.cool <= 0 : cds[w] <= 0 && player.cool <= .12) { want = null; w === 'swing' ? swing() : use(w); } }
+    brawl.update(dt); if (want && (want[1] -= dt) < 0) want = null; else if (want && !G.busy()) { const w = want[0]; if (w === 'swing' ? player.cool <= 0 : cds[w] <= 0 && player.cool <= .12) { want = null; w === 'swing' ? swing() : use(w); } }
     if (l && l !== floor0) { floor0 = l; l.bump = bump; l.rage = rage; fuses.length = 0; }
     if (l) { pick(); shots(dt); for (let i = fuses.length - 1; i >= 0; i--) { const f = fuses[i]; if ((f.t -= dt) <= 0) { fuses.splice(i, 1); blast(f.x, f.z, f.r, f.m, f.own, f.c); } } warnings(); if (target) decals.hold(D.mark, target.x, .125, target.z, .75 * target.t.scale + .35, locked ? 0xff6a4a : 0xffd98a, 0, 0, 0, locked ? 1 : .75); if (edge > 0) decals.hold(D.ring, player.x, .13, player.z, 1.1, 0x9fe8ff, .35, 0, 0, .8); }
     const k = Math.max(0, glow); U.uDynP.value[4]?.set(player.x, player.y + 1.6, player.z, k > .01 ? 9 : 0); U.uDynC.value[4]?.set(glowC[0] * k * 2, glowC[1] * k * 2, glowC[2] * k * 2, 0);
     heads(real); foeT -= dt; const king = l?.zombies.find(z => z.t.boss && !z.calm && (z.state !== 'idle' || z.hp < z.max)), f = king || (l && target) || null; foe.classList.toggle('on', !!f); foe.classList.toggle('boss', !!king); if (f) { const nm = f.t.n + (king ? '' : ` <small>Lv ${l.depth}</small>`); if (foe.dataset.n !== nm) { foe.dataset.n = nm; foe.children[0].innerHTML = nm; } const w = Math.max(0, f.hp / f.max * 100).toFixed(1) + '%'; if (foe.dataset.w !== w) { foe.dataset.w = w; foe.children[1].children[0].style.width = foe.children[1].children[1].style.width = w; } }
   }
-  function leave() { bolts.length = wells.length = stars.length = later.length = 0; target = null; locked = false; want = null; for (const b of bars.values()) b.remove(); bars.clear(); for (const n of pool) { n.t = 0; n.e.style.display = 'none'; } }
+  function leave() { brawl.clear(); bolts.length = wells.length = stars.length = later.length = 0; target = null; locked = false; want = null; for (const b of bars.values()) b.remove(); bars.clear(); for (const n of pool) { n.t = 0; n.e.style.display = 'none'; } }
   draw();
   /* a companion's bite: small, never critical, and it does not steal the moment */
   function nip(z, mul, kx, kz, c) { const l = L(); if (!l || !l.zombies.includes(z)) return; const n = Math.max(1, Math.round(power() * mul)); say(z.x, z.t.scale * 1.1 + .3, z.z, n, 'pal'); decals.play(D.star, z.x, z.t.scale * .8, z.z, .6, c, .18); if (l.slave) G.act('h', [[z.id, n, +kx.toFixed(1), +kz.toFixed(1), 0]]); else land(z, n, kx, kz, false); }
-  return { fell, nip, swing, use, cycle, dodge, land, friend, gain, update, leave, struck, say, draw, cds, get target() { return target; }, set target(z) { target = z; locked = !!z; }, get combo() { return combo; }, get edge() { return edge; },
+  void SLOW;
+  return { brawl, again: () => { combo = 0; comboT = 0; want = null; }, fell, nip, swing, use, cycle, dodge, land, friend, gain, update, leave, struck, say, draw, cds, get target() { return target; }, set target(z) { target = z; locked = !!z; }, get combo() { return combo; }, get edge() { return edge; },
     /* the short freeze when a blow lands */
     slow(dt) { if (stop > 0) { stop -= dt; return dt * .08; } return dt; } };
 }

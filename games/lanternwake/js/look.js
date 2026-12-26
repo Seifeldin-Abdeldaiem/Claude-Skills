@@ -17,11 +17,11 @@ export const packLook = l => ROWS.map(([k]) => l[k]);
 export const openLook = a => { const l = freshLook(); if (Array.isArray(a)) ROWS.forEach(([k, , o], i) => { if (okay(o, a[i])) l[k] = a[i]; }); return l; };
 export const heroGeo = (l, res = .026, bare = false) => { const o = { ...l, seed: 9, res, hold: 'staff' }; if (bare) delete o.hold; for (const k of ['fur', 'coat', 'scarf', 'cape', 'bag', 'hat', 'face']) if (!o[k]) delete o[k]; if (o.face === 'freckles') { o.freckles = true; delete o.face; } if (o.kind !== 'person') { delete o.style; } return figure(o); };
 
-export function wardrobe({ S, gfx, openPanel, wear, sfx }) {
+export function wardrobe({ S, gfx, openPanel, wear, sfx, form = heroGeo }) {
   let tab = 'Body', turn = .25, geo = null; const l = S.look, box = document.getElementById('panelBox'), mat = surf('solid', { nocut: true });
   const css = c => '#' + c.toString(16).padStart(6, '0'), who = () => l.kind === 'person' ? 'person' : 'beast';
   const picture = () => { const c = gfx.thumb([[geo, mat]], 300, 'full', turn); const v = document.getElementById('me'); v.getContext('2d').clearRect(0, 0, 300, 300); v.getContext('2d').drawImage(c, 0, 0, 300, 300); };
-  const build = () => { geo?.dispose(); detail.k = 1.25; geo = heroGeo(l, .03); detail.k = 1; };
+  const build = () => { geo?.dispose(); detail.k = 1.25; geo = form(l, .03); detail.k = 1; };
   function draw() {
     const top = box.scrollTop, rows = T[tab].filter(r => !r[3] || (r[3] === 'uggs' ? S.uggs : r[3] === who())).sort((a, b) => (b[3] === 'uggs') - (a[3] === 'uggs')).map(([k, n, o]) => `<div class="pickrow"><span>${n}</span><div>${Array.isArray(o) ? o.map(c => `<button class="dye ${l[k] === c ? 'sel' : ''}" data-k="${k}" data-v="${c}" aria-label="${n} ${c ? css(c) : 'none'}" style="background:${c ? css(c) : 'none'}">${c ? '' : k === 'fur' ? '<svg viewBox="0 0 20 20" style="padding:9px"><path d="m10 1 2.7 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300 1.300-6.500L1 7.700 7.300 7z" fill="#a8702a"/></svg>' : '<svg viewBox="0 0 20 20" style="padding:10px"><path d="m3 3 14 14M17 3 3 17" stroke="#694833" stroke-width="3" stroke-linecap="round"/></svg>'}</button>`).join('') : Object.entries(o).filter(([v]) => v !== 'witch' || S.witch?.done).map(([v, t]) => `<button class="opt ${l[k] === v ? 'sel' : ''}" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('');
     openPanel('Wardrobe', `<div class="ward"><canvas id="me" width="300" height="300" aria-label="Your character. Drag to turn"></canvas><div><div class="tabs" role="tablist">${Object.keys(T).map(t => `<button role="tab" aria-selected="${t === tab}" data-t="${t}">${t}</button>`).join('')}<button data-r="1">Surprise me</button></div>${rows}</div></div>`, () => {
