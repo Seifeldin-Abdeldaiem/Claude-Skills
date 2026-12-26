@@ -9,7 +9,7 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 
 | Where | Keys |
 |---|---|
-| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), Space swing, Shift dash, B build on your land, 1 to 4 tools, 5 to 9 the five quick things, V gestures, Tab the book, Enter chat |
+| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), Space swing, Shift dash, F jump (hold for higher), E pick up and Space throw, B build on your land, 1 to 4 tools, 5 to 9 the five quick things, V gestures, Tab the book, Enter chat |
 | The book | I bag, J journal, M map, N people, T skills, G companions, P friends, L worlds, K settings, O wardrobe, H how to play; the same key or Esc shuts it, arrows move |
 | The Hollow | Space or click swing (three-hit chain), 1 to 4 abilities, 5 to 9 quick things, Shift dash, Tab next target, Esc the book |
 | Indoors (first person) | WASD move, click for free look (Esc releases the mouse) or drag, E use, F open the doors, B decorate |
@@ -81,6 +81,10 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `main.js` rules, input, camera, frame loop. `hud.js` news, bar, prompts, marker. `book.js` the book and its keys, `pages.js` bag, people and worlds, `wares.js` what things are for. `quests.js` what to do next, `first.js` the first minutes, `title.js` the first screen, `pad.js` game controllers, `type.js` the two typefaces (SIL Open Font License). `gfx.js` renderer, materials, baked light field, post. `tex.js` generated textures.
 - `world.js`, `build.js`, `flora.js`, `spots.js`, `sky.js` the island, buildings, plants, scenic places, weather.
 - `herd.js` every still thing on the island in one shared draw list per kind: distance copies, view and shadow picking, kept shadows. `mood.js` air, light and mist per place, and `world.mood.eerie(amount, x, z, radius)`. `life.js` petals, steam, moths, fireflies, fish and birds. `guide.js` the words of How to play.
+- `weight.js` the body: ground underfoot, slopes, jump and landing, swimming, in steps of a 120th of a second. `ramble.js` what it climbs, hops over and walks round.
+- `bodies.js` the solver for things that roll, tumble and float; `toys.js` where they lie, and lifting, aiming and throwing them.
+- `labor.js` chopping and mining blow by blow, trees that shiver and fall, and the small push to the camera. `litter.js` leaves, chips, drops, clods and footprints in one draw call.
+- `bend.js` the square of springs round the player that grass, bushes, curtains and lanterns lean with.
 - `speed.js` distance levels, frame pacing and automatic picture quality. `step.js` walking and sliding round things.
 - `throng.js` the townsfolk: how many live where, small companies that walk and talk together, three distance copies and shared shadows. `whittle.js` thins a sculpted figure to a given number of triangles, `near.js` short lists of what is close by, so that nothing searches the whole island every step.
 - `body.js` sculpts people and animal folk (figure, clothes, hair, faces, hats, things in the hand), `spirits.js` the ghost, the dead and the wardens, `sculpt.js` the shapes underneath. `rig.js` seventeen bones, the gaits and every pose, worked out per body each frame and written to one small texture that the crowd shader reads. `chars.js` the town's looks, gestures and the crowds that draw them, `look.js` the wardrobe. `people.js`, `folk.js` neighbours and dialogue.
@@ -89,7 +93,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
 - `cookery.js` facts and sums of the cooking journey (dishes, tools, stars, practice, next step, mender, `cookery` for other files, `SOLD` for shops). `stove.js` the hand steps. `kitchenware.js` tools, stars and props. `plates.js` dish models. `starnight.js` star evenings. `cookbook.js` lessons, pages, recipe book, board. `frontage.js` the eatery from the street.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
-- `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` walk, run, arcs, skids and dash, which prompt wins, holding E to gather.
+- `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` speed, arcs, skids and dash, which prompt wins, holding E to gather.
 - `map.js` the small and large map. `gloam.js` the wood: gate, foraging, losses. `wood.js` its models and theme. `rare.js` the three ingredients. `witch.js` Nettle's story.
 - `lands.js` the whole country as plain numbers: 480 x 480 m, regions, roads, brooks, pools, 21 bridges, islands, and a half-metre grid of the distance to the nearest road. `ground.js` turns that into heights, tiles and walls. `regions.js` plants and settles everything outside the old island, with models from `farwares.js`, moods from `farmood.js` and spans from `bridges.js`. New things to gather go to the end of `world.nodes`.
 - `turf.js` the ground sheet in 40 m squares, `meadow.js` grass that grows round the player from a small pool of patches. Far squares, patches, houses and people leave the scene until somebody comes near.

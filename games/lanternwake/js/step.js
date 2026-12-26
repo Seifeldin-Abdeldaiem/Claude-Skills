@@ -22,19 +22,19 @@ export function walk(p, dx, dz, r, ease) {
   for (let i = 0; i < n; i++) { const ox = p.x, oz = p.z; at.x = ox + dx / n; at.z = oz + dz / n; const left = ease(at, r); if (left > .06) { was ??= (() => { const q = { x: ox, z: oz }; return ease(q, r); })(); if (was <= .06) return; } p.x = at.x; p.z = at.z; }
 }
 /* walking square into something small: go round it, on whichever side is quicker, as long as the way beyond is open */
-let side = 0, bend = 0, was = 0, lx = 0, lz = 0, dead = 9; const try1 = { x: 0, z: 0 };
+let side = 0, bend = 0, was = 0, lx = 0, lz = 0, dead = 9; const try1 = { x: 0, z: 0 }, try2 = { x: 0, z: 0 }, FAR = [1.1, 1.7, 2.4], TURNS = [.6, -.6, 1.05, -1.05, 1.45, -1.45];
 export function stride(p, dx, dz, r, ease) {
   const x = p.x, z = p.z, want = hyp(dx, dz), way = Math.atan2(dx, dz); if (Math.cos(way - was) < .95) { bend = lx = lz = 0; } was = way; if (dead < 9 && Math.cos(way - dead) < .97) dead = 9;
   round(p, dx, dz, r, ease, want); const mx = p.x - x, mz = p.z - z;
   /* there and back again in the same corner: stand still there rather than shake, until the stick points elsewhere */
-  if (want > .02 && mx * lx + mz * lz < -.2 * want * want) { p.x = x; p.z = z; dead = way; bend = lx = lz = 0; return; } lx = mx; lz = mz;
+  if (want > .004 && mx * lx + mz * lz < -.2 * want * want) { p.x = x; p.z = z; dead = way; bend = lx = lz = 0; return; } lx = mx; lz = mz;
 }
 function round(p, dx, dz, r, ease, want) {
   const x = p.x, z = p.z;
   /* already going round something: come back to the line little by little, not from side to side */
-  if (Math.abs(bend) > .08 && want > .02) { bend *= .88; const c = Math.cos(bend), s = Math.sin(bend); try1.x = x; try1.z = z; walk(try1, dx * c - dz * s, dx * s + dz * c, r, ease); if (hyp(try1.x - x, try1.z - z) > want * .86) { p.x = try1.x; p.z = try1.z; return; } }
-  walk(p, dx, dz, r, ease); if (want < .02 || dead < 9) return; const kept = ((p.x - x) * dx + (p.z - z) * dz) / (want * want); if (kept > .55) { side *= .9; bend = 0; return; }
-  const ux = dx / want, uz = dz / want; let open = false; for (const far of [1.1, 1.7, 2.4]) { const q = { x: x + ux * far, z: z + uz * far }; if (ease(q, r) < .02) { open = true; break; } } if (!open) return;
-  let best = kept + .05, bx = p.x, bz = p.z, bs = side, ba = 0; for (const a of [.6, -.6, 1.05, -1.05, 1.45, -1.45]) { const c = Math.cos(a), s = Math.sin(a), q = { x, z }; walk(q, dx * c - dz * s, dx * s + dz * c, r, ease); const go = hyp(q.x - x, q.z - z) / want; if (go < .6) continue; const k = ((q.x - x) * dx + (q.z - z) * dz) / (want * want) + (Math.sign(a) === Math.sign(side) ? .6 : 0); if (k > best) { best = k; bx = q.x; bz = q.z; bs = Math.sign(a); ba = a; } }
+  if (Math.abs(bend) > .08 && want > .004) { bend *= .94; const c = Math.cos(bend), s = Math.sin(bend); try1.x = x; try1.z = z; walk(try1, dx * c - dz * s, dx * s + dz * c, r, ease); if (hyp(try1.x - x, try1.z - z) > want * .86) { p.x = try1.x; p.z = try1.z; return; } }
+  walk(p, dx, dz, r, ease); if (want < .004 || dead < 9) return; const kept = ((p.x - x) * dx + (p.z - z) * dz) / (want * want); if (kept > .55) { side *= .95; bend = 0; return; }
+  const ux = dx / want, uz = dz / want; let open = false; for (const far of FAR) { const q = try2; q.x = x + ux * far; q.z = z + uz * far; if (ease(q, r) < .02) { open = true; break; } } if (!open) return;
+  let best = kept + .05, bx = p.x, bz = p.z, bs = side, ba = 0; for (const a of TURNS) { const c = Math.cos(a), s = Math.sin(a), q = try2; q.x = x; q.z = z; walk(q, dx * c - dz * s, dx * s + dz * c, r, ease); const go = hyp(q.x - x, q.z - z) / want; if (go < .6) continue; const k = ((q.x - x) * dx + (q.z - z) * dz) / (want * want) + (Math.sign(a) === Math.sign(side) ? .6 : 0); if (k > best) { best = k; bx = q.x; bz = q.z; bs = Math.sign(a); ba = a; } }
   p.x = bx; p.z = bz; side = bs; bend = ba;
 }

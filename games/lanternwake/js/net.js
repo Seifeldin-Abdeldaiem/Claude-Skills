@@ -63,7 +63,7 @@ export function initNet(G) {
   const act = (...a) => { if (!room || S.solo) return; acts.push([++seq, ...a]); while (acts.length > 8 || JSON.stringify(acts).length > 700) acts.shift(); put('x', acts); };
   function did(p, a) {
     const k = a[1], here = near(p);
-    if (k === 's') { if (here) G.fx(p, num(a[2], 0, 20) | 0, num(a[3], -9e3, 9e3), num(a[4], -9e3, 9e3)); } else if (k === 'e') { p.em = EM[num(a[2], 0, EM.length - 1) | 0]; p.emT = p.emD = p.em === 'dance' ? 4 : 1.9; }
+    if (k === 's') { if (here) G.fx(p, num(a[2], 0, 20) | 0, num(a[3], -9e3, 9e3), num(a[4], -9e3, 9e3)); } else if (k === 'to') { if (here) G.toss?.(num(a[2], 0, 20) | 0, num(a[3], -9e3, 9e3), num(a[4], -9e3, 9e3), num(a[5], -9e3, 9e3), num(a[6], 0, 100)); } else if (k === 'e') { p.em = EM[num(a[2], 0, EM.length - 1) | 0]; p.emT = p.emD = p.em === 'dance' ? 4 : 1.9; }
     else if (k === 'c') { const t = clean(a[2], 120); if (t) { speak(p, t); line(p.name, t, p.hue); sfx.get(); } }
     else if (k === 'h' && G.level && here && host()) for (const h of list(a[2]).slice(0, 12)) { const z = G.level.zombies.find(q => q.id === h[0]); if (z) G.land(z, num(h[1], 0, 3000), num(h[2], -14, 14), num(h[3], -14, 14), !!(h[4] & 1), p, h[4] >> 1 & 3); }
     else if (['i', 'y', 'no', 'w', 'z'].includes(k)) share.did(p, a); else if (k === 'n' && a[2] === tag && here && p.w[4]) G.inner.openShift(); else if (['f', 'b', 'r', 'q'].includes(k)) { if (G.mode !== 'cave') G.town(k, a[2], p); } else if (k === 'u' && a[2] === tag) G.inner.spend(num(a[3], 0, 30) | 0); else if (k === 'p' && a[2] === tag) { const it = STOCK[num(a[3], 0, 9) | 0], n = num(a[4], 0, 200) | 0; if (it && n) { share.eatery().stock[it] += n; toast(`${p.name} put ${n} ${ITEMS[it]} in your pantry`); save(); hud(); } }
