@@ -67,6 +67,26 @@ export function openTown(K, bridge) {
   simple();
 }
 
+/* places people stop at to look: what had seeded itself right on the spot, or between it and the thing one came to see, is taken out by hand. x, z, how wide, what */
+const WEEDS = [
+  [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
+  [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/],
+];
+/* and a few things that stood in the way of a view are carried a few steps: from x z, to x z, how wide */
+const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.2, .5, .5, .16], [-61.5, -80.5, -62, -74.6, 1.4, 1.4, .8]];
+export function weed(K) {
+  /* the one stone by the tide pools that could be split fills the lower corner of the picture there */ { const n = K.nodes, i = n.findIndex(q => q.handles.some(h => /^bluff/.test(h.name) && Math.hypot(h.m.elements[12] - 206.4, h.m.elements[14] - 151.8) < 1)); if (i >= 0) n.splice(i, 1); }
+  const { B, hAt, shapes, solid, own, idx, lights, nodes, block, ways } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), at = [];
+  for (const l of B.items.values()) for (const h of l) { const x = h.m.elements[12], z = h.m.elements[14]; if (!held.has(h) && WEEDS.some(([a, b, r, k]) => Math.hypot(a - x, b - z) < r && k.test(h.name))) { drop.add(h); at.push([x, z, /^toro/.test(h.name)]); } }
+  for (const [k, l] of B.items) if (l.some(h => drop.has(h))) B.items.set(k, l.filter(h => !drop.has(h)));
+  for (const [x, z, lit] of at) { for (const [k, l] of shapes) if (l.some(s => Math.hypot(s.x - x, s.z - z) < .1)) shapes.set(k, l.filter(s => Math.hypot(s.x - x, s.z - z) >= .1)); const i = idx(x, z); solid[i] = own[i]; if (lit) for (let j = lights.length - 1; j >= 0; j--) if (Math.hypot(lights[j].x - x, lights[j].z - z) < .1) lights.splice(j, 1); }
+  for (const [x, z, u, v, w, d, r] of CARRY) {
+    for (const [k, l] of shapes) shapes.set(k, l.filter(s => Math.hypot(s.x - x, s.z - z) >= .1)); for (let a = Math.floor(x - w / 2); a < x + w / 2; a++) for (let b = Math.floor(z - d / 2); b < z + d / 2; b++) { const i = idx(a + .5, b + .5); solid[i] = own[i]; }
+    for (const l of B.items.values()) for (let i = l.length - 1; i >= 0; i--) { const h = l[i], e = h.m.elements; if (h.name === 'way' && Math.hypot(e[12] - x, e[14] - z) < .1) { e[12] = u; e[13] += hAt(u, v) - hAt(x, z); e[14] = v; } else if (!held.has(h) && /^(bush|azalea|redbush|flower|fern|reed|rock)/.test(h.name) && Math.hypot(e[12] - u, e[14] - v) < w * .5 + .5) l.splice(i, 1); }
+    for (const l of lights) if (Math.hypot(l.x - x, l.z - z) < .1) { l.x = u; l.z = v; } for (const q of ways) if (Math.hypot(q.x - x, q.z - z) < .1) { q.x = u; q.z = v; } block(u, v, w, d, r);
+  }
+}
+
 /* two street lamps side by side where two roads meet: one is enough. And the lane at the far end of the eastern village leads to something. */
 export function tidy(K) {
   const { B, hAt, shapes, solid, own, idx, lights, nodes, toro, block } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), kept = [];

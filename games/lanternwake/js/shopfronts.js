@@ -1,5 +1,6 @@
 /* The small shops of the island, each one a place of its own. All of a shop is one model and one draw call.
    A shop looks along +z: the customer stands there. x to the right as seen from behind the counter. Metres, floor at nought. */
+import { lite } from './speed.js';
 import { kit, INK, PAL, pair, mixp, tone, nz, lerp, ss, hypot, min, max, sin, cos, abs, pow, PI, smin, cap, ell } from './shopkit.js';
 
 /* a wooden hull: for the boat at the pier, and for the one that ended up as a roof */
@@ -96,9 +97,9 @@ const MAKE = {
     for (const [x, z, r] of [[-1.6, -1.1, .5], [.3, -1.2, .6], [2.6, .5, .35]]) K.turn(x, -.05, z, [[r, 0], [r * .8, r * .22], [r * .4, r * .36], [0, r * .4]], INK.snow, 10);
   },
   /* ---- the sharpener on the mountain road ---- */
-  whet(K) {
-    const { P, R } = K; for (const [x, z, h] of [[-1.7, .85, 2.0], [1.7, .85, 2.0], [-1.7, -1.05, 2.75], [1.7, -1.05, 2.75]]) post(K, x, z, h, .085, PAL.dark); K.beam([-1.95, 2.05, .85], [1.95, 2.05, .85], .07, PAL.dark); K.beam([-1.95, 2.72, -1.05], [1.95, 2.72, -1.05], .07, PAL.dark); K.shakes(4.3, -1.45, 2.98, 1.45, 1.98, 5, 15, INK.slate, { moss: .55 }); for (const [x, z, y] of [[-1.5, .7, 2.3], [-.3, 1.0, 2.2], [1.1, .8, 2.27], [.4, -.4, 2.7], [-1.1, -.7, 2.8], [1.6, -.6, 2.77]]) K.stone(x, y, z, .17, .14, .14);
-    K.boards(1.6, -1.05, -1.6, -1.05, .05, 2.6, 10, PAL.dark); K.floor(-1.6, 1.6, -.1, 1.7, .06, 5, PAL.dark);
+  whet(K) { /* timber the sun has warmed: from the road one looks at its back */
+    const { P, R } = K; for (const [x, z, h] of [[-1.7, .85, 2.0], [1.7, .85, 2.0], [-1.7, -1.05, 2.75], [1.7, -1.05, 2.75]]) post(K, x, z, h, .085, PAL.wood); K.beam([-1.95, 2.05, .85], [1.95, 2.05, .85], .07, PAL.wood); K.beam([-1.95, 2.72, -1.05], [1.95, 2.72, -1.05], .07, PAL.wood); K.shakes(4.3, -1.45, 2.98, 1.45, 1.98, 5, 15, INK.slate, { moss: .55 }); for (const [x, z, y] of [[-1.5, .7, 2.3], [-.3, 1.0, 2.2], [1.1, .8, 2.27], [.4, -.4, 2.7], [-1.1, -.7, 2.8], [1.6, -.6, 2.77]]) K.stone(x, y, z, .17, .14, .14);
+    K.boards(1.6, -1.05, -1.6, -1.05, .05, 2.6, 10, PAL.wood); K.floor(-1.6, 1.6, -.1, 1.7, .06, 5, PAL.wood);
     /* rack of sharp things */
     K.beam([-1.5, 1.95, -.98], [1.5, 1.95, -.98], .03, PAL.wood); const blade = (x, k) => { K.beam([x, 1.92, -.94], [x + K.jit(.05), 1.12, -.92], .020, PAL.wood, 5); if (k === 0) P.at(x, 1.24, -.92).sheet(4, 2, (u, v) => [lerp(.0, .28, v), lerp(-.06, .06, u) * (1 + v * 1.4), .02], INK.steel, { flip: false }).out(); else if (k === 1) P.tube(Array.from({ length: 6 }, (_, i) => { const a = i / 5 * 2.2; return [x + .20 - cos(a) * .2, 1.14 - sin(a) * .20, -.92, .030 * (1 - i / 7)]; }), INK.steel, { nu: 5 }); else { P.at(x, 1.16, -.92).block(.34, .09, .05, INK.steel).out(); } }; [-1.25, -.85, -.45, -.05, .35, .75, 1.15].forEach((x, i) => blade(x, i % 3));
     K.glow(1.0, 1.05, -1.0, .8, .5, .9, 0, [3, 2]);
@@ -237,7 +238,7 @@ export const SITES = [
   { id: 'spring', x: -57.6, z: -58.4, ry: 2.45, r: 3.3, k: [0, .18, -.1], l: [[-1.45, 1.7, 1.3, 1.6, 6], [1.45, 1.7, 1.3, 1.6, 6]], b: [[-.9, 0, .85], [0, 0, .95], [.9, 0, .85], [-2.05, .95, .7], [2.08, .3, .5], [.75, 1.75, .42], [-2.95, .3, .15]], path: [[-.4, 1.6], [-.8, 4.2]] },
   { id: 'snow', x: 27.4, z: -167.4, ry: 4.05, r: 3.4, k: [.80, .38, -.10], l: [[-1.55, 1.8, 1.1, 2.0, 7], [1.6, 1.7, 1.1, 1.6, 6], [-.2, 1.2, .3, 1.8, 4]], b: [[-1.2, 0, .75], [-.1, 0, .75], [1.0, 0, .75], [1.9, 0, .5], [-2.55, .95, .32], [1.35, 1.62, .3], [2.3, -1.0, .4]], path: [] },
   { id: 'whet', x: 113.4, z: -142.7, ry: 2.6, r: 3.5, k: [.75, .08, -.05], l: [[-1.7, 1.6, 1.3, 1.9, 7], [1.35, .8, 1.6, 1.6, 5], [.2, 1.4, .1, 2.0, 4.5]], b: [[-.55, .35, .6], [.7, .7, .45], [1.4, .7, .45], [1.35, 1.55, .28], [-1.7, .85, .16], [1.75, .85, .16], [-1.1, -.9, .4], [0, -.9, .4], [1.1, -.9, .4], [-2.55, -.25, .45]], path: [[0, 1.6], [-.2, 3.6]] },
-  { id: 'curio', x: 81.0, z: -61.4, ry: Math.PI + .1, r: 3.6, k: [.3, 0, -.1], l: [[-2.1, 1.5, 1.2, 1.8, 7, [.72, .5, 1]], [2.1, 1.5, 1.2, 1.8, 7], [0, 1.4, .1, 1.9, 4.5]], b: [[-1.5, .3, .6], [-.6, .3, .6], [.3, .3, .6], [1.3, .3, .6], [0, -.6, .5], [-1.6, -.6, .4], [1.6, -.6, .4], [-2.55, 1.25, .34], [1.2, 1.35, .4], [2.55, -.2, .32]], path: [[0, 1.8], [0, 4.4]] },
+  { id: 'curio', x: 88.5, z: -62.0, ry: Math.PI + .1, r: 3.6, k: [.3, 0, -.1], l: [[-2.1, 1.5, 1.2, 1.8, 7, [.72, .5, 1]], [2.1, 1.5, 1.2, 1.8, 7], [0, 1.4, .1, 1.9, 4.5]], b: [[-1.5, .3, .6], [-.6, .3, .6], [.3, .3, .6], [1.3, .3, .6], [0, -.6, .5], [-1.6, -.6, .4], [1.6, -.6, .4], [-2.55, 1.25, .34], [1.2, 1.35, .4], [2.55, -.2, .32]], path: [[0, 1.8], [0, 4.4]] },
   { id: 'pets', x: -55.2, z: 1.3, ry: Math.PI + .12, r: 3.6, k: [1.45, 0, -.3], l: [[1.55, 1.6, 1.2, 1.9, 7], [-.55, 1, 1.3, 1.2, 5]], b: [[-.55, -.45, 1.5], [1.1, .35, .5], [2.0, .35, .5], [2.65, .2, .35], [-2.4, 1.0, .5]], path: [[.6, 2.4], [.9, 4.6]] },
   { id: 'lamp', x: -117.2, z: 119.0, ry: Math.PI + .2, r: 3.5, k: [.1, 0, -.15], l: [[-1.4, 1.9, 1.2, 2.2, 8], [1.4, 1.9, 1.1, 2.0, 7, [1, .62, .5]]], b: [[-.8, .62, .5], [0, .62, .5], [.8, .62, .5], [-1.8, .95, .16], [1.8, .95, .16], [-1.6, -.95, .16], [1.6, -.95, .16], [-2.35, .75, .3], [2.25, .15, .42], [-1.35, -.85, .3]], path: [[0, 1.8], [.3, 4.2]] },
   { id: 'box', x: 187.0, z: 84.4, ry: -Math.PI / 2 - .1, r: 3.2, k: null, l: [[1.1, 1.3, .95, 2.0, 7], [-.2, 1.2, .5, 1.3, 4]], b: [[-.7, 0, .6], [0, 0, .62], [.7, 0, .6], [1.45, .75, .25], [-1.55, .8, .28], [-1.95, .25, .3], [2.3, -.25, .2]], path: [[0, 1.6], [.2, 4.6]] },
@@ -258,7 +259,7 @@ export const PITCHES = [
 
 /* a point of the shop in the world */
 export const spotOf = (s, x, z) => { const c = Math.cos(s.ry), q = Math.sin(s.ry); return [s.x + x * c + z * q, s.z - x * q + z * c]; };
-export function shopGeo(id) { const K = kit(id.length * 7 + id.charCodeAt(0)); MAKE[id](K); return K.geo(); }
+export function shopGeo(id) { const K = kit(id.length * 7 + id.charCodeAt(0)); MAKE[id](K); const g = K.geo(); /* the copy that throws the shadow must lie close to the big umbrella, or it tears its shade into teeth */ if (id === 'tea') g.userData.far = lite(g, .10, 1); return g; }
 
 /* Set the shops down. This comes last, so nothing that stood before has moved because of them; whatever grew on a pitch makes room. */
 export function openShops(E) {

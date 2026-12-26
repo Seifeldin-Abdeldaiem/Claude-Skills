@@ -119,6 +119,8 @@ export class Lines {
 }
 
 const step = (v, s, a = .74, b = .95) => { const k = Math.floor(v / s); return s * (k + smooth(a, b, v / s - k)) + (v - s * k) * .05; };
+/* rain cuts gullies in red stone and leaves buttresses between them: 0 deep in a gully, 1 on the shoulder of rock */
+const rib = (x, z) => smooth(.02, .34, Math.abs(noise(x * .095 + 17, z * .095 + 3) - .5) * 2);
 /* 0 where a ledge can be walked up, 1 where it is a cliff */
 const ramp = (x, z) => smooth(.36, .5, noise(x * .036, z * .036 + 70));
 export const pond = (p, x, z) => { const a = (x - p.x) / p.rx, b = (z - p.z) / p.rz, q = Math.sqrt(a * a + b * b); return q > 1.6 ? q : q + (noise(x * .35, z * .35) - .5) * (p.rx > 20 ? .07 : .22); };
@@ -174,9 +176,9 @@ export function survey(oldRoads) {
   function relief(x, z, k) {
     const n1 = noise(x * .018 + 50, z * .018), n2 = noise(x * .06, z * .06 + 30); let e = (n2 - .5) * .5;
     /* white mountains */
-    if (z < -112) { let u = clamp((-120 - z) / 112), m = u * 31 * (.62 + .76 * n1) + (n2 - .5) * 3 * smooth(0, .12, u); const rx = Math.abs(x - riverX(z)); let v = smooth(9, 44, rx); v = Math.max(v, smooth(-181, -187, z)); if (x > 92) v *= 1 - smooth(92, 116, x) * smooth(-196, -176, z); m = Math.max(0, m) * v; if (z < -181 && rx < 60) m = Math.max(m, 15.4 * smooth(-181, -186, z) * smooth(60, 30, rx)); const s = ramp(x, z); e += step(m, 4.1, .74 * s, 1 - .05 * s); }
+    if (z < -112) { let u = clamp((-120 - z) / 112), m = u * 31 * (.62 + .76 * n1) + (n2 - .5) * 3 * smooth(0, .12, u); const rx = Math.abs(x - riverX(z)); let v = smooth(9, 44, rx); v = Math.max(v, smooth(-181, -187, z)); if (x > 92) v *= 1 - smooth(92, 116, x) * smooth(-196, -176, z); m = Math.max(0, m) * v; if (z < -181 && rx < 60) m = Math.max(m, 15.4 * smooth(-181, -186, z) * smooth(60, 30, rx)); /* the white cliffs too are cut by couloirs, more so the higher they stand */ if (m > 3) m += smooth(3, 9, m) * (3.0 * (rib(x + 60, z) - .66) + (noise(x * .2 + 11, z * .2) - .5) * 1.4) * (z < -181 && rx < 60 ? smooth(8.5, 13, Math.abs(x + 45.6)) * smooth(-190, -186, z) : 1); const s = ramp(x, z); e += step(m, 4.1, .74 * s, 1 - .05 * s); }
     /* the Copper Steps: broad ledges, three metres apart */
-    if (x > 78 && z < -62) { const a = smooth(80, 112, x) * smooth(-64, -96, z) * smooth(-214, -186, z), c = Math.max(0, 1.5 + 13 * noise(x * .02 + 9, z * .02 + 4) * (.6 + .6 * n2)); const s = ramp(x + 90, z); e += step(c * a, 3.05, .8 * s, 1 - .05 * s); }
+    if (x > 78 && z < -62) { const a = smooth(80, 112, x) * smooth(-64, -96, z) * smooth(-214, -186, z), c = Math.max(0, 1.5 + 13 * noise(x * .02 + 9, z * .02 + 4) * (.6 + .6 * n2)); const s = ramp(x + 90, z); e += step(Math.max(0, c + (c > 2 ? 1 : c / 2) * (1.9 * (rib(x, z) - .62) + (noise(x * .21, z * .21 + 40) - .5) * 1.1)) * a, 3.05, .8 * s, 1 - .05 * s); }
     /* the Oldroot: hollows and mossy banks */
     if (x < -84 && z > -170 && z < 100) { const a = smooth(-86, -108, x) * smooth(-170, -140, z) * smooth(100, 78, z), p = noise(x * .032 + 3, z * .032) * .74 + n2 * .26; if (p > .4) { const s = .045 + .10 * (1 - ramp(x - 60, z)); e += a * (2.7 * smooth(.545 - s, .565 + s * .5, p) + 2.5 * smooth(.665 - s * .5, .685 + s, p)); } }
     /* the plain rolls, the coast has dunes, the Reedwater is flat */
@@ -184,7 +186,12 @@ export function survey(oldRoads) {
     if (x > 172 && z > 158) e += 6.2 * smooth(24, 15, Math.hypot((x - 193) * 1.1, z - 190) + (n2 - .5) * 6);
     for (let i = 0; i < KN.length; i += 4) { const a = x - KN[i], b = z - KN[i + 1], r = KN[i + 2], q = a * a + b * b; if (q < r * r) e += KN[i + 3] * smooth(r, r * .2, Math.sqrt(q)); }
     /* nobody walks off the edge: a wall of hills on three sides */
-    const rim = Math.min(x + H, H - x, z + H) + (n1 - .5) * 16; if (rim < 24) e += step(smooth(24, 3, rim) * (7.5 + 17 * noise(x * .031 + 7, z * .031 + 3)) * smooth(4, 26, -sea(x, z)), 3.6, .6, .95);
+    const rim = Math.min(x + H, H - x, z + H) + (n1 - .5) * 16; if (rim < 24) {
+      let m = smooth(24, 3, rim) * (7.5 + 17 * noise(x * .031 + 7, z * .031 + 3)) * smooth(4, 26, -sea(x, z));
+      /* the red wall is no cake: it is cut by gullies, and before the stone piles it stands low, so that the sky comes down to them */
+      const cop = smooth(90, 112, x) * smooth(-66, -84, z) * smooth(-206, -190, z); if (cop > 0) m = Math.max(0, lerp(m, m * (x > 200 ? lerp(.34, 1, smooth(9, 27, Math.abs(z + 105))) : 1) * (.66 + .42 * rib(x, z)) + (noise(x * .19, z * .19 + 40) - .5) * 2.6 * smooth(0, 3, m), cop));
+      e += step(m, 3.6, .6, .95);
+    }
     for (let i = 0; i < LV.length; i += 4) { const a = x - LV[i], b = z - LV[i + 1], r = LV[i + 2], q = a * a + b * b; if (q < (r + 5) * (r + 5)) e = lerp(LV[i + 3], e, smooth(r - 1, r + 5, Math.sqrt(q))); }
     const rd = roads.d[k]; /* through the high snow the way lies in an open trough, not in a slot: the walls stand back and lean away */ const hi = smooth(-140, -156, z), r0 = 2.5 + 1.3 * hi, r1 = Math.min(13.6, 7.5 + (3.5 + 5 * n1) * hi); if (rd < r1) e = lerp(roads.v[k], e, smooth(r0, r1, rd)); return e;
   }

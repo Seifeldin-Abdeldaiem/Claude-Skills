@@ -15,7 +15,7 @@ import { LOOK } from './homestead.js';
 import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
-import { freshLook, mendLook, wardrobe } from './look.js';
+import { freshLook, mendLook, wardrobe, heroGeo } from './look.js';
 import { armed, armN, mendArms } from './arms.js';
 import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
@@ -84,7 +84,7 @@ const UP = {
 const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 452, /* everybody arrives at dusk */ land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, home: freshHome(), eggs: freshEggs(), trade: {}, shop: freshShop(), ...freshPlay(), ...freshFolk() });
 
 const data = await openSave();
-const S = Object.assign(fresh(), data || {});
+const S = Object.assign(fresh(), data || {}); S.begun = data ? data.begun ?? 1 : 0; /* 0 until the first step in to this world: a look may be kept before that */
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); if (!S.eat.room || !Array.isArray(S.eat.room.items)) S.eat.room = freshEat().room; S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); mendShops(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
@@ -478,8 +478,8 @@ function interaction() {
   const spot = world.fishing.find(f => near(f, 2.6));
   if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1) * (owns(S, 'float') ? .67 : 1), bite: 0, t: 0 }; feel.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
-  /* trees only give wood to somebody with the axe in hand; without it, whatever else is close comes first */
-  const axe = S.tool === 'axe', node = nearest(nodesBy(), player.x, player.z, 0, axe ? grown : n => n.type !== 'wood' && grown(n)), tree = !axe && !node && nearest(nodesBy(), player.x, player.z, 0, n => n.type === 'wood' && grown(n));
+  /* trees only give wood to somebody with the axe in hand, and stone only breaks under the pickaxe; without them, whatever else is close comes first */
+  const NEEDS = { wood: 'axe', stone: 'pick' }, armed = n => !NEEDS[n.type] || NEEDS[n.type] === S.tool, node = nearest(nodesBy(), player.x, player.z, 0, n => armed(n) && grown(n)), bare = !node && nearest(nodesBy(), player.x, player.z, 0, n => !armed(n) && grown(n));
   if (node) {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     const reap = () => {
@@ -492,7 +492,7 @@ function interaction() {
     }, true];
   }
   const lift = toys.prompt(); if (lift) return lift; const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
-  if (tree) return [document.body.classList.contains('touch') ? ic('axe') + 'Chop wood: tap the axe first' : ic('axe') + 'Take the axe to chop wood', () => ui.nudge('axe'), false, document.body.classList.contains('touch') ? '' : '2'];
+  if (bare) { const t = NEEDS[bare.type], touch = document.body.classList.contains('touch'), w = bare.type === 'wood'; return [ic(t) + (touch ? w ? 'Chop wood: tap the axe first' : 'Mine stone: tap the pickaxe first' : w ? 'Take the axe to chop wood' : 'Take the pickaxe to mine stone'), () => ui.nudge(t), false, touch ? '' : w ? '2' : '3']; }
   if (atHome && S.intro > 2) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
@@ -544,7 +544,7 @@ const armory = initArmory({ S, world, player, sparks, sfx, toast, banner, save, 
 ui.handed = () => armory.dress(); if (S.tool === 'axe' || S.tool === 'pick') armory.dress();
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
-  if (fishing) return reel(); if (mode === 'surface' && toys.held) { if (keys.has(' ')) toys.draw(); else toys.loose(.55); return; } if (mode === 'cave') ui.hold('staff');
+  if (fishing) return reel(); if (mode === 'surface' && toys.held) { if (orb?.mouse) toys.draw(); else toys.loose(.55); return; } if (mode === 'cave') ui.hold('staff');
   if (mode === 'surface' && S.tool !== 'staff' && current && (current[2] || /^Cast/.test(current[0]))) { labor.tap(); return useNow(); }
   if (mode === 'surface' && feel.beside(people.V, world.npcs)) return player.emT > 0 ? null : act('wave');
   const was = player.swing; fight.swing(); if (mode === 'surface' && player.swing > was) blowT = player.swingD * .38;
@@ -590,18 +590,18 @@ addEventListener('keydown', e => {
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === ' ') attack(); if (k === 'x' && !paused) armory.next(1); if (k === 'e') { labor.tap(); useNow(); } if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === 'f') hopUp(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
+  if (k === 'x' && !paused) armory.next(1); if (k === 'e') { labor.tap(); useNow(); } if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === ' ' || k === 'f') hopUp(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
   if (+k > 0 && !paused) { if ($('emotes').classList.contains('on') && EM[k - 1]) { act(EM[k - 1]); stopGestures(); } else if (mode === 'cave' && k < 5) fight.use(k - 1); else ui.key(+k); }
   { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is past the east gate. Build there.'); }
 });
 const stopGestures = () => { const on = $('emotes').classList.contains('on'); $('emotes').classList.remove('on'); return on; };
-addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); if (q === 'f') weight.release(); if (q === ' ') toys.loose(); });
+addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); if (q === 'f' || q === ' ') weight.release(); });
 addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') inner.release(); });
-addEventListener('blur', () => { keys.clear(); weight.release(); });
+addEventListener('blur', () => { keys.clear(); weight.release(); if (toys.aiming) toys.loose(); });
 const cv = $('c');
 cv.addEventListener('pointerdown', e => {
   if (paused || people.cur || (stick.id !== null && e.clientX <= innerWidth * .5)) return;
-  if (e.pointerType === 'mouse') { orb = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, hit: e.button === 0 && mode !== 'inside' }; document.pointerLockElement || cv.setPointerCapture?.(e.pointerId); if (e.button === 0 && mode === 'cave') { orb.hit = false; attack(); } return; }
+  if (e.pointerType === 'mouse') { orb = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, mouse: true, hit: e.button === 0 && mode !== 'inside' }; document.pointerLockElement || cv.setPointerCapture?.(e.pointerId); if (e.button === 0 && (mode === 'cave' || mode === 'surface' && toys.held)) { orb.hit = false; attack(); } return; }
   if (e.clientX > innerWidth * .5) { orb = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId); return; }
   stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
   Object.assign($('joy').style, { display: 'block', left: e.clientX + 'px', top: e.clientY + 'px' });
@@ -614,7 +614,7 @@ cv.addEventListener('pointermove', e => {
   const l = hyp(dx, dy); if (l > 1) { dx /= l; dy /= l; }
   stick.x = dx; stick.y = dy; $('knob').style.transform = `translate(${dx * 36}px,${dy * 36}px)`;
 });
-const release = e => { if (orb?.id === e.pointerId) { if (orb.hit && orb.far < 6 && e.type === 'pointerup' && mode === 'surface') attack(); orb = null; } if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; $('joy').style.display = 'none'; $('knob').style.transform = ''; };
+const release = e => { if (e.pointerType === 'mouse' && toys.aiming) toys.loose(); if (orb?.id === e.pointerId) { if (orb.hit && orb.far < 6 && e.type === 'pointerup' && mode === 'surface') attack(); orb = null; } if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; $('joy').style.display = 'none'; $('knob').style.transform = ''; };
 cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
 const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
 press('atk', attack); press('dash', dash); press('jump', hopUp); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, q => { if (q.target?.id === 'jump') weight.release(); }); press('use', () => { labor.tap(); useNow(); feel.grab(); });
@@ -633,7 +633,7 @@ addEventListener('wheel', e => {
   if (t - swipe.at > 220) swipe.way = ''; swipe.at = t; if (!swipe.way && ax + ay > 3) swipe.way = ax > ay * 1.3 ? 'x' : 'y'; /* one swipe does one thing */
   if (swipe.way === 'x') turnView(e.deltaX * .0032 * S.cam.speed, 0); else zoomBy(1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022);
 }, { passive: false });
-function dressUp() { wardrobe({ S, gfx, openPanel, sfx, form: (l, r) => armed(l, S.arm, r), wear: () => { armory.dress(); save(); } }); }
+function dressUp(first) { wardrobe({ S, gfx, openPanel, sfx, first, form: (l, r) => heroGeo(l, r, true), wear: () => { armory.dress(); save(); } }); }
 const EM = Object.keys(EMOTES);
 function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
 $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
@@ -642,8 +642,10 @@ let mute = false;
 $('mini').onclick = () => book.toggle('map');
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
 let stage = null; function curtain() { sky.stage = undefined; if (stage?.x !== undefined) { player.x = stage.x; player.z = stage.z; player.y = world.groundY(stage.x, stage.z); view.yaw = stage.yaw; snapCamera(); } stage = null; }
-$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; curtain(); save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
-initTitle({ S, keep, fresh: !data, worlds: pages.worlds, settings: () => settings() });
+const setOff = () => { S.begun = 1; S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; curtain(); save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
+/* whoever has never set out in this world stands before the mirror first */
+const mirror = { name: S.name, go() { $('nick').value = mirror.name; closePanel(); setOff(); } }; $('start').onclick = () => { if (S.begun) return setOff(); mirror.name = $('nick').value; dressUp(mirror); };
+initTitle({ S, keep, fresh: !S.begun, dress: () => dressUp(), worlds: pages.worlds, settings: () => settings() });
 const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => mode === 'cave' ? armory.next(d) : ui.cycle(d), arm: d => armory.next(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
 
 const drawMap = (c, full) => maps.draw(c, full);
@@ -736,7 +738,7 @@ function step(dt) {
     { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
     const speed = RUN * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1) * (homely.fed('broth') ? 1.1 : 1) * shops.pace();
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
-    if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; }
+    if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; } else if (toys.aiming && orb?.mouse) player.ry = view.yaw + Math.PI; /* standing still, one throws where one looks */
     if (player.dash > 0 && (player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; if (mode !== 'surface') decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); else breath(1, player.x - Math.sin(player.ry) * .2, player.y, player.z - Math.cos(player.ry) * .2, .10, .3, -Math.sin(player.ry) * .8, -Math.cos(player.ry) * .8, .20 + player.dash * 1.2, weight.soil.name, .5, .6); } feel.still(dt);
     /* weight.js moves the body; what it runs into for a while, ramble.js climbs over */
     const ox = player.x, oz = player.z; if (!rest) { if (ramble.on) { ramble.fly(dt); weight.moved(); } else { BODY.top = speed; BODY.slow = (mode === 'cave' && player.swing > .05) || player.doT > .1 ? .45 : toys.aiming ? .5 : toys.held ? .86 : 1; BODY.eager = mode === 'cave' || stick.id !== null ? 1 : 0; BODY.clock = clock; const go = mode === 'surface' && len > .3 ? ramble.steer(ix, iz, dt) : null; weight.tick(dt, go ? go.x : ix, go ? go.z : iz, BODY); if (mode === 'surface' && player.dash <= 0 && !build.on && !weight.air) ramble.push(len > .1 ? ix / Math.min(1, len) : 0, len > .1 ? iz / Math.min(1, len) : 0, len > .4 ? speed * weight.soil.top * dt * .5 : 0, player.x - ox, player.z - oz, dt); } }
