@@ -73,27 +73,27 @@ export function noiseTex() {
 }
 export function buildLayers(renderer, size = 512) {
   /* drawn and copied inside the graphics card. Reading the pictures back to send them up again cost three seconds of waiting */
-  const S = size, n = 23, gl = renderer.getContext(), props = renderer.properties, out = [0, 1].map(() => {
+  const S = size, n = 23, gl = renderer.getContext(), props = renderer.properties, out = [0].map(() => {
     const t = new THREE.DataArrayTexture(null, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); return t;
   });
   const keep = (t, i) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 0, 0, S, S); };
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
-  const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
+  const ra = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';
   const ma = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: LAYERS, uniforms: { uL: { value: 0 } }, blending: THREE.NoBlending, depthTest: false });
-  const mb = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: NORMALS, uniforms: { uL: { value: 0 }, uE: { value: 1 / S }, tA: { value: ra.texture } }, blending: THREE.NoBlending, depthTest: false });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ma); q.frustumCulled = false;
   const sc = new THREE.Scene(); sc.add(q); const cam = new THREE.Camera();
   for (let i = 0; i < n; i++) {
-    ma.uniforms.uL.value = mb.uniforms.uL.value = i;
+    ma.uniforms.uL.value = i;
     q.material = ma; renderer.setRenderTarget(ra); renderer.render(sc, cam);
     keep(out[0], i);
-    q.material = mb; renderer.setRenderTarget(rb); renderer.render(sc, cam);
-    keep(out[1], i);
   }
-  renderer.setRenderTarget(null); ra.dispose(); rb.dispose(); ma.dispose(); mb.dispose();
-  for (const t of out) { renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } renderer.state.unbindTexture(); return out;
+  renderer.setRenderTarget(null); ra.dispose(); ma.dispose();
+  for (const t of out) { renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } renderer.state.unbindTexture();
+  /* the mean colour of each layer, so that the pattern can be kept faint without a second look at the texture */
+  const mean = Array.from({ length: n }, () => new THREE.Vector3(1, 1, 1)), rt = new THREE.WebGLRenderTarget(n, 1, { depthBuffer: false }), mm = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'precision highp sampler2DArray; uniform sampler2DArray t; varying vec2 vUv; void main(){ gl_FragColor=vec4(textureLod(t,vec3(.5,.5,floor(vUv.x*' + n + '.)),12.).rgb,1.); }', uniforms: { t: { value: out[0] } }, blending: THREE.NoBlending, depthTest: false }), px = new Uint8Array(n * 4);
+  q.material = mm; renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, n, 1, px); renderer.setRenderTarget(null); for (let i = 0; i < n; i++) mean[i].set(px[i * 4] / 255, px[i * 4 + 1] / 255, px[i * 4 + 2] / 255); rt.dispose(); mm.dispose(); return [out[0], mean];
 }
 
 /* Leaf atlas, 4x3 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily / one large leaf, one flower head, ivy, flower spike */
@@ -120,8 +120,8 @@ export function leafAtlas() {
   const c = S / 2;
   /* a spray of large leaves in three rings, darkest behind */
   cell(0, () => { for (const [n, r0, len, wd, v0, v1, off] of [[13, .20, .27, .070, 62, 96, 0], [11, .13, .27, .074, 104, 140, .3], [8, .055, .25, .072, 150, 188, .1], [5, .01, .20, .062, 196, 236, .5]]) for (let i = 0; i < n; i++) { const a = (i + off + (R() - .5) * .5) / n * 6.283, q = r0 * (.85 + R() * .3); bold(c + Math.cos(a) * q * S, c + Math.sin(a) * q * S, a + (R() - .5) * .7, len * S * (.82 + R() * .3), wd * S * (.85 + R() * .3), v0 + R() * (v1 - v0)); } });
-  cell(1, () => { for (let k = 0; k < 74; k++) { const t = k / 74, a = R() * 6.28, r = Math.sqrt(R()) * S * (.40 - t * .10), x = c + Math.cos(a) * r, y = c + Math.sin(a) * r, b = R() * 6.28, v = 66 + t * 158 + R() * 26;
-    for (const j of [-2, 2, -1, 1, 0]) bold(x, y, b + j * .62, 41 - Math.abs(j) * 6, 8.5, v * (1 - Math.abs(j) * .05), .5); } });
+  /* a brushful of small leaves, each on its own, with air between them */
+  cell(1, () => { for (let i = 0; i < 30; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * 138, l = 27 + R() * 27, v = 150 + R() * 100; g.save(); g.translate(c, c); g.rotate(a); g.translate(d, 0); g.rotate((R() - .5) * 1.8); g.fillStyle = grey(v); g.beginPath(); g.moveTo(-l * .6, 0); g.quadraticCurveTo(0, -l * .50, l * .75, 0); g.quadraticCurveTo(0, l * .50, -l * .6, 0); g.fill(); g.restore(); } });
   /* a bough of fir: twigs to both sides, each thick with short soft needles, pale at the ends */
   cell(2, () => { const x0 = c, y0 = S * .03, bough = (x, y, a, len, v, w) => { const dx = Math.cos(a), dy = Math.sin(a); for (let s = 0; s <= 1; s += .055) for (const sd of [-1, 1]) { const px = x + dx * len * s, py = y + dy * len * s, l = w * (1.05 - s * .62) * (.8 + R() * .4), q = a + sd * (1.0 - s * .35 + (R() - .5) * .3), ex = px + Math.cos(q) * l, ey = py + Math.sin(q) * l, k = v * (.62 + s * .55) * (.86 + R() * .28); g.lineCap = 'round'; g.strokeStyle = grey(k * .42); g.lineWidth = 9.5; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); const gr = g.createLinearGradient(px, py, ex, ey); gr.addColorStop(0, grey(k * .6)); gr.addColorStop(1, grey(Math.min(255, k * 1.25))); g.strokeStyle = gr; g.lineWidth = 5.6; g.beginPath(); g.moveTo(px, py); g.lineTo(ex, ey); g.stroke(); } };
     for (let k = 7; k >= 0; k--) { const f = k / 7, y = y0 + S * (.06 + f * .56), l = S * (.20 + .24 * Math.sin((1 - f) * 2.2 + .4)); for (const sd of [-1, 1]) bough(x0, y, Math.PI / 2 - sd * (.95 - f * .35), l, 96 + (1 - f) * 40 + R() * 24, S * .075); } bough(x0, y0, Math.PI / 2, S * .88, 178, S * .085); });

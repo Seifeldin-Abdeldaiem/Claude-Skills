@@ -6,10 +6,11 @@ import { guide } from './guide.js';
 import { caveLod, pacer, steady, detailK, LEVELS, inOrder } from './speed.js';
 import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
+import { LOOK } from './homestead.js';
 import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
-import { freshLook, wardrobe } from './look.js';
+import { freshLook, mendLook, wardrobe } from './look.js';
 import { armed, armN, mendArms } from './arms.js';
 import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
@@ -71,12 +72,12 @@ const UP = {
   boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
   heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
 };
-const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, home: freshHome(), eggs: freshEggs(), trade: {}, ...freshPlay(), ...freshFolk() });
+const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 424, /* everybody arrives at dusk */ land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, home: freshHome(), eggs: freshEggs(), trade: {}, ...freshPlay(), ...freshFolk() });
 
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 mendHome(S);
 const keep = keeper(S, {
@@ -103,7 +104,7 @@ const sky = new Sky(world, S, audio);
 let inner = null;
 function resize() {
   const w = innerWidth, h = innerHeight;
-  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 40 : 29; gfx.resize(w, h, pr); inner?.resize();
+  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 52 : 37; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr); inner?.resize();
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
@@ -432,7 +433,8 @@ function interaction() {
   const spot = world.fishing.find(f => near(f, 2.6));
   if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1), bite: 0, t: 0 }; feel.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
-  const node = nearest(nodesBy(), player.x, player.z, 0, grown);
+  /* trees only give wood to somebody with the axe in hand; without it, whatever else is close comes first */
+  const axe = S.tool === 'axe', node = nearest(nodesBy(), player.x, player.z, 0, axe ? grown : n => n.type !== 'wood' && grown(n)), tree = !axe && !node && nearest(nodesBy(), player.x, player.z, 0, n => n.type === 'wood' && grown(n));
   if (node) {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
@@ -444,6 +446,7 @@ function interaction() {
     }, true];
   }
   const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
+  if (tree) return [document.body.classList.contains('touch') ? ic('axe') + 'Chop wood: tap the axe first' : ic('axe') + 'Take the axe to chop wood', () => ui.nudge('axe'), false, document.body.classList.contains('touch') ? '' : '2'];
   if (atHome) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
@@ -454,7 +457,7 @@ function reel() {
   else toast('Too soon, it slipped away');
   fishing = null; doing('reel', .5);
 }
-function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; }
+function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; sh.orb.cage.visible = !on; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
 
 let current = null, shake = 0, hurtK = 0;
@@ -490,6 +493,7 @@ const quests = initQuests({ S, W, world, player, spirits, tale, witch, homely, g
 const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on || homely.show), wear: () => armory.dress(), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 const armory = initArmory({ S, world, player, sparks, sfx, toast, banner, save, hud, COIN, hero, fight, has, pay, costText, get mode() { return mode; }, get live() { return started && !paused; } });
+ui.handed = () => armory.dress(); if (S.tool === 'axe' || S.tool === 'pick') armory.dress();
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
   if (fishing) return reel(); if (mode === 'cave') ui.hold('staff');
@@ -568,8 +572,8 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
-let clock = performance.now() / 1000; const LENS = 1.5; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .74, d: 15, idle: 9, sy: .55, sp: .74, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
-const LOW = () => mode === 'cave' ? .78 : rest ? .03 : .16;
+let clock = performance.now() / 1000; const LENS = .62; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .07, d: 8, idle: 9, sy: .55, sp: .07, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
+const LOW = () => mode === 'cave' ? .62 : .03;
 function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(LOW(), Math.min(1.25, view.pitch + b)); }
 function lookAhead() { let d = player.ry + Math.PI - view.yaw; view.yaw += Math.atan2(Math.sin(d), Math.cos(d)); view.idle = 0; }
 const zoomBy = k => { S.cam.dist = dist = Math.max(6, Math.min(24, dist * k)); }; let swipe = { at: 0, way: '' };
@@ -587,7 +591,8 @@ $('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { ac
 let mute = false;
 $('mini').onclick = () => book.toggle('map');
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
-$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
+let stage = null; function curtain() { sky.stage = undefined; if (stage?.x !== undefined) { player.x = stage.x; player.z = stage.z; player.y = world.groundY(stage.x, stage.z); view.yaw = stage.yaw; snapCamera(); } stage = null; }
+$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; curtain(); save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
 initTitle({ S, keep, fresh: !data, worlds: pages.worlds, settings: () => settings() });
 const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => mode === 'cave' ? armory.next(d) : ui.cycle(d), arm: d => armory.next(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
 
@@ -596,7 +601,7 @@ const drawMap = (c, full) => maps.draw(c, full);
 /* ---------- loop ---------- */
 const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), goal = new THREE.Vector3(), look = new THREE.Vector3();
 /* pull the camera in when a wall or slope stands between it and the hero */
-function clearDist(x, y, z, dx, dy, dz, d) { if (level?.wild) return d; const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = 1.6; t < d; t += .4) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.6, t - .5); return d; }
+function clearDist(x, y, z, dx, dy, dz, d) { if (level?.wild) return d; const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = .8; t < d + .3; t += .3) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.1, t - .55); return d; }
 const tgt = new THREE.Vector3(); let talkSide = 1;
 function camGoal(dt = 1) {
   if (build.on && build.cam.frame) return build.cam.frame(look, goal, world.base);
@@ -607,17 +612,17 @@ function camGoal(dt = 1) {
   if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
   else if (eggs?.show) { const s = eggs.show, g = eggs.base; yaw = s.a + .55 + Math.sin(s.t * .3) * .12; pitch = .22; d = (s.t < 2.9 ? 5.6 - s.t * .45 : 4.6) * LENS; tgt.set((-10 + s.x) / 2, g + (s.t < 3.6 ? 1.25 : .95), (15.5 + s.z) / 2); }
   else if (fest?.on) { const f = fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
-  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.55, rest.z); }
+  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * .92; tgt.set(rest.x, player.y + 1.55, rest.z); }
   else {
     /* on a soft spring: the hero sets off first, the view follows, settles a little ahead of where they are going, and draws back a touch at a run */
     const far = snap || hyp(player.x - view.x, player.z - view.z) > 8, w = 8.5, lead = 2 / w + .14;
     if (far) { view.x = player.x; view.z = player.z; view.vx = view.vz = 0; } else for (let h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; n > 0; n--) { view.vx += ((player.x + (player.vx || 0) * lead - view.x) * w * w - 2 * w * view.vx) * t; view.vz += ((player.z + (player.vz || 0) * lead - view.z) * w * w - 2 * w * view.vz) * t; view.x += view.vx * t; view.z += view.vz * t; }
     view.run += (Math.min(1, hyp(player.vx || 0, player.vz || 0) / 6.3) - view.run) * glide(1.4); d *= 1.09 + view.run * .09; view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
-    tgt.set(view.x, view.y + 1.28, view.z);
-    if (mode === 'cave') pitch = Math.max(level.wild ? .62 : .78, pitch);
+    tgt.set(view.x + Math.cos(yaw) * .37, view.y + 1.27, view.z - Math.sin(yaw) * .37);
+    if (mode === 'cave') { pitch = Math.max(level.wild ? .40 : .66, pitch); d *= 1.25; }
     /* in a tight lane it rises a little to see over the roof, never sideways */
     else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
-  const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = Math.max(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), mode === 'cave' || people.cur || rest || eggs?.show ? 0 : Math.min(d * .9, world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
+  const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = mode === 'cave' || people.cur || rest || eggs?.show ? clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d) : Math.max(2.1, Math.min(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
   if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
 }
 function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); }
@@ -755,9 +760,9 @@ function step(dt) {
   }
 }
 function draw() {
-  if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1.08; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : .05; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = d ? 0 : .05; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
-  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 1; gfx.P.final.uniforms.uSat.value = world.mood.sat;
-  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .1 : .07; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
+  if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : 0; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = 0; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
+  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 0; gfx.P.final.uniforms.uSat.value = 1 + (world.mood.sat - 1.2) * .5;
+  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : 0; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
   gfx.lod = cave ? caveLod : world.detail; if (!cave) world.detail.update(camera.position, build.on ? camAt : U.uHero.value, 1 / 60, gfx.fresh);
@@ -772,6 +777,8 @@ hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.cl
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && world.open(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 else if (homely.at.on && !S.landAt) { homely.stand(2.2); snapCamera(); }
+/* the title is the picture: dusk on your own land. A new world simply begins there; an old one goes back to where it was left */
+if (world.open(LOOK.x, LOOK.z)) { stage = data ? { x: player.x, z: player.z, yaw: view.yaw } : { }; player.x = LOOK.x; player.z = LOOK.z; player.y = world.groundY(LOOK.x, LOOK.z); player.ry = player.face = LOOK.yaw + Math.PI; view.yaw = LOOK.yaw; view.pitch = .045; sky.stage = 5.75; snapCamera(); }
 setInterval(() => started && save(), 8000);
 /* once per world: there is far more than the town */
 setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);
@@ -780,4 +787,4 @@ window.__lw = { get homely() { return homely; }, get bed() { return bed; }, armo
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
   travel, onPlot,
-  pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+  setDist: d => { S.cam.dist = dist = d; }, pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };

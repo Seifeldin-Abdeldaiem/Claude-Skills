@@ -2,6 +2,7 @@
 import { DayLife } from './daylife.js';
 import * as THREE from 'three';
 import { U } from './gfx.js';
+import { TONE, DOME, atHour, within } from './paint.js';
 import { NOISE } from './tex.js';
 import { rng, lerp, smooth, clamp } from './mb.js';
 
@@ -25,11 +26,12 @@ const PHASE = [
   [11.6, { ...DAY, top: [.12, .22, .48], hor: [.80, .50, .36], sun: [1, .64, .38], li: 3.6, amb: [.15, .16, .22], sky: [.70, .68, .88], hemi: .95, day: .80, lit: .25 }],
   [12, { ...DAY, top: [.13, .32, .70], hor: [.70, .72, .70], sun: [1, .80, .54], li: 4.5, amb: [.18, .21, .27], hemi: 1.05 }],
 ];
+const tmpV = new THREE.Vector3();
 /* The sun crosses from one side of the usual view to the other, passing high and a little to the viewer's side. The moon only drifts. */
 const SUNRISE = 11, SUNSET = 6.5, UP = new THREE.Vector3(0, 1, 0);
 function lightDir(h, out) {
   if (h > SUNSET && h < SUNRISE) { const a = 3.46 + (h - 8.75) * .10; return out.set(Math.cos(a) * .775, .632, Math.sin(a) * .775); }
-  const u = ((h >= SUNRISE ? h - 12 : h) + 1) / 7.5, t = .40 + u * 2.30, a = -.42, s = Math.sin(t), c = Math.cos(t), low = h < SUNSET ? smooth(3.7, 5.3, h) * .58 : 0; /* towards evening it sinks fast, and shadows reach across the road */ return out.set(Math.cos(a) * c + .22 * s, .90 * s * (1 - low), Math.sin(a) * c + .38 * s).normalize();
+  const u = ((h >= SUNRISE ? h - 12 : h) + 1) / 7.5, t = .40 + u * 2.30, a = -.42, s = Math.sin(t), c = Math.cos(t), low = h < SUNSET ? smooth(3.7, 5.5, h) * .76 : 0; /* towards evening it sinks fast, and shadows reach across the road */ return out.set(Math.cos(a) * c + .22 * s, .90 * s * (1 - low), Math.sin(a) * c + .38 * s).normalize();
 }
 /* materials that read the lantern field by themselves follow the lanterns as well */
 function dimmable(m) { const u = m.uniforms; if (!u?.uLFA || u.uLit) return; let hit = false; for (const k of ['vertexShader', 'fragmentShader']) { const s = m[k].replace(/texture2D\(uLFA,([^()]*)\)\.rgb/g, '(texture2D(uLFA,$1).rgb*uLit)'); if (s !== m[k]) { hit = true; m[k] = (/^\s*precision/.test(s) ? s.replace(';', '; uniform float uLit;') : 'uniform float uLit; ' + s); } } if (hit) { u.uLit = U.uLit; m.needsUpdate = true; } }
@@ -64,21 +66,13 @@ export class Sky {
   constructor(world, S, audio) {
     this.w = world; this.S = S; this.audio = audio; this.kind = 'clear'; this.left = 55; this.p = { ...WEATHER.clear }; this.flash = 0; this.boltT = 6; this.wet = 0; this.snow = 0; this.star = 0; this.col = new THREE.Color(); this.day = 1; this.lit = 0;
     this.u = { uTime: U.uTime, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uCloud: { value: .2 }, uStar: { value: 1 }, uAur: { value: 0 }, uFlash: { value: 0 }, uMoon: { value: V3(-.86, .30, -.40).normalize() }, uSun: { value: V3(0, 1, 0) }, uSunC: { value: V3(1, .9, .7) }, uDay: U.uDay, uShoot: { value: new THREE.Vector4(0, 0, 0, 0) } };
-    this.dome = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.9999999; }',
-      fragmentShader: /* glsl */`precision highp float; varying vec3 d; uniform float uTime,uCloud,uStar,uAur,uFlash,uDay; uniform vec3 uSun,uSunC; uniform vec3 uTop,uHor,uMoon; uniform vec4 uShoot; ${NOISE}
-        void main(){ vec3 r=normalize(d); float y=max(r.y,0.); vec3 c=mix(uHor,uTop,pow(smoothstep(0.,.55,y),.6)); vec2 B=vec2(999.);
-          vec2 sp=vec2(atan(r.x,r.z)*62.,r.y*96.); vec2 id=floor(sp); vec2 h=h2(id+500.); float st=step(.80,h1(id+900.))*smoothstep(.02+.09*h.x*h.y,.0,length(fract(sp)-.2-h*.6))*(.6+.4*sin(uTime*(1.+h.x*3.)+h.y*20.)); c+=vec3(.9,.95,1.)*st*uStar*(1.-uCloud)*smoothstep(.02,.25,y)*2.2; float mw=vn(sp*.06+3.,B)*vn(sp*.13,B); c+=vec3(.05,.06,.10)*mw*uStar*(1.-uCloud);
-          float md=dot(r,uMoon); float disc=smoothstep(.9988,.9991,md); float cr=.75+.25*vn(r.xy*90.,B); c+=(vec3(1.,.94,.80)*disc*cr*2.6+vec3(.30,.36,.40)*pow(max(md,0.),700.)+vec3(.05,.07,.09)*pow(max(md,0.),40.))*(1.-uCloud*.85)*(1.-uDay);
-          float sd=max(dot(r,uSun),0.); c+=uSunC*(smoothstep(.9985,.9990,sd)*7.+pow(sd,420.)*1.2+pow(sd,24.)*.22)*uDay*(1.-uCloud*.9);
-          vec2 cp=r.xz/(y+.16)*1.1+uTime*.006; float cl=fbm(cp*1.6+vec2(uTime*.01,0.),B); float cv=smoothstep(1.02-uCloud*.85,1.25-uCloud*.7,cl+.35)*smoothstep(0.,.12,y); vec3 cc=mix(mix(uHor*1.15+.012,uTop*1.5+.02,cl),mix(mix(vec3(1.02),uSunC*1.15,.35),mix(vec3(.62,.70,.80),uHor*.8,.3),smoothstep(.35,.95,cl))*(1.-.45*uCloud*uCloud),uDay)+vec3(.10,.11,.12)*pow(max(md,0.),8.)*(1.-uCloud*.6)+uFlash*vec3(.8,.9,1.1)*(.4+cl); c=mix(c,cc,cv*.85);
-          if(uAur>.01){ float ax=atan(r.x,-r.z)*3.; for(int i=0;i<3;i++){ float fi=float(i); float w=vn(vec2(ax*1.3+uTime*.05+fi*7.,fi*3.+uTime*.03),B); float b=.14+.13*fi+w*.20; float k=smoothstep(b-.02,b+.01,y)*exp(-max(0.,y-b)*9.); float ry=.55+.45*vn(vec2(ax*26.+fi*9.,uTime*.4),B); c+=mix(vec3(.10,.95,.50),vec3(.55,.20,.85),smoothstep(0.,.20,y-b))*k*ry*.55*uAur; } }
-          if(uShoot.w>0.){ vec3 s0=normalize(uShoot.xyz); vec3 dir=normalize(vec3(.7,-.38,0.)); vec3 hd=normalize(s0+dir*(1.-uShoot.w)*.8); vec3 o=r-hd; float al=-dot(o,dir); float ds=length(o+dir*al); c+=vec3(.9,.95,1.)*smoothstep(.0035,.0,ds)*step(0.,al)*smoothstep(.22,0.,al)*3.*smoothstep(0.,.2,uShoot.w); }
-          gl_FragColor=vec4(c,1.); }` }));
+    Object.assign(this.u, TONE, { uNz: U.uNz });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(200, 40, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.9999999; }', fragmentShader: DOME }));
     this.small = new DayLife(world);
     this.dome.renderOrder = 2.5; /* last, so that only sky that is really seen gets painted */ this.dome.frustumCulled = false; world.scene.add(this.dome); world.scene.background = null; this.n = V3(); this.dirT = 0; this.was = V3(); world.scene.traverse(o => { for (const m of [].concat(o.material || [])) dimmable(m); });
     this.fx = Object.fromEntries([['rain', 3400], ['splash', 640], ['snow', 1700], ['leaf', 260]].map(([k, n]) => { const m = falling(k, n, U.uHero.value); world.scene.add(m); return [k, m]; }));
   }
-  get hour() { return (this.S.time % NIGHT) / NIGHT * 12; }          // two hours each, from 08:00
+  get hour() { return this.stage ?? (this.S.time % NIGHT) / NIGHT * 12; }          // two hours each, from 08:00
   get clock() { return clockOf(this.hour); }                         // 0 to 24
   /* hours since 18:00, 0 to 24: under 12 it is evening or night, above 14 it is day */
   get late() { return (this.hour * 2 + 14) % 24; }
@@ -98,7 +92,7 @@ export class Sky {
     const W = WEATHER[this.kind], p = this.p, k = 1 - Math.exp(-dt * .28); for (const q in p) if (typeof p[q] === 'number') p[q] += (W[q] - p[q]) * k;
     this.wet += ((this.wetNow ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * (this.wetNow ? .16 : .035))); this.snow += ((this.kind === 'snow' ? 1 : 0) - this.snow) * (1 - Math.exp(-dt * (this.kind === 'snow' ? .07 : .06)));
     { const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)); this.day = lerp(a.day, b.day, t); this.lit = lerp(a.lit, b.lit, t); }
-    if (!surface) { U.uDay.value = 0; U.uLit.value = 1; U.uCld.value = 0; return; } const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)), mix = (x, y) => x.map((v, j) => lerp(v, y[j], t)), L = p.li;
+    if (!surface) { within(U.uCave.value > .5 && U.uCave.value < .6 ? 'wood' : U.uCave.value > .5 && U.uCave.value < .9 ? 'room' : 'cave'); U.uDay.value = 0; U.uLit.value = 1; U.uCld.value = 0; return; } const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)), mix = (x, y) => x.map((v, j) => lerp(v, y[j], t)), L = p.li;
     if (this.kind === 'storm' && p.rain > .6 && (this.boltT -= dt) < 0) { this.boltT = 5 + Math.random() * 9; this.flash = 1; const d = .5 + Math.random() * 2; if (surface) { this.audio.thunder(d); onThunder?.(d); } }
     this.flash = Math.max(0, this.flash - dt * 2.4); const fl = this.flash > 0 ? this.flash * (.55 + .45 * Math.sin(this.flash * 40)) : 0;
     if (this.star > 0) { this.star -= dt * .9; this.u.uShoot.value.w = Math.max(0, this.star); } else if (p.cloud < .35 && h > 7 && h < 10.8 && Math.random() < dt * (this.S.flags?.star ? .12 : .06)) this.shoot();
@@ -111,7 +105,7 @@ export class Sky {
     { U.uAmb.value.copy(w.amb); U.uWet.value = this.wet; U.uSnow.value = sn; U.uWind.value = p.wind; U.uRain.value = p.rain; U.uHaze.value = p.haze; U.uDay.value = day; U.uLit.value = clamp(Math.max(this.lit, ov * .0)); U.uCld.value = day * clamp(1 - veil * 1.6) * smooth(.02, .2, p.cloud) * .62; }
     for (const s of w.shrines || []) if (!s.lit) s.orb.material.color.setRGB(lerp(.0035, .30, day), lerp(.006, .36, day), lerp(.008, .38, day));
     this.small.update(this);
-    lightDir(h, this.u.uSun.value); this.u.uSunC.value.set(...sun); this.aim(dt); if (w.water) { const q = w.water.uniforms; q.uMoon.value.copy(this.n); q.uSunC?.value.set(...sun).multiplyScalar(w.moon.intensity * .16); q.uSky?.value.set(lerp(hor[0], top[0], .45), lerp(hor[1], top[1], .45), lerp(hor[2], top[2], .45)); }
+    atHour(h, p.cloud, p.rain); lightDir(h, this.u.uSun.value); if (h > SUNSET && h < 7.4) TONE.p_sun.value.copy(lightDir(SUNSET - .01, tmpV)).setY(Math.max(-.1, .105 - (h - SUNSET) * .23)).normalize(); else if (h > 10.4 && h < SUNRISE) TONE.p_sun.value.copy(lightDir(SUNRISE, tmpV)).setY(Math.max(-.1, .3 - (SUNRISE - h) * .6)).normalize(); else TONE.p_sun.value.copy(this.u.uSun.value); this.u.uSunC.value.set(...sun); this.aim(dt); if (w.water) { const q = w.water.uniforms; q.uMoon.value.copy(this.n); q.uSunC?.value.set(...sun).multiplyScalar(w.moon.intensity * .16); q.uSky?.value.set(lerp(hor[0], top[0], .45), lerp(hor[1], top[1], .45), lerp(hor[2], top[2], .45)); }
     const lit = V3(...am).multiplyScalar(lerp(9, 5.5, day)).addScalar(.18 + fl * 3); for (const [n, v] of [['rain', p.rain], ['splash', p.rain], ['snow', p.snow], ['leaf', p.leaf]]) { const m = this.fx[n]; m.visible = v > .02; m.material.uniforms.uAmt.value = v; m.material.uniforms.uLit.value.copy(lit); }
     this.audio.setRain(surface ? p.rain : 0, surface ? clamp((p.wind - .8) / 2.6) : 0);
   }
