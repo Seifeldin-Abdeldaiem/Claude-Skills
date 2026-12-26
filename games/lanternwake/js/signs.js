@@ -67,7 +67,7 @@ function paint() {
   }); sheet.needsUpdate = true;
 }
 export function initSigns(scene, list, hAt) {
-  names = [...new Set(list.flatMap(s => s.arms.map(a => a[0])))]; const c = document.createElement('canvas'); c.width = WIDE * COLS; c.height = ROW * Math.ceil(names.length / COLS); sheet = new THREE.CanvasTexture(c); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8; let drawn = 0; const wood = surf('solid', { nocut: true }), face = surf('solid', { nocut: true, still: true }); face.map = sheet;
+  names = [...new Set(list.flatMap(s => s.arms.map(a => a[0])))]; const c = document.createElement('canvas'); c.width = WIDE * COLS; c.height = ROW * Math.ceil(names.length / COLS); sheet = new THREE.CanvasTexture(c); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8; let drawn = 0; const wood = surf('solid', { nocut: true, whole: true }), face = surf('solid', { nocut: true, still: true, whole: true }); face.map = sheet;
   const LEN = 2.36, TALL = .40, PLANK = [pair('#cf9c66', '#855a54'), pair('#c08c5e', '#7c5450'), pair('#d8a970', '#8c6256')];
   function build(s) {
     const m = new Pen(), n = s.arms.length, top = 2.55 + n * .10, Q = rng(Math.abs(s.x * 31 + s.z * 17 | 0) + 5), cant = s.arms.map(() => (Q() - .5) * .045); m.fx = [0, 0, .8, .4];
