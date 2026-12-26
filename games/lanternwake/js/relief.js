@@ -7,7 +7,7 @@ const step = (v, s, a = .62, b = .95) => { const k = Math.floor(v / s); return s
 /* passes to open: x, z, radius, where the wall begins and where it is whole again (metres from the middle of the road), how much of its height is left */
 const PASS = [[106, -114, 34, 3.2, 12.5, .72], [189, -119, 26, 3.4, 15, .62]];
 /* walls behind a house or a view: x, z, radius along x and z, how much is left of what stands above the last number (metres over the plain) */
-const LOW = [[92, -238, 46, 70, .24, 6.6, 2], [35, -206, 36, 44, .26, 12, 3], [-18, -228, 36, 22, .30, 17.2, 3], [-2, -252, 96, 46, .16, 15, 10], [1, -179, 14, 11, .42, 12.4, 1.5]];
+const LOW = [[92, -238, 46, 70, .24, 6.6, 2], [35, -206, 36, 44, .26, 12, 3], [-18, -228, 36, 22, .30, 17.2, 3], [-2, -252, 96, 46, .16, 15, 10], [1, -179, 14, 11, .42, 12.4, 1.5], /* the dune beside the lighthouse filled a third of the view with its own shade */ [183, 177, 13, 15, .22, 3.7, .5]];
 /* broken peaks: high where two folds of noise meet, cut once more finely */
 const peak = (x, z) => { const a = 1 - Math.abs(noise(x * .05 + 21, z * .042 + 5) * 2 - 1), b = 1 - Math.abs(noise(x * .15 + 3, z * .12 + 40) * 2 - 1); return a * a * a * .75 + b * a * .35; };
 export function reshape({ HG, roads }, K) {
