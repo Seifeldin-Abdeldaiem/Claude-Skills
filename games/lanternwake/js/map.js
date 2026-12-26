@@ -13,8 +13,8 @@ export function initMap(G) {
   const marks = () => [
     ...W.SHRINES.map((s, i) => ({ x: s.x, z: s.z, k: 'torii', c: G.town().lit[i] ? '#d9912b' : '#59616c', dim: !G.town().lit[i] })),
     { x: W.CAVE.x, z: W.CAVE.z, k: 'cave', c: '#5a3a86' }, { x: W.WOOD.x, z: W.WOOD.z, k: 'gloam', c: '#1f4a48' }, { x: W.SMITH.x, z: W.SMITH.z, k: 'pick', c: '#8a3f2a' }, { x: W.INN.x, z: W.INN.z, k: 'tea', c: '#4b6b3a' },
-    { x: HALL.x, z: HALL.z, k: 'soup', c: '#b0541e' }, { x: W.LAND.x + W.LAND.w / 2, z: W.LAND.z + W.LAND.d / 2, k: 'home', c: '#3f7a3a' },
-  ].filter(q => G.travel.fog.seen(q.x, q.z));
+    { x: HALL.x, z: HALL.z, k: 'soup', c: '#b0541e' }, { x: W.LAND.x + W.LAND.w / 2, z: W.LAND.z + W.LAND.d / 2, k: 'home', c: '#3f7a3a' }, ...(G.shops?.marks() || []),
+  ].filter(q => q.tip || G.travel.fog.seen(q.x, q.z));
   /* clouds over whatever nobody has walked yet: soft puffs, drawn once and again only when more country is known */
   let veil = null, veilN = -1; const puff = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 4, 32, 32, 32); f.addColorStop(0, 'rgba(255,255,255,1)'); f.addColorStop(.45, 'rgba(255,255,255,.8)'); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return c; })();
   const clouds = () => {
@@ -65,7 +65,7 @@ export function initMap(G) {
       for (const q of G.travel.ways) { const on = G.travel.knows(q.id); if (full || on) stone(g, X(q.x), Y(q.z), (full ? 9 : 7) * px, on, full && V.pick === q.id); }
       /* no name may lie on another: the wide countries come first, the rest show when you look closer */
       if (full) { const fs = 14 * px, M = marks(), put = []; g.font = `800 ${fs}px Nunito, sans-serif`; g.textAlign = 'center'; g.lineWidth = fs * .26; g.lineJoin = 'round';
-        const NAMES = W.PLACES.filter(p => !p.far).sort((a, b) => b.r - a.r); for (const p of NAMES) { { const on = G.travel.fog.seen(p.x, p.z); g.fillStyle = on ? '#fff1d2' : '#4a2c1a'; g.strokeStyle = on ? '#1c0f0a' : 'rgba(243,222,176,.85)'; } const h = g.measureText(p.name).width / 2; let a = X(p.x), b = Y(p.z) - 16 * px; if (a < -h || a > w + h || b < 0 || b > w + fs) continue; a = Math.max(h + 5 * px, Math.min(w - h - 5 * px, a)); b = Math.max(fs + 3 * px, b); for (const q of M) { const u = X(q.x), v = Y(q.z); if (Math.abs(u - a) < h + 13 * px && Math.abs(v - b + fs * .35) < 20 * px) b = v - 18 * px; } if (put.some(q => Math.abs(q[0] - a) < q[2] + h + 4 * px && Math.abs(q[1] - b) < fs * 1.12)) continue; put.push([a, b, h]); g.strokeText(p.name, a, b); g.fillText(p.name, a, b); } }
+        const NAMES = [...W.PLACES.filter(p => !p.far), ...(V.k > 1.8 && G.shops?.names() || [])].sort((a, b) => b.r - a.r); for (const p of NAMES) { { const on = G.travel.fog.seen(p.x, p.z); g.fillStyle = on ? '#fff1d2' : '#4a2c1a'; g.strokeStyle = on ? '#1c0f0a' : 'rgba(243,222,176,.85)'; } const h = g.measureText(p.name).width / 2; let a = X(p.x), b = Y(p.z) - 16 * px; if (a < -h || a > w + h || b < 0 || b > w + fs) continue; a = Math.max(h + 5 * px, Math.min(w - h - 5 * px, a)); b = Math.max(fs + 3 * px, b); for (const q of M) { const u = X(q.x), v = Y(q.z); if (Math.abs(u - a) < h + 13 * px && Math.abs(v - b + fs * .35) < 20 * px) b = v - 18 * px; } if (put.some(q => Math.abs(q[0] - a) < q[2] + h + 4 * px && Math.abs(q[1] - b) < fs * 1.12)) continue; put.push([a, b, h]); g.strokeText(p.name, a, b); g.fillText(p.name, a, b); } }
     } else {
       for (const z of level.zombies) if (hyp(z.x - player.x, z.z - player.z) < 17) dot(X(z.x), Y(z.z), '#ff6a4e', z.t.elder ? 3.4 : 2.4);
       if (level.forage) for (const f of level.forage) if (!f.got && hyp(f.x - player.x, f.z - player.z) < 15) { const i = art(f.k), r = 9 * px; g.drawImage(i, X(f.x) - r, Y(f.z) - r, r * 2, r * 2); }

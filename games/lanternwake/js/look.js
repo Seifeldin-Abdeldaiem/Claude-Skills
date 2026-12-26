@@ -2,6 +2,7 @@
 import { figure, KINDS } from './chars.js';
 import { detail } from './sculpt.js';
 import { surf } from './gfx.js';
+import { DYES, NEWDYE } from './goods.js';
 
 const NONE = '';
 /* the traveller as one sets out: a wide hat, a long blue cloak, a red scarf, hair tied behind */
@@ -23,17 +24,17 @@ export const heroGeo = (l, res = .026, bare = false) => { const o = { ...l, seed
 
 export function wardrobe({ S, gfx, openPanel, wear, sfx, form = heroGeo }) {
   let tab = 'Body', turn = .25, geo = null; const l = S.look, box = document.getElementById('panelBox'), mat = surf('solid', { nocut: true });
-  const css = c => '#' + c.toString(16).padStart(6, '0'), who = () => l.kind === 'person' ? 'person' : 'beast';
+  const css = c => '#' + c.toString(16).padStart(6, '0'), who = () => l.kind === 'person' ? 'person' : 'beast', got = c => !NEWDYE.includes(c) || Object.entries(DYES).some(([k, d]) => d[1] === c && S.shop?.own['dye:' + k]); /* the tailor's colours only once bought */
   const picture = () => { const c = gfx.thumb([[geo, mat]], 300, 'full', turn); const v = document.getElementById('me'); v.getContext('2d').clearRect(0, 0, 300, 300); v.getContext('2d').drawImage(c, 0, 0, 300, 300); };
   const build = () => { geo?.dispose(); detail.k = 1.25; geo = form(l, .03); detail.k = 1; };
   function draw() {
-    const top = box.scrollTop, rows = T[tab].filter(r => !r[3] || (r[3] === 'uggs' ? S.uggs : r[3] === who())).sort((a, b) => (b[3] === 'uggs') - (a[3] === 'uggs')).map(([k, n, o]) => `<div class="pickrow"><span>${n}</span><div>${Array.isArray(o) ? o.map(c => `<button class="dye ${l[k] === c ? 'sel' : ''}" data-k="${k}" data-v="${c}" aria-label="${n} ${c ? css(c) : 'none'}" style="background:${c ? css(c) : 'none'}">${c ? '' : k === 'fur' ? '<svg viewBox="0 0 20 20" style="padding:9px"><path d="m10 1 2.7 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300 1.300-6.500L1 7.700 7.300 7z" fill="#a8702a"/></svg>' : '<svg viewBox="0 0 20 20" style="padding:10px"><path d="m3 3 14 14M17 3 3 17" stroke="#694833" stroke-width="3" stroke-linecap="round"/></svg>'}</button>`).join('') : Object.entries(o).filter(([v]) => v !== 'witch' || S.witch?.done).map(([v, t]) => `<button class="opt ${l[k] === v ? 'sel' : ''}" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('');
+    const top = box.scrollTop, rows = T[tab].filter(r => !r[3] || (r[3] === 'uggs' ? S.uggs : r[3] === who())).sort((a, b) => (b[3] === 'uggs') - (a[3] === 'uggs')).map(([k, n, o]) => `<div class="pickrow"><span>${n}</span><div>${Array.isArray(o) ? o.filter(got).map(c => `<button class="dye ${l[k] === c ? 'sel' : ''}" data-k="${k}" data-v="${c}" aria-label="${n} ${c ? css(c) : 'none'}" style="background:${c ? css(c) : 'none'}">${c ? '' : k === 'fur' ? '<svg viewBox="0 0 20 20" style="padding:9px"><path d="m10 1 2.7 6 6.300.7-4.700 4.300 1.300 6.500-5.600-3.300-5.600 3.300 1.300-6.500L1 7.700 7.300 7z" fill="#a8702a"/></svg>' : '<svg viewBox="0 0 20 20" style="padding:10px"><path d="m3 3 14 14M17 3 3 17" stroke="#694833" stroke-width="3" stroke-linecap="round"/></svg>'}</button>`).join('') : Object.entries(o).filter(([v]) => v !== 'witch' || S.witch?.done).map(([v, t]) => `<button class="opt ${l[k] === v ? 'sel' : ''}" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('');
     openPanel('Wardrobe', `<div class="ward"><canvas id="me" width="300" height="300" aria-label="Your character. Drag to turn"></canvas><div><div class="tabs" role="tablist">${Object.keys(T).map(t => `<button role="tab" aria-selected="${t === tab}" data-t="${t}">${t}</button>`).join('')}<button data-r="1">Surprise me</button></div>${rows}</div></div>`, () => {
       box.classList.add('wide'); picture(); box.scrollTop = top; let d = null; const me = document.getElementById('me');
       me.onpointerdown = e => { d = e.clientX; me.setPointerCapture(e.pointerId); }; me.onpointermove = e => { if (d === null) return; turn += (e.clientX - d) * .013; d = e.clientX; picture(); }; me.onpointerup = me.onpointercancel = () => d = null;
       box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
       box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, v = b.dataset.v; l[k] = b.classList.contains('dye') ? +v : v; sfx.get(); build(); wear(); draw(); });
-      box.querySelector('[data-r]').onclick = () => { for (const t of Object.values(T)) for (const [k, , o] of t) { if (k === 'uggs') continue; const v = Array.isArray(o) ? o : Object.keys(o).filter(v => v !== 'witch' || S.witch?.done); l[k] = v[Math.random() * v.length | 0]; if (['coat', 'cape', 'face', 'bag'].includes(k) && Math.random() < .5) l[k] = Array.isArray(o) ? 0 : NONE; } sfx.get(); build(); wear(); draw(); };
+      box.querySelector('[data-r]').onclick = () => { for (const t of Object.values(T)) for (const [k, , o] of t) { if (k === 'uggs') continue; const v = Array.isArray(o) ? o.filter(got) : Object.keys(o).filter(v => v !== 'witch' || S.witch?.done); l[k] = v[Math.random() * v.length | 0]; if (['coat', 'cape', 'face', 'bag'].includes(k) && Math.random() < .5) l[k] = Array.isArray(o) ? 0 : NONE; } sfx.get(); build(); wear(); draw(); };
     });
   }
   build(); draw();

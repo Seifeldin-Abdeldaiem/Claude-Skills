@@ -235,11 +235,11 @@ export const SITES = [
   { id: 'fish', x: -4.75, z: 113.1, ry: Math.PI / 2, y: 0, r: 0, k: [.35, .28, -.05], l: [[1.9, 1.7, 1.3, 2.0, 7]], b: [] },
   { id: 'tea', x: -60.4, z: 63.9, ry: Math.PI, r: 3.6, k: [.75, .37, .35], l: [[1.9, 1.8, 1.7, 1.9, 7], [-1.1, 1.4, 1.5, 1.2, 5], [-2, 1.7, -2.6, 1.2, 6]], b: [[-1.4, .4, .85], [-.4, -.2, .9], [.6, .2, .95], [1.3, .3, .85], [-1.3, -.7, .8], [1.3, -.7, .8], [-1.55, 2.25, .5], [-2.5, 1.95, .16], [-1.4, -2.1, .7], [0, -2.1, .8], [1.4, -2.1, .7]], path: [[.6, 2.2], [.6, 4.6]] },
   { id: 'spring', x: -57.6, z: -58.4, ry: 2.45, r: 3.3, k: [0, .18, -.1], l: [[-1.45, 1.7, 1.3, 1.6, 6], [1.45, 1.7, 1.3, 1.6, 6]], b: [[-.9, 0, .85], [0, 0, .95], [.9, 0, .85], [-2.05, .95, .7], [2.08, .3, .5], [.75, 1.75, .42], [-2.95, .3, .15]], path: [[-.4, 1.6], [-.8, 4.2]] },
-  { id: 'snow', x: 27.6, z: -167.3, ry: Math.PI, r: 3.4, k: [.55, .53, -.12], l: [[-1.55, 1.8, 1.1, 2.0, 7], [1.6, 1.7, 1.1, 1.6, 6], [-.2, 1.2, .3, 1.8, 4]], b: [[-1.2, 0, .75], [-.1, 0, .75], [1.0, 0, .75], [1.9, 0, .5], [-2.55, .95, .32], [1.35, 1.62, .3], [2.3, -1.0, .4]], path: [] },
-  { id: 'whet', x: 93.4, z: -146.7, ry: 2.95, r: 3.5, k: [.75, .08, -.05], l: [[-1.7, 1.6, 1.3, 1.9, 7], [1.35, .8, 1.6, 1.6, 5], [.2, 1.4, .1, 2.0, 4.5]], b: [[-.55, .35, .6], [.7, .7, .45], [1.4, .7, .45], [1.35, 1.55, .28], [-1.7, .85, .16], [1.75, .85, .16], [-1.1, -.9, .4], [0, -.9, .4], [1.1, -.9, .4], [-2.55, -.25, .45]], path: [[0, 1.6], [-.2, 3.6]] },
+  { id: 'snow', x: 37.6, z: -182.3, ry: 2.36, r: 3.4, k: [.55, .53, -.12], l: [[-1.55, 1.8, 1.1, 2.0, 7], [1.6, 1.7, 1.1, 1.6, 6], [-.2, 1.2, .3, 1.8, 4]], b: [[-1.2, 0, .75], [-.1, 0, .75], [1.0, 0, .75], [1.9, 0, .5], [-2.55, .95, .32], [1.35, 1.62, .3], [2.3, -1.0, .4]], path: [] },
+  { id: 'whet', x: 113.4, z: -142.7, ry: 2.6, r: 3.5, k: [.75, .08, -.05], l: [[-1.7, 1.6, 1.3, 1.9, 7], [1.35, .8, 1.6, 1.6, 5], [.2, 1.4, .1, 2.0, 4.5]], b: [[-.55, .35, .6], [.7, .7, .45], [1.4, .7, .45], [1.35, 1.55, .28], [-1.7, .85, .16], [1.75, .85, .16], [-1.1, -.9, .4], [0, -.9, .4], [1.1, -.9, .4], [-2.55, -.25, .45]], path: [[0, 1.6], [-.2, 3.6]] },
   { id: 'curio', x: 74.6, z: -61.9, ry: Math.PI + .1, r: 3.6, k: [.3, 0, -.1], l: [[-2.1, 1.5, 1.2, 1.8, 7, [.72, .5, 1]], [2.1, 1.5, 1.2, 1.8, 7], [0, 1.4, .1, 1.9, 4.5]], b: [[-1.5, .3, .6], [-.6, .3, .6], [.3, .3, .6], [1.3, .3, .6], [0, -.6, .5], [-1.6, -.6, .4], [1.6, -.6, .4], [-2.55, 1.25, .34], [1.2, 1.35, .4], [2.55, -.2, .32]], path: [[0, 1.8], [0, 4.4]] },
   { id: 'pets', x: -55.2, z: 1.3, ry: Math.PI + .12, r: 3.6, k: [1.45, 0, -.3], l: [[1.55, 1.6, 1.2, 1.9, 7], [-.55, 1, 1.3, 1.2, 5]], b: [[-.55, -.45, 1.5], [1.1, .35, .5], [2.0, .35, .5], [2.65, .2, .35], [-2.4, 1.0, .5]], path: [[.6, 2.4], [.9, 4.6]] },
-  { id: 'lamp', x: -121.2, z: 116.0, ry: Math.PI + .22, r: 3.5, k: [.1, 0, -.15], l: [[-1.4, 1.9, 1.2, 2.2, 8], [1.4, 1.9, 1.1, 2.0, 7, [1, .62, .5]]], b: [[-.8, .62, .5], [0, .62, .5], [.8, .62, .5], [-1.8, .95, .16], [1.8, .95, .16], [-1.6, -.95, .16], [1.6, -.95, .16], [-2.35, .75, .3], [2.25, .15, .42], [-1.35, -.85, .3]], path: [[0, 1.8], [.3, 4.2]] },
+  { id: 'lamp', x: -117.2, z: 119.0, ry: Math.PI + .2, r: 3.5, k: [.1, 0, -.15], l: [[-1.4, 1.9, 1.2, 2.2, 8], [1.4, 1.9, 1.1, 2.0, 7, [1, .62, .5]]], b: [[-.8, .62, .5], [0, .62, .5], [.8, .62, .5], [-1.8, .95, .16], [1.8, .95, .16], [-1.6, -.95, .16], [1.6, -.95, .16], [-2.35, .75, .3], [2.25, .15, .42], [-1.35, -.85, .3]], path: [[0, 1.8], [.3, 4.2]] },
   { id: 'box', x: 187.0, z: 84.4, ry: -Math.PI / 2 - .1, r: 3.2, k: null, l: [[1.1, 1.3, .95, 2.0, 7], [-.2, 1.2, .5, 1.3, 4]], b: [[-.7, 0, .6], [0, 0, .62], [.7, 0, .6], [1.45, .75, .25], [-1.55, .8, .28], [-1.95, .25, .3], [2.3, -.25, .2]], path: [[0, 1.6], [.2, 4.6]] },
   { id: 'tailor', x: 23.0, z: 10.75, ry: -Math.PI / 2, r: 3.3, k: [.2, .16, -.1], l: [[-1.9, 1.8, 1.5, 1.7, 6], [1.9, 1.8, 1.5, 1.7, 6]], b: [[-1.2, 0, .95], [0, 0, 1.0], [1.2, 0, .95], [-3.35, -.35, .14], [-2.0, -.35, .14], [2.5, .9, .4], [2.95, .3, .35]], path: [[0, 1.6], [0, 4.4]] },
   { id: 'books', x: -24.8, z: 13.6, ry: -Math.PI / 2 - .05, r: 3.2, k: [.0, .16, -.05], l: [[-1.7, 1.7, 1.4, 1.7, 6], [1.7, 1.7, 1.4, 1.7, 6]], b: [[-.9, 0, .9], [0, 0, .95], [.9, 0, .9], [-1.95, .75, .34], [1.95, .75, .26], [2.35, .95, .2], [-.55, 1.75, .42]], path: [[.6, 1.6], [.6, 3.2]] },
@@ -251,7 +251,7 @@ export const PITCHES = [
   { n: 'the harbour green', x: -12.4, z: 95.4, ry: Math.PI, hint: 'It smelled of salt and pancakes down by the quay.' },
   { n: 'the mill green', x: 160.2, z: 13.8, ry: Math.PI / 2, hint: 'The miller has not slept. Something with bells is on the green at Tansy Mill.' },
   { n: 'the Reedwater road', x: -134.6, z: 104.0, ry: 0, hint: 'The herons at Reedwater are all looking the same way tonight.' },
-  { n: 'the three ways, east of your land', x: 111.0, z: -2.6, ry: Math.PI, hint: 'Three roads meet east of your land. Four, tonight, if you count the lamps.' },
+  { n: 'the three ways, east of your land', x: 114.0, z: -2.4, ry: Math.PI, hint: 'Three roads meet east of your land. Four, tonight, if you count the lamps.' },
   { n: 'the road above the Saltglass coast', x: 180.4, z: 131.6, ry: Math.PI / 2, hint: 'Someone lit small lamps above the Saltglass coast. The fishers think it is a wedding.' },
   { n: 'the Meltwater ford', x: -32.6, z: -155.0, ry: 0, hint: 'There are wheel marks in the wet grass of the Meltwater Vale. Round ones, and very slow feet.' },
 ];
@@ -262,11 +262,13 @@ export function shopGeo(id) { const K = kit(id.length * 7 + id.charCodeAt(0)); M
 
 /* Set the shops down. This comes last, so nothing that stood before has moved because of them; whatever grew on a pitch makes room. */
 export function openShops(E) {
-  const { B, kind, hAt, HG, HN, H, SN, N, T, idx, get, tile, solid, own, shapes, shape, shade, light, lights, sa, sb, nodes, coat } = E, held = new Set(nodes.flatMap(n => n.handles)), KEEP = /^(sign|way|lamp|toro|hv|tv|fv|mv|hall|tea|smith|work)/, all = [...SITES.filter(s => s.r), ...PITCHES.map(p => ({ ...p, r: 4.2, pitch: 1, path: [] }))];
+  const { B, kind, hAt, HG, HN, H, SN, N, T, idx, get, tile, solid, own, shapes, shape, shade, light, lights, sa, sb, nodes, coat } = E, held = new Set(nodes.flatMap(n => n.handles)), TALL = /^(sakura|maple|gold|oak|pine|giant|bamboo)/, KEEP = /^(sign|way|lamp|toro|hv|tv|fv|mv|hall|tea|smith|work)/, all = [...SITES.filter(s => s.r), ...PITCHES.map(p => ({ ...p, r: 4.2, pitch: 1, path: [] }))];
   const inR = (s, x, z, k = 0) => (x - s.x) ** 2 + (z - s.z) ** 2 < (s.r + k) ** 2;
-  for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const h = list[i], e = h.m.elements; if (!held.has(h) && !KEEP.test(h.name) && all.some(s => inR(s, e[12], e[14], /^(sakura|maple|gold|oak|pine|giant|bamboo)/.test(h.name) ? .9 : 0))) list.splice(i, 1); }
-  const near = new Set(); for (const [k, l] of shapes) { const left = l.filter(s => { const hit = all.some(a => inR(a, s.x, s.z, .4)); if (hit) near.add(s); return !hit; }); if (left.length !== l.length) shapes.set(k, left); }
-  for (const s of near) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const i = idx(s.x + a, s.z + b); if (all.some(q => inR(q, s.x + a, s.z + b, .4))) solid[i] = own[i]; } for (const l of shapes.values()) for (const s of l) if (all.some(q => inR(q, s.x, s.z, 3))) { const w = (s.r || s.hw) - .15, d = (s.r || s.hd) - .15; for (let a = Math.floor(s.x - w); a < s.x + w; a++) for (let b = Math.floor(s.z - d); b < s.z + d; b++) solid[idx(a + .5, b + .5)] = 1; }
+  for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const h = list[i], e = h.m.elements; if (!held.has(h) && !KEEP.test(h.name) && all.some(s => inR(s, e[12], e[14], TALL.test(h.name) ? .9 : 0))) list.splice(i, 1); }
+  /* open ground before the counter: no trunk between the road, the lamp and the hills behind */
+  const glade = SITES.filter(s => s.r).flatMap(s => [[0, s.r + 1.6, 3.4], [.4, s.r + 5.4, 3.8]].map(([x, z, r]) => { const [a, b] = spotOf(s, x, z); return { x: a, z: b, r }; })), bole = []; for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const h = list[i], e = h.m.elements; if (!held.has(h) && TALL.test(h.name) && glade.some(s => inR(s, e[12], e[14]))) { bole.push([e[12], e[14]]); list.splice(i, 1); } }
+  const near = new Set(); for (const [k, l] of shapes) { const left = l.filter(s => { const hit = all.some(a => inR(a, s.x, s.z, .4)) || bole.some(([x, z]) => Math.hypot(x - s.x, z - s.z) < .7); if (hit) near.add(s); return !hit; }); if (left.length !== l.length) shapes.set(k, left); }
+  for (const s of near) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const i = idx(s.x + a, s.z + b); if (all.some(q => inR(q, s.x + a, s.z + b, .4)) || bole.some(([x, z]) => Math.hypot(x - s.x, z - s.z) < .7)) solid[i] = own[i]; } for (const l of shapes.values()) for (const s of l) if (all.some(q => inR(q, s.x, s.z, 3)) || glade.some(q => inR(q, s.x, s.z, 3))) { const w = (s.r || s.hw) - .15, d = (s.r || s.hd) - .15; for (let a = Math.floor(s.x - w); a < s.x + w; a++) for (let b = Math.floor(s.z - d); b < s.z + d; b++) solid[idx(a + .5, b + .5)] = 1; }
   for (let i = lights.length - 1; i >= 0; i--) if (all.some(s => inR(s, lights[i].x, lights[i].z, .2)) && ![...B.items.values()].some(l => l.some(h => KEEP.test(h.name) && Math.hypot(h.m.elements[12] - lights[i].x, h.m.elements[14] - lights[i].z) < 1))) lights.splice(i, 1);
   /* a level place to stand, worn to earth, where no grass comes up */
   const clean = new Uint8Array(SN * SN);
@@ -283,4 +285,13 @@ export function openShops(E) {
     if (s.r) shade(s.x, s.z, 2.6, 2.0, .7); for (const [x, h, z, i, r, c] of s.l) { const [a, b] = spotOf(s, x, z); light(a, y + h, b, c || [1, .5, .17], i, r, true); }
   }
   return { bare: (x, z) => clean[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)] === 1, sites: placed, pitches: PITCHES.map(p => ({ ...p, y: hAt(p.x, p.z) })), coat };
+}
+
+/* what a finished errand leaves behind, standing where the shop stands */
+export function trifle(k) {
+  const K = kit(77), { P } = K;
+  if (k === 'wheel') { P.at(1.70, 1.46, .955, .06, 0, .05).block(.40, .34, .012, PAL.cream, .002, .003).out(); P.at(1.70, 1.46, .964, .06, 0, .05); K.mark('bear', 0, 0, .006, .15); P.out(); K.ball(1.70, 1.60, .97, .014, INK.wine, { nu: 5, nv: 3 }); }
+  if (k === 'book') { P.at(-.62, 1.02, .78, .1, -.9); for (const s of [-1, 1]) { P.sheet(4, 2, (u, v) => [s * u * .20, .02 + .03 * sin(u * PI), (v - .5) * .28], PAL.cream, { flip: s > 0 }); P.at(s * .105, 0, 0).block(.215, .015, .31, INK.night, .002, .003).out(); } for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI; K.ball(.10 + cos(a) * .035, .065, sin(a) * .035, .022, INK.rose, { nu: 5, nv: 3, sy: .4 }); } K.ball(.10, .068, 0, .016, INK.gold, { nu: 5, nv: 3 }); P.out(); }
+  if (k === 'cup') for (const x of [-1.62, -1.38]) K.turn(x + .44, .485, 2.42, [[.02, 0], [.045, .01], [.052, .085], [.044, .08], [0, .035]], INK.teal, 9);
+  return K.geo();
 }
