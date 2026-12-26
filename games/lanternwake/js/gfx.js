@@ -128,7 +128,7 @@ export function surf(mode, o = {}) {
       #ifdef USE_INSTANCING
       { float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); }
       #else
-      { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); }
+      { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); vHide=max(vHide,1.-smoothstep(2.1,2.9,length(ce.xz))); }
       #endif` : ''}
       vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
     s.fragmentShader = fragment(mode, o, COMMON, SHADES);
