@@ -1,19 +1,20 @@
 /* How moving and doing things feels: a step at once, a walk that grows into a run, arcs and skids at speed, a dash that starts hard and lands soft,
    and prompts that offer what you are looking at rather than whoever happens to stand closest. */
 import { UGG } from './places.js';
+import { hyp } from './mb.js';
 
 export const DASH = .18, WALK = 3.4, RUN = 6.3;
 const ease = k => (k = Math.max(0, Math.min(1, k))) * k * (3 - 2 * k);
 export function initFeel(G) {
   const { player } = G; let v = 0, hd = player.ry, warm = 0, skid = 0, from = 0, aimed = 0, wait = 0, held = false, last = '', shyT = 0; const out = { x: 0, z: 0 };
-  const turn = (x, z) => { const d = Math.hypot(x - player.x, z - player.z) || 1e-3; return ((x - player.x) * Math.sin(player.ry) + (z - player.z) * Math.cos(player.ry)) / d; };
+  const turn = (x, z) => { const d = hyp(x - player.x, z - player.z) || 1e-3; return ((x - player.x) * Math.sin(player.ry) + (z - player.z) * Math.cos(player.ry)) / d; };
   addEventListener('pointerup', () => held = false); addEventListener('pointercancel', () => held = false); addEventListener('blur', () => held = false);
   return {
     /* ix, iz: the stick, 0 to 1. top: this body's best speed. eager: danger near, so run at once. grade: how steep the way ahead climbs.
        The first frame already moves. Then a walk, and after a moment (or with the stick pushed right out) a run. At a run you turn in an arc, and
        a sharp about-turn costs a skid; at a walk you turn on the spot. */
     run(ix, iz, dt, top, eager = 1, grade = 0) {
-      const push = Math.min(1, Math.hypot(ix, iz)), want = push > .1 ? Math.atan2(ix, iz) : hd; skid = Math.max(0, skid - dt);
+      const push = Math.min(1, hyp(ix, iz)), want = push > .1 ? Math.atan2(ix, iz) : hd; skid = Math.max(0, skid - dt);
       if (push > .8) warm = Math.min(1.1, Math.max(warm, eager ? .40 : 0) + dt); else warm = Math.max(0, warm - dt * (push > .1 ? 2.2 : 4.5));
       const k = WALK / RUN + (1 - WALK / RUN) * ease((warm - .26) / .54), aim = push > .1 ? top * k * Math.min(1, push / .85) * (1 - Math.max(-.10, Math.min(.34, grade * .5))) : 0;
       if (push <= .1) { v -= Math.max(16, v * 11) * dt; if (v < .15) v = 0; }
@@ -33,18 +34,18 @@ export function initFeel(G) {
     stop() { v = warm = skid = 0; },
     /* something to gather straight ahead beats a neighbour off to the side */
     nodeFirst(folk, nodes) {
-      const rate = (x, z) => Math.hypot(x - player.x, z - player.z) - turn(x, z) * 1.2; let n = 1e9, f = 1e9;
-      for (const q of nodes) if (!q.until && Math.hypot(q.x - player.x, q.z - player.z) < q.r) n = Math.min(n, rate(q.x, q.z)); if (n > 1e8) return false;
-      for (const v of folk) if (!v.hidden && Math.hypot(v.x - player.x, v.z - player.z) < 2.5) f = Math.min(f, rate(v.x, v.z)); return n + .4 < f;
+      const rate = (x, z) => hyp(x - player.x, z - player.z) - turn(x, z) * 1.2; let n = 1e9, f = 1e9;
+      for (const q of nodes) if (!q.until && hyp(q.x - player.x, q.z - player.z) < q.r) n = Math.min(n, rate(q.x, q.z)); if (n > 1e8) return false;
+      for (const v of folk) if (!v.hidden && hyp(v.x - player.x, v.z - player.z) < 2.5) f = Math.min(f, rate(v.x, v.z)); return n + .4 < f;
     },
     /* nobody gets a stick waved in their face: with someone right in front of you, you wave a hand instead */
-    beside(folk, crowd) { if (Math.hypot(player.x - UGG.x, player.z - UGG.z) < 3.4) return false; const hit = v => !v.hidden && Math.hypot(v.x - player.x, v.z - player.z) < 1.9 && turn(v.x, v.z) > .35; return folk.some(hit) || crowd.some(hit); },
+    beside(folk, crowd) { if (hyp(player.x - UGG.x, player.z - UGG.z) < 3.4) return false; const hit = v => !v.hidden && hyp(v.x - player.x, v.z - player.z) < 1.9 && turn(v.x, v.z) > .35; return folk.some(hit) || crowd.some(hit); },
     /* passers-by only count when you stop and look at them */
     still(dt) { shyT = player.go < .3 ? shyT + dt : 0; }, get calm() { return shyT > .35; },
     grab() { held = true; },
     get ring() { return wait < .42 ? 1 - Math.max(0, wait) / .36 : 0; },
     /* keep E (or the button) down to go on gathering */
     hold(dt, down, now, use) { const same = now?.[2] && (down || held); if (!same) { wait = .42; last = ''; return; } if ((wait -= dt) > 0) return; wait = .36; use(); },
-    face(x, z) { if (Math.hypot(x - player.x, z - player.z) > .25) player.ry = Math.atan2(x - player.x, z - player.z); },
+    face(x, z) { if (hyp(x - player.x, z - player.z) > .25) player.ry = Math.atan2(x - player.x, z - player.z); },
   };
 }

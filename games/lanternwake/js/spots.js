@@ -1,6 +1,6 @@
 /* Places worth walking to. Each has a model, its own light, and something to do there. */
 import * as THREE from 'three';
-import { MB, C, L, tint, lerp, clamp } from './mb.js';
+import { MB, C, L, tint, lerp, clamp, hyp } from './mb.js';
 import { U, VT } from './gfx.js';
 import * as A from './build.js';
 
@@ -38,12 +38,12 @@ export const SPOTS = [
 ];
 export const DOCKS2 = [[-65, 62, -63, 71], [-67, 70.5, -61, 75.5]];
 const HOME = SPOTS.filter(s => !s.far), FAR = SPOTS.filter(s => s.far);
-export const flatten = (x, z, smooth) => HOME.reduce((a, s) => s.r ? a * smooth(s.r, s.r + 4, Math.hypot(x - s.x, z - s.z)) : a, 1);
+export const flatten = (x, z, smooth) => HOME.reduce((a, s) => s.r ? a * smooth(s.r, s.r + 4, hyp(x - s.x, z - s.z)) : a, 1);
 /* no grass inside pools or the fire ring */
-export const bare = (x, z) => Math.hypot(x + 52, z + 54.5) < 3.4 || Math.hypot(x + 24, z + 65) < 3.2 || Math.hypot(x + 29, z - 97) < 1.5;
+export const bare = (x, z) => hyp(x + 52, z + 54.5) < 3.4 || hyp(x + 24, z + 65) < 3.2 || hyp(x + 29, z - 97) < 1.5;
 /* the same question out in the new country */
 export const clearFar = (x, z) => { for (const s of FAR) if (Math.abs(x - s.x) < 5.5 && Math.abs(z - s.z) < 5.5) return false; return true; };
-export const clearOf = (x, z) => HOME.every(s => Math.hypot(x - s.x, z - s.z) > (s.r || 3.4) + 1.2) && !(Math.abs(x + 24) < 3.4 && z < -60) && !(Math.abs(x + 64) < 4 && z > 60 && z < 77);
+export const clearOf = (x, z) => HOME.every(s => hyp(x - s.x, z - s.z) > (s.r || 3.4) + 1.2) && !(Math.abs(x + 24) < 3.4 && z < -60) && !(Math.abs(x + 64) < 4 && z > 60 && z < 77);
 
 export const flowM = (pool) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uLFA: U.uLFA, uSize: U.uSize, uAmb: U.uAmb, uNz: U.uNz }, side: THREE.DoubleSide,
   vertexShader: 'attribute vec2 fl; varying vec2 u,f; varying vec3 w; void main(){ u=uv; f=fl; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
@@ -68,7 +68,7 @@ export function buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, ro
   /* hot spring */
   { const s = at('spring'), y = ground(s.x, s.z); pool(s.x, y + .2, s.z, 3.1); ring(s.x, s.z, 3.2, Math.PI / 2, .8); block(s.x, s.z - .6, 4.6, 3.6); light(s.x, .8, s.z, [1, .62, .3], 1.6, 8, true); for (const k of [-1, 1]) { B.add('andon', s.x + k * 3.4, y, s.z + 3.6, 1); light(s.x + k * 3.4, 1.2, s.z + 3.6, A.WARM, 1.6, 7, true); block(s.x + k * 3.4, s.z + 3.6, .5, .5); } const m = new MB(208); for (let i = 0; i < 7; i++) m.box(0, .12, 3.1 + i * .3, 1.5, .1, .26, tint(WOOD, .8 + m.R() * .5)); m.push(2.2, 0, 4.6); m.lathe(0, 0, 0, [[.2, 0], [.24, .26], [.21, .26], [.18, .05], [0, .05]], 14, 0xb98a5c); m.box(.6, .1, 0, .5, .2, .36, C(0xeee4cc), L.cloth); m.pop(); geoAt(m.geo(), s.x, y, s.z); }
   /* falls: a ribbon of water laid over the terraces */
-  { const s = at('falls'), n = 150, p = [], uv = [], fl = [], ix = [], X = z => s.x + Math.sin(z * .22) * .9, z0 = -97, z1 = -66.5; let run = 0, ly = null; for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), y = hAt(X(z), z) + .16, dy = ly === null ? 0 : Math.max(0, ly - y); run += Math.hypot((z1 - z0) / n, dy); const st = clamp(dy / ((z1 - z0) / n) * .8); for (const k of [0, 1]) { p.push(X(z) + (k - .5) * 3.1, y + st * .12, z + st * .22); uv.push(k, run); fl.push(st, 0); } ly = y; if (i < n) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+  { const s = at('falls'), n = 150, p = [], uv = [], fl = [], ix = [], X = z => s.x + Math.sin(z * .22) * .9, z0 = -97, z1 = -66.5; let run = 0, ly = null; for (let i = 0; i <= n; i++) { const z = lerp(z0, z1, i / n), y = hAt(X(z), z) + .16, dy = ly === null ? 0 : Math.max(0, ly - y); run += hyp((z1 - z0) / n, dy); const st = clamp(dy / ((z1 - z0) / n) * .8); for (const k of [0, 1]) { p.push(X(z) + (k - .5) * 3.1, y + st * .12, z + st * .22); uv.push(k, run); fl.push(st, 0); } ly = y; if (i < n) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('fl', new THREE.Float32BufferAttribute(fl, 2)); g.setIndex(ix); flat(flowM(false), g);
     for (let z = z0; z < z1; z += 1) { block(X(z), z, 2.6, 1); for (const k of [-1, 1]) if (R() < .9) rockAt(X(z) + k * (1.75 + R() * .3), z + R() * .5, .45 + R() * .5, .9 + R() * .5, 0); if (R() < .6) plant(R() < .5 ? 'fern' : 'azalea', X(z) + (R() < .5 ? -1 : 1) * (2.3 + R()), z, .8 + R() * .5); }
     pool(s.x, ground(s.x, s.z) + .14, s.z, 3.0); ring(s.x, s.z, 3.0, 1.1, .62); block(s.x, s.z, 5, 5); light(s.x, 1, s.z, [.3, .75, 1], 2.4, 10, true); light(s.x - 3, 1.2, s.z + 2.4, A.WARM, 1.6, 7, true); B.add('toro', s.x - 3.4, ground(s.x - 3.4, s.z + 3), s.z + 3, 1); block(s.x - 3.4, s.z + 3, .6, .6); B.add('bench', -20.6, hAt(-20.6, -60.6), -60.6, 1, -2.9 + Math.PI); out.foam = [s.x, ground(s.x, s.z) + .3, s.z - 2]; }

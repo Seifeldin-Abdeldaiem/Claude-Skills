@@ -11,6 +11,7 @@
 import { FAR_MOODS } from './farmood.js';
 import * as THREE from 'three';
 import { U } from './gfx.js';
+import { hyp } from './mb.js';
 
 const v = (...a) => new THREE.Vector3(...a);
 /* shade: tint of the dark parts, glow: tint of the lit parts, lan: strength of lantern light, low: mist on the ground, mist: its colour, sat: colourfulness, fallen: petals and leaves */
@@ -42,7 +43,7 @@ export class Mood {
   update(dt, x, z, hour = 5, sky = null) {
     const A = this.at, T = this.to, k = 1 - Math.exp(-dt * .7), P = this.g.P, F = P.final.uniforms, X = P.aux.uniforms, e = U.uEer.value; for (const q of ['shade', 'glow', 'mist', 'a', 'b']) A[q].lerp(T[q] || BASE[q], k); for (const q of ['lan', 'low', 'sat', 'n']) A[q] += ((T[q] ?? BASE[q]) - A[q]) * k;
     const D = U.uDay.value; const goal = this.off ? 0 : this.next ? 0 : this.want; this.k += (goal - this.k) * (1 - Math.exp(-dt * (goal > this.k ? .9 : 1.6))); if (this.k < .004 && !goal) { this.k = 0; if (this.next) { e.set(...this.next, 0); this.next = null; } } e.w = this.k;
-    const d = e.z > 0 ? Math.hypot(x - e.x, z - e.y) : 0, here = this.k * (e.z > 0 ? Math.max(0, Math.min(1, (e.z * 1.15 - d) / (e.z * .7))) : 1); this.now = here;
+    const d = e.z > 0 ? hyp(x - e.x, z - e.y) : 0, here = this.k * (e.z > 0 ? Math.max(0, Math.min(1, (e.z * 1.15 - d) / (e.z * .7))) : 1); this.now = here;
     F.uShade.value.copy(A.shade).lerp(DAYSHADE, D * .8); F.uGlow.value.copy(A.glow).lerp(DAYGLOW, D * .8); F.uVig.value.set(here, here * .32, 0, 0); U.uLan.value = A.lan; const late = Math.max(0, Math.min(1, (hour - 6.4) / 1.2)) * (1 - D) + (hour > 11 ? .8 : hour < .7 ? .8 - hour : 0) * D; X.uLow.value = sky ? A.low * (.35 + .65 * late) * (sky.wind > 1.6 ? .35 : 1) * (sky.haze > 1.5 ? 1.7 : 1) * (D > .5 && !(late > 0) && sky.haze < 1.5 ? 0 : 1) : 0; X.uMist.value.setRGB(A.mist.x, A.mist.y, A.mist.z).lerp(DAYMIST, D); this.sat = A.sat + (1.20 - A.sat) * D;
   }
 }

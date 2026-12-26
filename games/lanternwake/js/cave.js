@@ -1,7 +1,7 @@
 /* The Hollow: an organic cavern per floor, lit by torches, crystals and mushrooms.
    The Gloamwood is built here too: the same ground plan and the same dead, with trees for walls (wood.js). */
 import * as THREE from 'three';
-import { MB, C, L, rng, noise, Batcher, clamp, smooth, lerp, tint, mixc } from './mb.js';
+import { MB, C, L, rng, noise, Batcher, clamp, smooth, lerp, tint, mixc, hyp } from './mb.js';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { rockGeo } from './flora.js';
 import { zombie, Crowd } from './chars.js';
@@ -48,7 +48,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const K = kit(), R = rng(seed), theme = wild === 'heart' ? HEART : wild ? WOOD : THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = !wild && depth % 5 === 0, mod = wild ? null : modOf(depth, seed), WK = wild ? woodKit() : null;
   let g, region;
   if (wild === 'heart') { /* a round clearing with one way in */
-    g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0, a = Math.atan2(i - 21.5, j - 18), r = 7.6 + Math.sin(a * 3 + 1) * .7; return Math.hypot(i - 21.5, j - 18) < r || (Math.abs(i - 21.5 - Math.sin(j * .5) * 1.1) < 1.7 && j > 18 && j < 38) ? 0 : 1; }); region = [...g.keys()].filter(k => !g[k]);
+    g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0, a = Math.atan2(i - 21.5, j - 18), r = 7.6 + Math.sin(a * 3 + 1) * .7; return hyp(i - 21.5, j - 18) < r || (Math.abs(i - 21.5 - Math.sin(j * .5) * 1.1) < 1.7 && j > 18 && j < 38) ? 0 : 1; }); region = [...g.keys()].filter(k => !g[k]);
   } else for (let attempt = 0; attempt < 30; attempt++) {
     g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0; return i < 2 || j < 2 || i > S - 3 || j > S - 3 || R() < .43 ? 1 : 0; });
     for (let it = 0; it < 4; it++) g = g.map((v, k) => { const i = k % S, j = k / S | 0; if (i < 2 || j < 2 || i > S - 3 || j > S - 3) return 1; let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) n += g[(j + b) * S + i + a]; return n >= 5 ? 1 : 0; });
@@ -92,7 +92,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   function plantWood() {
     WK.trees.forEach((t, i) => B.kind('dead' + i, [[t, WOODM()]])); for (const k of ['grave', 'candle', 'log']) B.kind(k, [[WK[k], K.solid]]); const G = ['pine0', 'pine1', 'fern0', 'fern1', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), cold = [.30, .50, 1], dim = () => { const v = .34 + R() * .22; return [v * .8, v, v * 1.15]; };
     const near = (k, r) => { const i = k % S, j = k / S | 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < S && v < S && !g[v * S + u]) return true; } return false; }, way = new Set(); { let k = exit; while (k !== start) { way.add(k); k = [1, -1, S, -S].map(d => k + d).find(q => dist[q] === dist[k] - 1); } }
-    let n = 0, steps = 0; for (const k of way) if (++steps % 6 === 3) { const d = [1, -1, S, -S].find(q => !way.has(k + q) && !g[k + q]), c = at(d ? k + d : k), x = c.x + (R() - .5) * .8, z = c.z + (R() - .5) * .8; if (Math.hypot(x - at(exit).x, z - at(exit).z) < 3) continue; B.add('candle', x, .02, z, .8 + R() * .3, R() * 6); light(x, 1, z, [1, .50, .16], 1.9, 7.5, true); }
+    let n = 0, steps = 0; for (const k of way) if (++steps % 6 === 3) { const d = [1, -1, S, -S].find(q => !way.has(k + q) && !g[k + q]), c = at(d ? k + d : k), x = c.x + (R() - .5) * .8, z = c.z + (R() - .5) * .8; if (hyp(x - at(exit).x, z - at(exit).z) < 3) continue; B.add('candle', x, .02, z, .8 + R() * .3, R() * 6); light(x, 1, z, [1, .50, .16], 1.9, 7.5, true); }
     for (let k = 0; k < S * S; k++) {
       const { x, z } = at(k), jx = x + (R() - .5) * .9, jz = z + (R() - .5) * .9, r = R(), y = smooth(.4, .85, mask(jx, jz)) * .7;
       if (g[k]) { const e = near(k, 1), f = !e && near(k, 2); if (!e && !f && !near(k, 5)) continue; if (e && [1, -1, S, -S].every(d => !g[k + d])) { B.add('dead' + (n++ % 5 === 2 ? 3 : R() * 3 | 0), x, -.05, z, .95 + R() * .4, R() * 6.28, dim()); if (has('fern0')) for (let i = 0; i < 2; i++) B.add('fern0', x + (R() - .5) * 2, 0, z + (R() - .5) * 2, .5 + R() * .4, R() * 6, [.45, .58, .62]); continue; }
@@ -108,7 +108,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   if (wild) growRare(); else for (let i = 0; i < (5 + Math.min(6, depth)) * (mod?.id === 'veins' ? 2.2 : 1) && cells.length; i++) { const c = at(take()), m = mesh(K.ember, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
   /* the closer to the far end, the better the pickings: peppers from the start, truffles from a third of the way, honey only in the last third */
   function growRare() {
-    const last = Math.max(...region.map(k => dist[k])), put = (k, n, lo, hi) => { for (let i = 0; i < n; i++) { const c = cells.filter(q => open(q) >= 7 && dist[q] >= last * lo && dist[q] <= last * hi && !forage.some(f => Math.hypot(f.x - at(q).x, f.z - at(q).z) < 7)); if (!c.length) return; const q = c[R() * c.length | 0]; cells.splice(cells.indexOf(q), 1); const p = at(q), m = mesh(WK.herb[k], p.x, p.z), col = C(RARE[k].c); m.rotation.y = R() * 6; m.scale.setScalar(1.25); light(p.x, 1, p.z, col, 2.2, 6.5, true); const shaft = new THREE.Mesh(SHAFT, new THREE.MeshBasicMaterial({ color: RARE[k].c, vertexColors: true, transparent: true, opacity: .055, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); shaft.position.set(p.x, 2.6, p.z); shaft.layers.set(1); own.push(shaft.material); scene.add(shaft); forage.push({ ...p, k, m, shaft, got: false }); } };
+    const last = Math.max(...region.map(k => dist[k])), put = (k, n, lo, hi) => { for (let i = 0; i < n; i++) { const c = cells.filter(q => open(q) >= 7 && dist[q] >= last * lo && dist[q] <= last * hi && !forage.some(f => hyp(f.x - at(q).x, f.z - at(q).z) < 7)); if (!c.length) return; const q = c[R() * c.length | 0]; cells.splice(cells.indexOf(q), 1); const p = at(q), m = mesh(WK.herb[k], p.x, p.z), col = C(RARE[k].c); m.rotation.y = R() * 6; m.scale.setScalar(1.25); light(p.x, 1, p.z, col, 2.2, 6.5, true); const shaft = new THREE.Mesh(SHAFT, new THREE.MeshBasicMaterial({ color: RARE[k].c, vertexColors: true, transparent: true, opacity: .055, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); shaft.position.set(p.x, 2.6, p.z); shaft.layers.set(1); own.push(shaft.material); scene.add(shaft); forage.push({ ...p, k, m, shaft, got: false }); } };
     if (wild === 'heart') return; put('honey', 2, .68, 1); put('truffle', 3, .34, .9); put('pepper', 4, .12, .7);
   }
   let chest = null; if (cells.length && wild !== 'heart') { const c = at(take()); chest = { ...c, m: mesh(K.chest, c.x, c.z), open: false }; light(c.x, 1, c.z + .8, [1, .75, .3], 1.4, 4, true); }
@@ -123,7 +123,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   /* the dead go about in packs of two or three, with quiet ground in between. The first one keeps an eye on the chest */
   const heart = [], free = k => !g[k], ring1 = [0, 1, -1, S, -S, S + 1, -S - 1, S - 1, 1 - S], may = PACKS.filter(q => q[0] <= depth), late = may.slice(-7);
   for (let n = 0, tries = 0; zombies.length < count && spots.length && tries < 160; tries++) {
-    const post = prize[n], home = !!post || (!wild && !n && chest && depth > 1 && !boss), k = home ? 0 : spots.splice(R() * spots.length | 0, 1)[0], c = post ? { x: post.x, z: post.z } : home ? { x: chest.x, z: chest.z } : at(k); if (!home && heart.some(h => Math.hypot(h.x - c.x, h.z - c.z) < 7.5 - tries * .03)) continue;
+    const post = prize[n], home = !!post || (!wild && !n && chest && depth > 1 && !boss), k = home ? 0 : spots.splice(R() * spots.length | 0, 1)[0], c = post ? { x: post.x, z: post.z } : home ? { x: chest.x, z: chest.z } : at(k); if (!home && heart.some(h => hyp(h.x - c.x, h.z - c.z) < 7.5 - tries * .03)) continue;
     const from = R() < .6 ? late : may, q = from[R() * from.length | 0][1], old = depth > 2 && (home || R() < .16), k0 = Math.floor(c.z / CS + S / 2) * S + Math.floor(c.x / CS + S / 2); heart.push(c); q.forEach((t, i) => { const o = ring1.map(d => k0 + d).filter(free), p = at(o[(i * 3 + (home ? 1 : 0)) % o.length] ?? k0); spawn(t, { x: p.x + (R() - .5) * .8, z: p.z + (R() - .5) * .8 }, old && i === 0, n); }); n++;
   }
   if (boss) spawn('king', down);
@@ -133,9 +133,9 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const roster = zombies.slice(); // by id, so friends can agree on who is still up
 
   /* a spring on every third floor: one good drink */
-  let font = null; if (depth % 3 === 0 && !boss && !wild) { const c = roomy.filter(k => dist[k] > 7 && k !== exit).map(at).filter(c => ![chest, ...crystals].some(o => o && Math.hypot(o.x - c.x, o.z - c.z) < 3.4)); if (c.length) { font = c[R() * c.length | 0]; font.m = mesh(K.font, font.x, font.z); light(font.x, 1.2, font.z + .4, [.3, .85, 1], 3, 8, true); for (const z of zombies) if (Math.hypot(z.x - font.x, z.z - font.z) < 1.5) z.z += 2; } }
+  let font = null; if (depth % 3 === 0 && !boss && !wild) { const c = roomy.filter(k => dist[k] > 7 && k !== exit).map(at).filter(c => ![chest, ...crystals].some(o => o && hyp(o.x - c.x, o.z - c.z) < 3.4)); if (c.length) { font = c[R() * c.length | 0]; font.m = mesh(K.font, font.x, font.z); light(font.x, 1.2, font.z + .4, [.3, .85, 1], 3, 8, true); for (const z of zombies) if (hyp(z.x - font.x, z.z - font.z) < 1.5) z.z += 2; } }
   /* on every fourth floor somebody has laid the table (odd.js) */
-  let tea = null; if (depth % 4 === 0 && !wild) { const c = roomy.filter(k => dist[k] > 9 && k !== exit).map(at).filter(c => !(chest && Math.hypot(chest.x - c.x, chest.z - c.z) < 4) && !crystals.some(o => Math.hypot(o.x - c.x, o.z - c.z) < 3)); if (c.length) { tea = c[R() * c.length | 0]; mesh(K.tea, tea.x, tea.z); light(tea.x - .6, 1.4, tea.z - .4, A.WARM, 3, 8, true); for (const z of zombies) if (Math.hypot(z.x - tea.x, z.z - tea.z) < 6 && z.type !== 'king') { const f = spots.length ? at(spots.splice(R() * spots.length | 0, 1)[0]) : down; z.x = f.x; z.z = f.z; } } }
+  let tea = null; if (depth % 4 === 0 && !wild) { const c = roomy.filter(k => dist[k] > 9 && k !== exit).map(at).filter(c => !(chest && hyp(chest.x - c.x, chest.z - c.z) < 4) && !crystals.some(o => hyp(o.x - c.x, o.z - c.z) < 3)); if (c.length) { tea = c[R() * c.length | 0]; mesh(K.tea, tea.x, tea.z); light(tea.x - .6, 1.4, tea.z - .4, A.WARM, 3, 8, true); for (const z of zombies) if (hyp(z.x - tea.x, z.z - tea.z) < 6 && z.type !== 'king') { const f = spots.length ? at(spots.splice(R() * spots.length | 0, 1)[0]) : down; z.x = f.x; z.z = f.z; } } }
 
   /* light field and splats for this floor */
   const SN = W * 2, occ = new Uint8Array(SN * SN), hh = new Float32Array(SN * SN), sa = new Uint8Array(SN * SN * 4), sb = new Uint8Array(SN * SN * 4);
@@ -157,12 +157,12 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   function update(dt, t, pl, onHit, others = [], struck) {
     let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
     const cr = K.crowds; for (const k in cr) cr[k].begin();
-    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; if ((s.life -= dt) <= 0 || !walkable(s.x, s.z)) shots.splice(i, 1); else if (!s.mine && Math.hypot(s.x - pl.x, s.z - pl.z) < .55) { shots.splice(i, 1); onHit(s.dmg); } }
+    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; if ((s.life -= dt) <= 0 || !walkable(s.x, s.z)) shots.splice(i, 1); else if (!s.mine && hyp(s.x - pl.x, s.z - pl.z) < .55) { shots.splice(i, 1); onHit(s.dmg); } }
     for (const z of zombies) {
       if (z.t.boss && z.t !== NEXT[z.type] && z.hp < z.max * .5) { z.t = NEXT[z.type]; L.rage?.(z); } if (z.calm && (z.hp < z.max || (L.slave && z.net && z.net[3] !== 'idle'))) L.rouse(); if (z.calm && !L.slave) { z.state = 'idle'; show(z, dt, t, 0, cr); continue; }
-      let T0 = pl, dx = pl.x - z.x, dz = pl.z - z.z, d = Math.hypot(dx, dz) || .001; for (const o of others) { const l = Math.hypot(o.x - z.x, o.z - z.z) || .001; if (l < d - .3) { d = l; T0 = o; } } dx = T0.x - z.x; dz = T0.z - z.z; let mx = 0, mz = 0; z.timer -= dt; z.slowT -= dt; const slow = z.slowT > 0 ? .45 : 1, T = z.t;
+      let T0 = pl, dx = pl.x - z.x, dz = pl.z - z.z, d = hyp(dx, dz) || .001; for (const o of others) { const l = hyp(o.x - z.x, o.z - z.z) || .001; if (l < d - .3) { d = l; T0 = o; } } dx = T0.x - z.x; dz = T0.z - z.z; let mx = 0, mz = 0; z.timer -= dt; z.slowT -= dt; const slow = z.slowT > 0 ? .45 : 1, T = z.t;
       if (L.slave) {
-        if (z.net) { const [nx, nz, nr, st, ak] = z.net, ex = nx - z.x, ez = nz - z.z, k = Math.hypot(ex, ez) > 6 ? 1 : 1 - Math.exp(-dt * 9), go = k === 1 ? 0 : Math.min(1.4, Math.hypot(ex, ez) * k / Math.max(dt, .001)); z.x += ex * k; z.z += ez * k; if (st === 'windup' && z.state !== 'windup') { z.ak = ak; z.left = T.atk[ak].wind; } if (z.state === 'windup' && st === 'recover' && !z.stag) fire(z, pl, onHit, struck); z.state = st; z.left -= dt; z.ph += dt * go * (z.t.boss ? 2 : 3.4); let a = nr - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 14); z.go = go; }
+        if (z.net) { const [nx, nz, nr, st, ak] = z.net, ex = nx - z.x, ez = nz - z.z, k = hyp(ex, ez) > 6 ? 1 : 1 - Math.exp(-dt * 9), go = k === 1 ? 0 : Math.min(1.4, hyp(ex, ez) * k / Math.max(dt, .001)); z.x += ex * k; z.z += ez * k; if (st === 'windup' && z.state !== 'windup') { z.ak = ak; z.left = T.atk[ak].wind; } if (z.state === 'windup' && st === 'recover' && !z.stag) fire(z, pl, onHit, struck); z.state = st; z.left -= dt; z.ph += dt * go * (z.t.boss ? 2 : 3.4); let a = nr - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 14); z.go = go; }
         show(z, dt, t, z.go || 0, cr); continue;
       }
       if (z.state === 'idle') { if (d < wake || z.hp < z.max) { z.state = 'chase'; z.timer = 0; if (z.pack >= 0) for (const o of zombies) if (o.pack === z.pack && o.state === 'idle') o.state = 'chase'; } else { if (z.timer < 0) { z.timer = 1 + Math.random() * 3; const a = Math.random() * 6.3, s = Math.random() < .5 ? .5 : 0; z.wx = Math.cos(a) * s; z.wz = Math.sin(a) * s; } mx = z.wx; mz = z.wz; } }
@@ -175,7 +175,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
         else { const back = T.keep && d < T.keep && clear ? -.6 : 1; mx = dx / d * T.speed * back; mz = dz / d * T.speed * back; }
       } else if (z.state === 'windup' && z.timer < 0) { z.left = 0; z.firm = false; fire(z, pl, onHit, struck); const lp = T.atk[z.ak].leap; if (lp && z.type !== 'puff') { z.kx = Math.sin(z.ry) * lp * 1.6; z.kz = Math.cos(z.ry) * lp * 1.6; } z.state = 'recover'; z.timer = T.rest; } else if (z.state === 'recover' && z.timer < 0) { z.state = 'chase'; z.stag = false; }
       if (z.state === 'windup') z.left = z.timer;
-      mx *= pace; mz *= pace; const go = Math.hypot(mx, mz) * slow; mx = mx * slow + z.kx; mz = mz * slow + z.kz; const kk = Math.hypot(z.kx, z.kz); z.kx *= Math.pow(.002, dt); z.kz *= Math.pow(.002, dt);
+      mx *= pace; mz *= pace; const go = hyp(mx, mz) * slow; mx = mx * slow + z.kx; mz = mz * slow + z.kz; const kk = hyp(z.kx, z.kz); z.kx *= Math.pow(.002, dt); z.kz *= Math.pow(.002, dt);
       if (z.state !== 'windup') for (const o of zombies) { if (o === z) continue; const ox = z.x - o.x, oz = z.z - o.z, od = ox * ox + oz * oz; if (od < 1 && od > 0) { mx += ox / od * .7; mz += oz / od * .7; if (kk > 5 && z.thrown && !z.thrown.has(o.id)) { z.thrown.add(o.id); L.bump?.(z, o); } } }
       const okx = walkable(z.x + mx * dt + Math.sign(mx) * .35, z.z), okz = walkable(z.x, z.z + mz * dt + Math.sign(mz) * .35); if (okx) z.x += mx * dt; if (okz) z.z += mz * dt;
       if (kk < 3) z.thrown = null; else if (z.thrown && kk > 5 && (!okx || !okz)) { z.thrown = null; z.kx *= -.25; z.kz *= -.25; L.bump?.(z, null); }
@@ -183,7 +183,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
     }
     for (const k in cr) cr[k].end();
   }
-  const sees = (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(d); for (let i = 1; i < n; i++) if (!walkable(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+  const sees = (a, b) => { const d = hyp(b.x - a.x, b.z - a.z), n = Math.ceil(d); for (let i = 1; i < n; i++) if (!walkable(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
   function show(z, dt, t, go, cr) {
       const T1 = z.t.atk[z.ak || 0], left = z.state === 'windup' ? Math.max(0, z.left ?? z.timer) : 9;
       z.lean = lerp(z.lean, z.state === 'windup' ? -.30 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
@@ -191,8 +191,8 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
       cr[z.type].put(z.x, z.type === 'wisp' ? .28 + Math.sin(t * 2.6 + z.id) * .12 : z.type === 'puff' && go > .1 ? Math.abs(Math.sin(z.ph * 1.6)) * .16 : 0, z.z, z.ry, z.t.scale * (z.type === 'puff' && z.state === 'windup' ? 1.12 + (1 - left / T1.wind) * .34 + Math.sin(t * 34) * .03 : 1), z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? left < .16 ? 1.0 : z.firm ? .42 : .16 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.type === 'warden' ? (z.state === 'recover' ? -.7 : .15) : z.state === 'windup' ? 1.1 : 0, dye: null });
   }
   const L = { slave: false, wild, id: wild === 'heart' ? 700 + depth : wild ? 500 + depth : depth, forage, way: wild ? at(exit) : null,
-    /* n open spots between two depths of the walk in, well apart */ place(n, lo, hi) { const last = Math.max(...region.map(k => dist[k])), c = region.filter(k => open(k) >= 7 && dist[k] >= last * lo && dist[k] <= last * hi).map(at).filter(p => !forage.some(f => Math.hypot(f.x - p.x, f.z - p.z) < 3)), r = []; for (let t = 0; t < 400 && r.length < n && c.length; t++) { const p = c[Math.random() * c.length | 0]; if (!r.some(o => Math.hypot(o.x - p.x, o.z - p.z) < 14 - t * .03)) r.push(p); } return r; },
+    /* n open spots between two depths of the walk in, well apart */ place(n, lo, hi) { const last = Math.max(...region.map(k => dist[k])), c = region.filter(k => open(k) >= 7 && dist[k] >= last * lo && dist[k] <= last * hi).map(at).filter(p => !forage.some(f => hyp(f.x - p.x, f.z - p.z) < 3)), r = []; for (let t = 0; t < 400 && r.length < n && c.length; t++) { const p = c[Math.random() * c.length | 0]; if (!r.some(o => hyp(o.x - p.x, o.z - p.z) < 14 - t * .03)) r.push(p); } return r; },
     /* the talking is over */ rouse() { for (const z of zombies) if (z.calm) { z.calm = false; z.state = 'chase'; z.timer = .4; } },
-    /* it gets darker the further in you go */ gloom(x, z) { if (!wild) return; const d = clamp(Math.hypot(x - up.x, z - up.z) / 34, 0, 1), k = wild === 'heart' ? 1 : lerp(1.75, .72, d); U.uAmb.value.setRGB(theme.amb[0] * k, theme.amb[1] * k, theme.amb[2] * k); },
+    /* it gets darker the further in you go */ gloom(x, z) { if (!wild) return; const d = clamp(hyp(x - up.x, z - up.z) / 34, 0, 1), k = wild === 'heart' ? 1 : lerp(1.75, .72, d); U.uAmb.value.setRGB(theme.amb[0] * k, theme.amb[1] * k, theme.amb[2] * k); },
     mod, font, packs: heart.length, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, tea, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
 }

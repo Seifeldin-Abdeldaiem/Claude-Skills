@@ -1,5 +1,5 @@
 /* The models for the odd things in odd.js. Each is one mesh, so a corner with a secret costs one draw. */
-import { MB, C, L, rng, tint, mixc, clamp, noise } from './mb.js';
+import { MB, C, L, rng, tint, mixc, clamp, noise, hyp } from './mb.js';
 import { blob, ell, un, cone, line, mirror } from './sculpt.js';
 import { boot } from './uggs.js';
 import * as A from './build.js';
@@ -35,7 +35,7 @@ export function bottleGeo() { const m = new MB(606); m.push(0, 0, 0, 0, 1, 1.25)
 /* a house for someone the size of your thumb */
 export function doorGeo() {
   const m = new MB(607); /* an old stump with a mushroom for a roof */
-  const st = (x, y, z) => { const a = Math.atan2(x, z + .42), r = Math.hypot(x, z + .42), root = clamp(1 - y / .32); return Math.max(r - .42 - root * root * (.10 + .10 * Math.max(0, Math.sin(a * 5 + .8))) - Math.sin(a * 17) * .012, y - .86) * .8; };
+  const st = (x, y, z) => { const a = Math.atan2(x, z + .42), r = hyp(x, z + .42), root = clamp(1 - y / .32); return Math.max(r - .42 - root * root * (.10 + .10 * Math.max(0, Math.sin(a * 5 + .8))) - Math.sin(a * 17) * .012, y - .86) * .8; };
   blob(m, st, { lo: [-.74, -.05, -1.14], hi: [.74, .92, .30], res: .045, c: (x, y, z) => tint(C(0x7a5a40), .62 + y * .5 + noise(Math.atan2(x, z + .42) * 14, y * 3) * .35), l: L.bark, ur: 1.5, vr: 1 }); m.push(.03, .80, -.42, 0, 1, .06, -.05); m.lathe(0, 0, 0, [[.30, .02], [.62, -.10], [.68, -.04], [.62, .14], [.40, .32], [.16, .40], [0, .41]], 30, 0xc4503a, L.plain, { cf: (q, c) => tint(c, .8 + q * .35) }); m.lathe(0, -.01, 0, [[.0, .06], [.3, .03], [.62, -.09]], 24, 0xf0dcb8, L.plain); for (let i = 0; i < 15; i++) { const a = i * 2.4, r = .10 + (i / 15) * .48, y = .41 - r * r * .78; m.ball(Math.cos(a) * r, y - .012, Math.sin(a) * r, .038 + m.R() * .03, .02, .038 + m.R() * .03, 0xfff0d6, L.plain, { n: 4, seg: 9 }); } m.cyl(.30, .22, -.16, .055, .05, .22, 0x7d7f88, L.rock, { seg: 10 }); m.cyl(.30, .44, -.16, .07, .07, .03, 0x5d5f68, L.rock, { seg: 10 }); m.pop();
   for (const s of [-1, 1]) { m.lathe(s * .30, .56, -.095, [[0, 0], [.055, 0]], 12, 0xffd27a, L.plain, { rx: 1.57, e: 2.6, rz: -s * .7 }); }
   for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI, x = Math.cos(a) * .27, y = .36 + Math.sin(a) * .24; m.ball(x, y, .02, .065, .06, .06, tint(C(STONE), .8 + m.R() * .5), L.rock, { n: 5, seg: 8 }); } for (const s of [-1, 1]) for (let i = 0; i < 3; i++) m.ball(s * .27, .06 + i * .12, .02, .07, .065, .06, tint(C(STONE), .8 + m.R() * .5), L.rock, { n: 5, seg: 8 });

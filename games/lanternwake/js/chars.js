@@ -6,6 +6,7 @@ import { surf, crowdShade, U } from './gfx.js';
 import { front } from './sculpt.js';
 import { figure, farFigure, FUR, PATS } from './body.js';
 import { GAIT, body, pose, row, owns, kept } from './rig.js';
+import { whittle } from './whittle.js';
 
 export { figure, farFigure, PATS };
 export { ghost, zombie } from './spirits.js';
@@ -59,6 +60,13 @@ function small(geo, cell) {
   const scale = (g, k) => { const P = g.attributes.position.array, X = g.attributes.aux.array; for (let i = 0, n = P.length / 3; i < n; i++) { const c = FINE[X[i * 4 + 2]]; if (c) { P[i * 3] *= k; P[i * 3 + 1] = c + (P[i * 3 + 1] - c) * k; P[i * 3 + 2] *= k; } } };
   scale(geo, 2.1); const g = lite(geo, cell); scale(geo, 1 / 2.1); if (g !== geo) scale(g, 1 / 2.1); return g;
 }
+/* the smallest copy, for people more than a stone's throw away. Head, face, ears and hands are kept longest, since they are what one looks at */
+const DEAR = { 25: 5, 26: 14, 27: 5, 30: 9, 33: 2.5, 37: 2, 38: 2, 31: 1.6, 32: 2, 28: 1.6 };
+export const tiny = (geo, n = 1200) => whittle(geo, [n], DEAR)[0];
+/* the plain bodies whose shadows everybody shares, and who takes which: a short robe, a long one, a wide hat, a parasol, a balloon */
+export const shadeBodies = () => { const bare = o => ({ ...o, hold: null, hat: null, bag: null }), G = [bare(TOWN[1]), bare(TOWN[0]), TOWN[9], TOWN[6], TOWN[5]].map(o => whittle(farFigure(o), [520])[0]); return { G, of: TOWN.map(o => o.hold === 'parasol' ? 3 : o.hold === 'balloon' ? 4 : o.hat === 'cone' || o.hat === 'straw' ? 2 : o.long ? 1 : 0) }; };
+/* the three copies stand in for each other too (in the water, say), so that no others need making */
+export const shareCopies = (near, mid, small, shades) => { near.forEach((c, i) => { const m = mid[i], s = small[i], g = c.m.geometry; c.lod = [g, c.dress(m.base), c.dress(s.base)]; m.lod = [m.m.geometry, m.m.geometry, m.dress(s.base)]; s.lod = [s.m.geometry, s.m.geometry, s.m.geometry]; c.lit = m.lit = s.lit = true; m.full = 99; }); for (const c of shades) { c.shade = true; c.m.visible = false; c.lod = [c.m.geometry, c.m.geometry, c.m.geometry]; } };
 const D = new THREE.Object3D(); let crowdMat, lastT = -1, turnN = 0; const BODIES = new WeakMap(), slim = new WeakMap();
 export class Crowd {
   /* set by the island: true where someone could be mirrored in water */
@@ -75,6 +83,8 @@ export class Crowd {
   copies() { if (this.lod) return this.lod; let l; if (this.rig) { l = slim.get(this.base); if (!l) { const a = this.rig.mid ? this.rig.mid() : small(this.base, .026), b = small(a, .046); slim.set(this.base, l = [a, b]); } } else l = lods(this.base, true).slice(1); return this.lod = [this.m.geometry, ...l.map(g => g === this.base ? this.m.geometry : this.dress(g))]; }
   light() { if (!this.held) { this.held = this.m.geometry; this.m.geometry = this.copies()[2]; } }
   back() { if (this.held) { this.m.geometry = this.held; this.held = null; } }
+  /* somebody drawn by another crowd, here only for their shadow */
+  echo(c) { const i = this.n; if (i >= this.max || c.n > c.max || !c.n) return; this.n++; this.v.set(c.v.subarray((c.n - 1) * 28, c.n * 28), i * 28); }
   begin() { this.n = 0; this.near = 1e9; this.wet = !Crowd.wet; CROWDS.add(this); }
   /* the body of whoever is being drawn: named, or the only one here, or whoever stood closest to this spot a moment ago */
   body(x, z) {
@@ -86,7 +96,7 @@ export class Crowd {
     if (this.rig) {
       const u = this.rig, b = this.b0 = this.body(x, z); r = b.row || 0; if (!r || !owns(r, b)) r = b.row = row(b); const G = GAIT[u.rig] || GAIT.plain, tip = Math.abs(lean) > .95; pitch = tip ? lean : 0;
       /* far off, a pose is worked out every second or third frame, in turn; nobody can tell */
-      const now = U.uTime.value, nth = dq > 1100 ? 3 : dq > 330 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
+      const now = U.uTime.value, nth = dq > 1600 ? 4 : dq > 720 ? 3 : dq > 260 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
       if (nth > 1 && b.t >= 0 && now - b.t < .1 && now >= b.t && (turnN + r) % nth) kept(r); else {
       P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = y === SEAT ? STOOL : o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); }
       if (y === SEAT) y = STOOL;
@@ -94,7 +104,7 @@ export class Crowd {
     D.position.set(x, y, z); D.rotation.set(pitch, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); if (!this.wet && Crowd.wet(x, z)) this.wet = true; const e = D.matrix.elements; for (let j = 0; j < 16; j++) v[k + j] = e[j]; v[k + 16] = phase; v[k + 17] = stride; v[k + 18] = swing; v[k + 19] = flash;
     if (o) { v[k + 20] = o.yaw || 0; v[k + 21] = o.pitch || 0; v[k + 22] = o.left || 0; v[k + 23] = o.mouth || 0; const c = o.dye; if (c) { v[k + 24] = c[0]; v[k + 25] = c[1]; v[k + 26] = c[2]; v[k + 27] = 1; } else { v[k + 24] = phase * .1 % 1; v[k + 25] = v[k + 26] = v[k + 27] = 0; } } else for (let j = 20; j < 28; j++) v[k + j] = 0; if (r) v[k + 20] = r;
   }
-  end() { Crowd.who = null; this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0; if (this.n && this.base.index?.count > 9000) { const d = Math.sqrt(this.near) / detailK.v, k = d < this.full ? 0 : d < 32 ? 1 : 2, g = k ? this.copies()[k] : this.lod ? this.lod[0] : this.m.geometry; if (this.m.geometry !== g) this.m.geometry = g; } if (this.n) { const b = this.b; b.clearUpdateRanges(); b.addUpdateRange(0, this.m.count * 28); b.needsUpdate = true; } }
+  end() { Crowd.who = null; this.m.count = Math.min(this.n, this.max); this.m.visible = this.n > 0 && !this.shade; if (this.n && this.base.index?.count > 9000) { const d = Math.sqrt(this.near) / detailK.v, k = d < this.full ? 0 : d < 32 ? 1 : 2, g = k ? this.copies()[k] : this.lod ? this.lod[0] : this.m.geometry; if (this.m.geometry !== g) this.m.geometry = g; } if (this.n) { const b = this.b; b.clearUpdateRanges(); b.addUpdateRange(0, this.m.count * 28); b.needsUpdate = true; } }
 }
 /* one object for every pose, filled anew each time. inside.js seats its guests by putting them at SEAT; STOOL is how high the cushion really is */
 const P = {}, SEAT = -.27, STOOL = .10;

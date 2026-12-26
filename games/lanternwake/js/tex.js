@@ -71,7 +71,12 @@ export function noiseTex() {
   const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 export function buildLayers(renderer, size = 512) {
-  const S = size, n = 23, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
+  /* drawn and copied inside the graphics card. Reading the pictures back to send them up again cost three seconds of waiting */
+  const S = size, n = 23, gl = renderer.getContext(), props = renderer.properties, out = [0, 1].map(() => {
+    const t = new THREE.DataArrayTexture(null, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); return t;
+  });
+  const keep = (t, i) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 0, 0, S, S); };
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
   const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';
@@ -82,16 +87,12 @@ export function buildLayers(renderer, size = 512) {
   for (let i = 0; i < n; i++) {
     ma.uniforms.uL.value = mb.uniforms.uL.value = i;
     q.material = ma; renderer.setRenderTarget(ra); renderer.render(sc, cam);
-    renderer.readRenderTargetPixels(ra, 0, 0, S, S, A.subarray(i * S * S * 4, (i + 1) * S * S * 4));
+    keep(out[0], i);
     q.material = mb; renderer.setRenderTarget(rb); renderer.render(sc, cam);
-    renderer.readRenderTargetPixels(rb, 0, 0, S, S, B.subarray(i * S * S * 4, (i + 1) * S * S * 4));
+    keep(out[1], i);
   }
   renderer.setRenderTarget(null); ra.dispose(); rb.dispose(); ma.dispose(); mb.dispose();
-  return [A, B].map(d => {
-    const t = new THREE.DataArrayTexture(d, S, S, n);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
-  });
+  for (const t of out) { renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } renderer.state.unbindTexture(); return out;
 }
 
 /* Leaf atlas, 4x3 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily / one large leaf, one flower head, ivy, flower spike */

@@ -1,6 +1,7 @@
 /* One trip into the Hollow. Besides the coins you pick up, a purse fills as you fight. It grows faster the deeper this trip goes,
    it is yours once you climb out, and the dark keeps it if you fall. So: one more floor, or home? */
 import { D } from './decals.js';
+import { hyp } from './mb.js';
 
 export function initTrip(G) {
   const { S, sfx } = G; let purse = 0, floors = 0, row = 0, rowT = 0, drunk = null;
@@ -17,6 +18,6 @@ export function initTrip(G) {
     home() { if (purse) { S.coins += purse; const n = purse; setTimeout(() => { G.toast(`You climb out with the purse: ${G.COIN} +${n}`); sfx.coin(); }, 900); } S.purse = Math.max(+S.purse || 0, purse); purse = 0; floors = 0; S.held = 0; },
     lose() { if (purse) G.toast(`The purse is gone, and the ${G.COIN} ${purse} in it`); purse = 0; floors = 0; S.held = 0; },
     /* the spring on every third floor */
-    prompt() { const l = G.level, f = l?.font; if (!f || drunk === l.seed || Math.hypot(G.player.x - f.x, G.player.z - f.z) > 2.1) return null; return ['Drink from the spring', () => { drunk = l.seed; const n = Math.round(Math.min(G.maxHp() - S.hp, G.maxHp() * .7)); S.hp += n; if (n > 0) G.say(G.player.x, 2.3, G.player.z, '+' + n, 'heal'); else G.toast('Cold and clear. You were not even thirsty'); sfx.well(); G.decals(D.ring, f.x, .16, f.z, 3, 0x8fe8ff, .7); G.sparks.burst(f.x, 1, f.z, 0x9ff0ff, 40, 2.4, 1.2, .16, -1); f.m.material !== null && (f.m.scale.y = .985); G.hud(); G.save(); }]; },
+    prompt() { const l = G.level, f = l?.font; if (!f || drunk === l.seed || hyp(G.player.x - f.x, G.player.z - f.z) > 2.1) return null; return ['Drink from the spring', () => { drunk = l.seed; const n = Math.round(Math.min(G.maxHp() - S.hp, G.maxHp() * .7)); S.hp += n; if (n > 0) G.say(G.player.x, 2.3, G.player.z, '+' + n, 'heal'); else G.toast('Cold and clear. You were not even thirsty'); sfx.well(); G.decals(D.ring, f.x, .16, f.z, 3, 0x8fe8ff, .7); G.sparks.burst(f.x, 1, f.z, 0x9ff0ff, 40, 2.4, 1.2, .16, -1); f.m.material !== null && (f.m.scale.y = .985); G.hud(); G.save(); }]; },
   };
 }
