@@ -191,6 +191,7 @@ export const sfx = {
   hit: (w = .6, crit) => { const r = rnd(.93, 1.08); osc(150 * r, .12 + w * .08, .30 + w * .16, { f2: 46, sl: .07 }); hiss(.05, .22 + w * .12, { type: 'lowpass', f: 2600 * r }); hiss(.02, .20, { type: 'highpass', f: 3000 }); osc(420 * r, .05, .10, { type: 'triangle', f2: 210 }); if (crit) { osc(1760, .35, .07, { wet: .4 }); osc(2637, .3, .05, { w: .02, wet: .4 }); hiss(.12, .10, { type: 'highpass', f: 5000 }); } },
   parry: () => { osc(1320, .4, .10, { wet: .4 }); osc(1987, .35, .08, { wet: .4 }); hiss(.05, .18, { type: 'highpass', f: 3500 }); thud(.18, 180); },
   dash: () => { hiss(.20, .16, { f: 900, f2: 300, q: .9, a: .02 }); hiss(.10, .05, { type: 'highpass', f: 4200, a: .02 }); },
+  leap: () => { hiss(.13, .07, { f: 620, f2: 1500, q: .8, a: .03 }); }, land: (k = .5, on = 'stone') => { sfx.step(on === 'shallow' ? 'water' : on, .9 + k * .7); thud(.05 + k * .16, 74 + k * 14); if (k > .5) hiss(.10, .05 * k, { type: 'lowpass', f: 900, w: .02 }); },
   dodge: () => { osc(880, .5, .07, { f2: 1760, sl: .12, wet: .7 }); osc(1319, .6, .05, { w: .06, wet: .7 }); hiss(.3, .07, { f: 3000, f2: 7000, a: .1 }); },
   hurt: () => { thud(.34, 105); osc(233, .22, .10, { type: 'triangle', f2: 150, lp: 900 }); hiss(.09, .12, { f: 700 }); },
   bolt: () => { hiss(.26, .16, { f: 500, f2: 2600, q: 1.2, a: .03 }); osc(330, .22, .09, { type: 'triangle', f2: 700 }); hiss(.35, .06, { brown: 1, f: 300, w: .03 }); },
