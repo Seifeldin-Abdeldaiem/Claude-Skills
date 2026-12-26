@@ -37,7 +37,7 @@ function trunk(mb, h, r, lean, R, col = 0x6b4a34, limbs = []) {
 }
 const S = {};
 export function makeFlora(wood, stone) {
-  const leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true });
+  const leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true, low: true });
   const out = {}, tree = (name, seed, f) => { const R = rng(seed), a = new MB(seed), b = new MB(seed); f(a, b, R); (out[name] ??= []).push([[(a.pen || a).geo(), wood], [b.geo(), leafM]]); };
   const twig = surf('leaf', { nocut: true }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, leafM]]);
   for (let s = 0; s < 3; s++) {

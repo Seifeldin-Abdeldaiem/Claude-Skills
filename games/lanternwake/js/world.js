@@ -22,7 +22,7 @@ import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
 import { openTown, gone, tidy } from './town.js';
 import { openShops } from './shopfronts.js';
-import { homestead, trail } from './homestead.js';
+import { homestead, trail, vista } from './homestead.js';
 import { homeGeo } from './homegeo.js'; import { STAGES, crop } from './homes.js';
 import { settle, FAR_PLACES } from './regions.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
@@ -100,7 +100,7 @@ export function buildWorld(gfx, extraLights) {
   const free = (x, z, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (!inside(x + a, z + b)) return false; const i = idx(x + a, z + b), t = tile[i]; if (solid[i] || t === T.water || t === T.road || t === T.paving || t === T.wood) return false; } return true; };
   const pick = (n, k) => k + (R() * F[k].length | 0), jit = () => { const v = .8 + R() * .4, w = (R() - .5) * .22; return [v * (1 + w), v, v * (1 - w)]; };
   const plant = (k, x, z, s, ry = R() * 6.28) => B.add(pick(0, k), x, hAt(x, z), z, s, ry, k === 'rock' ? null : jit());
-  const tree = (k, x, z, s) => { const h = plant(k, x, z, s); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); return h; };
+  const tree = (k, x, z, s) => { if (vista(x, z)) return plant(R() < .5 ? 'fern' : 'bush', x, z, .7); const h = plant(k, x, z, s); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); return h; };
   const rockAt = (x, z, s, sy = 1, solidR = 1) => { const h = B.add(pick(0, 'rock'), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.28); if (solidR) { block(x, z, Math.min(2.4, s * 1.5), Math.min(2.4, s * 1.5), s * .62); shade(x, z, s * 1.4, s * 1.2, .9); } return h; };
 
   /* ---- kinds ---- */
@@ -211,9 +211,9 @@ export function buildWorld(gfx, extraLights) {
   for (let x = 59; x < 106; x += 7) lamp(x, -4.7); for (const [x, z] of [[70, 21.4], [84, 27.4], [91, 34]]) if (free2(x, z)) lamp(x, z);
 
   /* ---- your land: fenced, with its own gate on the cave road ---- */
-  { const { x, z, w, d } = LAND; for (let i = 1; i < w; i += 2) { for (const q of [z - .6, z + d + .6]) B.add('fence', x + i, hAt(x + i, q), q, 1, 0); } for (let i = 1; i < d; i += 2) { B.add('fence', x + w + .6, hAt(x + w + .6, z + i), z + i, 1, Math.PI / 2); if (Math.abs(z + i + 29) > 1.7) B.add('fence', x - .6, hAt(x - .6, z + i), z + i, 1, Math.PI / 2); }
+  { const { x, z, w, d } = LAND; for (let i = 1; i < w; i += 2) { for (const q of [z - .6, z + d + .6]) { const o = u => (noise(u * .16, q) - .5) * .9, zz = q + o(x + i); B.add('fence', x + i, hAt(x + i, zz), zz, [1.03, .9 + .25 * noise(i * .7, q), 1], -Math.atan2(o(x + i + 1) - o(x + i - 1), 2)); } } for (let i = 1; i < d; i += 2) { B.add('fence', x + w + .6, hAt(x + w + .6, z + i), z + i, 1, Math.PI / 2); if (Math.abs(z + i + 29) > 1.7) B.add('fence', x - .6, hAt(x - .6, z + i), z + i, 1, Math.PI / 2); }
     for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) if ((i === -1 || j === -1 || i === w || j === d) && !(i === -1 && Math.abs(z + j + .5 + 29) < 1.6)) solid[idx(x + i + .5, z + j + .5)] = own[idx(x + i + .5, z + j + .5)] = 1;
-    B.add('gateS', x - .7, hAt(x - 1, -29), -29, .8, Math.PI / 2); light(x - 1.4, 2.4, -29, A.WARM, 2, 8, true); B.add('box', RENT.x, hAt(RENT.x, RENT.z), RENT.z, 1); }
+    for (const s of [-1, 1]) { B.add('lamp', x - .9, hAt(x - 1, -29), -29 + s * 1.9, .9, s * .4); light(x - .4, 2.2, -29 + s * 1.9, A.WARM, 1.6, 6, true); } B.add('box', RENT.x, hAt(RENT.x, RENT.z), RENT.z, 1); }
 
   /* ---- harvest ---- */
   const nodes = [], node = (type, x, z, handles, r = 1.6) => nodes.push({ type, x, z, handles, r, until: 0 }) && (type === 'wood' || type === 'stone') && lastShape && lastShape.x === x && lastShape.z === z && (lastShape.n = nodes.at(-1));
@@ -229,7 +229,11 @@ export function buildWorld(gfx, extraLights) {
   let cageG; const orbG = new THREE.SphereGeometry(.5, 24, 16), shrines = SHRINES.map((s, n) => { const y = hAt(s.x, s.z), geo = A.shrineBase(s.color); geoAt(geo, s.x, y, s.z); B.add('torii', s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, .72); for (const k of [-1.6, 1.6]) block(s.x + k, s.z + 4.4, .5, .5); for (const k of [-4.1, 4.1]) toro(s.x + k, s.z + .5); block(s.x, s.z, 4, 4); const orb = new THREE.Mesh(orbG, new THREE.MeshBasicMaterial({ color: 0x0a1216 })); orb.position.set(s.x, y + 2.5, s.z); orb.scale.setScalar(.82); orb.cage = new THREE.Mesh(cageG ??= sleepingLamp(), solidM); orb.add(orb.cage); const bm = beam(s.color); bm.position.set(s.x, y + 14, s.z); bm.visible = false; scene.add(orb, bm); light(s.x, .8, s.z, [new THREE.Color(s.color)].map(c => [c.r, c.g, c.b])[0], .8, 6, true); return { ...s, orb, beam: bm, n, y, lit: false }; });
 
   /* ---- roadside lights ---- */
-  ROADS.forEach(r => { for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], len = Math.hypot(bx - ax, bz - az); for (let d = 5, n = 0; d < len; d += 7.5, n++) { const s = n % 2 ? 2.7 : -2.7, x = ax + (bx - ax) * d / len - (bz - az) / len * s, z = az + (bz - az) * d / len + (bx - ax) / len * s; if (free(x, z, 0) && clearOf(x, z) && canalSd(x, z) > 3.5 && !(z < -42 && Math.abs(x) < 7)) (n % 3 ? toro(x, z) : lamp(x, z)); } } });
+  /* lights beside the roads: in twos and threes where somebody once stopped, then nothing for a while. Never a row. */
+  { const Z = rng(8821), spot = (x, z) => free(x, z, 0) && clearOf(x, z) && canalSd(x, z) > 3.5 && !(z < -42 && Math.abs(x) < 7); let side = 1;
+    ROADS.forEach(r => { for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len; if (Z() < .7) side = -side;
+      const set = (d, s, far, big) => { for (let o = 1.2; o < 6; o += .2) { const x = ax + ux * d - uz * s * o, z = az + uz * d + ux * s * o; if (roadDist(x, z) < far) continue; if (spot(x, z)) big ? lamp(x, z, hAt(x, z), Math.atan2(uz * s, ux * -s) + (Z() - .5) * .7) : toro(x, z); return; } };
+      for (let d = 3 + Z() * 6; d < len - 1; d += 8 + Z() * Z() * 16) { const k = Z(); set(d, side, 2.1 + Z() * .6, k < .5); if (k > .28 && k < .72) set(d + .9 + Z() * 1.2, side, 2.9 + Z() * 1.1, false); if (k > .9) set(d + 2.4, -side, 2.3 + Z(), true); if (Z() < .55) side = -side; } } }); }
 
   /* ---- forests ---- */
   const onLand = (x, z, m = 1) => x > LAND.x - m && x < LAND.x + LAND.w + m && z > LAND.z - m && z < LAND.z + LAND.d + m;
@@ -254,7 +258,7 @@ export function buildWorld(gfx, extraLights) {
   const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) !== 'old') { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0) { const w = trail(x, z); if (w > .62) return 0; if (w > .3) return dens * .16; } return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
   const hue = (x, z, o) => { const h = HUE[landAt(x, z)]; if (h) { o[0] = h[0]; o[1] = h[1]; o[2] = h[2]; } };
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest; if (landAt(i - H + .5, j - H + .5) !== 'old' || onLand(i - H + .5, j - H + .5, 0)) continue;
-    if (R() < (fo ? .20 : .045)) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .07 && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
+    if (R() < (fo ? .20 : .045)) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .32 * smooth(.56, .72, noise(i * .21, j * .21)) && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
 
   /* the player's own meadow: its flowers make room for whatever is built or paved */
   const wildLand = Array.from(paved, () => null); { const Z = rng(5230); for (let c = 0; c < paved.length; c++) { const x = LAND.x + c % LAND.w + Z(), z = LAND.z + Math.floor(c / LAND.w) + Z(), v = noise(x * .13, z * .13 + 9), q = Z(); if (q < (v > .56 ? .30 : .035)) wildLand[c] = B.add('flower' + (Z() * F.flower.length | 0), x, hAt(x, z), z, .8 + Z() * .6, Z() * 6, [.8 + Z() * .5, .8 + Z() * .5, .8 + Z() * .5]); else if (q > .985) wildLand[c] = B.add('fern' + (Z() * F.fern.length | 0), x, hAt(x, z), z, .6 + Z() * .4, Z() * 6); } }

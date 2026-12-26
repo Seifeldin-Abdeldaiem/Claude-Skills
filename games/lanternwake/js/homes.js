@@ -6,8 +6,8 @@ export const HOME_KEY = 999999;
 const LW = 52, LD = 30;
 /* foot: metres outside, room: metres inside, need: what the pile takes, opens: what one feels the morning after */
 export const STAGES = [
-  { id: 'home0', n: 'Lean-to', a: 'a lean-to', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
-  { id: 'home1', n: 'Cottage', a: 'a cottage', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
+  { id: 'home0', n: 'Small cottage', a: 'a small cottage', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
+  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
   { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
   { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
   { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 72, stone: 50, coins: 840 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
@@ -20,7 +20,7 @@ export const HOME_CAT = Object.fromEntries(STAGES.map((s, i) => [s.id, { n: s.n,
 export const HOME_ROOMS = Object.fromEntries(STAGES.map(s => [s.id, s.room]));
 
 /* ---- where it stands. The middle of the front edge, with the door, stays where it is while the house grows behind it ---- */
-const DOOR = [12, 6], FACE = 1; /* it looks east, down the path to where the old maple stands */
+const DOOR = [14, 10], FACE = 1; /* it looks east, down the path to where the old maple stands */
 export const rectAt = (st, x, z, r = 0) => { const [w, d] = STAGES[st].foot; return r === 0 ? [x - w / 2, z - d, w, d] : r === 2 ? [x - w / 2, z, w, d] : r === 1 ? [x - d, z - w / 2, d, w] : [x, z - w / 2, d, w]; };
 export const doorOf = it => { const [w, d] = STAGES[stageOf(it[0])].foot, r = it[3] | 0; return r === 0 ? [it[1] + w / 2, it[2] + d] : r === 2 ? [it[1] + w / 2, it[2]] : r === 1 ? [it[1] + d, it[2] + w / 2] : [it[1], it[2] + w / 2]; };
 const hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
