@@ -73,3 +73,8 @@ export function starsGeo(n) {
   return m.geo();
 }
 export { floats };
+
+/* a long wooden ladle and cooking sticks, both with the tip at the origin and leaning out to the right */
+let lad = null, stk = null;
+export const ladle = () => lad ??= (() => { const m = new MB(98); m.lathe(0, -.018, 0, [[0, 0], [.036, .006], [.052, .030], [.054, .044], [.046, .044], [.038, .020], [0, .014]], 18, 0xa8713c, L.wood ?? L.plain); m.tube([[.044, .024, 0], [.085, .060, 0], [.17, .17, 0], [.29, .335, 0]], t => .0125 - t * .003, 0xb57d44, L.wood ?? L.plain, 8); m.ball(.292, .338, 0, .016, .016, .016, 0x7a4a26); return m.geo(); })();
+export const sticks = () => stk ??= (() => { const m = new MB(99); for (const s of [-1, 1]) m.tube([[s * .010, -.03, s * .014], [.14, .165, s * .018], [.28, .36, s * .010]], t => .0055 + t * .004, s > 0 ? 0xc4853f : 0xb87836, L.wood ?? L.plain, 7); return m.geo(); })();

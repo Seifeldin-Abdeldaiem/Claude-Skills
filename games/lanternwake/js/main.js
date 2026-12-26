@@ -75,7 +75,7 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); if (!S.eat.room || !Array.isArray(S.eat.room.items)) S.eat.room = freshEat().room; S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 const keep = keeper(S, {
   before: s => { if (mode === 'surface' && !travelling && started) s.where = [+player.x.toFixed(1), +player.z.toFixed(1)]; },

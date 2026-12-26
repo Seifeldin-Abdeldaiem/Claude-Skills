@@ -13,7 +13,7 @@ export const DISHES = {
   dumplings: { n: 'Dumplings', price: 17, uses: { flour: 1, herb: 1 }, d: 'Five folds in one breath', tier: 2, at: 'b', ic: 'dumpling', by: 'sumi', h: 1, gift: { flour: 5 }, s: 'Sumi folds them the way she folds lanterns. Nothing gets out.' },
   tamago: { n: 'Rolled omelette', price: 16, uses: { eggs: 2 }, d: 'Roll each layer as it sets', tier: 2, at: 'g', ic: 'tamago', by: 'mika', h: 1, tool: 'griddle', gift: { eggs: 8 }, s: 'Yellow, and rolled up like a letter. Mika\'s hens are very proud.' },
   noodles: { n: 'Lantern noodles', price: 24, uses: { flour: 2, herb: 1 }, d: 'Pull, let go, and lift in time', tier: 3, at: 'p', ic: 'noodle', by: '@mill', tool: 'pot', gift: { flour: 8 }, s: 'The miller wrote it down the year the wind stopped. There was nothing else to do.' },
-  skewers: { n: 'Smithy skewers', price: 21, uses: { fish: 1, herb: 1 }, d: 'Keep turning them', tier: 3, at: 'f', ic: 'skewer', by: 'haru', h: 2, s: 'Haru grills his supper over the forge. The hammer keeps time.' },
+  skewers: { n: 'Smithy skewers', price: 21, uses: { fish: 1, herb: 1 }, d: 'Keep turning them', tier: 3, at: 'f', ic: 'skewer', by: 'haru', h: 1, s: 'Haru grills his supper over the forge. The hammer keeps time.' },
   buns: { n: 'Steamed bean buns', price: 21, uses: { flour: 1, rice: 1 }, d: 'Watch the steam, not the clock', tier: 3, at: 's', ic: 'bun', by: '@spring', tool: 'steamer', gift: { flour: 6 }, s: 'Somebody used to sell these at the hot spring, to people with wet hair.' },
   mochi: { n: 'Persimmon mochi', price: 25, uses: { rice: 2, persimmon: 1 }, d: 'Turn it while the hammer is up', tier: 3, at: 'm', ic: 'mochi', by: '@orchard', gift: { persimmon: 6 }, s: 'One person swings and one person turns. It is mostly about trust.' },
   hotpot: { n: 'Shepherd\'s hot pot', price: 30, uses: { fish: 2, herb: 2, rice: 1 }, d: 'What takes longest goes in first', tier: 4, at: 'p', ic: 'hotpot', by: '@camp', tool: 'pot', s: 'There was a note by the fire. It said: help yourself. This is the other side of the note.' },
@@ -116,6 +116,7 @@ const num = (x, a, b, d = a) => typeof x === 'number' && isFinite(x) ? Math.max(
 export const freshCook = () => ({ stock: { rice: 12, herb: 8, fish: 0, flour: 0, eggs: 0, persimmon: 0 }, stars: 0, tools: [], made: {}, fed: 0, board: [] });
 /* an older or damaged kitchen: keep what it had, give what is missing. Stars shown before are kept, except a fifth, which is new */
 export function mendCook(E) {
+  E.name = typeof E.name === 'string' && E.name.trim() ? E.name.slice(0, 28) : 'The Lantern Kitchen';
   E.menu = [...new Set(list(E.menu))].filter(id => typeof id === 'string' && Object.hasOwn(DISHES, id)); for (const id of ['cake', 'onigiri', 'tea']) if (!E.menu.includes(id)) E.menu.push(id);
   if (!E.stock || typeof E.stock !== 'object' || Array.isArray(E.stock)) E.stock = {}; for (const k of STOCK) E.stock[k] = Math.round(num(E.stock[k], 0, 1e6)); E.rep = num(E.rep, 0, 100); E.nights = Math.round(num(E.nights, 0, 1e7)); E.best = num(E.best, 0, 1e7); E.price = Math.round(num(E.price, 0, 2, 1));
   const old = E.stars === undefined || E.stars === null; E.stars = Math.round(num(E.stars, 0, 5, E.nights ? Math.min(4, 1 + Math.floor(E.rep / 20)) : 0)); E.tools = [...new Set(list(E.tools))].filter(t => typeof t === 'string' && Object.hasOwn(TOOL, t));

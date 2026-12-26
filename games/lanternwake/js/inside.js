@@ -302,7 +302,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
     const front = P.z > -2.3 && P.z < .5, back = P.z <= -2.3; if (!front && !back) return; const x = clamp(P.x, -4.6, 4.6);
     L0.push({ x, y: 1.0, z: -2.3, r: .5, d: 2.4, low: true, label: front ? held ? 'Take it behind the counter' : 'Go behind the counter' : held ? 'Carry it out to the guests' : 'Go out to the guests', act: over(front ? -3.6 : -1.0) });
   }
-  const press = () => { if (star.on) return star.skip(); const p = target; if (!p) return; if (!p.hold) target = null; tScan = 0; const was = room.eat && K ? STN.map(sig) : null; p.act(); if (was) STN.forEach((n, i) => { if (sig(n) !== was[i]) bump(n); }); };
+  const press = () => { if (star.on) return star.skip(); const p = target; if (!p) return; if (!p.hold) target = null; tScan = 0; const was = room.eat && K ? STN.map(sig) : null; P.dip = 1; p.act(); if (was) STN.forEach((n, i) => { if (sig(n) !== was[i]) bump(n); }); };
   function step(dt, ix, iz, t, paused) {
     if (hop && !paused) { const dx = hop.x - P.x, dz = hop.z - P.z, d = hyp(dx, dz), m = Math.min(d, dt * 7.5); if (d < .03) hop = null; else { P.x += dx / d * m; P.z += dz / d * m; } P.bob += dt * 6; tScan = 0; }
     if (star.on) director(dt); else shot = null;
@@ -318,7 +318,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
     else {
       const bx = Math.cos(P.bob) * .012 * P.go, by = Math.abs(Math.sin(P.bob)) * .022 * P.go + Math.sin(t * 1.3) * .003, e = shot ? 1 : ease(clamp(lean)); if (shot) { camera.position.copy(shot.p); camera.quaternion.copy(shot.q); } else { camera.position.set(P.x + Math.cos(P.yaw) * bx, P.eye + by, P.z - Math.sin(P.yaw) * bx); camera.rotation.set(-P.pitch, P.yaw, 0, 'YXZ');
       if (e > .002) { const gx = 1.07, gz = -4.88; v.set(gx + .02 + Math.sin(t * .35) * .035, BY + .255, gz + .30); camera.position.lerp(v, e); const q = camera.quaternion.clone(); camera.lookAt(gx, BY + .052, gz); camera.quaternion.copy(q.slerp(camera.quaternion.clone(), e)); } }
-      cam.position.copy(camera.position); cam.quaternion.copy(camera.quaternion); const up = held ? .06 : 0, sway = Math.sin(P.bob) * .008 * P.go; hand.position.set(sway, -.245 + up * .3 - by * .5 - e * .4, -.46); hand.rotation.x = .10; carry.position.set(sway, -.245 + Math.sin(P.bob * 2) * .003 * P.go - e * .4, -.56); carry.rotation.set(.16 * P.go * .3 - P.pitch * -.0 + .22, 0, 0);
+      cam.position.copy(camera.position); cam.quaternion.copy(camera.quaternion); const up = held ? .06 : 0, sway = Math.sin(P.bob) * .008 * P.go; P.dip = Math.max(0, (P.dip || 0) - dt * 3.4); const rc = Math.sin(P.dip * Math.PI); hand.position.set(sway + rc * .012, -.245 + up * .3 - by * .5 - e * .4 + rc * .045, -.46 - rc * .13); hand.rotation.x = .10 - rc * .16; carry.position.set(sway, -.245 + Math.sin(P.bob * 2) * .003 * P.go - e * .4, -.56); carry.rotation.set(.16 * P.go * .3 - P.pitch * -.0 + .22, 0, 0);
     }
     camera.updateMatrixWorld();
     if ((tScan -= dt) < 0) { tScan = .06; prompts = points(); }
