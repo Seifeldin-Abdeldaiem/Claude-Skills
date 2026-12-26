@@ -99,7 +99,7 @@ const sky = new Sky(world, S, audio);
 let inner = null;
 function resize() {
   const w = innerWidth, h = innerHeight;
-  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 40 : 29; gfx.resize(w, h, pr); inner?.resize();
+  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 58 : 44; gfx.resize(w, h, pr); inner?.resize();
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
@@ -556,8 +556,8 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
-let clock = performance.now() / 1000; const LENS = 1.5; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .74, d: 15, idle: 9, sy: .55, sp: .74, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
-const LOW = () => mode === 'cave' ? .78 : rest ? .03 : .16;
+let clock = performance.now() / 1000; const LENS = .78; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .20, d: 8, idle: 9, sy: .55, sp: .20, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
+const LOW = () => mode === 'cave' ? .62 : .03;
 function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(LOW(), Math.min(1.25, view.pitch + b)); }
 function lookAhead() { let d = player.ry + Math.PI - view.yaw; view.yaw += Math.atan2(Math.sin(d), Math.cos(d)); view.idle = 0; }
 const zoomBy = k => { S.cam.dist = dist = Math.max(6, Math.min(24, dist * k)); }; let swipe = { at: 0, way: '' };
@@ -594,14 +594,14 @@ function camGoal(dt = 1) {
   if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
   else if (eggs?.show) { const s = eggs.show, g = eggs.base; yaw = s.a + .55 + Math.sin(s.t * .3) * .12; pitch = .22; d = (s.t < 2.9 ? 5.6 - s.t * .45 : 4.6) * LENS; tgt.set((-10 + s.x) / 2, g + (s.t < 3.6 ? 1.25 : .95), (15.5 + s.z) / 2); }
   else if (fest?.on) { const f = fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
-  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * 1.4; tgt.set(rest.x, player.y + 1.55, rest.z); }
+  else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * .92; tgt.set(rest.x, player.y + 1.55, rest.z); }
   else {
     /* on a soft spring: the hero sets off first, the view follows, settles a little ahead of where they are going, and draws back a touch at a run */
     const far = snap || hyp(player.x - view.x, player.z - view.z) > 8, w = 8.5, lead = 2 / w + .14;
     if (far) { view.x = player.x; view.z = player.z; view.vx = view.vz = 0; } else for (let h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; n > 0; n--) { view.vx += ((player.x + (player.vx || 0) * lead - view.x) * w * w - 2 * w * view.vx) * t; view.vz += ((player.z + (player.vz || 0) * lead - view.z) * w * w - 2 * w * view.vz) * t; view.x += view.vx * t; view.z += view.vz * t; }
     view.run += (Math.min(1, hyp(player.vx || 0, player.vz || 0) / 6.3) - view.run) * glide(1.4); d *= 1.09 + view.run * .09; view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
-    tgt.set(view.x, view.y + 1.28, view.z);
-    if (mode === 'cave') pitch = Math.max(level.wild ? .62 : .78, pitch);
+    tgt.set(view.x + Math.cos(yaw) * .30, view.y + 1.36, view.z - Math.sin(yaw) * .30);
+    if (mode === 'cave') { pitch = Math.max(level.wild ? .40 : .66, pitch); d *= 1.25; }
     /* in a tight lane it rises a little to see over the roof, never sideways */
     else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = Math.max(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), mode === 'cave' || people.cur || rest || eggs?.show ? 0 : Math.min(d * .9, world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
@@ -741,9 +741,9 @@ function step(dt) {
   }
 }
 function draw() {
-  if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1.08; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : .05; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = d ? 0 : .05; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
-  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 1; gfx.P.final.uniforms.uSat.value = world.mood.sat;
-  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : rest ? .06 : build.on ? .1 : .07; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
+  if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : 0; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = 0; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
+  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 0; gfx.P.final.uniforms.uSat.value = 1 + (world.mood.sat - 1.2) * .5;
+  gfx.P.final.uniforms.uDof.value = people.cur ? .5 : 0; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
   gfx.lod = cave ? caveLod : world.detail; if (!cave) world.detail.update(camera.position, build.on ? camAt : U.uHero.value, 1 / 60, gfx.fresh);
