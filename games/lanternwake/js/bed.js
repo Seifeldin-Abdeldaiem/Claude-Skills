@@ -2,10 +2,8 @@
    can always get up again. Two fit side by side. The one who has been here longest says when it is morning (did 'dn' in net.js); the message carries the number of the new clock and the
    weather, so that everybody wakes to the same hour, whoever hears it first and whoever drops out halfway. */
 import * as THREE from 'three';
-import { MB, L, C, mixc } from './mb.js';
-import { blob } from './sculpt.js';
 import { surf } from './gfx.js';
-import { flat } from './homeware.js';
+import { quilt } from './roomwares.js';
 import { ic } from './icons.js';
 import { size } from './decor.js';
 
@@ -35,7 +33,6 @@ export function initBed(G) {
     if (t === text) return; text = t; el.innerHTML = t; el.classList.toggle('on', !!t); const b = el.querySelector('button'); if (b) b.onclick = () => up();
   }
   /* quilts drawn up over whoever lies there */
-  const quilt = () => { const m = new MB(811); blob(m, (x, y, z) => { const w = .36 + .03 * Math.sin(z * 5), q = Math.hypot(Math.max(Math.abs(x) - w * .60, 0) / .74, Math.max(y, 0) / (z > .46 ? 1.5 : 1.12 - z * .12), Math.max(Math.abs(z) - .52, 0)) - .20; return q + Math.sin(x * 9 + z * 4) * .006; }, { lo: [-.5, -.05, -.8], hi: [.5, .42, .8], res: .045, c: (x, y, z) => z < -.48 ? C(0xf6efdd) : mixc(C(0x2f5d9a), C(0xf0d58e), Math.sin(z * 13) > .6 ? 1 : 0), l: L.cloth }); flat(m, 0); return m.geo(); };
   function covers() { if (!inner.room.on) return; const l = inRoom().map(p => p.rest); if (me && me.side < 3) l.push(me); if (!l.length) { if (cover) cover.visible = false; return; } if (!cover) { cover = new THREE.InstancedMesh(quilt(), surf('solid', { nocut: true }), 6); cover.frustumCulled = false; cover.castShadow = cover.receiveShadow = true; } if (cover.parent !== inner.scene) inner.scene.add(cover); cover.visible = true; cover.count = Math.min(6, l.length); l.slice(0, 6).forEach((s, i) => { O.position.set(s.x - Math.sin(s.a) * .52, s.y + .08, s.z - Math.cos(s.a) * .52); O.rotation.y = s.a; O.updateMatrix(); cover.setMatrixAt(i, O.matrix); }); cover.instanceMatrix.needsUpdate = true; }
   const O = new THREE.Object3D(); let slow = 0;
   function tick(dt) {

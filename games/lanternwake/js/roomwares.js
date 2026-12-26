@@ -42,3 +42,11 @@ export function shellOf(o) {
   for (let x = -w / 2 + .2; x < w / 2; x += .4) board(top, x, h + .05, 0, .385, .06, d, tone(wd, .72 + R() * .16), R, { j: .006, bev: .012 }); for (let z = -d / 2 + 1; z < d / 2; z += 1.8) top.tube([[-w / 2, h - .08, z, .115], [0, h - .055, z + .01, .125], [w / 2, h - .08, z, .115]], (u, v) => tone(wd, .92 + .18 * nz(u * 6, v * 14)), { nu: 9, nv: 12, rough: .06 }); top.tube([[0, h - .29, -d / 2, .125], [.015, h - .275, 0, .140], [0, h - .29, d / 2, .125]], (u, v) => tone(wd, .88 + .2 * nz(u * 6, v * 14)), { nu: 10, nv: 12, rough: .06 });
   return { fl: fl.geo(1), back: back.geo(1), front: front.geo(1), top: top.geo(1) };
 }
+/* a patchwork quilt over somebody asleep, its upper edge folded back; the head is at -z */
+export function quilt() {
+  const P = new Pen(), R = rng(811); soft(P); const HH = z => .20 + .05 * sin((z + .8) * 1.5) + (z > .40 ? .09 * ss(.40, .58, z) * ss(.80, .66, z) : 0), at = (x, z, d = 0) => { const X = abs(x) / .5, body = pow(max(0, 1 - pow(X * .93, 3.2)), .55), end = pow(max(0, 1 - pow(abs(z) / .80, 9)), .5); return [x * (1.02 + .04 * sin(z * 9) * X * X), max(.004, (HH(z) * body + .035) * end + .010 * sin(x * 15 + z * 6) * nz(x * 6, z * 5) * body - d), z + .012 * sin(x * 11)]; };
+  const TINT = [pair('#4f78b8', '#343a72'), pair('#f4dfae', '#a98a8c'), pair('#d9705a', '#843f52'), pair('#7fa08c', '#44606a'), pair('#e8b45c', '#a0684c')], pick = Array.from({ length: 48 }, () => TINT[R() * 5 | 0]);
+  P.sheet(42, 48, (u, v) => at((u - .5) * 1.0, lerp(-.50, .80, v)), (u, v) => { const a = u * 6, b = v * 8, k = (b | 0) * 6 + (a | 0), e = min(a % 1, 1 - a % 1, b % 1, 1 - b % 1), c = pick[min(47, k)]; return e < .09 ? tone(c, .74) : (k % 3 === 1 && abs((a % 1) - .5) + abs((b % 1) - .5) < .28) ? HUE.cream : tone(c, .96 + .10 * nz(u * 20, v * 26)); }, { flip: true });
+  P.sheet(42, 7, (u, v) => { const x = (u - .5) * 1.03, q = at(x * .97, lerp(-.36, -.66, v)), r = .022 + .010 * sin(u * 23 + v * 3) + .03 * sin(v * PI); return [x, q[1] + r, q[2]]; }, (u, v) => tone(HUE.cream, .92 + .10 * sin(u * 23 + v * 3)), {}); 
+  return P.geo(1);
+}
