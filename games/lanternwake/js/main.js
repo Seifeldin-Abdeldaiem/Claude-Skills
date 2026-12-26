@@ -659,7 +659,7 @@ function clearDist(x, y, z, dx, dy, dz, d) { if (level?.wild) return d; const W0
 const tgt = new THREE.Vector3(); let talkSide = 1;
 const LEAN = [[1.0, .2, .65], [1.9, .8, .56], [2.6, 1.8, .5], [1.5, 3.2, .7], [2.2, 4.6, .6]]; /* where a bank would crowd the picture: metres aside, metres ahead, how much below the lens it has to stay */
 /* towers and mills: where, and how high above their foot they end */
-const TOWERS = [[42, 86, 9.9], [193, 193.3, 16.4], [212, -30, 10.6], [150, 62, 12.2], [206, 36, 12.2], [146, -34, 12.2], [116, 72, 12.2], [-31, -22.4, 21.5]];
+const TOWERS = [[42, 86, 9.9], [193, 193.3, 12.8], [212, -30, 10.6], [150, 62, 12.2], [206, 36, 12.2], [146, -34, 12.2], [116, 72, 12.2], [-31, -22.4, 21.5]];
 /* how much of a step back one takes, and how far the view sinks, so that the top of a tower one looks at stays in the picture: [0 to 1, angle] */
 function towers(yaw, pitch, d) { let k = 0, s = 0; if (pitch < .22) for (const [x, z, h] of TOWERS) { const a = x - view.x, b = z - view.z, l = hyp(a, b); if (l > 36 || l < 4) continue; const on = THREE.MathUtils.smoothstep(-(a * Math.sin(yaw) + b * Math.cos(yaw)) / l, .80, .93) * THREE.MathUtils.smoothstep(l, 4, 8) * (1 - THREE.MathUtils.smoothstep(l, 28, 36)) * (1 - THREE.MathUtils.smoothstep(pitch, .12, .22)); if (on <= 0) continue; const miss = Math.atan2(world.hAt(x, z) + h - view.y - 1.1, l + d * 1.3) + .05 + pitch - camera.fov * Math.PI / 360; k = Math.max(k, on * Math.min(1, Math.max(0, miss / .10))); s = Math.max(s, on * Math.min(.15, Math.max(0, miss))); } return [k, s]; }
 function camGoal(dt = 1) {
