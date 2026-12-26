@@ -2,7 +2,7 @@
 import { DayLife } from './daylife.js';
 import * as THREE from 'three';
 import { U } from './gfx.js';
-import { TONE, DOME, atHour, within } from './paint.js';
+import { TONE, DOME, atHour, within, indoorHour } from './paint.js';
 import { NOISE } from './tex.js';
 import { rng, lerp, smooth, clamp } from './mb.js';
 
@@ -92,7 +92,7 @@ export class Sky {
     const W = WEATHER[this.kind], p = this.p, k = 1 - Math.exp(-dt * .28); for (const q in p) if (typeof p[q] === 'number') p[q] += (W[q] - p[q]) * k;
     this.wet += ((this.wetNow ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * (this.wetNow ? .16 : .035))); this.snow += ((this.kind === 'snow' ? 1 : 0) - this.snow) * (1 - Math.exp(-dt * (this.kind === 'snow' ? .07 : .06)));
     { const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)); this.day = lerp(a.day, b.day, t); this.lit = lerp(a.lit, b.lit, t); }
-    if (!surface) { within(U.uCave.value > .5 && U.uCave.value < .6 ? 'wood' : U.uCave.value > .5 && U.uCave.value < .9 ? 'room' : 'cave'); U.uDay.value = 0; U.uLit.value = 1; U.uCld.value = 0; return; } const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)), mix = (x, y) => x.map((v, j) => lerp(v, y[j], t)), L = p.li;
+    if (!surface) { if (U.uCave.value > .6 && U.uCave.value < .9) indoorHour(this.hour); else within(U.uCave.value > .5 && U.uCave.value < .6 ? 'wood' : 'cave'); U.uDay.value = 0; U.uLit.value = 1; U.uCld.value = 0; return; } const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)), mix = (x, y) => x.map((v, j) => lerp(v, y[j], t)), L = p.li;
     if (this.kind === 'storm' && p.rain > .6 && (this.boltT -= dt) < 0) { this.boltT = 5 + Math.random() * 9; this.flash = 1; const d = .5 + Math.random() * 2; if (surface) { this.audio.thunder(d); onThunder?.(d); } }
     this.flash = Math.max(0, this.flash - dt * 2.4); const fl = this.flash > 0 ? this.flash * (.55 + .45 * Math.sin(this.flash * 40)) : 0;
     if (this.star > 0) { this.star -= dt * .9; this.u.uShoot.value.w = Math.max(0, this.star); } else if (p.cloud < .35 && h > 7 && h < 10.8 && Math.random() < dt * (this.S.flags?.star ? .12 : .06)) this.shoot();
