@@ -37,7 +37,7 @@ export function initHud(G) {
   tools.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (touch && b.dataset.t === S.tool) hold(TOOLS[(TOOLS.findIndex(t => t[0] === S.tool) + 1) % TOOLS.length][0]); else if (b.dataset.t === 'staff' && S.tool === 'staff') G.rearm(); else hold(b.dataset.t); };
   /* the kitchen shows its pantry here; everywhere else, five things from your bag */
   function bar() {
-    const pan = G.mode === 'inside' && G.inner?.room.eat, src = pan ? G.inner.E.stock : S.inv, keys = pan ? [...Object.keys(src).filter(k => ITEMS[k]), ...Object.keys(S.inv).filter(k => 'pepper truffle honey'.includes(k) && S.inv[k])] : S.bar, n = k => (pan && k in src ? src : S.inv)[k] || 0, now = keys.map(k => k + n(k)).join() + pan;
+    const pan = G.mode === 'inside' && G.inner?.room.eat, src = pan ? G.inner.E.stock : S.inv, keys = pan ? [...Object.keys(src).filter(k => ITEMS[k] && (src[k] || 'rice herb fish'.includes(k))), ...Object.keys(S.inv).filter(k => 'pepper truffle honey'.includes(k) && S.inv[k])] : S.bar, n = k => (pan && k in src ? src : S.inv)[k] || 0, now = keys.map(k => k + n(k)).join() + pan;
     if (now === sig) return; const ch = was && was.pan === !!pan ? keys.filter(k => k in was.n && was.n[k] < n(k)) : []; sig = now; was = { pan: !!pan, n: Object.fromEntries(keys.map(k => [k, n(k)])) };
     bag.innerHTML = keys.map((k, i) => `<button class="slot ${n(k) ? '' : 'zero'}${ch.includes(k) ? ' up' : ''}${pan ? ' off' : ''}" data-q="${i}" data-tip="${WARES[k].n}" aria-label="${WARES[k].n}, ${n(k)}">${I[k]}<span>${n(k)}</span>${pan || touch ? '' : `<kbd>${i + 5}</kbd>`}</button>`).join('');
   }
