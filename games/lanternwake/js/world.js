@@ -1,6 +1,7 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
 import { stall } from './stallwares.js';
 import { boat, floatLantern } from './waterwares.js';
+import * as SW from './streetwares.js';
 import { quay } from './nature.js';
 import { sleepingLamp } from './beasts.js';
 import * as THREE from 'three';
@@ -111,12 +112,12 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
-  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', A.bed()); kind('box', A.letterBox());
-  kind('toro', A.toro()); kind('andon', A.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', A.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
+  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', SW.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', SW.bed()); kind('box', SW.letterBox());
+  kind('toro', A.toro()); kind('andon', SW.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
-  for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
-  { kind('barrel', barrel()); const c = new MB(9); A.crate(c, .62); c.push(.1, .62, 0, .4); A.crate(c, .46); c.pop(); kind('crate', c.geo()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
-  kind('stairs', A.stairs(RISE)); kind('fence', A.fence());
+  for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', A.signBoard()); kind('anvil', SW.anvil()); kind('workbench', A.workbench());
+  { kind('barrel', barrel()); kind('crate', SW.crates()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
+  kind('stairs', A.stairs(RISE)); kind('fence', SW.fence());
 
   const LANT = [[1, .56, .20], [1, .34, .12], [1, .64, .28]];
   const lant = (x, y, z, k = 0, s = 1) => B.add('lant', x, y, z, s, 0, LANT[k]);
@@ -226,13 +227,13 @@ export function buildWorld(gfx, extraLights) {
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i], x = i - H + .5, z = j - H + .5; if (t === T.soil && i % 2 === 0 && j % 2 === 0) { const hs = []; for (const a of [0, 1]) for (const b of [0, 1]) for (const e of [-.25, .25]) if (get(x + a, z + b) === T.soil) hs.push(plant('rice', x + a + e, z + b + (R() - .5) * .2, .95 + R() * .25)); node('rice', x + .5, z + .5, hs, 1.4); } if (t === T.paddy && R() < .8) { const h = B.add('rice0', x + (R() - .5) * .3, hAt(x, z), z, .55 + R() * .2, R() * 6, [.45, .85, .5]); void h; } }
 
   /* ---- the Hollow's mouth ---- */
-  { const { x, z } = CAVE, y = hAt(x, z); geoAt(A.hollowMouth(), x, y, z);
+  { const { x, z } = CAVE, y = hAt(x, z); geoAt(SW.hollowMouth(), x, y, z);
     for (const [ox, oz, s, sy] of [[-4.4, -2.2, 3.0, 1.35], [4.5, -2.3, 3.1, 1.3], [0, -4.6, 4.6, 1.15], [-6.8, -.6, 1.8, 1], [7, -.4, 1.9, 1.1], [-3.2, -5.2, 3.4, 1.4], [3.6, -5.6, 3.6, 1.5]]) B.add('bluff' + (R() * 3 | 0), x + ox, y + s * .5, z + oz, [s, s * sy, s], R() * 6); block(x, z - 3.4, 17, 4); shade(x, z - 3.6, 15, 4); light(x, 2, z + .8, [.25, 1, .5], 4, 11, true);
     for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = 6 + R() * 20, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d * .9; if (!free(px, pz, 1) || (pz > z - 1 && Math.abs(px - x) < 5) || roadDist(px, pz) < 3.4) continue; const s = .5 + R() * (d > 13 ? 1.8 : .9), h = rockAt(px, pz, s, .8 + R() * .6); if (i % 7 === 0) node('stone', px, pz, [h], 1.4 + s); }
-    kind('grave', A.gravestone()); for (let i = 0; i < 60; i++) { const px = x - 13 + R() * 26, pz = z + 6 + R() * 11; if (free(px, pz, 0) && roadDist(px, pz) > 2.6 && slope(px, pz) < .5) { B.add('grave', px, hAt(px, pz), pz, .8 + R() * .5, (R() - .5) * .5, null, 0, (R() - .5) * .25); block(px, pz, .7, .5); if (i % 6 === 0) light(px, .4, pz + .5, [.2, .9, .6], .9, 4, true); } } for (const k of [-3.4, 3.4]) toro(x + k, z + 2.4); }
+    kind('grave', SW.gravestone()); for (let i = 0; i < 60; i++) { const px = x - 13 + R() * 26, pz = z + 6 + R() * 11; if (free(px, pz, 0) && roadDist(px, pz) > 2.6 && slope(px, pz) < .5) { B.add('grave', px, hAt(px, pz), pz, .8 + R() * .5, (R() - .5) * .5, null, 0, (R() - .5) * .25); block(px, pz, .7, .5); if (i % 6 === 0) light(px, .4, pz + .5, [.2, .9, .6], .9, 4, true); } } for (const k of [-3.4, 3.4]) toro(x + k, z + 2.4); }
 
   /* ---- shrines ---- */
-  let cageG; const orbG = new THREE.SphereGeometry(.5, 24, 16), shrines = SHRINES.map((s, n) => { const y = hAt(s.x, s.z), geo = A.shrineBase(s.color); geoAt(geo, s.x, y, s.z); B.add('torii', s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, .72); for (const k of [-1.6, 1.6]) block(s.x + k, s.z + 4.4, .5, .5); for (const k of [-4.1, 4.1]) toro(s.x + k, s.z + .5); block(s.x, s.z, 4, 4); const orb = new THREE.Mesh(orbG, new THREE.MeshBasicMaterial({ color: 0x0a1216 })); orb.position.set(s.x, y + 2.5, s.z); orb.scale.setScalar(.82); orb.cage = new THREE.Mesh(cageG ??= sleepingLamp(), solidM); orb.add(orb.cage); const bm = beam(s.color); bm.position.set(s.x, y + 14, s.z); bm.visible = false; scene.add(orb, bm); light(s.x, .8, s.z, [new THREE.Color(s.color)].map(c => [c.r, c.g, c.b])[0], .8, 6, true); return { ...s, orb, beam: bm, n, y, lit: false }; });
+  let cageG; const orbG = new THREE.SphereGeometry(.5, 24, 16), shrines = SHRINES.map((s, n) => { const y = hAt(s.x, s.z), geo = SW.shrineBase(s.color); geoAt(geo, s.x, y, s.z); B.add('torii', s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, .72); for (const k of [-1.6, 1.6]) block(s.x + k, s.z + 4.4, .5, .5); for (const k of [-4.1, 4.1]) toro(s.x + k, s.z + .5); block(s.x, s.z, 4, 4); const orb = new THREE.Mesh(orbG, new THREE.MeshBasicMaterial({ color: 0x0a1216 })); orb.position.set(s.x, y + 2.5, s.z); orb.scale.setScalar(.82); orb.cage = new THREE.Mesh(cageG ??= sleepingLamp(), solidM); orb.add(orb.cage); const bm = beam(s.color); bm.position.set(s.x, y + 14, s.z); bm.visible = false; scene.add(orb, bm); light(s.x, .8, s.z, [new THREE.Color(s.color)].map(c => [c.r, c.g, c.b])[0], .8, 6, true); return { ...s, orb, beam: bm, n, y, lit: false }; });
 
   /* ---- roadside lights ---- */
   /* lights beside the roads: in twos and threes where somebody once stopped, then nothing for a while. Never a row. */
@@ -307,7 +308,7 @@ export function buildWorld(gfx, extraLights) {
   const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
 
   /* festival banners: along the harbor road, at the gates, by the shrine steps and in the village */
-  for (const k of [0, 1, 2, 3]) kind('nobori' + k, A.nobori(k), surf('solid', { double: true })); [[-6.4, -29.6, 0], [6.4, -29.6, 0], [-6.4, 37.8, 1], [6.4, 37.8, 1], [40, -5.4, 2], [40, 5.4, 2], [-9.5, 83.5, 1], [9.5, 83.5, 3], [-19, 85, 1], [-4.6, -47, 0], [4.6, -47, 0], [66, 9, 2]].forEach(([x, z, k]) => { if (inside(x, z) && get(x, z) !== T.water && hAt(x, z) > .2) { B.add('nobori' + k, x, hAt(x, z), z, 1, R() * .5 - .25); block(x, z, .3, .3); } });
+  for (const k of [0, 1, 2, 3]) kind('nobori' + k, SW.nobori(k), surf('solid', { double: true })); [[-6.4, -29.6, 0], [6.4, -29.6, 0], [-6.4, 37.8, 1], [6.4, 37.8, 1], [40, -5.4, 2], [40, 5.4, 2], [-9.5, 83.5, 1], [9.5, 83.5, 3], [-19, 85, 1], [-4.6, -47, 0], [4.6, -47, 0], [66, 9, 2]].forEach(([x, z, k]) => { if (inside(x, z) && get(x, z) !== T.water && hAt(x, z) > .2) { B.add('nobori' + k, x, hAt(x, z), z, 1, R() * .5 - .25); block(x, z, .3, .3); } });
   /* metres to the nearest open water, for deciding what the mirror has to show */
   const dry = new Float32Array(N * N).fill(99); { for (let i = 0; i < N * N; i++) if (tile[i] === T.water || (tile[i] === T.wood && HG[(i / N | 0) * 2 * HN + (i % N) * 2] < -.1)) dry[i] = 0; const go = (i, j, a, b, w) => { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N) dry[j * N + i] = Math.min(dry[j * N + i], dry[v * N + u] + w); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { go(i, j, -1, 0, 1); go(i, j, 0, -1, 1); go(i, j, -1, -1, 1.41); go(i, j, 1, -1, 1.41); } for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { go(i, j, 1, 0, 1); go(i, j, 0, 1, 1); go(i, j, 1, 1, 1.41); go(i, j, -1, 1, 1.41); } }
   const shore = (x, z) => inside(x, z) ? dry[idx(x, z)] : 0; Crowd.wet = (x, z) => shore(x, z) < 7;
