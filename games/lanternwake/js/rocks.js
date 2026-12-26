@@ -22,8 +22,14 @@ export function chunk(m, x, y, z, h, ry, c, o = {}) {
 const geo = (seed, f) => { const m = new MB(seed); f(m, m.R); return m.geo(); };
 /* A stretch of cliff, about 3 m wide and 2.4 m high, its face towards +z: a few big worn shapes that lean into each other, grass and moss creeping over the brow. */
 const pen = (seed, f) => { const p = new Pen(); p.fx = [0, 0, .7, .3]; f(p, rng(seed)); return p.geo(); };
-export const face = k => pen(1500 + k, (p, R) => { const J = q => (R() - .5) * q, w = k % 2 ? 1 : -1, hue = mixp(PAL.stone, PAL.earth, .12 + R() * .16);
-  p.rock(-.62 * w + J(.2), .62 + J(.2), -.10, [1.30, 1.22 + J(.2), .92], 90 + k * 3, hue, .95, .62, 3); p.rock(1.02 * w + J(.2), .34 + J(.2), .16, [1.02, .98 + J(.2), .84], 91 + k * 3, tone(hue, 1.04), .9, .60, 3); if (k > 1) p.rock(.35 * w, 1.42, -.42, [1.05, .62, .72], 92 + k * 3, tone(hue, .97), 1, .62, 3); });
+/* rows of stones, the big ones low, each its own tint, set back as they rise; ledges between them where moss and grass sit */
+const pile = (p, R, k, hue, rows, [W, D], cut = 2) => { let y = 0; for (let j = 0; j < rows.length; j++) { const [n, h] = rows[j], w = W * 2 / n; for (let i = 0; i < n; i++) { const x = -W + (i + .5 + (j & 1 ? .32 : -.08)) * w + (R() - .5) * w * .35, s = .82 + R() * .4, t = R();
+  p.rock(x, y + h * (.42 + R() * .25), -D * j / rows.length + (R() - .5) * .30, [w * .56 * s, h * .60 * (.9 + R() * .35), .50 + R() * .26], 60 + k * 17 + j * 7 + i, tone(t < .25 ? mixp(hue, PAL.earth, .16) : hue, .90 + R() * .20), j === rows.length - 1 ? 1 : .55 + R() * .35, .52, i % 3 === 1 ? 2 : cut); } y += h * .78; } };
+export const face = k => pen(1500 + k, (p, R) => { const hue = mixp(PAL.stone, PAL.earth, .10 + R() * .14); p.rock(-.55, .50, -.42, [1.10, 1.10, .62], 96 + k, tone(hue, .96), .9, .6, 2); p.rock(.75, .40, -.45, [1.10, 1.0, .62], 90 + k, tone(hue, .92), .9, .6, 2);
+  pile(p, R, k, hue, [[3, .92], [3, .72], [k > 1 ? 3 : 2, .56]], [1.52, .50]); });
+/* one great stone seen from close by: what stands beside the Hollow and round the hills. It is as big as it looks, so nothing is a small stone blown up */
+export const bluff = k => pen(1540 + k, (p, R) => { const hue = mixp(PAL.stone, PAL.earth, .06 + R() * .14); p.rock(0, .05, 0, [.52, .50, .48], 70 + k, tone(hue, .92), .9, .6, 2);
+  for (let j = 0; j < 3; j++) { const n = [7, 6, 4][j], r = [.50, .40, .22][j], y = [-.18, .16, .42][j]; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + j * .6 + R() * .5, s = [.24, .22, .19][j] * (.8 + R() * .5); p.rock(Math.cos(a) * r, y + (R() - .5) * .12, Math.sin(a) * r, [s, s * (.8 + R() * .5), s], 80 + k * 23 + j * 9 + i, tone(R() < .25 ? mixp(hue, PAL.earth, .16) : hue, .90 + R() * .20), j > 1 ? 1 : .4 + R() * .5, .54, 2); } } });
 /* a heap at the foot: one big stone and its children */
 export const heap = k => pen(1520 + k, (p, R) => { const J = q => (R() - .5) * q; p.rock(0, .30, 0, [.86, .66, .72], 31 + k, PAL.stone, .85, .58, 3); p.rock(.95, .10, .28, [.42, .36, .46], 41 + k, PAL.stone, .5, .56, 2); p.rock(-.78, .08, .52 + J(.2), [.34, .28, .32], 51 + k, PAL.stone, .4, .54, 2); });
 /* copper-coloured ledges, each a slab of its own */
