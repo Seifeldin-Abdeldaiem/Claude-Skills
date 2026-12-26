@@ -1,0 +1,74 @@
+/* The city, opened up. Twelve houses less stand between the square and the canal than there once were, and gardens lie in their place:
+   a pond with a red footbridge south of the square, a cherry walk on its east side, a raked garden, an orchard and lawns by the water.
+   This runs after everything else has been set down, so that nothing on the rest of the island moves because of it. */
+import { rng, smooth, lerp, noise } from './mb.js';
+import { T, H, N, BASE } from './ground.js';
+import { HN, pond } from './lands.js';
+
+const GONE = [[6.8, 24.4], [5.8, 30.7], [12, 30.4], [-6.8, 30.7], [16, 6], [16.2, 12], [6.8, -23.6], [28.9, -23.6], [-12.6, -23.3], [28.8, -14.7], [21.4, 30.7], [29.6, 15.4]];
+export const gone = (x, z) => GONE.some(([a, b]) => Math.abs(a - x) < .3 && Math.abs(b - z) < .3);
+/* what each garden takes: x0, z0, x1, z1 */
+const PLOTS = [[3, 21.4, 15.4, 33], [-10, 27.6, -3.1, 33], [13.4, 2.9, 19.8, 18], [2.8, -27, 11, -20.8], [24.8, -27, 33, -20.8], [-16, -26.4, -9.4, -20.8], [25.4, -17.6, 32.4, -11.6], [18.4, 27.6, 24.4, 33], [26.4, 12.2, 33.6, 18]];
+const POOL = { x: 9.5, z: 27.6, rx: 5.4, rz: 3.1 }, SPAN = 8.2, KEEP = /^(sign|well|hall|tea|smith|work|toro|lamp|andon|lant|nobori|hv|fence|kerb|para|stall)/;
+
+export function openTown(K, bridge) {
+  const { B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes } = K, R = rng(8841), jit = () => { const v = .84 + R() * .36, w = (R() - .5) * .16; return [v * (1 + w), v, v * (1 - w)]; }, held = new Set(nodes.flatMap(n => n.handles));
+  const put = (k, x, z, s = 1, c = jit(), ry = R() * 6.283, dy = 0) => B.add(F[k] ? k + (R() * F[k].length | 0) : k, x, hAt(x, z) + dy, z, s, ry, c);
+  const tree = (k, x, z, s) => { put(k, x, z, s); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .45); };
+  /* sa: grass, forest, sand, earth; sb: paving, soil */
+  const lay = (x, z, layer, v = 250) => { const q = ((z + H) * 2 | 0) * SN + ((x + H) * 2 | 0) | 0, i = q * 4; if (v >= 250) for (let k = 0; k < 4; k++) sa[i + k] = sb[i + k] = 0; (layer > 3 ? sb : sa)[i + layer % 4] = v; };
+  const floor = (x0, z0, x1, z1, t, layer, f) => { for (let z = z0 + .25; z < z1; z += .5) for (let x = x0 + .25; x < x1; x += .5) if (!f || f(x, z)) { lay(x, z, layer); if (get(x, z) !== T.water && get(x, z) !== T.wood) tile[idx(x, z)] = t; } };
+  const path = (pts, w, t = T.paving, layer = 4) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az); for (let d = 0; d <= l; d += .25) { const x = lerp(ax, bx, d / l), z = lerp(az, bz, d / l); floor(Math.floor((x - w) * 2) / 2, Math.floor((z - w) * 2) / 2, x + w, z + w, t, layer, (u, v) => Math.hypot(u - x, v - z) < w); } } };
+
+  /* clear the plots: what stood there, what it cast, what it lit and what one bumped into */
+  const inPlot = (x, z) => PLOTS.some(([a, b, c, d]) => x > a && x < c && z > b && z < d);
+  for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const h = list[i], e = h.m.elements; if (inPlot(e[12], e[14]) && !held.has(h) && !KEEP.test(h.name)) list.splice(i, 1); }
+  const off = new Set(); for (const l of shapes.values()) for (const s of l) if (inPlot(s.x, s.z)) off.add(s);
+  const stay = [...B.items.values()].flat().filter(h => KEEP.test(h.name) && inPlot(h.m.elements[12], h.m.elements[14])).map(h => h.m.elements); for (const s of [...off]) if (stay.some(e => Math.hypot(e[12] - s.x, e[14] - s.z) < .3)) off.delete(s);
+  for (const [k, l] of shapes) shapes.set(k, l.filter(s => !off.has(s)));
+  for (const [x0, z0, x1, z1] of PLOTS) { for (let x = Math.floor(x0); x < x1; x++) for (let z = Math.floor(z0); z < z1; z++) { const i = idx(x + .5, z + .5); if (get(x + .5, z + .5) === T.paving) continue; solid[i] = own[i]; } for (let a = (x0 + H) * 2 | 0; a < (x1 + H) * 2; a++) for (let b = (z0 + H) * 2 | 0; b < (z1 + H) * 2; b++) occ[b * SN + a] = 0; }
+  for (const l of shapes.values()) for (const s of l) if (inPlot(s.x, s.z) || PLOTS.some(([a, b, c, d]) => s.x > a - 4 && s.x < c + 4 && s.z > b - 4 && s.z < d + 4)) { const w = (s.r || s.hw) - .15, d = (s.r || s.hd) - .15; for (let a = Math.floor(s.x - w); a < s.x + w; a++) for (let b = Math.floor(s.z - d); b < s.z + d; b++) solid[idx(a + .5, b + .5)] = 1; }
+
+  /* ---- the pond garden south of the square ---- */
+  for (let j = (POOL.z - 5 + H) * 2 | 0; j < (POOL.z + 5 + H) * 2; j++) for (let i = (POOL.x - 7 + H) * 2 | 0; i < (POOL.x + 7 + H) * 2; i++) { const x = i / 2 - H, z = j / 2 - H, p = pond(POOL, x, z) + (noise(x * .7, z * .7) - .5) * .14; HG[j * HN + i] = lerp(HG[j * HN + i], -.95, smooth(1.22, .76, p)); }
+  path([[9.5, 21], [9.5, 24.4]], .95); path([[9.5, 31], [9.5, 33.4]], .95);
+  floor(3, 23, 16, 32, T.water, 2, (x, z) => hAt(x, z) < .12);
+  { const g = bridge(SPAN, 2.3, .85); geoAt(g.geo, POOL.x, BASE, POOL.z, 0); decks.push({ cx: POOL.x, cz: POOL.z, dx: 0, dz: 1, len: SPAN, Y: g.Y, y: BASE, w: 3 }); for (const x of [8.5, 9.5, 10.5]) for (let z = 23.5; z < 32; z++) if (get(x, z) === T.water || Math.abs(z - POOL.z) < SPAN / 2 - .6) tile[idx(x, z)] = x === 9.5 ? T.wood : T.water; for (const s of [-1, 1]) for (let z = -SPAN / 2; z < SPAN / 2; z += .4) shape(POOL.x + s * 1.2, POOL.z + z, .16, .22); }
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283 + R() * .1, k = 1.06 + R() * .2, x = POOL.x + Math.cos(a) * POOL.rx * k, z = POOL.z + Math.sin(a) * POOL.rz * k, r = R(); if (Math.abs(x - POOL.x) < 1.7) continue; if (r < .42) B.add('heap' + (R() * 2 | 0), x, hAt(x, z) - .08, z, .26 + R() * .3, R() * 6, [1, 1.02, .98]); else put(['reed', 'azalea', 'fern', 'flower', 'azalea'][R() * 5 | 0], x, z, .6 + R() * .4); }
+  for (const [a, b, s] of [[-2.9, .5, .8], [-2.0, -1.0, .6], [2.6, .9, .8], [3.2, -.5, .6]]) B.add('lily0', POOL.x + a, 0, POOL.z + b, s, R() * 6);
+  tree('sakura', 14.5, 22.9, .66);
+  toro(7.4, 23.3); toro(11.6, 32.3); light(POOL.x, 1, POOL.z, [1, .66, .36], 1.4, 8, true);
+  for (const [x, z, r] of [[3.6, 27.4, Math.PI / 2], [15.2, 27.6, -Math.PI / 2]]) { B.add('bench', x, hAt(x, z), z, 1, r); block(x, z, .6, 1.2); }
+
+  /* ---- the cherry walk east of the square ---- */
+  path([[16.6, 2.4], [16.4, 7], [16.9, 11], [16.5, 18.2]], .85); for (const z of [5.0, 10.4, 15.6]) path([[13, z], [16.6, z]], .7);
+  for (const [x, z, s] of [[18.9, 3.9, .72], [14.5, 7.7, .66], [14.5, 13.0, .7], [19.2, 9.2, .5]]) tree('sakura', x, z, s);
+  for (const z of [7.0, 11.6, 16.4]) { B.add('bench', 18.3, hAt(18.3, z), z, 1, -Math.PI / 2); block(18.3, z, .6, 1.2); } andon(15.3, 9.0); andon(15.4, 16.9);
+
+  /* ---- the raked garden, and lawns by the canal ---- */
+  floor(26, -17, 32, -12.2, T.sand, 2, (x, z) => ((x - 29) / 2.8) ** 2 + ((z + 14.6) / 2.2) ** 2 < 1 + (noise(x, z) - .5) * .2);
+  for (const [x, z, s] of [[28, -15.3, .5], [29.9, -14.2, .72], [29.2, -13.6, .34], [27.5, -13.7, .3]]) { B.add('heap0', x, hAt(x, z) - .05, z, s, R() * 6, [.92, .98, 1]); block(x, z, s, s, s * .7); } tree('pine', 31.6, -16.4, .7); tree('maple', 26.2, -12.1, .6); toro(26.1, -16.6);
+  tree('gold', 9.6, -25.4, .8); tree('sakura', 5.0, -24.6, .75); B.add('bench', 7.4, hAt(7.4, -24), -24, 1, 0); block(7.4, -24, 1.2, .5); tree('pine', 31.2, -25, .8); tree('maple', 26.6, -24.6, .75);
+  for (let i = 0; i < 9; i++) { const x = -15 + R() * 5.2, z = -25.8 + R() * 3.6; put('bamboo', x, z, .7 + R() * .3); block(x, z, .5, .5, .16); }
+  for (const [x, z] of [[19.8, 29], [22.8, 29.4], [21.2, 31.8]]) tree('sakura', x, z, .74); tree('maple', -8, 31.4, .75); andon(-4.4, 29.2);
+  for (let i = 0; i < 3; i++) { const z = 13.7 + i * 1.5; floor(27.2, z - .5, 32.4, z + .5, T.grass, 5); for (let x = 27.6; x < 32.4; x += .62) put(['flower', 'flower', 'azalea', 'flower'][i % 2 ? 0 : R() * 4 | 0], x, z, .6 + R() * .3); }
+
+  /* one shape of each bush and tree is enough among the houses, turned and tinted: many shapes side by side cost far more than many plants */
+  const same = { bush1: 'bush0', bush2: 'bush0', azalea1: 'azalea0', azalea2: 'azalea0', redbush1: 'redbush0', redbush2: 'redbush0', fern1: 'fern0', fern2: 'fern0', maple1: 'maple0', maple2: 'maple0', gold1: 'gold0', gold2: 'gold0', sakura2: 'sakura1', pine1: 'pine0', pine2: 'pine0', rock2: 'rock0', rock3: 'rock1', rock4: 'rock0', hv2: 'hv0', bamboo1: 'bamboo0', bamboo2: 'bamboo0', heap1: 'heap0' };
+  const simple = () => { for (const l of B.items.values()) for (const h of l) if (same[h.name] && Math.hypot(h.m.elements[12] + 2, h.m.elements[14] - 2) < 66) h.name = same[h.name]; };
+
+  /* flowers in drifts, thickest along the edges, never on a path */
+  for (const [x0, z0, x1, z1] of PLOTS) { const n = (x1 - x0) * (z1 - z0) * .34 | 0; for (let i = 0; i < n; i++) { const x = lerp(x0, x1, R()), z = lerp(z0, z1, R()), e = Math.min(x - x0, x1 - x, z - z0, z1 - z), t = tile[idx(x, z)]; if (t !== T.grass || solid[idx(x, z)] || hAt(x, z) < .6 || (e > 1.4 && noise(x * .5, z * .5) < .52)) continue; const r = R(); put(r < .62 ? 'flower' : r < .78 ? 'azalea' : r < .88 ? 'redbush' : 'fern', x, z, .55 + R() * .4); } }
+  simple();
+}
+
+/* two street lamps side by side where two roads meet: one is enough. And the lane at the far end of the eastern village leads to something. */
+export function tidy(K) {
+  const { B, hAt, shapes, solid, own, idx, lights, nodes, toro, block } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), kept = [];
+  const out = (x, z, r) => { for (const [k, l] of shapes) if (l.some(s => Math.hypot(s.x - x, s.z - z) < r)) shapes.set(k, l.filter(s => Math.hypot(s.x - x, s.z - z) >= r)); const i = idx(x, z); solid[i] = own[i]; };
+  for (const l of B.items.values()) for (const h of l) { if (h.name !== 'lamp') continue; const x = h.m.elements[12], z = h.m.elements[14]; if (Math.abs(x) > 44 || Math.abs(z) > 120) { if (kept.some(([a, b]) => Math.hypot(a - x, b - z) < 4.6)) { drop.add(h); out(x, z, .15); for (let i = lights.length - 1; i >= 0; i--) if (Math.hypot(lights[i].x - x, lights[i].z - z) < .1) lights.splice(i, 1); } else kept.push([x, z]); } }
+  const E = [214.4, 20.4]; for (const l of B.items.values()) for (const h of l) { const x = h.m.elements[12], z = h.m.elements[14], d = Math.hypot(x - E[0], z - E[1]); if (!held.has(h) && (d < 2.6 || (d < 8 && x + z > E[0] + E[1] - 2 && /^(sakura|maple|gold|oak|pine)/.test(h.name)))) { drop.add(h); out(x, z, .2); } }
+  for (const [k, l] of B.items) if (l.some(h => drop.has(h))) B.items.set(k, l.filter(h => !drop.has(h)));
+  const put = (k, x, z, s, ry) => B.add(k, x, hAt(x, z), z, s, ry); put('pergola', 213.0, 19.0, 1.15, Math.PI / 4); put('shrinelet', E[0] + .8, E[1] + .8, 1.25, -Math.PI * .75); block(E[0] + .8, E[1] + .8, 1.2, 1.2); toro(212.6, 21.4); toro(215.6, 18.4); put('bench', 210.9, 20.4, 1, Math.PI * .75); block(210.9, 20.4, .8, .8);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; put(i % 3 ? 'flower' + (i % 2) : 'azalea0', E[0] + .6 + Math.cos(a) * 2.6, E[1] + .6 + Math.sin(a) * 2.6, .75, a); }
+}

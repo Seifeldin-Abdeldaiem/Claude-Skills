@@ -16,6 +16,7 @@ import { HN, BRIDGES, paintCountry, white } from './lands.js';
 import { Meadow } from './meadow.js';
 import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
+import { openTown, gone, tidy } from './town.js';
 import { homestead, trail } from './homestead.js';
 import { settle, FAR_PLACES } from './regions.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
@@ -69,7 +70,7 @@ export function buildWorld(gfx, extraLights) {
   const WAYS2 = { plain: [1.75, .1, 1], vale: [1.55, .42, 0], copper: [2.1, .28, 0], coast: [1.7, .30, 0], isles: [1.45, .34, 0], reeds: [1.45, .12, 1], oldroot: [1.35, .58, 0], giants: [1.35, .66, 0], snow: [1.6, .40, 0] };
   for (let j = 8; j < SN - 8; j++) for (let i = 8; i < SN - 8; i++) {
     const x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, rd = roadDist(x, z); if (rd > 3.6) continue; const t = tile[(j >> 1) * N + (i >> 1)]; if (t !== T.road && t !== T.grass && t !== T.forest && t !== T.sand) continue; const g = landAt(x, z), W = WAYS2[g]; if (!W) continue;
-    const n1 = noise(x * .10 + 50, z * .10), n2 = noise(x * .7, z * .7), w = W[0] * (.72 + n1 * .62) + (n2 - .5) * .9, on = smooth(w + .42, w - .42, rd), q = (j * SN + i) * 4, base = g === 'oldroot' || g === 'giants' ? 1 : g === 'copper' && sa[q + 2] > 60 || g === 'coast' && sa[q + 2] > 60 || g === 'isles' && sa[q + 2] > 60 ? 2 : 0;
+    const n1 = noise(x * .10 + 50, z * .10), n2 = noise(x * .7, z * .7), w = W[0] * (.72 + n1 * .62) + (n2 - .5) * .9, on = smooth(w + .42, w - .42, rd), q = (j * SN + i) * 4, sandy = g !== 'oldroot' && g !== 'giants' && (() => { let n = 0; for (const [a, b] of [[3, 0], [-3, 0], [0, 3], [0, -3], [2.2, 2.2], [-2.2, 2.2], [2.2, -2.2], [-2.2, -2.2]]) { const u = get(x + a, z + b); n += u === T.sand ? 1 : u === T.grass || u === T.forest ? -1 : 0; } return n > 0; })(), base = g === 'oldroot' || g === 'giants' ? 1 : t === T.road ? sandy ? 2 : 0 : sa[q + 2] > 60 ? 2 : 0;
     /* stones sunk into the road in patches; on the plain two ruts with grass between them */
     let st = smooth(.62, .74, noise(x * .16 + 7, z * .16) * .7 + W[1] * .5 + (noise(x * 1.3, z * 1.3) - .5) * .3) * smooth(w - .1, w - .7, rd), rut = W[2] ? smooth(.55, .15, rd) * smooth(.30, .5, noise(x * .2 + 90, z * .2)) * .85 : 0;
     sa[q] = sa[q + 1] = sa[q + 2] = sa[q + 3] = 0; sb[q] = sb[q + 1] = 0; sa[q + base] = 252 * Math.max(1 - on, on * rut); sa[q + 3] = 252 * on * (1 - rut) * (1 - st); sb[q] = 252 * on * (1 - rut) * st;
@@ -109,7 +110,7 @@ export function buildWorld(gfx, extraLights) {
 
   const LANT = [[1, .56, .20], [1, .34, .12], [1, .64, .28]];
   const lant = (x, y, z, k = 0, s = 1) => B.add('lant', x, y, z, s, 0, LANT[k]);
-  const place = (name, spec, x, z, ry = 0) => { const y = hAt(x, z) - .02, c = Math.cos(ry), s = Math.sin(ry); B.add(name, x, y, z, 1, ry); spec.li.forEach(l => light(x + l.x * c + l.z * s, l.y, z - l.x * s + l.z * c, l.c, l.i, l.r)); const side = Math.abs(s) > .5, w = side ? spec.d : spec.w, d = side ? spec.w : spec.d; block(x, z, w - .8, d - 1, 0, w - .2, d - .4); shade(x, z, w - 1.7, d - 1.9); houses++; };
+  const place = (name, spec, x, z, ry = 0) => { if (gone(x, z)) { const sd = Math.abs(Math.sin(ry)) > .5; block(x, z, (sd ? spec.d : spec.w) - .8, (sd ? spec.w : spec.d) - 1); houses++; return; } const y = hAt(x, z) - .02, c = Math.cos(ry), s = Math.sin(ry); B.add(name, x, y, z, 1, ry); spec.li.forEach(l => light(x + l.x * c + l.z * s, l.y, z - l.x * s + l.z * c, l.c, l.i, l.r)); const side = Math.abs(s) > .5, w = side ? spec.d : spec.w, d = side ? spec.w : spec.d; block(x, z, w - .8, d - 1, 0, w - .2, d - .4); shade(x, z, w - 1.7, d - 1.9); houses++; };
   let houses = 0;
   const fits = (x, z, w, d) => { for (let a = -w / 2 - .2; a <= w / 2 + .2; a += .6) for (let b = -d / 2 - .2; b <= d / 2 + .2; b += .6) { const t = get(x + a, z + b); if (t === T.water || t === T.road || t === T.wood || t === T.paving || solid[idx(x + a, z + b)] || slope(x + a, z + b) > .4) return false; } return true; };
   const toro = (x, z) => { B.add('toro', x, hAt(x, z), z, 1, R() * .3); light(x, 1.4, z, A.AMBER, 1.5, 6.5, true); block(x, z, .7, .7); };
@@ -154,10 +155,10 @@ export function buildWorld(gfx, extraLights) {
   STALLS.forEach(s => block(s.x, s.z - .9, 2.6, .8));
   for (const q of SOLID) block(...q);
   /* planted corners round the square: a tree in a ring of stones with azaleas at its feet */
-  for (const [x, z, k] of [[-12.3, 21.2, 'gold'], [12.3, 21.2, 'maple'], [-12.6, -2.3, 'maple'], [12.6, -2.3, 'gold'], [-6.6, 20.9, 'sakura'], [6.6, 20.9, 'gold']]) { tree(k, x, z, .62 + R() * .12); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; rockAt(x + Math.cos(a) * 1.15, z + Math.sin(a) * 1.15, .22 + R() * .1, .8, 0); if (i % 2) plant(R() < .6 ? 'azalea' : 'redbush', x + Math.cos(a) * .72, z + Math.sin(a) * .72, .42 + R() * .15); } }
+  for (const [x, z, k] of [[-12.3, 21.2, 'gold'], [12.3, 21.2, 'maple'], [-12.6, -2.3, 'maple'], [12.6, -2.3, 'gold'], [-6.6, 20.9, 'sakura'], [6.6, 20.9, 'gold']]) { if (x === 6.6) { R(); plant('azalea', x, z, .8); block(x, z, .9, .9, .4); } else tree(k, x, z, .62 + R() * .12); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; rockAt(x + Math.cos(a) * 1.15, z + Math.sin(a) * 1.15, .22 + R() * .1, .8, 0); if (i % 2) plant(R() < .6 ? 'azalea' : 'redbush', x + Math.cos(a) * .72, z + Math.sin(a) * .72, .42 + R() * .15); } }
   for (const s of [-1, 1]) { string(s * 12.6, -2.9, 0, 5.4, 5, false); string(s * 12.6, 9.5, 0, 5.4, 5, false); } string(-12.6, 16.4, 12.6, 16.4, 5.6, false);
   for (const [x, z] of [[-11.8, 0.6], [11.8, .6], [-11.8, 7], [11.8, 7], [-11.8, 13.4], [11.8, 13.4]]) lamp(x, z);
-  [[-11, 3.8, 0, 1], [-11, 10.2, 2, 1], [11, 3.8, 4, -1], [11, 10.2, 1, -1], [-11, 16.4, 3, 1], [11, 16.4, 0, -1]].forEach(([x, z, k, f]) => { B.add('stall' + k, x, hAt(x, z), z, .92, f * Math.PI / 2); block(x - f * .8, z, .9, 2.6); light(x + f * .6, 2, z, A.WARM, 1.9, 7, true); });
+  [[-11, 3.8, 0, 1], [-11, 10.2, 2, 1], [-11, 16.4, 3, 1], [11, 16.4, 0, -1]].forEach(([x, z, k, f]) => { B.add('stall' + k, x, hAt(x, z), z, .92, f * Math.PI / 2); block(x - f * .8, z, .9, 2.6); light(x + f * .6, 2, z, A.WARM, 1.9, 7, true); });
   [[-4.3, 15.2, 0], [8, 14.6, 1], [-4.4, 6.6, 2], [4.4, 6.6, 0]].forEach(([x, z, k]) => { B.add('para' + k, x, hAt(x, z), z, 1, R() * 1.2 - .6); block(x, z + .5, 1.2, 1.2); light(x + .6, 1.7, z + .6, A.WARM, 1.1, 5, true); });
   /* street furniture at an even spacing, like a town would lay it */
   const along = (ax, az, bx, bz, gap, off, f) => { const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len; for (let d = gap / 2, n = 0; d < len; d += gap, n++) for (const s of [-1, 1]) { const x = ax + dx * d - dz * off * s, z = az + dz * d + dx * off * s; if (free2(x, z) && get(x, z) === T.paving) f(x, z, n, s); } };
@@ -255,6 +256,7 @@ export function buildWorld(gfx, extraLights) {
   /* ---- the new country ---- */
   const far = settle({ scene, gfx, B, F, kind, plant, tree, rockAt, node, light, shade, block, shape, geoAt, lamp, toro, andon, string, lant, row, fits, free, free2, place, hAt, slope, get, tile, solid, idx, inside, roadDist, landAt, clearOf, solidM, noCut, canalSd, FARM, HOMES, KURA, HV, spots, G0 });
 
+  openTown({ B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes }, A.bridge); tidy({ B, hAt, shapes, solid, own, idx, lights, nodes, toro, block });
   const yard = homestead({ B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, get, solid, last: () => lastShape });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
