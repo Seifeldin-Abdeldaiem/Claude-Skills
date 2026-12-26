@@ -12,7 +12,7 @@ export const KINDS = [
   { id: 'moon', n: 'Lunamoth', egg: 'Midnight Egg', c: 0x8f8cff, v: 1.9, fly: .75, perk: 'Eggs and treasure show on your map', hint: 'Hidden where the bamboo stands thickest.', at: [[-70, -66], [-62, -78], [-76, -58]] },
   { id: 'nut', n: 'Conkerel', egg: 'Acorn Egg', c: 0xc98a4a, v: 1.7, perk: 'One more wood from every tree', hint: 'Under tall trees, beside an old one.', at: [[-83, 18], [-66, 22], [-80, -28]] },
   { id: 'bloom', n: 'Petalfawn', egg: 'Blossom Egg', c: 0xffa0c0, v: 1.0, perk: 'Spirits at your stalls always leave a tip', hint: 'Where red leaves meet the lake.', at: [[-54, 58], [-76, 56], [-52, 74]] },
-  { id: 'coral', n: 'Shellkin', egg: 'Coral Egg', c: 0xff7a62, v: 1.4, perk: 'Half as many coins again from treasure', hint: 'Washed up near the harbor.', at: [[-22, 92], [24, 88], [-36, 88]] },
+  { id: 'coral', n: 'Shellkin', egg: 'Coral Egg', c: 0xff7a62, v: 1.4, perk: 'Half as many coins again from treasure', hint: 'Washed up near the harbor.', at: [[-24.5, 96.5], [24, 88], [-36, 88]] },
   { id: 'spark', n: 'Zizzit', egg: 'Storm Egg', c: 0xffd63c, v: 2.1, perk: 'Dash and abilities return faster', hint: 'It hums in the open fields of the east.', at: [[66, 34], [88, 28], [70, 10]] },
   { id: 'stone', n: 'Pebblet', egg: 'Geode Egg', c: 0x9aa2b4, v: .75, perk: 'One more stone and ember when you mine', hint: 'In the Hollow, on the upper floors.', cave: [1, 4] },
   { id: 'ember', n: 'Cindling', egg: 'Ember Egg', c: 0xff7a30, v: 1.2, perk: 'Everything you do in a fight hits harder', hint: 'In the Hollow, where the ground is warm.', cave: [5, 9] },

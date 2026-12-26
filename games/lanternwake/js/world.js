@@ -27,7 +27,7 @@ import { HN, BRIDGES, paintCountry, white, PATHS } from './lands.js';
 import { Meadow } from './meadow.js';
 import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
-import { openTown, gone, tidy, weed } from './town.js';
+import { openTown, gone, tidy, weed, move } from './town.js';
 import { openShops, SITES, PITCHES } from './shopfronts.js';
 import { glades, trim } from './glades.js';
 import { homestead, trail, vista } from './homestead.js';
@@ -175,7 +175,7 @@ export function buildWorld(gfx, extraLights) {
   row('S', 20.4, 35.4, 18.1, HOMES); row('S', -28, -20.2, 18.1, HOMES);
   for (const [a, b] of [[-25, -18.7], [-15.4, -3.1], [3.1, 15.4], [18.6, 35.2]]) { row('N', a, b, 21.6, LOW); row('S', a, b, 33.2, SHOPS); }
   /* gates at the bridge heads */
-  for (const [x, z, ry] of [[0, -31.6, 0], [0, 35.6, 0], [37.6, 0, Math.PI / 2], [-32.2, 0, Math.PI / 2]]) { B.add('gate', x, hAt(x, z), z, 1, ry); const c = Math.cos(ry), q = Math.sin(ry); for (const k of [-3.5, 3.5]) block(x + k * c, z + k * q, .7, .7); light(x, 3, z, A.RED, 2.4, 9, true); }
+  for (const [x, z, ry] of [[0, -31.6, 0], [0, 35.6, 0], [37.6, 0, Math.PI / 2], [-20.4, 0, Math.PI / 2]]) { B.add('gate', x, hAt(x, z), z, 1, ry); const c = Math.cos(ry), q = Math.sin(ry); for (const k of [-3.5, 3.5]) block(x + k * c, z + k * q, .7, .7); light(x, 3, z, A.RED, 2.4, 9, true); }
   /* square: old cherry tree, notice board, lamps, tea corners, garlands from eave to eave */
   B.add('planter', 0, hAt(0, 3.4), 3.4, 1); B.add('sakura0', 0, hAt(0, 3.4) + .3, 3.4, 1.15, 1); block(0, 3.4, 3, 3); shade(0, 3.4, .9, .9, .6); for (const [x, z] of [[-2, 4.6], [2, 4.6], [0, 1.2]]) light(x, .8, z, A.AMBER, 1.3, 5.5, true);
   B.add('sign', -5, hAt(-5, 18.2), 18.2, 1); block(-5, 18.2, 3.2, .5); light(-5, 1.5, 19.1, A.AMBER, .9, 6, true); B.add('well', 5, hAt(5, 18), 18, 1); block(5, 18, 2, 2);
@@ -220,7 +220,7 @@ export function buildWorld(gfx, extraLights) {
   [[-6, 90, 2], [6.5, 90.4, 4], [13, 89, 1], [-13, 90, 3]].forEach(([x, z, k]) => { if (get(x, z) === T.water) return; B.add('stall' + k, x, hAt(x, z), z, 1); block(x, z - .8, 2.6, .9); BARS.push([x, z, 1.9, 1.5]); light(x, 2, z + .6, A.WARM, 2.2, 7.5, true); });
   string(-12, 86.5, -2.6, 86.5, 3.8); string(2.6, 86.5, 13, 86.5, 3.8);
   for (let i = 0; i < 26; i++) { const x = (R() - .5) * 40, z = 86 + R() * 9; if (get(x, z) === T.sand || get(x, z) === T.grass) if (!solid[idx(x, z)] && Math.abs(x) > 3) { B.add(R() < .5 ? 'barrel' : 'crate', x, hAt(x, z), z, 1, R() * 6); block(x, z, .6, .6); } }
-  { geoAt(A.lighthouse(), 42, hAt(42, 86), 86); light(42, 5, 88.6, A.AMBER, 6, 18, true); block(42, 86, 4, 4); shade(42, 86, 4, 4); }
+  { geoAt(A.lighthouse(5.9), 42, hAt(42, 86), 86); light(42, 5, 88.6, A.AMBER, 6, 18, true); block(42, 86, 4, 4); shade(42, 86, 4, 4); }
 
   /* ---- shrine hill ---- */
   for (const f of FLIGHTS) B.add('stairs', hillX(f - 1.6), hAt(hillX(f), f + .4), f, 1);
@@ -302,7 +302,7 @@ export function buildWorld(gfx, extraLights) {
   glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
-  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways });
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); move({ B, hAt, shapes, solid, own, idx, lights, nodes });
 
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);

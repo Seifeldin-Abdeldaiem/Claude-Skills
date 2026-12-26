@@ -6,10 +6,11 @@ import { T, H, N, BASE } from './ground.js';
 import { bend } from './soul.js';
 import { HN, pond } from './lands.js';
 
-const GONE = [[6.8, 24.4], [5.8, 30.7], [12, 30.4], [-6.8, 30.7], [16, 6], [16.2, 12], [6.8, -23.6], [28.9, -23.6], [-12.6, -23.3], [28.8, -14.7], [21.4, 30.7], [29.6, 15.4]];
-export const gone = (x, z) => GONE.some(([a, b]) => Math.abs(a - x) < .3 && Math.abs(b - z) < .3);
+/* they are found by where they stood in the row: since houses settle in by themselves, each is up to a step away from there */
+const GONE = [[6.8, 24.4], [5.8, 30.7], [12, 30.4], [-6.8, 30.7], [16, 6], [16.2, 12], [6.8, -23.6], [28.9, -23.6], [-12.6, -23.3], [28.8, -14.7], [21.4, 30.7], [29.6, 15.4], [21.6, -23.6]];
+export const gone = (x, z) => GONE.some(([a, b]) => Math.hypot(a - x, b - z) < 1);
 /* what each garden takes: x0, z0, x1, z1 */
-const PLOTS = [[3, 21.4, 15.4, 33], [-10, 27.6, -3.1, 33], [13.4, 2.9, 19.8, 18], [2.8, -27, 11, -20.8], [24.8, -27, 33, -20.8], [-16, -26.4, -9.4, -20.8], [25.4, -17.6, 32.4, -11.6], [18.4, 27.6, 24.4, 33], [26.4, 12.2, 33.6, 18]];
+const PLOTS = [[3, 21.4, 15.4, 33], [-10, 27.6, -3.1, 33], [13.4, 2.9, 19.8, 18], [2.8, -27, 11, -20.8], [18.6, -27, 33, -20.8], [-16, -26.4, -9.4, -20.8], [25.4, -17.6, 32.4, -11.6], [18.4, 27.6, 24.4, 33], [26.4, 12.2, 33.6, 18]];
 const POOL = { x: 10.5, z: 27.6, rx: 4.4, rz: 3.1 }, SPAN = 8.2, KEEP = /^(sign|well|hall|tea|smith|work|toro|lamp|andon|lant|nobori|hv|fence|kerb|para|stall)/;
 
 export function openTown(K, bridge) {
@@ -70,7 +71,8 @@ export function openTown(K, bridge) {
 /* places people stop at to look: what had seeded itself right on the spot, or between it and the thing one came to see, is taken out by hand. x, z, how wide, what */
 const WEEDS = [
   /* lamps, posts and stones that stood in the lens where people stop: by the rice, the swing, the cottage, the long beach, the steps */
-  [68.8, 22.2, .4, /^toro/], [51.4, 16.9, .4, /^andon/], [111.3, -48.1, .4, /^lamp/], [104.1, -41.6, .4, /^lamp/], [69.6, 91.5, .4, /^ropepost/], [71.9, 91.1, .5, /^flower2/], [106.1, -159.6, .5, /^ledges/], [-31, -13, 8, /^redbush/],
+  [68.8, 22.2, .4, /^toro/], [51.4, 16.9, .4, /^andon/], [54.4, 15.9, .4, /^fern/], [53.6, 18.5, .4, /^fern/], [51.1, 15.1, .4, /^fern/], [104.6, -146.2, .5, /^face0/],
+  /* before the pagoda one sees the gate and the way up to it, not a hedge; on the square nothing green right by the lens */ [-29.6, -4.6, .9, /^(bush|redbush|azalea)/], [-32.2, -5.6, .4, /^bush/], [-33.7, -8.2, .4, /^bush/], [-28, -6.6, .4, /^bush/], [-27.9, -3.9, .4, /^barrel/], [13.2, 9.2, .8, /^(fern|bush|flower)/], [13.9, 11.8, .4, /^azalea/], [28.1, 93.7, .4, /^bush/], [111.3, -48.1, .4, /^lamp/], [104.1, -41.6, .4, /^lamp/], [69.6, 91.5, .4, /^ropepost/], [71.9, 91.1, .5, /^flower2/], [106.1, -159.6, .5, /^ledges/], [-31, -13, 8, /^redbush/],
   [-124.6, -108.2, 4, /^rope/], [13.5, 152.5, .3, /^ropepost/], [12.4, 152.1, 1.4, /^rope0/], [11.3, 151.7, .3, /^ropepost/], [10.1, 151.9, .6, /^fern0/], [10.1, 151.7, 1.4, /^rope0/], [71.6, 91.8, .3, /^ropepost/], [70.6, 91.6, 1.3, /^rope0/], [74.3, 92.3, .4, /^ropepost/], [109.6, -41, 2.6, /^toro/],
   [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
   [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/],
@@ -101,6 +103,7 @@ export function weed(K) {
   for (const [k, x, z, s, r, w] of THERE) { put(k, x, z, s, r, null, k === 'skiff' ? .06 : k === 'grit' ? -.02 : 0); if (w) block(x, z, w, w, .5); if (k === 'icelamp') lights.push({ x, y: hAt(x, z) + .5, z, c: [1, .66, .32], i: 1.5, r: 5 }); if (k === 'brazier') lights.push({ x, y: hAt(x, z) + 1, z, c: [1, .60, .28], i: 2.6, r: 8 }); }
 }
 const THERE = [
+  /* turf and low bushes hang over the edge of the cutting by the copper smith */ ['redbush0', 103.4, -146.5, .8, 1], ['fern1', 102.4, -146.6, .8, 2], ['redbush1', 104.7, -146.3, .75, 4], ['fern1', 105.4, -146.2, .9, 3], ['redbush0', 105.8, -145.7, .65, 5], ['fern1', 104.1, -145.9, .7, 0],
   ['skiff', 80.6, 99.7, .95, 2.2, 1.8], ['drift', 77.6, 98.7, .9, .4], ['shell', 76.6, 97.0, 1.2, 1], ['shell', 78.3, 96.6, 1, 4],
   ['snowman', 8.9, -183.5, 1, .9, .8], ['icelamp', 9.7, -184.5, .5, 0], ['brazier', 9.8, -189.8, .8, 0, .7], ['log', 10.3, -190.5, .6, .5],
   ['snowbank', 8.9, -183.5, .95, 1], ['snowbank', 9.8, -189.8, .8, 3], ['snowbank', 10.4, -190.7, .9, 5], ['icelamp', -16.4, -198.2, .5, 0], ['logs', -17.4, -199.4, .9, .5, 1.6],
@@ -123,4 +126,25 @@ export function tidy(K) {
   for (const [k, l] of B.items) if (l.some(h => drop.has(h))) B.items.set(k, l.filter(h => !drop.has(h)));
   const put = (k, x, z, s, ry) => B.add(k, x, hAt(x, z), z, s, ry); put('pergola', 213.0, 19.0, 1.15, Math.PI / 4); put('shrinelet', E[0] + .8, E[1] + .8, 1.25, -Math.PI * .75); block(E[0] + .8, E[1] + .8, 1.2, 1.2); toro(212.6, 21.4); toro(215.6, 18.4); put('bench', 210.9, 20.4, 1, Math.PI * .75); block(210.9, 20.4, .8, .8);
   for (let i = 0; i < 14; i++) { const a = bend(i / 14 * 6.283, 2), q = 2.1 + (i * .37 % 1) * 1.1; put(i % 3 ? 'flower' + (i % 2) : 'azalea0', E[0] + .6 + Math.cos(a) * q, E[1] + .6 + Math.sin(a) * q, .55 + (i * .61 % 1) * .4, a); }
+}
+
+/* A few single things stand somewhere else than their dice said, each moved by hand with all that belongs to it: what one bumps into, its light, its place in the harvest.
+   what, from x z, to x z, how far round it lights and shapes go along, how much small green makes room where it arrives, how it is turned */
+const MOVED = [
+  [/^tv/, 85.3, 15.5, 87.6, 22.2, 4.4, 3.6], /* the last farmhouse by the rice looks out over the big field */
+  [/^oak/, -25.0, 93.3, -28.8, 100.8, .3, 1.0], /* by the landing: a tree beside the water, not over the lens */
+  [/^lamp/, 106.0, -46.4, 104.3, -49.4, 1.2, .5], /* it hung before the roof of the cottage behind it */
+  [/^pots/, 48.9, -32.4, 48.7, -24.5, .3, .8], /* jars by the letter box */
+];
+export function move(K) {
+  const { B, hAt, shapes, solid, own, idx, lights, nodes } = K, held = new Set(nodes.flatMap(n => n.handles));
+  for (const [what, x, z, u, v, r, clear, turn = 0] of MOVED) {
+    const h = [...B.items].flatMap(([, l]) => l).find(h => what.test(h.name) && Math.hypot(h.m.elements[12] - x, h.m.elements[14] - z) < .5); if (!h) continue; const e = h.m.elements, dx = u - e[12], dz = v - e[14], dy = hAt(u, v) - hAt(e[12], e[14]), X = e[12], Z = e[14];
+    for (const l of B.items.values()) for (let i = l.length - 1; i >= 0; i--) { const q = l[i], a = q.m.elements; if (q !== h && !held.has(q) && /^(bush|azalea|redbush|flower|fern|reed|rock|herb|pine|gold|maple|sakura)/.test(q.name) && Math.hypot(a[12] - u, a[14] - v) < clear + (/^(bush|azalea|redbush|pine|gold|maple|sakura)/.test(q.name) ? .6 : 0)) l.splice(i, 1); }
+    for (let i = nodes.length - 1; i >= 0; i--) if (!nodes[i].handles.includes(h) && Math.hypot(nodes[i].x - u, nodes[i].z - v) < clear) { const gone = new Set(nodes[i].handles); for (const l of B.items.values()) for (let k = l.length - 1; k >= 0; k--) if (gone.has(l[k])) l.splice(k, 1); for (const [k, l] of shapes) shapes.set(k, l.filter(s => s.n !== nodes[i])); nodes.splice(i, 1); }
+    e[12] += dx; e[13] += dy; e[14] += dz; if (turn) h.m.multiply(h.m.clone().makeRotationY(turn));
+    const go = new Set(); for (const l of shapes.values()) for (const s of l) if (Math.hypot(s.x - X, s.z - Z) < .15) go.add(s); for (const [k, l] of shapes) if (l.some(s => go.has(s))) shapes.set(k, l.filter(s => !go.has(s)));
+    for (const s of go) { const ex = s.r || s.hw, ez = s.r || s.hd, cells = f => { for (let a = Math.floor(s.x - ex + .1); a < s.x + ex - .1; a++) for (let b = Math.floor(s.z - ez + .1); b < s.z + ez - .1; b++) f(idx(a + .5, b + .5)); }; cells(i => { solid[i] = own[i]; }); s.x += dx; s.z += dz; cells(i => { solid[i] = 1; }); for (let a = Math.floor((s.x - ex - 1) / 4); a <= Math.floor((s.x + ex + 1) / 4); a++) for (let b = Math.floor((s.z - ez - 1) / 4); b <= Math.floor((s.z + ez + 1) / 4); b++) { const k = a * 1000 + b; shapes.has(k) ? shapes.get(k).push(s) : shapes.set(k, [s]); } }
+    for (const l of lights) if (Math.hypot(l.x - X, l.z - Z) < r) { l.x += dx; l.z += dz; l.y += dy; } for (const n of nodes) if (n.handles.includes(h)) { n.x += dx; n.z += dz; }
+  }
 }
