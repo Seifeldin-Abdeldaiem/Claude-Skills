@@ -82,7 +82,7 @@ export function surf(mode, o = {}) {
   const leaf = mode === 'leaf' || mode === 'grass';
   const m = new THREE.MeshStandardMaterial({ vertexColors: mode !== 'ground', roughness: .9, metalness: 0, side: leaf || o.double ? THREE.DoubleSide : THREE.FrontSide });
   if (mode === 'leaf') { m.map = leafMap; m.alphaTest = .42; m.alphaToCoverage = Q.msaa > 0; }
-  m.customProgramCacheKey = () => mode + (o.slim ? 'l' + o.slim : o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '') + (o.cane ? 'b' : '');
+  m.customProgramCacheKey = () => mode + (o.slim ? 'l' + o.slim : o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '') + (o.cane ? 'b' : '') + (o.cloth ? 'c' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -119,7 +119,7 @@ export function surf(mode, o = {}) {
  if(abs(uKick.z)+abs(uKick.w)>.0002&&distance(io.xz,uKick.xy)<.12){ mat3 im=mat3(instanceMatrix); vec3 kp=im*transformed; float ka=length(uKick.zw)*(1.+${leaf ? '.35*aux.z' : '0.'}); vec2 kd=normalize(uKick.zw); float kh=dot(kp.xz,kd); vec3 kq=kp; kq.xz+=kd*(kh*(cos(ka)-1.)+kp.y*sin(ka)); kq.y=kp.y*cos(ka)-kh*sin(ka); transformed+=(kq-kp)*im/dot(im[0],im[0]); }
 #endif
 ` : ''}
-      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<2.75) transformed*=0.;\n#endif\n' : ''}`)
+      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<3.3) transformed*=0.;\n#endif\n' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp=vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -204,13 +204,13 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
   level(l) { this.lv = l; this.P.final.uniforms.uN.value = Math.max(3, Math.round(Q.dof * l.dof)); }
   /* build the shaders before they are needed, so that nothing stalls mid-walk */
   warm(scene, lod) {
-    const r = this.r, was = [], shut = []; scene.traverse(o => { if (!o.isMesh || o.isPoints) { if (!o.visible && !o.isLight && !o.isPoints && !o.isLine && !o.isSprite) { shut.push(o); o.visible = true; } return; } was.push([o, o.frustumCulled, o.visible, o.count, o.material]); if (o.geometry.attributes.position?.count) o.frustumCulled = false; o.visible = true; if (o.isInstancedMesh) { o.count = Math.min(1, o.instanceMatrix.count); o.userData.crowd?.copies(); } });
+    const r = this.r, was = [], shut = [], kit = new THREE.Group(); { const g = new THREE.PlaneGeometry(.1, .1); for (const side of [THREE.FrontSide, THREE.DoubleSide]) for (const many of [0, 1]) { const mt = new THREE.MeshBasicMaterial({ side }), o = many ? new THREE.InstancedMesh(g, mt, 1) : new THREE.Mesh(g, mt); o.castShadow = true; kit.add(o); } scene.add(kit); } /* every way a thing can throw a shadow, met once before the first step */ scene.traverse(o => { if (!o.isMesh || o.isPoints) { if (!o.visible && !o.isLight && !o.isPoints && !o.isLine && !o.isSprite) { shut.push(o); o.visible = true; } return; } was.push([o, o.frustumCulled, o.visible, o.count, o.material]); if (o.geometry.attributes.position?.count) o.frustumCulled = false; o.visible = true; if (o.isInstancedMesh) { o.count = Math.min(1, o.instanceMatrix.count); o.userData.crowd?.copies(); } });
     this.cam.layers.enable(1); this.cam.layers.enable(2);
     this.main.viewport.set(0, 0, 8, 8); r.setRenderTarget(this.main); r.compile(scene, this.cam); /* a stamp-sized picture is enough, and all shaders are started together, so that they are worked on side by side */
     const l0 = this.lod; this.lod = lod; if (lod) lod.stale = true;
     const ones = lod?.one || [], grass = lod?.grass || []; for (let k = 0; k < (lod ? 3 : 1); k++) { for (const e of ones) { e.o.geometry = e.l[k]; if (e.plain) e.o.material = k ? e.plain : e.mat; } for (const e of grass) e.o.geometry = e.l[k]; r.shadowMap.needsUpdate = true; r.setRenderTarget(this.main); r.render(scene, this.cam); }
     this.main.viewport.set(0, 0, this.W, this.H);
-    for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } for (const o of shut) o.visible = false; r.setRenderTarget(null); this.fresh = true;
+    for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } for (const o of shut) o.visible = false; scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); r.setRenderTarget(null); this.fresh = true;
   }
   resize(w, h, pr) {
     this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); this.r.setSize(W, H, false); this.W = W; this.H = H; this.pr = pr;
