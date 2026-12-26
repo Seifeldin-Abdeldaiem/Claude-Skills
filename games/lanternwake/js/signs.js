@@ -2,7 +2,8 @@
    itself and name the nearest places you really reach that way. Each post is built when somebody first comes near, one mesh with one sheet of painted names for all of them. */
 import { write, wide } from './letters.js';
 import * as THREE from 'three';
-import { MB, L, C, tint } from './mb.js';
+import { L } from './mb.js';
+import { Pen, PAL, HUE, pair, mixp, tone, nz, rng, tuft, min, max, sin, cos } from './craft.js';
 import { surf } from './gfx.js';
 
 const hyp = Math.hypot, STEP = 2;
@@ -67,11 +68,17 @@ function paint() {
 }
 export function initSigns(scene, list, hAt) {
   names = [...new Set(list.flatMap(s => s.arms.map(a => a[0])))]; const c = document.createElement('canvas'); c.width = WIDE * COLS; c.height = ROW * Math.ceil(names.length / COLS); sheet = new THREE.CanvasTexture(c); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8; let drawn = 0; const wood = surf('solid', { nocut: true }), face = surf('solid', { nocut: true, still: true }); face.map = sheet;
-  const LEN = 2.05, TALL = .40;
+  const LEN = 2.36, TALL = .40, PLANK = [pair('#cf9c66', '#855a54'), pair('#c08c5e', '#7c5450'), pair('#d8a970', '#8c6256')];
   function build(s) {
-    const m = new MB(860), n = s.arms.length, top = 2.55 + n * .10; m.cyl(0, -.3, 0, .11, .09, top + .55, 0x7a5238, L.wood, { seg: 9 }); m.lathe(0, top + .22, 0, [[.15, 0], [.17, .06], [.05, .24], [0, .27]], 9, 0xc9973f, L.plain); m.cyl(0, -.05, 0, .24, .19, .22, 0x8d877c, L.rock, { seg: 9 });
-    const P = [], N = [], U = [], I = []; s.arms.forEach(([name, dx, dz], i) => { const a = Math.atan2(-dz, dx), y = top - .02 - i * .46, k = names.indexOf(name), u0 = (k % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - (k / COLS | 0) * ROW / c.height, v0 = v1 - ROW / c.height; m.push(0, y, 0, a); m.box(LEN / 2 - .22, 0, 0, LEN, TALL, .07, C(0xa8764a), L.wood); m.box(LEN - .22, 0, 0, TALL * .707, TALL * .707, .069, C(0xa8764a), L.wood, { rz: .7854 }); m.pop();
-      const ca = Math.cos(a), sa = Math.sin(a), at = (x, yy, z) => P.push(x * ca + z * sa, y + yy, -x * sa + z * ca), h = TALL / 2 - .02, x0 = -.16, x1 = LEN - .20; for (const f of [1, -1]) { const b = P.length / 3, z = f * .038; at(x0, -h, z); at(x1, -h, z); at(x1, h, z); at(x0, h, z); for (let q = 0; q < 4; q++) N.push(f * sa, 0, f * ca); const l = f > 0 ? u0 : u1, r = f > 0 ? u1 : u0; U.push(l, v0, r, v0, r, v1, l, v1); f > 0 ? I.push(b, b + 1, b + 2, b, b + 2, b + 3) : I.push(b, b + 2, b + 1, b, b + 3, b + 2); } });
+    const m = new Pen(), n = s.arms.length, top = 2.55 + n * .10, Q = rng(Math.abs(s.x * 31 + s.z * 17 | 0) + 5), cant = s.arms.map(() => (Q() - .5) * .07); m.fx = [0, 0, .8, .4];
+    /* the post is a young tree with the bark off. Every board is let into it and tied, and the words begin beside it, never behind it */
+    m.tube([[0, -.3, 0, .125], [.03, .9, .01, .105], [-.01, 1.9, -.01, .095], [.01, top + .16, 0, .085]], (u, v) => mixp(tone(HUE.oak, .84 + .3 * nz(u * 6, v * 9 + s.x)), PAL.moss, max(0, .55 - v * 2.6)), { nu: 9, nv: 12, rough: .12, end: HUE.cut }); m.at(.01, top + .20, 0, .5, .05, .04); m.sheet(9, 3, (u, v) => { const a = -u * 6.2832, w = v * .24; return [cos(a) * w, .20 * (1 - v) ** 1.2 - .02 * sin(a * 4) * v, sin(a) * w]; }, (u, v) => tone(HUE.straw, .84 + .24 * nz(u * 22, v * 3)), { flip: true, pole: [0, 1, 0] }); m.out();
+    for (let i = 0; i < 6; i++) { const a = i * 1.05 + Q() * .4, k = .13 + Q() * .09; m.rock(cos(a) * .24, k * .3, sin(a) * .24, [k * 1.15, k * .8, k], i + 9, PAL.stone, .6, .6, 1); } for (let i = 0; i < 3; i++) tuft(m, Q, cos(i * 2.1) * .3, sin(i * 2.1) * .3, 5, .3);
+    s.arms.forEach(([, dx, dz], i) => { const c = tone(PLANK[(i + Math.abs(s.x | 0)) % 3], .92 + Q() * .14), H = x => TALL / 2 * min(1, max(.04, (LEN - x) / .22)) * (1 + .02 * sin(x * 5 + i)), X = u => -.26 + u * (LEN + .26); m.at(0, top - .02 - i * .46, 0, Math.atan2(-dz, dx), 0, cant[i]);
+      for (const f of [1, -1]) m.sheet(12, 2, (u, v) => [X(u), (v - .5) * 2 * H(X(u)), f * .036], (u, v) => tone(c, .90 + .2 * nz(u * 9 + i, v * 3)), { flip: f < 0 }); for (const f of [1, -1]) m.sheet(12, 1, (u, v) => [X(u), f * H(X(u)), (.5 - v) * .072 * f], tone(c, f > 0 ? 1.14 : .8), { flip: f < 0 }); m.sheet(1, 1, (u, v) => [-.26, (v - .5) * TALL, (u - .5) * .072], HUE.cut); m.out();
+      const y = top - .02 - i * .46; for (const d of [-.07, .07]) m.tube([0, 1, 2, 3, 4, 5, 6].map(k => [cos(k * 1.0472) * .115, y + d + .02 * sin(k * 1.0472), sin(k * 1.0472) * .115, .014]), HUE.straw, { nu: 4, nv: 9, cap: false }); });
+    const P = [], N = [], U = [], I = []; s.arms.forEach(([name, dx, dz], i) => { const a = Math.atan2(-dz, dx), y = top - .02 - i * .46, cc = Math.cos(cant[i]), sc = Math.sin(cant[i]), k = names.indexOf(name), u0 = (k % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - (k / COLS | 0) * ROW / c.height, v0 = v1 - ROW / c.height;
+      const ca = Math.cos(a), sa = Math.sin(a), at = (x0, y0, z) => { const x = x0 * cc - y0 * sc, yy = x0 * sc + y0 * cc; P.push(x * ca + z * sa, y + yy, -x * sa + z * ca); }, h = TALL / 2 - .012, x0 = .135, x1 = LEN - .215; for (const f of [1, -1]) { const b = P.length / 3, z = f * .040; at(x0, -h, z); at(x1, -h, z); at(x1, h, z); at(x0, h, z); for (let q = 0; q < 4; q++) N.push(f * sa, 0, f * ca); const l = f > 0 ? u0 : u1, r = f > 0 ? u1 : u0; U.push(l, v0, r, v0, r, v1, l, v1); f > 0 ? I.push(b, b + 1, b + 2, b, b + 2, b + 3) : I.push(b, b + 2, b + 1, b, b + 3, b + 2); } });
     const g = new THREE.BufferGeometry(), v = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(v * 3).fill(1), 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(new Float32Array(v * 4).map((_, i) => i % 4 === 3 ? 1 : i % 4 === 0 ? L.plain : 0), 4)); g.setIndex(I);
     const o = new THREE.Group(), a = new THREE.Mesh(m.geo(), wood), b = new THREE.Mesh(g, face); a.castShadow = a.receiveShadow = b.receiveShadow = true; o.add(a, b); o.position.set(s.x, hAt(s.x, s.z), s.z); o.updateMatrixWorld(true); for (const q of [o, a, b]) q.matrixAutoUpdate = false; return o;
   }
