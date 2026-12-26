@@ -38,7 +38,7 @@ function trunk(mb, h, r, lean, R, col = 0x6b4a34, limbs = []) {
   const e = pts[5]; for (const b of limbs) mb.tube([e, [lerp(e[0], b[0], .5), lerp(e[1], b[1], .35), lerp(e[2], b[2], .5)], [b[0], b[1], b[2]]], t => r * (.6 - .42 * t), C(col), L.bark, 6);
 }
 const S = {};
-export function makeFlora(wood, stone) {
+export function makeFlora(wood, stone, block = stone) {
   const leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true, low: true });
   const out = {}, tree = (name, seed, f) => { const R = rng(seed), a = new MB(seed), b = new MB(seed); f(a, b, R); (out[name] ??= []).push([[(a.pen || a).geo(), wood], [b.geo(), leafM]]); };
   const twig = surf('leaf', { nocut: true }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, leafM]]);
@@ -66,7 +66,7 @@ export function makeFlora(wood, stone) {
   out.lily = [[[pads(), wood]]];
   out.herb = [[[moonbell(12), cover]]];
   /* chiselled rocks */
-  const rockM = stone; out.rock = [];
+  const rockM = block; out.rock = [];
   for (let s = 0; s < 5; s++) out.rock.push([[boulder(200 + s, s < 3 ? .8 : .3), rockM]]);
   out.mats = { leafM, wood, grassM, rockM, herbM: stone, cover };
   return out;
