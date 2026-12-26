@@ -45,12 +45,19 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 - Sharing: a player can share their land, a house and the restaurant with friends. Everyone who shares a place owns it, can edit it at the same time, and keeps a copy in their own save. Restaurant takings are split.
 
-- Night and weather follow the longest-standing player. Whoever sleeps moves the night on for everyone.
+- Night and weather follow the longest-standing player. The night passes once everybody who is there has gone to bed.
 - The Hollow: one shared layout per floor. The first player on a floor moves the zombies; if they leave, the next takes over. Everyone present is paid for each kill. Crystals and chests are per player.
 - Kitchens: pans, board and mats are shared, using a version number per station. The owner's game runs the guests and the takings; a friend who serves keeps the tip.
 - Land and rooms are sent in pieces only while a friend is looking at them.
 - Neighbours, market spirits, stalls, shrines and gathering are shared while friends are together.
 - Eggs, companions, treasure, rune chests and trades are per player. Friends see each other's companions.
+
+## Your house
+
+- A new world starts on your land beside a small cottage with a mat and a chest. The house grows in six stages: small cottage, side room, porch, pantry, guest room, tower lamp. `homes.js` holds what each stage needs, its footprint and what it opens. Bring wood, stone and coins to the board next to it, do one other thing (meet neighbours, open the restaurant, earn stars, friendship, shrines), then sleep: the neighbours build it by morning.
+- Stages: a parcel in the chest each morning; breakfast that helps all day; evening visitors on the porch and cushions for the dogs; a pantry that sends food to the restaurant and a garden that gives more; a guest; a lamp that can be seen from anywhere.
+- The house is an item on the land (`home0` to `home5`), its room is `S.rooms[999999]`, the rest is `S.home`. `mendHome` gives older worlds a small cottage on free squares. It cannot be let or sold. Furniture stays where it was when the room grows.
+- Sleeping together: with friends around, the night passes only when everybody is in bed (`bed.js`). Whoever waits sees for whom and can get up. Two fit in one bed, a visitor may use the bed of the host, and everybody wakes to the same hour and weather.
 
 ## Day and night
 
@@ -109,6 +116,8 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `lands.js` the whole country as plain numbers: 480 x 480 m, regions, roads, brooks, pools, 21 bridges, islands, and a half-metre grid of the distance to the nearest road. `ground.js` turns that into heights, tiles and walls. `regions.js` plants and settles everything outside the old island, with models from `farwares.js`, moods from `farmood.js` and spans from `bridges.js`. New things to gather go to the end of `world.nodes`.
 - `turf.js` the ground sheet in 40 m squares, `meadow.js` grass that grows round the player from a small pool of patches. Far squares, patches, houses and people leave the scene until somebody comes near.
 - `travel.js` waystones, signposts, the clouds over unwalked country, and what the far quiet places do. Saved as `S.ways`, `S.fog`, `S.spotN`; `mendTravel` fills them in for older worlds. `mendLand` in `land.js` lays an old 22 x 22 plot out on the 52 x 30 one.
+- `homes.js` the six stages in numbers, `homegeo.js` how they look outside, `homelife.js` living there: building site, morning, porch, pantry, lamp. `homesite.js` the pile and scaffolding, `homeroom.js` how a room grows, `homeware.js`, `homewalls.js` the furniture that comes with it, `outlook.js` the view through its windows and door, `bed.js` going to bed together.
+- `signs.js` signposts at the forks and city gates: it follows the roads in `lands.js` to say which way each place lies.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.
 - `share.js` places owned together and how two edits are merged.
 - `arms.js` the nine weapons: numbers, shapes, icons, and joining one to a body so it costs no extra draw. `moves.js` how each is swung and held. `brawl.js` whom it reaches and the light it makes. `armory.js` finding, forging, choosing. A new weapon is an entry in `ARMS`, a shape, a move, a `SHOW` and a sound in `sfx.arm`; append it at the end, its place in the list is what friends are sent.

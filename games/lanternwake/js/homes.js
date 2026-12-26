@@ -7,7 +7,7 @@ const LW = 52, LD = 30;
 /* foot: metres outside, room: metres inside, need: what the pile takes, opens: what one feels the morning after */
 export const STAGES = [
   { id: 'home0', n: 'Small cottage', a: 'a small cottage', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
-  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
+  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 9, stone: 4, coins: 25 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
   { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
   { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
   { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 72, stone: 50, coins: 840 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
@@ -126,13 +126,13 @@ export const boon = (S, night, dish) => !!S.home && S.home.ate === night && S.ho
 /* ---- the room ---- */
 /* pieces every stage brings, with the corner they like best. They may be moved, never sold */
 const BRINGS = [
-  [['mat', 0, 0, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0]],
-  [['stove', 4, 0, 0], ['fern', 0, 5, 0]],
-  [['rug', 3, 3.5, 0], ['ikebana', 7.5, 0, 0], ['tansu', 0, 3, 1], ['scroll', 0, 3.25, 1]],
-  [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0], ['long', 6.5, 2, 0], ['bonsai', 0, 6.5, 0]],
+  [['mat', 0, 0, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0], ['rug', 2.5, 2.5, 0], ['herbs', 3, 0, 0], ['cloth', 0, .5, 1], ['pegs', 4.5, 1, 3]],
+  [['stove', 4, 0, 0], ['fern', 0, 5, 0], ['wshelf', 5.5, 4.5, 3]],
+  [['runner', 5.5, 3, 0], ['ikebana', 0, 4, 0], ['tansu', 0, 3, 1], ['scroll', 4.5, 0, 0]],
+  [['pantry', 6.5, 0, 0], ['lampF', 9.5, 0, 0], ['long', 6.5, 2, 0], ['bonsai', 0, 6.5, 0], ['kite', 0, 4, 1]],
   /* paper walls make a room of its own in the corner, with a way in beside the wall */
-  [['part', 7.5, 5, 0], ['part', 7, 5, 1], ['part', 7, 7, 1], ['guest', 9, 6, 0], ['andonI', 8, 6, 0], ['shelf', 8, 0, 0], ['bamboo', 10.5, 0, 0]],
-  [['ladder', 11, 0, 0], ['irori', 3, 7, 0], ['pend', 3.25, 7.75, 0], ['cat', 5, 7, 0], ['koto', 0, 8.5, 1], ['maple', 11, 3, 0]],
+  [['part', 7.5, 5, 0], ['part', 7, 5, 1], ['part', 7, 7, 1], ['guest', 9, 6, 0], ['andonI', 8, 6, 0], ['shelf', 8, 0, 0], ['bamboo', 10.5, 0, 0], ['kotatsu', 2, 5, 0], ['scroll', 10.5, 5.5, 3]],
+  [['ladder', 11, 0, 0], ['irori', 1, 7.5, 0], ['rug', .75, 7.25, 0], ['pend', 1.25, 8.25, 0], ['cat', 3.25, 8, 0], ['koto', 0, 5.5, 1], ['maple', 11, 3, 0]],
 ];
 export const OWN = ['mat', 'keep', 'stove', 'pantry', 'guest', 'ladder'];
 /* add what a stage brings to a room that may already be full of things. put(room, piece, w, d) finds the nearest free place, or null */

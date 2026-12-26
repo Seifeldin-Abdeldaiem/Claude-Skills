@@ -6,6 +6,7 @@ import { Crowd } from './chars.js';
 import { MB, C, L, hyp } from './mb.js';
 import { chochin } from './build.js';
 import { ic, I } from './icons.js';
+import { askew } from './homeroom.js';
 import { initOutlook } from './outlook.js';
 import { FURN, TABS, WALLS, FLOORS, size, model, cosiness, cosyStars, shell } from './decor.js';
 import { ST, dish, cakes, batter, cakeRaw, cakeBurnt, butterGeo, CAKE_Y, fishRaw, riceStage, kitchen, kettle, potSoup, tray, hands } from './food.js';
@@ -48,7 +49,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
     lights = room.eat ? [[-2.8, 2.35, -3.3], [0, 2.35, -3.3], [2.8, 2.35, -3.3]].map(([x, y, z]) => ({ x, y, z, c: [1, .70, .50], i: 1.35, r: 7.5, free: true })).concat({ x: 2.05, y: 1.2, z: -4.8, c: [1, .36, .10], i: 1.1, r: 3, free: true }) : [{ x: 0, y: 2.4, z: 0, c: [1, .68, .38], i: 2.4, r: 8, free: true }];
     if (room.eat) { if (E.stars) lights.push({ x: 0, y: 2.3, z: -1.7, c: [1, .70, .46], i: .2 + E.stars * .08, r: 5, free: true }); if (E.stars > 1) for (const x of [-4.8, 4.8]) lights.push({ x, y: 2.4, z: 1.6, c: [1, .62, .34], i: .6, r: 5, free: true }); if (E.stars > 4) lights.push({ x: 0, y: 2.3, z: 1.35, c: [1, .72, .44], i: .8, r: 6, free: true }); if (E.tools.includes('oven')) lights.push({ x: 6.5, y: 1.1, z: -4.3, c: [1, .42, .14], i: .9, r: 3, free: true }); }
     { const q = outlook.u.uHor.value; lights.push({ x: 0, y: 1.6, z: room.d / 2 - .6, c: room.eat ? [.45, .62, .8] : [q.r ** 2.2 + .1, q.g ** 2.2 + .1, q.b ** 2.2 + .12], i: room.eat ? .7 : 1, r: 4, free: true }); }
-    D.items.forEach((it, k) => { const F = FURN[it[0]]; if (!F) return; const [cx, cz] = xz(it), r = it[3], m = mesh(model(it[0]), cx, 0, cz); m.rotation.y = r * Math.PI / 2; m.userData.k = k; if (F.hang) m.castShadow = false; furn.add(m);
+    D.items.forEach((it, k) => { const F = FURN[it[0]]; if (!F) return; const [cx, cz] = xz(it), r = it[3], m = mesh(model(it[0]), cx, 0, cz); m.rotation.y = r * Math.PI / 2 + (room.eat ? 0 : askew(it, F)); m.userData.k = k; if (F.hang) m.castShadow = false; furn.add(m);
       for (const [x, y, z, c, i, R] of F.li || []) { const [a, b] = spin(x, z, r); lights.push({ x: cx + a, y, z: cz + b, c: [c[0], c[1] * 1.12 + .02, c[2] * 1.3 + .05], i: i * 1.1, r: R, free: true }); }
       if (F.sol !== false) { const s = F.sol || [0, 0, F.w - .1, F.d - .1], [a, b] = spin(s[0], s[1], r), [w, d] = r % 2 ? [s[3], s[2]] : [s[2], s[3]]; solids.push([cx + a - w / 2, cz + b - d / 2, cx + a + w / 2, cz + b + d / 2]); }
       for (const [sx, sz, ry] of F.seats || []) { const [a, b] = spin(sx, sz, r); seats.push({ x: cx + a, z: cz + b, ry: ry + r * Math.PI / 2, tx: cx + a * .42, tz: cz + b * .42, y: it[0] === 'kotatsu' ? .45 : .41, who: null }); }
