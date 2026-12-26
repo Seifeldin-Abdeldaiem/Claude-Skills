@@ -4,6 +4,7 @@ import { U } from './gfx.js';
 import { LAND } from './world.js';
 import { ic, I } from './icons.js';
 import { sfx } from './audio.js';
+import { LAIRS, spoil } from './lairdata.js';
 import { HOME_CAT, freshHouse, settle, mendSite } from './homes.js';
 
 const W = [1, .5, .17], AM = [1, .62, .27], R = [1, .3, .13], lamp = (x, y, z, c, i, r) => [{ x, y, z, c, i, r }];
@@ -40,9 +41,10 @@ export const CAT = {
   barrel: { n: 'Barrel', t: 'Decor', m: 'barrel', w: 1, d: 1, cost: { wood: 2 } },
   crate: { n: 'Crates', t: 'Decor', m: 'crate', w: 1, d: 1, cost: { wood: 2 } },
   g0: { n: 'Grass', t: 'Ground', g: 0, cost: {} }, g1: { n: 'Gravel path', t: 'Ground', g: 1, cost: {} }, g2: { n: 'Cobbles', t: 'Ground', g: 2, cost: {} }, g3: { n: 'Sand', t: 'Ground', g: 3, cost: {} }, g4: { n: 'Tilled soil', t: 'Ground', g: 4, cost: {} },
+  ...Object.fromEntries(LAIRS.map(l => ['st_' + l.id, { n: l.boss[1].n, t: 'Trophies', m: 'st_' + l.id, w: 2, d: 2, need: l.id, cost: { stone: 6 } }])),
   ...HOME_CAT,
 };
-const TABS = ['Homes', 'Garden', 'Lights', 'Decor', 'Ground'], SW = ['#6f8a3a', '#b08c66', '#a8a096', '#d8b684', '#6a452e'];
+const TABS = ['Homes', 'Garden', 'Lights', 'Decor', 'Trophies', 'Ground'], SW = ['#6f8a3a', '#b08c66', '#a8a096', '#d8b684', '#6a452e'];
 export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0], freshHouse()], g: '0'.repeat(LAND.w * LAND.d), rent: 0 });
 /* The plot used to be 22 x 22 from the same corner. Its ground is one long row of digits, so an old row has to be laid out again on the wider plot. */
 export function fitGround(g) {
@@ -109,10 +111,10 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   cam.frame = (look, goal, y) => { hide += (hidden - hide) * .2; const k = cam.zoom * .82, D = 26.7 * k, dz = hide * Math.tan(camera.fov * Math.PI / 360) * D / .786 * .96; look.set(cam.x, y, cam.z + dz); return goal.set(cam.x, y + 21 * k, cam.z + dz + 16.5 * k); };
   function draw() {
     if (!on) return;
-    thumbs ??= Object.fromEntries(Object.entries(CAT).filter(([, c]) => c.m).map(([id, c]) => [id, gfx.thumb([...world.models(c.m), ...(c.crop ? world.models(c.crop + '0') : [])], 144).toDataURL()]));
+    thumbs ??= {}; for (const [id, c] of Object.entries(CAT)) if (c.m && !thumbs[id] && (c.need ? tab === 'Trophies' && spoil(S, c.need) : 1)) thumbs[id] = gfx.thumb([...world.models(c.m), ...(c.crop ? world.models(c.crop + '0') : [])], 144).toDataURL();
     const pc = tab === 'Ground', el = $('build');
     el.innerHTML = `<div class="tabs" role="tablist">${TABS.map(t => `<button role="tab" aria-selected="${t === tab}" data-t="${t}">${t}</button>`).join('')}<span class="sp"></span><button data-a="turn" ${sel && !pc ? '' : 'disabled'}>Rotate <kbd>R</kbd></button><button data-a="clear" aria-pressed="${tool === 'clear'}">Remove <kbd>X</kbd></button><button data-a="put" class="put" ${sel ? '' : 'disabled'}>Place</button><button data-a="done" class="go">Done</button></div>
-      <div class="cards">${Object.entries(CAT).filter(([, c]) => c.t === tab).map(([id, c]) => `<button class="card ${sel === id ? 'sel' : ''} ${has(c.cost) ? '' : 'poor'}" data-id="${id}">${c.m ? `<img alt="" src="${thumbs[id]}">` : `<b class="sw" style="background:${SW[c.g]}"></b>`}<span>${c.n}</span><small>${costText(c.cost) || 'Free'}</small></button>`).join('')}</div>${side()}
+      <div class="cards">${Object.entries(CAT).filter(([, c]) => c.t === tab && !(c.need && !spoil(S, c.need))).map(([id, c]) => `<button class="card ${sel === id ? 'sel' : ''} ${has(c.cost) ? '' : 'poor'}" data-id="${id}">${c.m ? `<img alt="" src="${thumbs[id]}">` : `<b class="sw" style="background:${SW[c.g]}"></b>`}<span>${c.n}</span><small>${costText(c.cost) || 'Free'}</small></button>`).join('') || '<p class="dim">Beat the ruler of a lair, and its statue is yours to put up here.</p>'}</div>${side()}
       <p class="tip">${moving ? tap('Click to set it down. Esc puts it back.') : sel ? (pc ? 'Drag to paint the ground.' : CAT[sel].rent ? `Earns ${CAT[sel].rent} ${ic('coin')} a minute, collected at the box by your gate.` : CAT[sel].crop ? 'Grows back after each harvest.' : tap('Click your land to place it.')) : tool === 'clear' ? tap('Click a piece to remove it. Half its cost comes back.') : 'Choose a piece, or pick one on your land to move it.'}</p>`; hidden = Math.min(.62, el.offsetHeight / innerHeight);
   }
   $('build').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const { t, id, a } = b.dataset; if (t) { tab = t; pick(null); } else if (id) { if (sel === id) pick(null); else { rot = 0; pick(id); } } else if (a === 'turn') turn(); else if (a === 'clear') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); } else if (a === 'put') place(); else if (a === 'done') toggle(false); const c = $('build').querySelector('.card.sel'); c?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });

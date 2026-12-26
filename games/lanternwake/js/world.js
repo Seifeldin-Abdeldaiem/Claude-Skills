@@ -1,4 +1,6 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
+import { LAIRS } from './lairdata.js';
+import { statueGeo, plinthGeo } from './lairs.js';
 import { stall } from './stallwares.js';
 import { boat, floatLantern } from './waterwares.js';
 import * as SW from './streetwares.js';
@@ -304,6 +306,7 @@ export function buildWorld(gfx, extraLights) {
 
   weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); move({ B, hAt, shapes, solid, own, idx, lights, nodes });
  verge({ B, nodes }); reshape(G0, { B, statics, hAt, tile, solid, own, T });
+  for (const l of LAIRS) { block(l.dx, l.dz, 2.9, 2.9, 1.45); shade(l.dx, l.dz, 1.9, 1.7, .8); const c = [l.c >> 16 & 255, l.c >> 8 & 255, l.c & 255].map(v => (v / 255) ** 1.6), s = Math.sin(l.ry), q = Math.cos(l.ry); light(l.dx + s * 1.1, 1.3, l.dz + q * 1.1, c, 1.7, 7, true); }
 
 
 
@@ -390,13 +393,13 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- the player's buildings ---- */
   let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
-  const models = id => B.kinds[id].meshes, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] }; Object.assign(SPEC, OWNHOME);
+  const models = id => { if (!B.kinds[id] && id.startsWith('st_')) { const i = LAIRS.findIndex(l => 'st_' + l.id === id); B.kind(id, [[statueGeo(i), solidM], [plinthGeo(i), solidM]]); } return B.kinds[id].meshes; }, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] }; Object.assign(SPEC, OWNHOME);
   function setLand(land, CAT, now) {
     const built = [], put = (m, x, y, z, ry, s) => { const h = { name: m, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), lq.setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s)), color: null }; built.push(h); return h; }; if (landHerd) detail.drop(landHerd); landHerd = null; landLights = []; const fires = [], grown = {}, covered = new Set(), { x: X, z: Z, w: LW, d: LD } = LAND;
     for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].land) { grown[nodes[i].x + ',' + nodes[i].z] = nodes[i].until; nodes.splice(i, 1); } for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].land) npcs.splice(i, 1);
     for (let i = 0; i < LW; i++) for (let j = 0; j < LD; j++) solid[idx(X + i + .5, Z + j + .5)] = own[idx(X + i + .5, Z + j + .5)] = 0; for (let i = 0; i < LW * 2; i++) for (let j = 0; j < LD * 2; j++) occ[((Z + H) * 2 + j) * SN + (X + H) * 2 + i] = 0;
     for (const [id, x, z, r] of land.items) {
-      const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = hAt(cx, cz), ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
+      const c = CAT[id]; if (!c) continue; if (c.need) models(c.m); const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = hAt(cx, cz), ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
       const co = Math.cos(ry), si = Math.sin(ry), sm = SPEC[c.m]?.smoke; if (sm) fires.push([cx + sm[0] * co + sm[2] * si, y + sm[1], cz - sm[0] * si + sm[2] * co]); for (const l of [...(SPEC[c.m]?.li || []), ...(c.li || [])]) landLights.push({ x: cx + l.x * co + l.z * si, y: l.y + y - BASE, z: cz - l.x * si + l.z * co, c: l.c, i: l.i, r: l.r, free: !!c.li });
       const pad = c.pad ?? 0; if (c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!c.core || (i >= pad && j >= pad && i < w - pad && j < d - pad)) solid[idx(X + x + i + .5, Z + z + j + .5)] = own[idx(X + x + i + .5, Z + z + j + .5)] = 1;
       if (c.shade) shade(cx, cz, w * c.shade, d * c.shade, c.tall ?? (c.rent ? 1 : .5)); if (c.w * c.d > 1 || c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) covered.add((z + j) * LW + x + i);
