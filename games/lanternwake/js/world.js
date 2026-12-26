@@ -2,6 +2,7 @@
 import { quay } from './nature.js';
 import { sleepingLamp } from './beasts.js';
 import * as THREE from 'three';
+import { bluff } from './rocks.js';
 import { MB, C, L, rng, noise, Batcher, clamp, lerp, tint, smooth } from './mb.js';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { makeFlora } from './flora.js';
@@ -101,9 +102,10 @@ export function buildWorld(gfx, extraLights) {
   const block = (x, z, w, d, r = 0, sw = w, sd = d) => { shape(x, z, sw / 2, sd / 2, r); for (let a = Math.floor(x - w / 2); a < x + w / 2; a++) for (let b = Math.floor(z - d / 2); b < z + d / 2; b++) if (inside(a, b)) solid[idx(a + .5, b + .5)] = 1; };
   const free = (x, z, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (!inside(x + a, z + b)) return false; const i = idx(x + a, z + b), t = tile[i]; if (solid[i] || t === T.water || t === T.road || t === T.paving || t === T.wood) return false; } return true; };
   const pick = (n, k) => k + (R() * F[k].length | 0), jit = () => { const v = .8 + R() * .4, w = (R() - .5) * .22; return [v * (1 + w), v, v * (1 - w)]; };
+  [0, 1, 2].forEach(k => B.kind('bluff' + k, [[bluff(k), F.mats.rockM]], {}));
   const plant = (k, x, z, s, ry = R() * 6.28) => B.add(pick(0, k), x, hAt(x, z), z, s, ry, k === 'rock' ? null : jit());
   const tree = (k, x, z, s) => { if (vista(x, z)) return plant(R() < .5 ? 'fern' : 'bush', x, z, .7); const h = plant(k, x, z, s); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); return h; };
-  const rockAt = (x, z, s, sy = 1, solidR = 1) => { const h = B.add(pick(0, 'rock'), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.28); if (solidR) { block(x, z, Math.min(2.4, s * 1.5), Math.min(2.4, s * 1.5), s * .62); shade(x, z, s * 1.4, s * 1.2, .9); } return h; };
+  const rockAt = (x, z, s, sy = 1, solidR = 1) => { const h = B.add(s > 1.15 ? 'bluff' + (R() * 3 | 0) : pick(0, 'rock'), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.28); if (solidR) { block(x, z, Math.min(2.4, s * 1.5), Math.min(2.4, s * 1.5), s * .62); shade(x, z, s * 1.4, s * 1.2, .9); } return h; };
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
@@ -228,7 +230,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- the Hollow's mouth ---- */
   { const { x, z } = CAVE, y = hAt(x, z); geoAt(A.hollowMouth(), x, y, z);
-    for (const [ox, oz, s, sy] of [[-4.4, -2.2, 3.0, 1.35], [4.5, -2.3, 3.1, 1.3], [0, -4.6, 4.6, 1.15], [-6.8, -.6, 1.8, 1], [7, -.4, 1.9, 1.1], [-3.2, -5.2, 3.4, 1.4], [3.6, -5.6, 3.6, 1.5]]) B.add('rock' + (R() * 5 | 0), x + ox, y + s * .5, z + oz, [s, s * sy, s], R() * 6); block(x, z - 3.4, 17, 4); shade(x, z - 3.6, 15, 4); light(x, 2, z + .8, [.25, 1, .5], 4, 11, true);
+    for (const [ox, oz, s, sy] of [[-4.4, -2.2, 3.0, 1.35], [4.5, -2.3, 3.1, 1.3], [0, -4.6, 4.6, 1.15], [-6.8, -.6, 1.8, 1], [7, -.4, 1.9, 1.1], [-3.2, -5.2, 3.4, 1.4], [3.6, -5.6, 3.6, 1.5]]) B.add('bluff' + (R() * 3 | 0), x + ox, y + s * .5, z + oz, [s, s * sy, s], R() * 6); block(x, z - 3.4, 17, 4); shade(x, z - 3.6, 15, 4); light(x, 2, z + .8, [.25, 1, .5], 4, 11, true);
     for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = 6 + R() * 20, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d * .9; if (!free(px, pz, 1) || (pz > z - 1 && Math.abs(px - x) < 5) || roadDist(px, pz) < 3.4) continue; const s = .5 + R() * (d > 13 ? 1.8 : .9), h = rockAt(px, pz, s, .8 + R() * .6); if (i % 7 === 0) node('stone', px, pz, [h], 1.4 + s); }
     kind('grave', A.gravestone()); for (let i = 0; i < 60; i++) { const px = x - 13 + R() * 26, pz = z + 6 + R() * 11; if (free(px, pz, 0) && roadDist(px, pz) > 2.6) { B.add('grave', px, hAt(px, pz), pz, .8 + R() * .5, (R() - .5) * .5, null, 0, (R() - .5) * .25); block(px, pz, .7, .5); if (i % 6 === 0) light(px, .4, pz + .5, [.2, .9, .6], .9, 4, true); } } for (const k of [-3.4, 3.4]) toro(x + k, z + 2.4); }
 
@@ -367,8 +369,8 @@ export function buildWorld(gfx, extraLights) {
     for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].land) { grown[nodes[i].x + ',' + nodes[i].z] = nodes[i].until; nodes.splice(i, 1); } for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].land) npcs.splice(i, 1);
     for (let i = 0; i < LW; i++) for (let j = 0; j < LD; j++) solid[idx(X + i + .5, Z + j + .5)] = own[idx(X + i + .5, Z + j + .5)] = 0; for (let i = 0; i < LW * 2; i++) for (let j = 0; j < LD * 2; j++) occ[((Z + H) * 2 + j) * SN + (X + H) * 2 + i] = 0;
     for (const [id, x, z, r] of land.items) {
-      const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = BASE, ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
-      const co = Math.cos(ry), si = Math.sin(ry), sm = SPEC[c.m]?.smoke; if (sm) fires.push([cx + sm[0] * co + sm[2] * si, y + sm[1], cz - sm[0] * si + sm[2] * co]); for (const l of [...(SPEC[c.m]?.li || []), ...(c.li || [])]) landLights.push({ x: cx + l.x * co + l.z * si, y: l.y, z: cz - l.x * si + l.z * co, c: l.c, i: l.i, r: l.r, free: !!c.li });
+      const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = hAt(cx, cz), ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
+      const co = Math.cos(ry), si = Math.sin(ry), sm = SPEC[c.m]?.smoke; if (sm) fires.push([cx + sm[0] * co + sm[2] * si, y + sm[1], cz - sm[0] * si + sm[2] * co]); for (const l of [...(SPEC[c.m]?.li || []), ...(c.li || [])]) landLights.push({ x: cx + l.x * co + l.z * si, y: l.y + y - BASE, z: cz - l.x * si + l.z * co, c: l.c, i: l.i, r: l.r, free: !!c.li });
       const pad = c.pad ?? 0; if (c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!c.core || (i >= pad && j >= pad && i < w - pad && j < d - pad)) solid[idx(X + x + i + .5, Z + z + j + .5)] = own[idx(X + x + i + .5, Z + z + j + .5)] = 1;
       if (c.shade) shade(cx, cz, w * c.shade, d * c.shade, c.tall ?? (c.rent ? 1 : .5)); if (c.w * c.d > 1 || c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) covered.add((z + j) * LW + x + i);
       if (c.crop) { const cg = []; for (const [q, e] of c.crop === 'rice' ? [[-.5, -.5], [0, -.5], [.5, -.5], [-.5, 0], [0, 0], [.5, 0], [-.5, .5], [0, .5], [.5, .5]] : [[-.4, -.4], [.4, -.4], [0, 0], [-.4, .4], [.4, .4]]) cg.push(put(c.crop + '0', cx + q, y + .12, cz + e, q * 9 + e * 5, 1)); const until = grown[cx + ',' + cz] || 0; nodes.push({ type: c.crop, x: cx, z: cz, handles: cg, r: 2, until, land: true, n: crop(land) }); }

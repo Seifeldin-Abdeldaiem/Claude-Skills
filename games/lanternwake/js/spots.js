@@ -50,7 +50,9 @@ export const flowM = (pool) => new THREE.ShaderMaterial({ transparent: true, dep
   fragmentShader: `precision highp float; varying vec2 u,f; varying vec3 w; uniform float uTime,uSize; uniform vec3 uAmb; uniform sampler2D uLFA,uNz; ${VT}
     void main(){ vec3 E=texture2D(uLFA,w.xz/uSize+.5).rgb; E/=1.+.5*max(E.r,E.g); ${pool ? `
       float r=length(u-.5)*2.; float n=vt(w.xz*2.+uTime*.4)*.6+vt(w.xz*5.-uTime*.6)*.4; float ring=sin((r-uTime*.12)*34.+n*4.)*.5+.5; vec3 c=mix(vec3(.03,.16,.17),vec3(.01,.05,.07),smoothstep(1.,.2,r)); c+=vec3(.20,.30,.34)*smoothstep(.70,1.05,n+ring*.18)*.4; c=c*(uAmb*8.+E*1.3)+E*pow(n,5.)*.8; gl_FragColor=vec4(c,.86*smoothstep(1.,.94,r+n*.03));` : `
-      float s=vt(vec2(u.x*9.,u.y*1.1-uTime*2.4))*.55+vt(vec2(u.x*26.,u.y*2.2-uTime*3.6))*.45; float e=smoothstep(0.,.16,u.x)*smoothstep(1.,.84,u.x); float foam=smoothstep(.35,.75,s+f.x*.38); vec3 c=mix(vec3(.05,.17,.20),vec3(.62,.76,.84),foam*(.35+.65*f.x)); c*=uAmb*7.+E*1.1; gl_FragColor=vec4(c,e*mix(.62,.95,foam)*smoothstep(0.,.8,u.y));`} }` });
+      /* painted in strands: a ragged outline, a few long dark gaps, bright strokes that slide down over them */
+      float a=.5-abs(u.x-.5),st=mix(.35,1.,f.x),y1=u.y*mix(.9,.22,f.x)-uTime*mix(.8,.62,f.x); float r1=vt(vec2(u.x*7.,y1)),r2=vt(vec2(u.x*19.+5.,y1*1.7+3.)),r3=vt(vec2(u.x*46.,y1*2.6)); float rag=vt(vec2(u.x*5.+20.,u.y*.35-uTime*.5))*.16+r2*.10; float e=smoothstep(rag,rag+.07,a);
+      float body=r1*.6+r2*.4; vec3 c=mix(vec3(.17,.27,.43),vec3(.42,.56,.70),smoothstep(.34,.46,body)); c=mix(c,vec3(.86,.88,.90),smoothstep(.55,.62,body*.7+r3*.3)*st); float gap=smoothstep(.30,.22,r1*.7+r3*.3); c*=uAmb*6.2+E*1.1; gl_FragColor=vec4(c,e*mix(.94,.30,gap)*mix(.72,1.,f.x)*smoothstep(0.,.8,u.y));`} }` });
 
 export function buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, rockAt, plant, R, lant, DECK, mergedCords }) {
   const at = id => SPOTS.find(s => s.id === id), out = {}, ground = (x, z) => hAt(x, z), WOOD = C(0x6b4632), DARK = C(0x35231c), STONE = C(0x8f9098);

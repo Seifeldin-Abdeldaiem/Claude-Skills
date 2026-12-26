@@ -4,6 +4,7 @@ import { Pen, PAL, pair, mixp, tone, nz, rng, clamp, lerp, ss, hypot, min, max, 
 import { cellUV, CELL } from './tex.js';
 
 export const LEAVES = {
+  pine: [pair('#7d9a5e', '#2f5254'), pair('#aeb866', '#4b6c58'), pair('#5b8062', '#274650')],
   maple: [pair('#f59a4d', '#8d3f50'), pair('#fdc067', '#a9544d'), pair('#dc6640', '#6b2f4a')], gold: [pair('#f0c558', '#8f6a48'), pair('#fbdc83', '#a88152'), pair('#d79a45', '#76504a')],
   oak: [pair('#a9b45c', '#3f5f55'), pair('#cdc870', '#5a7758'), pair('#7f9a55', '#2f4c50')], sakura: [pair('#fbc5a8', '#a86a7c'), pair('#ffe0c2', '#c08a8c'), pair('#ee9f86', '#8a4f68')],
   bush: [pair('#9aac58', '#39584f'), pair('#bcc06a', '#527056'), pair('#75914f', '#2b484c')], redbush: [pair('#e5814a', '#7d3a4c'), pair('#f5a95c', '#9a4b4c'), pair('#c25a40', '#5e2a46')], azalea: [pair('#f2a088', '#97586c'), pair('#ffceb0', '#b4787c'), pair('#dd7d6c', '#7a4460')],
@@ -23,6 +24,16 @@ export function bentTree(seed, kind, { S = 1, sp = 1, hi = 1, n = 7, wood = PAL.
   for (let i = 0; i < 4; i++) { const a = i * 1.6 + R(), l = .9 + R() * .5; tube([[sin(a) * .14, .38, cos(a) * .14, .17], [sin(a) * .42, .10, cos(a) * .42, .12], [sin(a + .2) * l, -.10, cos(a + .2) * l, .05]], 5, 5); }
   const B = [[1.0 * L, H * 1.52, -.1, 1.25 * sp, .74]]; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * .5, d = (1.35 + R() * .95) * sp, y = H * (1.02 + R() * .42), x = .4 * L + cos(a) * d, z = sin(a) * d; B.push([x, y, z, (.92 + R() * .42) * sp, .52 + R() * .16]); if (i % 2 === 0) { const f = T[3 + (i >> 1) % 2]; tube([[f[0], f[1], f[2], .13], [lerp(f[0], x, .5), lerp(f[1], y, .3), lerp(f[2], z, .5), .085], [x, y - .1, z, .03]], 5, 6); } }
   return [P.geo(), cushions(B.map(q => { const [x, y, z] = at(q[0], q[1], q[2]); return [x, y, z, q[3] * S, q[4] * S]; }), R, LEAVES[kind], 42, .40, 1, 1)];
+}
+/* a hill pine: a bent stem and a few broad soft boughs that hang at the edge, never a cone of spikes */
+export function pineTree(seed) {
+  const R = rng(seed * 7717 + 3), P = new Pen(), H = 5.4 + R() * 1.8, b = (R() - .5) * 1.5, a0 = R() * 6.283, at = t => { const x = b * sin(t * 2.5) * .55 + b * t * t * .5; return [x * cos(a0), t * H, x * sin(a0)]; }, B = []; P.fx = [0, 0, 1, .5];
+  P.tube([[...at(0), .36], [...at(.1), .21], [...at(.3), .16], [...at(.55), .115], [...at(.8), .07], [...at(1), .02]].map((q, i) => i ? q : [q[0], -.4, q[2], q[3]]), bark(PAL.bark), { nu: 8, nv: 12, rough: .3, flute: .06, twist: 1.2 });
+  for (let i = 0; i < 4; i++) { const a = i * 1.6 + R(), l = .6 + R() * .35; P.tube([[sin(a) * .1, .3, cos(a) * .1, .12], [sin(a) * .3, .08, cos(a) * .3, .08], [sin(a) * l, -.1, cos(a) * l, .03]], bark(PAL.bark), { nu: 5, nv: 4 }); }
+  for (let t = 0; t < 6; t++) { const f = t / 5, c = at(.27 + f * .68), r = lerp(1.62, .30, pow(f, .82)) * (.88 + R() * .24), n = t > 4 ? 0 : max(3, 6 - t), g0 = R() * 6.283; B.push([c[0], c[1] + .12, c[2], max(.34, r * .62), max(.22, .42 - f * .12)]);
+    for (let i = 0; i < n; i++) { const g = g0 + i / n * 6.283 + (R() - .5) * .5, l = r * (.66 + R() * .36), x = c[0] + cos(g) * l, z = c[2] + sin(g) * l, y = c[1] - .10 - l * .20 + (R() - .5) * .16; B.push([x, y, z, (.42 + r * .24) * (.85 + R() * .3), .27 + R() * .07]); if (t < 3) P.tube([[c[0], c[1] + .04, c[2], .05], [lerp(c[0], x, .5), y + .12, lerp(c[2], z, .5), .035], [x, y, z, .015]], bark(PAL.bark), { nu: 5, nv: 4 }); } }
+  const p = at(1); B.push([p[0], p[1] + .05, p[2], .20, .34]);
+  return [P.geo(), cushions(B, R, LEAVES.pine, 40, .27, .7, 1)];
 }
 export const shrub = (seed, kind) => { const R = rng(seed * 311 + 5), B = [[0, .38, 0, .62, .44]]; for (let i = 0; i < 3; i++) { const a = i * 2.1 + R(), d = .42 + R() * .2; B.push([cos(a) * d, .26 + R() * .08, sin(a) * d, .42 + R() * .12, .32]); } const P = new Pen(); P.tube([[0, -.05, 0, .06], [.02, .3, 0, .04]], PAL.bark, { nu: 5, nv: 2 }); return [P.geo(), cushions(B, R, LEAVES[kind], 46, .24, .6)]; };
 
