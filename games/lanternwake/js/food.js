@@ -58,8 +58,10 @@ export const kettle = () => make('kettle', m => { m.lathe(0, 0, 0, [[0, 0], [.13
 export const potSoup = () => make('potsoup', m => { m.lathe(0, 0, 0, [[.222, 0], [0, .002]], 30, C(0xb8803e), L.plain, { k: WET }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .05 + (i % 4) * .035; m.lathe(Math.cos(a) * r, .0, Math.sin(a) * r, [[.028, 0], [.026, .008], [.014, .015], [0, .017]], 14, i % 3 ? 0x9a6238 : 0xf4e8c8, L.plain, { k: WET }); } });
 export const tray = () => make('tray', m => { m.lathe(0, 0, 0, [[0, 0], [.17, 0], [.19, .012], [.195, .032], [.185, .032], [.178, .014], [0, .012]], 36, 0x7a2a22, L.wood, { k: 0 }); });
 /* first-person hands in the player's own sleeves */
+/* lamplight bleaches pale skin so close to the eye, so the hands start a little rosier */
+const warmer = c => mixc(c, C(0xc4604e), .44);
 export function hands(l) {
-  const m = new MB(44), sk = C(l.kind === 'person' ? l.skin : l.fur || { fox: 0xe07a30, cat: 0xf2e8dc, bunny: 0xefe7da, tanuki: 0x8d6a4a, frog: 0x7fae4a, bear: 0x6a4a3a, mouse: 0x8f8a90 }[l.kind] || 0xefe7da), pat = L[l.pat] ?? L.cloth, fur = l.kind === 'person' ? L.plain : L.fur;
+  const m = new MB(44), sk = warmer(C(l.kind === 'person' ? l.skin : l.fur || { fox: 0xe07a30, cat: 0xf2e8dc, bunny: 0xefe7da, tanuki: 0x8d6a4a, frog: 0x7fae4a, bear: 0x6a4a3a, mouse: 0x8f8a90 }[l.kind] || 0xefe7da)), pat = L[l.pat] ?? L.cloth, fur = l.kind === 'person' ? L.plain : L.fur;
   for (const s of [-1, 1]) {
     /* a palm under the tray, a thumb over the rim, and four fingers that lie apart, the far one highest so that each shows above the one before it */
     const palm = un(.016, ell(s * .184, -.022, -.012, .023, .019, .046), cone(s * .186, -.022, .03, s * .20, -.055, .13, .025, .031)), LEN = [.121, .110, .114, .128], fing = [0, 1, 2, 3].map(i => { const z = -.056 + i * .0262, y = -.021 - i * .0085, e = LEN[i]; return un(.003, cone(s * .180, y - .001, z + .004, s * (e + .034), y - .005, z - .002, .0115, .0106), cone(s * (e + .034), y - .005, z - .002, s * (e + .013), y - .002, z - .003, .0104, .0095), cone(s * (e + .013), y - .002, z - .003, s * e, y + .003, z - .003, .0094, .0084)); });
