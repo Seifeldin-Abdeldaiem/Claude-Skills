@@ -5,6 +5,7 @@ import { MB, C, L, tint, mixc, clamp } from './mb.js';
 import { ell, cone, line, un, mirror, blob, front } from './sculpt.js';
 import { surf, U } from './gfx.js';
 import { Crowd } from './chars.js';
+import { repaint } from './repaint.js';
 
 /* shoulder, hip, neck and head hinges, knees, tail root, ears, how far the body drops when lying and how steeply it sits */
 const RIG = {
@@ -19,8 +20,8 @@ function lab(o) {
   const body = un(.12, ell(0, .47, .20, .178 * k, .185, .21), ell(0, .475, -.04, .165 * k, .160, .26), ell(0, .485, -.30, .158 * k, .160, .16), ell(0, .40, .27, .115, .13, .13)), neck = cone(0, .58, .26, 0, .80, .44, .135, .108);
   blob(m, un(.10, body, neck), { lo: [-.25, .24, -.50], hi: [.25, .94, .58], res: .040, c: coat, l: L.fur, vr: 2 });
   for (const s of [-1, 1]) {
-    const x = s * .108 * k; blob(m, un(.035, cone(x, .46, .245, x, .24, .235, .082, .052), cone(x, .24, .235, x, .07, .245, .050, .043), ell(x, .038, .275, .054, .038, .074)), { lo: [x - .11, 0, .10], hi: [x + .11, .56, .37], res: .035, c: coat, l: L.fur, k: s < 0 ? 1 : 2 });
-    blob(m, un(.045, ell(x, .42, -.285, .080, .150, .125), cone(x, .33, -.25, x, .175, -.395, .070, .042), cone(x, .175, -.395, x, .06, -.365, .041, .037), ell(x, .036, -.335, .052, .036, .072)), { lo: [x - .12, 0, -.48], hi: [x + .12, .58, -.13], res: .035, c: coat, l: L.fur, k: s < 0 ? 3 : 4 });
+    const x = s * .108 * k; blob(m, un(.035, cone(x, .46, .245, x, .24, .235, .082, .052), cone(x, .24, .235, x, .07, .245, .050, .043), toes(x, .034, .285, .056, .036, .072, .034)), { lo: [x - .11, -.05, .10], hi: [x + .11, .56, .37], res: .029, c: coat, l: L.fur, k: s < 0 ? 1 : 2 });
+    blob(m, un(.045, ell(x, .42, -.285, .080, .150, .125), cone(x, .33, -.25, x, .175, -.395, .070, .042), cone(x, .175, -.395, x, .06, -.365, .041, .037), toes(x, .032, -.325, .053, .034, .070, .034)), { lo: [x - .12, -.05, -.48], hi: [x + .12, .58, -.13], res: .031, c: coat, l: L.fur, k: s < 0 ? 3 : 4 });
   }
   const skull = ell(0, .885, .485, .142, .118, .150), snout = un(.04, ell(0, .842, .615, .086, .066, .105), ell(0, .848, .682, .072, .058, .062)), cheek = mirror(ell(.075, .835, .545, .062, .062, .075)), brow = mirror(ell(.055, .945, .570, .048, .030, .038)), head = un(.055, skull, snout, cheek, brow);
   blob(m, head, { lo: [-.19, .74, .30], hi: [.19, 1.03, .78], res: .027, c: (x, y, z, a, b) => mixc(coat(x, y, z, a, b), grey, (o.grey || 0) * clamp((z - .60) * 9 + (.86 - y) * 5) * clamp((.90 - y) * 16)), l: L.fur, k: 5, vr: 2 });
@@ -29,7 +30,7 @@ function lab(o) {
   const zz = (x, y) => front(head, x, y, .9); m.ball(0, .872, zz(0, .868) + .004, .030, .023, .020, 0x0b0a0c, L.plain, { n: 6, seg: 10, k: 12 }); m.ball(-.008, .888, zz(0, .868) + .017, .008, .005, .005, 0xdfe8f0, L.plain, { n: 3, seg: 6, k: 12, e: .5 });
   eyes(m, zz, .060, .918, .0245, o.iris || 0x5a3418);
   blob(m, mirror(un(.03, ell(.120, .930, .478, .034, .026, .058), ell(.152, .868, .492, .020, .072, .062), ell(.150, .815, .515, .017, .034, .036))), { lo: [-.21, .75, .38], hi: [.21, .99, .60], res: .027, c: (x, y, z, a, b) => mixc(tint(f, .8), hi, clamp(b * .5)), l: L.fur, k: 7 });
-  blob(m, line([[0, .555, -.40], [0, .545, -.55], [0, .53, -.70], [0, .535, -.86]], .062, .024, .03), { lo: [-.1, .44, -.92], hi: [.1, .66, -.34], res: .035, c: coat, l: L.fur, k: 8 });
+  brush(m, [[0, .500, -.33, .060], [0, .528, -.47, .066], [0, .540, -.64, .054], [0, .528, -.76, .043], [0, .540, -.86, .026], [0, .552, -.90, .006]], .016, coat); m.hide = un(.10, body, neck);
   return m;
 }
 /* a proud sausage: long back, deep keel, short bowed legs, ears like petals */
@@ -39,8 +40,8 @@ function dach(o) {
   const body = un(.10, ell(0, .245, .27, .130, .135, .19), ell(0, .245, .02, .116, .112, .27), ell(0, .25, -.30, .118, .118, .20), ell(0, .205, .30, .085, .098, .13)), neck = cone(0, .29, .33, 0, .46, .50, .098, .076);
   blob(m, un(.08, body, neck), { lo: [-.19, .06, -.54], hi: [.19, .58, .61], res: .032, c: coat, l: L.fur, vr: 2 });
   for (const s of [-1, 1]) {
-    const x = s * .092, paw = (a, y) => mixc(f, tan, clamp((.125 - y) * 14)); blob(m, un(.03, cone(x, .215, .30, x * 1.06, .11, .285, .062, .043), cone(x * 1.06, .11, .285, x * 1.12, .045, .30, .042, .038), ell(x * 1.16, .032, .33, .049, .032, .064)), { lo: [x - .10, 0, .19], hi: [x + .10, .28, .41], res: .028, c: paw, l: L.fur, k: s < 0 ? 1 : 2 });
-    blob(m, un(.035, ell(x, .205, -.355, .062, .088, .092), cone(x, .145, -.335, x * 1.04, .080, -.405, .048, .035), cone(x * 1.04, .080, -.405, x * 1.06, .04, -.385, .034, .032), ell(x * 1.08, .030, -.355, .046, .030, .060)), { lo: [x - .10, 0, -.48], hi: [x + .10, .30, -.24], res: .028, c: paw, l: L.fur, k: s < 0 ? 3 : 4 });
+    const x = s * .092, paw = (a, y) => mixc(f, tan, clamp((.125 - y) * 14)); blob(m, un(.03, cone(x, .215, .30, x * 1.06, .11, .285, .062, .043), cone(x * 1.06, .11, .285, x * 1.12, .045, .30, .042, .038), toes(x * 1.16, .029, .338, .050, .031, .062, .028)), { lo: [x - .10, -.05, .19], hi: [x + .10, .28, .41], res: .024, c: paw, l: L.fur, k: s < 0 ? 1 : 2 });
+    blob(m, un(.035, ell(x, .205, -.355, .062, .088, .092), cone(x, .145, -.335, x * 1.04, .080, -.405, .048, .035), cone(x * 1.04, .080, -.405, x * 1.06, .04, -.385, .034, .032), toes(x * 1.08, .027, -.347, .047, .029, .058, .028)), { lo: [x - .10, -.05, -.48], hi: [x + .10, .30, -.24], res: .025, c: paw, l: L.fur, k: s < 0 ? 3 : 4 });
   }
   const skull = ell(0, .505, .525, .094, .082, .108), snout = un(.035, cone(0, .488, .59, 0, .470, .775, .060, .036), ell(0, .470, .785, .037, .032, .038)), brow = mirror(ell(.040, .548, .580, .034, .020, .028)), cheek = mirror(ell(.048, .470, .555, .044, .045, .060)), head = un(.045, skull, snout, brow, cheek);
   blob(m, head, { lo: [-.14, .39, .39], hi: [.14, .62, .87], res: .022, c: (x, y, z, a, b) => { const c = mixc(coat(x, .4, .2, a, b), tan, clamp((z - .60) * 6) * clamp((.492 - y) * 22 + .15) * .9), dot = Math.hypot(Math.abs(x) - .038, y - .565, (z - .60) * .6); return mixc(c, tan, clamp((.021 - dot) * 90) * .9); }, l: L.fur, k: 5, vr: 2 });
@@ -49,14 +50,21 @@ function dach(o) {
   const zz = (x, y) => front(head, x, y, 1); m.ball(0, .482, zz(0, .478) + .003, .022, .017, .016, 0x140c0c, L.plain, { n: 6, seg: 10, k: 12 }); m.ball(-.006, .494, zz(0, .478) + .013, .006, .004, .004, 0xf0f4f8, L.plain, { n: 3, seg: 6, k: 12, e: .5 });
   eyes(m, zz, .046, .532, .0205, 0x3a1f10);
   blob(m, mirror(un(.03, ell(.084, .540, .508, .024, .022, .046), ell(.112, .455, .512, .016, .080, .056), ell(.114, .375, .520, .014, .050, .050))), { lo: [-.16, .29, .42], hi: [.16, .59, .60], res: .021, c: (x, y) => mixc(dark, tint(f, .8), clamp((y - .42) * 6)), l: L.fur, k: 7 });
-  blob(m, line([[0, .295, -.46], [0, .315, -.60], [0, .35, -.74], [0, .405, -.87]], .040, .011, .02), { lo: [-.07, .22, -.91], hi: [.07, .45, -.40], res: .024, c: (x, y, z, a, b) => mixc(f, dark, clamp(b) * .5), l: L.fur, k: 8 });
+  brush(m, [[0, .292, -.42, .046], [0, .304, -.54, .034], [0, .328, -.66, .026], [0, .366, -.77, .019], [0, .412, -.86, .011], [0, .434, -.89, .003]], .004, (x, y, z, a, b) => mixc(f, dark, clamp(b) * .5)); m.hide = un(.08, body, neck);
   return m;
 }
 /* dark round eyes with a warm ring and a highlight that survives the night */
 function eyes(m, zz, ex, ey, r, iris) { for (const s of [-1, 1]) { const z = zz(s * ex, ey) - r * .30; m.fu = ey; m.ball(s * ex, ey, z, r * 1.08, r * 1.12, r * .95, iris, L.plain, { n: 6, seg: 10, k: 6 }); m.ball(s * ex * 1.02, ey, z + r * .40, r * .80, r * .86, r * .70, 0x050406, L.plain, { n: 6, seg: 10, k: 6 }); m.ball(s * ex * 1.02 + r * .26, ey + r * .38, z + r * .98, r * .27, r * .27, r * .18, 0xffffff, L.plain, { n: 4, seg: 7, k: 6, e: 1.3 }); m.fu = undefined; } }
+/* a paw with its toes pressed in */
+function toes(x, y, z, a, b, c, g) { const f = ell(x, y, z, a, b, c); return (X, Y, Z) => { const d = f(X, Y, Z), q = Math.min(Math.abs(X - x - g * .5), Math.abs(X - x + g * .5)) / .010; return d + .009 * Math.exp(-q * q) * clamp((Z - z) / c * 1.8); }; }
+/* a tail in one sweep: round on top, a fringe of hair below */
+function brush(m, pts, fringe, col) { const n = pts.length - 1, S = 26, at = t => { const x = clamp(t) * n, i = Math.min(n - 1, x | 0), k = x - i, a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)]; return [0, 1, 2, 3].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * k + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * k * k + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * k * k * k)); };
+  m.grid(14, S, (u, v) => { const a = u * 6.28318, p = at(v), q = at(Math.min(1, v + .02)), o = at(Math.max(0, v - .02)), ty = q[1] - o[1], tz = q[2] - o[2], l = Math.hypot(ty, tz) || 1, r = Math.max(.001, p[3]) * (1 + .035 * Math.sin(v * 23 + a * 2)), dn = Math.max(0, -Math.cos(a)), y = Math.cos(a) * r - dn * dn * fringe * Math.sin(Math.min(1, v * 1.15) * 3.1416) * (1 + .5 * Math.sin(v * 34)); return [Math.sin(a) * r, p[1] - y * tz / l, p[2] + y * ty / l, u, v]; }, (u, v) => { const t = .5 + .5 * Math.cos(u * 6.28318); return col(.05, .4, -.5, 0, t * .8); }, L.fur, { k: 8 }); }
+/* the way out to the skin of the neck, all round a tilted ring */
+const ringR = (m, a, tilt, r) => { const c = Math.cos(tilt), s = Math.sin(tilt); return (th, h = 0) => { let lo = r * .3, hi = r * 2.2; for (let i = 0; i < 18; i++) { const q = (lo + hi) / 2, x = Math.sin(th) * q, z0 = Math.cos(th) * q, y = h * c - z0 * s, z = h * s + z0 * c; if (m.hide(a[0] + x, a[1] + y, a[2] + z) < 0) lo = q; else hi = q; } return lo; }; };
 /* what goes round the neck follows its line, so nothing floats */
-function collar(m, a, b, r, c, tag, w = .03) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), tilt = Math.atan2(d[2], d[1]); m.push(a[0], a[1], a[2], 0, 1, tilt); m.lathe(0, 0, 0, [[r, -w], [r + .014, -w * .7], [r + .017, 0], [r + .014, w * .7], [r - .004, w]], 20, c, L.cloth, { k: 9 }); if (tag) { m.ball(0, -w - .012, r + .020, .021, .021, .007, tag, L.plain, { n: 5, seg: 10, k: 9, e: .25 }); } m.pop(); void l; }
-function bandana(m, a, r, tilt, c) { const c1 = C(c), pale = C(0xf6e6d0); m.push(a[0], a[1], a[2], 0, 1, tilt); m.lathe(0, 0, 0, [[r, -.026], [r + .020, -.018], [r + .024, 0], [r + .018, .018], [r, .026]], 20, c1, L.cloth, { k: 9 });
+function collar(m, a, b, r, c, tag, w = .03) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), tilt = Math.atan2(d[2], d[1]); m.push(a[0], a[1], a[2], 0, 1, tilt); const fit = ringR(m, a, tilt, r); m.grid(28, 6, (u, v) => { const th = u * 6.28318, t = v * 2 - 1, k = Math.sqrt(Math.max(0, 1 - t * t * t * t)); return [Math.sin(th) * (fit(th, t * w) - .006 + k * .020), t * w, Math.cos(th) * (fit(th, t * w) - .006 + k * .020), u, v]; }, (u, v) => tint(C(c), v > .3 && v < .7 ? 1.12 : .9), L.cloth, { k: 9 }); r = fit(0); if (tag) { m.ball(0, -w - .012, r + .020, .021, .021, .007, tag, L.plain, { n: 5, seg: 10, k: 9, e: .25 }); } m.pop(); void l; }
+function bandana(m, a, r, tilt, c) { const c1 = C(c), pale = C(0xf6e6d0); m.push(a[0], a[1], a[2], 0, 1, tilt); const fit = ringR(m, a, tilt, r); m.grid(28, 6, (u, v) => { const th = u * 6.28318, t = v * 2 - 1, k = Math.sqrt(Math.max(0, 1 - t * t * t * t)), q = fit(th, t * .028) - .006 + k * .026 + .003 * Math.sin(th * 9 + t * 4); return [Math.sin(th) * q, t * .028, Math.cos(th) * q, u, v]; }, (u, v) => tint(c1, .92 + .16 * v), L.cloth, { k: 9 }); r = fit(0) - .012;
   m.grid(12, 8, (u, v) => { const t = (u - .5) * 2, w = (1 - v) * 1.05, an = t * w, R = r + .026 + v * .016 + Math.sin(v * 3.1) * .016; return [Math.sin(an) * R, .005 - v * .215, Math.cos(an) * R + v * .030, u, v]; }, (u, v) => { const p = (Math.sin(u * 25) > .78 && Math.sin(v * 17 + 1) > .55) ? 1 : 0; return mixc(tint(c1, 1 - v * .18), pale, p * .8); }, L.cloth, { k: 9, flip: true }); m.ball(0, .0, -r - .026, .030, .024, .022, c1, L.cloth, { k: 9, n: 5, seg: 8 }); for (const s of [-1, 1]) m.ball(s * .030, -.040, -r - .030, .014, .040, .010, c1, L.cloth, { k: 9, n: 5, seg: 8 }); m.pop(); }
 
 const POSE = /* glsl */`
@@ -98,9 +106,9 @@ function hide(rig) {
 
 export const DOGS = [
   { id: 'heidi', n: 'Heidi', they: 'she', rig: 'dach', s: 1.30, v: 1.45, pace: 1.35, top: 6.4, step: 8.6, make: () => { const m = dach({ seed: 801, c: 0x8a4a24, tan: 0xd39a62 }); collar(m, [0, .375, .415], [0, .46, .50], .098, 0x2f7f86, 0xf0c860, .020); return m; } },
-  { id: 'ketchup', n: 'Ketchup', they: 'he', rig: 'lab', s: 1.12, v: 1, pace: 1.7, top: 7.4, step: 5.0, make: () => { const m = lab({ seed: 802, c: 0x17151c, sheen: 0x2f3240 }); bandana(m, [0, .675, .335], .134, .62, 0xc42f26); return m; } },
-  { id: 'murphy', n: 'Murphy', they: 'he', rig: 'lab', s: 1.22, v: .82, pace: 1.15, top: 6.0, step: 4.6, make: () => { const m = lab({ seed: 803, c: 0x1b191d, sheen: 0x34343c, grey: .95, fat: 1.07, iris: 0x6a4220 }); collar(m, [0, .690, .345], [0, .80, .44], .133, 0x3a6a9c, 0xe8d9b0, .027); return m; } },
+  { id: 'ketchup', n: 'Ketchup', they: 'he', rig: 'lab', s: 1.12, v: 1, pace: 1.7, top: 7.4, step: 5.0, make: () => { const m = lab({ seed: 802, c: 0x2a2130, sheen: 0x5d4d68 }); bandana(m, [0, .675, .335], .134, .62, 0xc42f26); return m; } },
+  { id: 'murphy', n: 'Murphy', they: 'he', rig: 'lab', s: 1.22, v: .82, pace: 1.15, top: 6.0, step: 4.6, make: () => { const m = lab({ seed: 803, c: 0x2d2430, sheen: 0x62526a, grey: .95, fat: 1.07, iris: 0x6a4220 }); collar(m, [0, .690, .345], [0, .80, .44], .133, 0x3a6a9c, 0xe8d9b0, .027); return m; } },
 ];
-export const dogGeo = d => d.geo ??= d.make().geo();
+export const dogGeo = d => d.geo ??= repaint(d.make().geo(), { stroke: .30, black: true });
 /* one dog, ready to draw */
 export function hound(d, scene) { const c = new Crowd(dogGeo(d), 1, scene), [m, shade, u] = hide(d.rig); c.m.material = m; c.m.customDepthMaterial = shade; return { c, u, m }; }

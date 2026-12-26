@@ -169,7 +169,9 @@ export function initDogs(G) {
     d.h.c.begin(); if (vis) d.h.c.put(d.x, d.y, d.z, d.ry, d.s, d.ph, d.go, d.sit, 0, 0, PO); d.h.c.end();
     const r = S.dogs.d[d.id], tg = r?.met ? d.n : ''; if (d.tk !== tg) { d.tk = tg; d.el.textContent = tg; } people.pin(d.el, d.x, d.y + (d.i ? 1.15 : .8) * d.s + .15, d.z, live && vis && !people.cur && !!tg && pd < 5 && !people.busy(d));
   }
-  function update(dt, t, live) { if (ahead !== sky.night) { ahead = sky.night; lay(plan(sky.night + 1)); } for (const d of D) { if (dt > 0) think(d, dt, t, live); if (dt > 0) chatter(d, dt); show(d, dt, t, live); } perks(dt); }
+  /* while you play at a festival stand, no dog climbs on it: they come round and sit down behind you */
+  function aside(d, dt) { const fx = Math.sin(player.ry), fz = Math.cos(player.ry), u = (d.x - player.x) * fx + (d.z - player.z) * fz, w = (d.x - player.x) * fz - (d.z - player.z) * fx; if (u < -1.1 || u > 4 || Math.abs(w) > 2.6) return; const s = d.id === 'heidi' ? -1 : 1, k = Math.min(1, dt * 3), tu = Math.abs(w) < 1.9 ? u : -1.5, tw = Math.abs(w) < 1.9 ? s * 2.2 : w; const nu = u + (tu - u) * k, nw = w + (tw - w) * k; d.x = player.x + fx * nu + fz * nw; d.z = player.z + fz * nu - fx * nw; d.goal = null; d.want = Math.atan2(player.x + fx - d.x, player.z + fz - d.z); d.pose = u < -.9 ? 'sit' : 'stand'; }
+  function update(dt, t, live) { if (ahead !== sky.night) { ahead = sky.night; lay(plan(sky.night + 1)); } const play = document.body.classList.contains('festive'); for (const d of D) { if (dt > 0) think(d, dt, t, live); if (dt > 0 && play) aside(d, dt); if (dt > 0) chatter(d, dt); show(d, dt, t, live); } perks(dt); }
 
   /* ---- what the button offers ---- */
   function prompt(late) {
