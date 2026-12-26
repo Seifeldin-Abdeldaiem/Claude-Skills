@@ -12,6 +12,7 @@ import { WAY, wayGeo } from './waywares.js';
 import { deer } from './beasts.js';
 import { T, H, N, BASE, FIELDS, ROADS, inTown } from './ground.js';
 import { initSigns, forks } from './signs.js';
+import { crowGeo } from './curios.js';
 import { PATHS, POOLS, POURS, white } from './lands.js';
 import { flowM, SPOTS, clearFar } from './spots.js';
 
@@ -41,7 +42,7 @@ export function settle(K) {
 
   /* ---- models ---- */
   const wide = surf('solid', { double: true }), leafy = F.mats.leafM; kind('mill', FW.mill()); [0, 1, 2].forEach(k => kind('palm' + k, WI.palm(k), wide)); [0, 1].forEach(k => kind('giant' + k, WI.giant(k))); [0, 1, 2].forEach(k => kind('pillar' + k, WI.pillar(k))); kind('arch', WI.arch()); kind('slab', WI.slab()); kind('log', WI.log()); kind('stump', WI.stump()); [0, 1].forEach(k => kind('shroom' + k, WI.shroom(k), solidM, { cast: false })); kind('bloom', FW.bloom(), solidM, { cast: false, tinted: true });
-  kind('hay', FW.hay()); kind('scare', WI.scare()); [0, 1].forEach(k => kind('crag' + k, ledges(k), solidM, { tinted: true })), [0, 1].forEach(k => kind('ledges' + k, ledges(k), solidM, { tinted: true })); kind('shell', WI.shell(), solidM, { cast: false }); kind('drift', WI.drift()); kind('way', WI.way()); kind('cairn', WI.cairn()); kind('brazier', WI.brazier()); kind('heron', WI.heron()); kind('skiff', A.boat(), noCut); kind('shellhorn', FW.horn()); [0, 1, 2].forEach(k => K.B.kind('oak' + k + 'top', [F.oak[k][1]], { tinted: true })); [0, 1, 2].forEach(k => kind('fruit' + k, FW.fruit(F.oak[k][1][0]), solidM, { cast: false }));
+  kind('hay', FW.hay()); kind('scare', crowGeo(true)); [0, 1].forEach(k => kind('crag' + k, ledges(k), solidM, { tinted: true })), [0, 1].forEach(k => kind('ledges' + k, ledges(k), solidM, { tinted: true })); kind('shell', WI.shell(), solidM, { cast: false }); kind('drift', WI.drift()); kind('way', WI.way()); kind('cairn', WI.cairn()); kind('brazier', WI.brazier()); kind('heron', WI.heron()); kind('skiff', A.boat(), noCut); kind('shellhorn', FW.horn()); [0, 1, 2].forEach(k => K.B.kind('oak' + k + 'top', [F.oak[k][1]], { tinted: true })); [0, 1, 2].forEach(k => kind('fruit' + k, FW.fruit(F.oak[k][1][0]), solidM, { cast: false }));
   const MV = A.millHouses(), MILL = MV.map((h, i) => ['mv' + i, h]); MV.forEach((h, i) => kind('mv' + i, h.geo));
 
   /* ---- villages ---- */
@@ -89,7 +90,7 @@ export function settle(K) {
   for (const r of PATHS) { let run = 5, side = 1; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += 13) { side = -side; const x = ax + dx * run - dz * 2.7 * side, z = az + dz * run + dx * 2.7 * side; if (free(x, z, 0) && landAt(x, z) !== 'old' && slope(x, z) < .5) (R() < .45 ? lamp : toro)(x, z); } run -= l; } }
 
   /* ---- fields and flower rows ---- */
-  for (const [x0, z0, x1, z1] of FIELDS) { for (let x = x0 + 1; x < x1 - .6; x += 1.1) { if ((x - x0) % 5 > 3.3) continue; for (let z = z0 + .6; z < z1 - 1; z += 2.1) { const hs = []; for (const a of [0, 1]) { const u = x + (R() - .5) * .3, v = z + a * 1.05; hs.push(put('rice0', u, v, 1.05 + R() * .3, R() * 6, [1.35, 1.12, .62])); } if (R() < .34) node('rice', x, z + .5, hs, 1.4); } } put('scare', (x0 + x1) / 2 + 3.9 - ((x1 - x0) / 2 + 3.9) % 5 + .4, (z0 + z1) / 2, 1.1, R() * 6); }
+  for (const [x0, z0, x1, z1] of FIELDS) { for (let x = x0 + 1; x < x1 - .6; x += 1.1) { if ((x - x0) % 5 > 3.3) continue; for (let z = z0 + .6; z < z1 - 1; z += 2.1) { const hs = []; for (const a of [0, 1]) { const u = x + (R() - .5) * .3, v = z + a * 1.05; hs.push(put('rice0', u, v, 1.05 + R() * .3, R() * 6, [1.08, 1, .86])); } if (R() < .34) node('rice', x, z + .5, hs, 1.4); } } put('scare', (x0 + x1) / 2 + 3.9 - ((x1 - x0) / 2 + 3.9) % 5 + .4, (z0 + z1) / 2, 1.1, R() * 6); }
   const ROWS = [[1.5, .18, .16], [1.6, .62, .10], [1.55, 1.2, .22], [1.5, .45, .85], [.75, .42, 1.5], [1.55, 1.5, 1.35]]; for (const [x0, z0, x1, z1] of [[139, 70, 168, 86], [182, 72, 196, 86], [146, -24, 164, -14], [196, -62, 222, -46], [112, 46, 126, 58]]) { let n = 0; for (let z = z0; z < z1; z += 1.35, n++) for (let x = x0 + (n % 2) * .4; x < x1; x += .8) { const u = x + (R() - .5) * .2, v = z + (R() - .5) * .16; if (roadDist(u, v) < 2.3 || solid[idx(u, v)] || get(u, v) !== T.grass || slope(u, v) > .7) continue; const c = ROWS[n % 6], j = .85 + R() * .3; put('bloom', u, v, 1 + R() * .3, R() * 6, [c[0] * j * .62, c[1] * j * .62, c[2] * j * .62]); } }
 
   /* ---- everything that grows ---- one walk over every square metre outside the old island */
