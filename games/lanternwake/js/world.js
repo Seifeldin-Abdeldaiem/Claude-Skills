@@ -245,7 +245,7 @@ export function buildWorld(gfx, extraLights) {
   /* ---- the Hollow's mouth ---- */
   const chips = [];
   { const { x, z } = CAVE, y = hAt(x, z); geoAt(SW.hollowMouth().scale(1.32, 1.32, 1.1), x, y, z); /* one great mouth among great stones */
-    for (const [ox, oz, s, sy] of [[-5.3, -2.0, 3.4, 1.45], [5.5, -2.2, 3.5, 1.3], [.2, -5.0, 5.6, 1.4], [-8.3, -.9, 2.2, .9], [8.4, -.8, 1.9, 1.0], [-3.4, -5.6, 3.8, 1.5], [4.0, -5.8, 3.8, 1.35]]) B.add('bluff' + (R() * 3 | 0), x + ox, y + s * .5, z + oz, [s, s * sy, s], R() * 6); block(x, z - 3.4, 17, 4); shade(x, z - 3.6, 15, 4); light(x, 2, z + .8, [.25, 1, .5], 4, 11, true);
+    for (const [ox, oz, s, sy] of [[-5.3, -2.0, 3.4, 1.45], [5.4, -1.9, 4.3, 1.5], [.2, -5.0, 5.6, 1.4], [-8.3, -.9, 2.2, .9], [8.4, -.8, 1.9, 1.0], [-3.4, -5.6, 3.8, 1.5], [4.0, -5.8, 3.8, 1.35]]) B.add('bluff' + (R() * 3 | 0), x + ox, y + s * .5, z + oz, [s, s * sy, s], R() * 6); block(x, z - 3.4, 17, 4); shade(x, z - 3.6, 15, 4); light(x, 2, z + .8, [.25, 1, .5], 4, 11, true);
     for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = 6 + R() * 20, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d * .9; if (!free(px, pz, 1) || (pz > z - 1 && Math.abs(px - x) < 5) || roadDist(px, pz) < 3.4) continue; const s = .5 + R() * (d > 13 ? 1.8 : .9), h = rockAt(px, pz, s, .8 + R() * .6); chips.push([h, i % 7]); if (i % 7 === 0) node('stone', px, pz, [h], 1.4 + s); }
     kind('grave', SW.gravestone()); for (let i = 0; i < 60; i++) { const px = x - 13 + R() * 26, pz = z + 6 + R() * 11; if (free(px, pz, 0) && roadDist(px, pz) > 2.6 && slope(px, pz) < .5) { B.add('grave', px, hAt(px, pz), pz, .8 + R() * .5, (R() - .5) * .5, null, 0, (R() - .5) * .25); block(px, pz, .7, .5); if (i % 6 === 0) light(px, .4, pz + .5, [.2, .9, .6], .9, 4, true); } } for (const k of [-3.4, 3.4]) toro(x + k, z + 2.4); }
 
@@ -299,7 +299,7 @@ export function buildWorld(gfx, extraLights) {
   openTown({ B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes }, A.bridge); tidy({ B, hAt, shapes, solid, own, idx, lights, nodes, toro, block });
   const shops = openShops({ B, kind, hAt, HG, HN, H, SN, N, T, idx, get, tile, solid, own, shapes, shape, shade, light, lights, sa, sb, nodes, coat: surf('solid', { double: true }) });
   const yard = homestead({ B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, lights, get, solid, last: () => lastShape });
-  glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H });
+  glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
   weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways });
