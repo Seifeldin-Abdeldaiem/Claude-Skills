@@ -20,6 +20,7 @@ import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
 import { openTown, gone, tidy } from './town.js';
 import { homestead, trail } from './homestead.js';
+import { homeGeo } from './homegeo.js'; import { STAGES, crop } from './homes.js';
 import { settle, FAR_PLACES } from './regions.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
 import { SOLID, CART } from './places.js';
@@ -103,7 +104,7 @@ export function buildWorld(gfx, extraLights) {
   const TV = [0, 1].map(i => A.house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, roof: 0x9a8052, wall: 0xc9a67c, red: false }));
   const KV = [0, 1].map(i => A.house(580 + i, 5.6 + i * .8, 4, 1 + i, { roof: 0x4a5260, wall: 0xeee8da, win: .14, red: false }));
   const SP = { hall: A.house(565, 8, 5, 2, { roof: 0x7f4a40, wall: 0xe3cfae }), tea: A.house(560, 7, 5.4, 3, { roof: 0x2f7278, wall: 0xe3cfae }), smith: A.house(561, 6, 4, 1, { roof: 0x7f4a40, wall: 0x8d6348 }), work: A.house(562, 6, 4, 1, { roof: 0x3f7d80 }), pagoda: A.house(563, 5.6, 5.6, 5, { roof: 0x3f7d80, wall: 0xb5482f, pyr: true }), shrine: A.house(564, 9, 5, 2, { roof: 0x37685f, wall: 0xb5402c }) };
-  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', A.kerb()); kind('bed', A.bed()); kind('box', A.letterBox());
+  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', A.kerb()); kind('bed', A.bed()); kind('box', A.letterBox()); const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
   kind('toro', A.toro()); kind('andon', A.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', A.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
   for (let i = 0; i < 5; i++) kind('stall' + i, A.stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
   { const m = new MB(8); A.barrel(m); kind('barrel', m.geo()); const c = new MB(9); A.crate(c, .62); c.push(.1, .62, 0, .4); A.crate(c, .46); c.pop(); kind('crate', c.geo()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
@@ -340,7 +341,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- the player's buildings ---- */
   let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
-  const models = id => B.kinds[id].meshes, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] };
+  const models = id => B.kinds[id].meshes, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] }; Object.assign(SPEC, OWNHOME);
   function setLand(land, CAT, now) {
     const built = [], put = (m, x, y, z, ry, s) => { const h = { name: m, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), lq.setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s)), color: null }; built.push(h); return h; }; if (landHerd) detail.drop(landHerd); landHerd = null; landLights = []; const grown = {}, covered = new Set(), { x: X, z: Z, w: LW, d: LD } = LAND;
     for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].land) { grown[nodes[i].x + ',' + nodes[i].z] = nodes[i].until; nodes.splice(i, 1); } for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].land) npcs.splice(i, 1);
@@ -349,8 +350,8 @@ export function buildWorld(gfx, extraLights) {
       const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = BASE, ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
       const co = Math.cos(ry), si = Math.sin(ry); for (const l of [...(SPEC[c.m]?.li || []), ...(c.li || [])]) landLights.push({ x: cx + l.x * co + l.z * si, y: l.y, z: cz - l.x * si + l.z * co, c: l.c, i: l.i, r: l.r, free: !!c.li });
       const pad = c.pad ?? 0; if (c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!c.core || (i >= pad && j >= pad && i < w - pad && j < d - pad)) solid[idx(X + x + i + .5, Z + z + j + .5)] = own[idx(X + x + i + .5, Z + z + j + .5)] = 1;
-      if (c.shade) shade(cx, cz, w * c.shade, d * c.shade, c.rent ? 1 : .5); if (c.w * c.d > 1 || c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) covered.add((z + j) * LW + x + i);
-      if (c.crop) { const cg = []; for (const [q, e] of c.crop === 'rice' ? [[-.5, -.5], [0, -.5], [.5, -.5], [-.5, 0], [0, 0], [.5, 0], [-.5, .5], [0, .5], [.5, .5]] : [[-.4, -.4], [.4, -.4], [0, 0], [-.4, .4], [.4, .4]]) cg.push(put(c.crop + '0', cx + q, y + .12, cz + e, q * 9 + e * 5, 1)); const until = grown[cx + ',' + cz] || 0; nodes.push({ type: c.crop, x: cx, z: cz, handles: cg, r: 2, until, land: true, n: 3 }); }
+      if (c.shade) shade(cx, cz, w * c.shade, d * c.shade, c.tall ?? (c.rent ? 1 : .5)); if (c.w * c.d > 1 || c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) covered.add((z + j) * LW + x + i);
+      if (c.crop) { const cg = []; for (const [q, e] of c.crop === 'rice' ? [[-.5, -.5], [0, -.5], [.5, -.5], [-.5, 0], [0, 0], [.5, 0], [-.5, .5], [0, .5], [.5, .5]] : [[-.4, -.4], [.4, -.4], [0, 0], [-.4, .4], [.4, .4]]) cg.push(put(c.crop + '0', cx + q, y + .12, cz + e, q * 9 + e * 5, 1)); const until = grown[cx + ',' + cz] || 0; nodes.push({ type: c.crop, x: cx, z: cz, handles: cg, r: 2, until, land: true, n: crop(land) }); }
       for (let k = 0; k < (c.folk || 0); k++) npcs.push({ x: cx, z: cz + d / 2 * co + .8, tx: cx, tz: cz + d / 2 + .8, hx: X + LW / 2, hz: Z + LD / 2, hr: LW / 2, sp: .9, wait: k, ry: 0, g: (cx * 7 + cz * 3 + k * 5 | 0) % looks.length, ph: k, s: 1, land: true, free: true });
     }
     if (built.length) { landHerd = detail.add(built, B.kinds); for (const n of nodes) if (n.land && n.until) n.handles.forEach(h => Batcher.show(h, false)); }

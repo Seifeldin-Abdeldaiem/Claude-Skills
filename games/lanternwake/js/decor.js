@@ -2,6 +2,7 @@
 import { MB, L, C, tint, mixc } from './mb.js';
 import { chochin, barrel } from './build.js';
 import { ell, un, cone, blob } from './sculpt.js';
+import { HOMEWARE } from './homeware.js';
 
 const DARK = 0x3a261c, WOOD = 0x6a4630, RAIL = 0x7c5238, HONEY = 0x9a6a40, PAPER = 0xffc46c, BRASS = 0xc9973f;
 const WARM = [1, .52, .19], AM = [1, .64, .30], RED = [1, .34, .14];
@@ -45,6 +46,7 @@ export const FURN = {
   desk: { n: 'Writing desk', t: 'Decor', w: 1.5, d: 1.5, cost: 45, cosy: 5, sol: [0, -.2, 1.2, .7], f: m => { m.push(0, 0, -.2); table(m, 1.15, .6, .42, 0x7d4f30); m.box(-.1, .428, .04, .42, .008, .3, 0xf4ead2, L.cloth); m.tube([[.0, .435, .0], [.12, .44, .14]], .008, 0x2a1a14, L.plain, 5); m.box(.36, .445, 0, .1, .04, .16, 0x2a2a30, L.plain); m.lathe(-.44, .42, -.12, [[0, 0], [.05, 0], [.055, .1], [.045, .1], [0, .02]], 12, 0x4a7a8a, L.plain); for (let i = 0; i < 4; i++) m.tube([[-.44, .46, -.12], [-.44 + (i - 1.5) * .04, .66, -.12 + (i % 2) * .03]], .006, HONEY, L.plain, 4); m.lathe(.42, .42, -.15, [[0, 0], [.06, 0], [.07, .05], [.05, .13], [0, .14]], 14, C(PAPER), L.plain, { e: 3 }); m.pop(); cushion(m, 0, .42, 0x4f8f56, L.arrow); }, li: [[.42, .7, -.3, AM, .9, 3]] },
   drums: { n: 'Taiko drum', t: 'Decor', w: 1, d: 1, cost: 85, cosy: 5, act: 'drum', f: m => { for (const s of [-1, 1]) { m.box(s * .3, .2, 0, .08, .4, .6, DARK); } m.box(0, .1, 0, .6, .08, .1, DARK); m.push(0, .68, 0, 0, 1, 1.5708); m.lathe(0, -.34, 0, [[.3, 0], [.38, .2], [.39, .34], [.38, .48], [.3, .68]], 26, 0x9c3a2c, L.wood); for (const y of [-.345, .335]) m.lathe(0, y, 0, y < 0 ? [[0, 0], [.3, 0], [.315, .03]] : [[.315, -.02], [.3, .012], [0, .014]], 26, 0xf0e2c4, L.plain); for (let i = 0; i < 18; i++) for (const y of [-.31, .31]) m.ball(Math.cos(i * .349) * .325, y, Math.sin(i * .349) * .325, .014, .014, .014, BRASS, L.plain, { n: 3, seg: 5 }); m.pop(); } },
   casks: { n: 'Pickle barrel', t: 'Decor', w: 1, d: 1, cost: 12, cosy: 2, sol: [0, 0, .7, .7], f: m => { barrel(m); m.ball(0, .8, 0, .11, .09, .1, 0x7a7c84, L.rock); } },
+  ...HOMEWARE,
 };
 export const TABS = ['Seating', 'Lights', 'Green', 'Comfort', 'Decor', 'Walls', 'Floor'];
 export const WALLS = [
