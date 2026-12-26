@@ -37,7 +37,7 @@ kbd{display:inline-block;font:800 14px/24px var(--zen);min-width:26px;padding:0 
 
 /* top left: the day, the clock, the weather, the purse. Health only when it matters */
 @keyframes hop{0%,100%{transform:none}25%{transform:translateY(-9px) rotate(-7deg)}55%{transform:translateY(-3px) rotate(6deg)}80%{transform:translateY(-6px)}}#tools .hop{animation:hop .5s ease 2}
-#tl,#right>*,#dock,#goal{transition:opacity .5s ease}.calm #dock{opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}.calm #tl{opacity:.0}.calm:not(.newcomer) #quest{opacity:0}.calm #mini{opacity:.62}.calm #mini:hover{opacity:1}.calm #goal{opacity:.55}
+#tl,#right>*,#dock,#goal{transition:opacity .5s ease}.calm #dock{opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}.calm #tl{opacity:.0}.calm:not(.newcomer) #quest{opacity:0}.calm.newcomer #quest{opacity:.8}.calm #qd{max-height:0!important;opacity:0!important}#mini{transform-origin:100% 0}.calm #mini{opacity:.6;transform:scale(.54);transition:opacity .9s ease,transform .9s cubic-bezier(.3,0,.2,1)}.calm #mini:hover{opacity:1;transform:none}#use{transition:opacity .35s ease}#use.quiet{opacity:0;pointer-events:none}.calm #goal{opacity:.55}
 #tl{left:calc(var(--edge) + var(--l));top:calc(var(--edge) + var(--t));display:grid;gap:8px;justify-items:start;transition:opacity .18s}
 #when{display:grid;grid-template-columns:auto auto;gap:0 9px;align-items:center;padding:0 6px 0 2px;min-height:34px}
 #when>div{display:flex;align-items:center;gap:8px}

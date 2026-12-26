@@ -115,8 +115,8 @@ export function roundPane(m, x, y, z, r, o = {}) { const s = 10.01 + m.R() * .98
 export function paper(m, x, y, z, s = .26, c = [1, .78, .42], e = 4.2, cord = .18, o = {}) {
   const was = m.fk, h = s * 2.3, y0 = y - cord - h, g = e / 4.2; m.fk = 2.35 + min(.6, cord + s); const mid = c.map((v, i) => lerp(v, [1, .95, .74][i], .38)), rim = [c[0], c[1] * .76, c[2] * .56], sh = [c[0] * .80, c[1] * .62, c[2] * .58 + .06], nu = o.nu ?? 11, nv = o.nv ?? 8;
   if (cord > .02) pole(m, [[x, y, z, .009], [x, y - cord, z, .009]], HUE.dark, 3, { cap: false });
-  skin(m, nu, nv, (u, w) => { const v = .5 - .5 * cos(w * PI), a = -u * 6.28318, k = pow(max(0, sin(v * PI)), .52), r = max(.42, k) * s * (1 + (round(w * nv) % 2 ? .012 : -.012)); return [x + cos(a) * r, y0 + v * h, z + sin(a) * r]; }, (u, v) => { const t = clamp(abs(v - .44) * 1.9); return [mid.map((q, i) => lerp(q, rim[i], t) * (round(v * nv) % 2 ? 1 : .93)), sh]; }, { g: (u, v) => max(1, (3.2 - abs(v - .45) * 2.4) * g), pole: [0, 1, 0] });
-  for (const [yy, d] of [[y0 - .03 * (s / .2), 1], [y0 + h - .03 * (s / .2), 1]]) turn(m, x, yy, z, [[s * .10, 0], [s * .44, 0], [s * .44, .06 * s / .2 * d], [s * .10, .06 * s / .2 * d]], 8, HUE.dark); m.fk = was;
+  skin(m, nu, nv, (u, w) => { const v = .5 - .5 * cos(w * PI), a = -u * 6.28318, k = pow(max(0, sin(v * PI)), .52), r = max(.42, k) * s * (1 + (round(w * nv) % 2 ? .012 : -.012)); return [x + cos(a) * r, y0 + v * h, z + sin(a) * r]; }, (u, v) => { const t = clamp(abs(v - .42) * 2.1); return [mid.map((q, i) => lerp(q, rim[i], t) * (round(v * nv) % 2 ? 1 : .80)), sh]; }, { g: (u, v) => max(1, (2.5 - abs(v - .45) * 2.8) * g), pole: [0, 1, 0] });
+  for (const [yy, d] of [[y0 - .03 * (s / .2), 1], [y0 + h - .03 * (s / .2), 1]]) turn(m, x, yy, z, [[s * .10, -.02 * s / .2], [s * .50, -.02 * s / .2], [s * .50, .075 * s / .2 * d], [s * .10, .075 * s / .2 * d]], 8, HUE.dark); m.fk = was;
 }
 
 /* ---- walls ---- drawn looking at +z, foot at y = 0, middle at x = 0 */
