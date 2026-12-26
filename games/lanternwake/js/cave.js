@@ -69,7 +69,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const spotOf = (x, y) => { let b = region[0], bd = 1e9; for (const k of region) { const d = hyp(k % S - x, (k / S | 0) - y) - open(k) * .2; if (d < bd) { bd = d; b = k; } } return b; };
   const start = lair ? spotOf(ROOMS[0][0], ROOMS[0][1]) : wild === 'heart' ? 36 * S + 21 + Math.round(Math.sin(18) * 1.1) : roomy.length ? roomy[R() * roomy.length | 0] : region[0], dist = new Int32Array(S * S).fill(-1); dist[start] = 0; const q = [start];
   for (let h = 0; h < q.length; h++) for (const d of [1, -1, S, -S]) { const n = q[h] + d; if (!g[n] && dist[n] < 0) { dist[n] = dist[q[h]] + 1; q.push(n); } }
-  let exit = q[q.length - 1]; for (let h = q.length - 1; h > q.length * .7; h--) if (open(q[h]) === 8) { exit = q[h]; break; } if (wild === 'heart') exit = 12 * S + 21; if (lair) exit = spotOf(ROOMS[4][0], ROOMS[4][1] - ROOMS[4][2] + 2.4);
+  let exit = q[q.length - 1]; for (let h = q.length - 1; h > q.length * .7; h--) if (open(q[h]) === 8) { exit = q[h]; break; } if (wild === 'heart') exit = 12 * S + 21; if (lair) exit = spotOf(ROOMS[4][0], ROOMS[4][1] - ROOMS[4][2] + 1.4);
   const at = k => ({ x: toW(k % S), z: toW(k / S | 0) }), cell = (x, z) => { const i = Math.floor(x / CS + S / 2), j = Math.floor(z / CS + S / 2); return i < 0 || j < 0 || i >= S || j >= S ? 1 : g[j * S + i]; };
 
   const scene = new THREE.Scene(), own = [], fog = new THREE.Color(...theme.fog); scene.background = fog;
