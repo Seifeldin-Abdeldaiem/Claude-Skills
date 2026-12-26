@@ -58,14 +58,14 @@ const GLOW = /* glsl */`{ float g=vAux.y; if(g>0.){ float nv=max(dot(N,V),0.),fl
 /* walls, wood, cloth, people: their colour times the pattern of what they are made of, the pattern kept faint */
 const BODY = (solid, crowd) => /* glsl */`
   float ly=floor(vAux.x+.5),room=step(.6,uCave)*step(uCave,.8); vec2 mu=vM*(ly>13.5?1.:mix(.25,.62,room)); vec4 A1=texture(uA,vec3(mu,min(ly,21.))); vec3 av=uMean[int(min(ly,21.))],tx=mix(av,A1.rgb,ly>13.5?.9:${crowd ? '.35' : '.55'}); vec3 lc=vColor.rgb;
-  if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=mix(lc,mix(lc*1.7,vec3(.92,.74,.44),.62),mt); }
+  if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=mix(lc,mix(lc*1.6,vec3(.92,.74,.44),.40),mt*.85); }
   lc*=tx*tx*(ly==6.?1.35:1.55)*mix(1.,vAux.w,.55);
   ${solid ? `if(vAux.z>20.5){ vec2 k=vM*1.1+300.; float a1=vt(k*.9)*.5+vt(k*2.3)*.3+vt(k*6.1)*.2,side=step(30.,vM.y); vec2 pc=floor(vM*(side>.5?9.:3.4)),pf=fract(vM*(side>.5?9.:3.4))-.5; float ph=h1(pc+17.),pr=mix(.06,.34,fract(ph*7.3)),pore=step(side>.5?.35:.62,ph)*smoothstep(pr,pr*.45,length(pf-(h2(pc)-.5)*.5)); float lace=smoothstep(.52,.70,a1)*.75+smoothstep(.60,.74,vt(k*4.4))*.3; if(side<.5) lc=mix(lc*1.12,lc*vec3(.52,.36,.22),lace); lc*=.86+.28*vt(vM*17.+90.); lc*=1.-pore*(side>.5?.42:.55); }
   if(ly==6.){ float ms=smoothstep(.45,.85,N.y+vt(vW.xz*2.)*.4-.25)*(1.-uCave); lc=mix(lc,vec3(.17,.24,.075)*(.7+.6*A1.a),ms*.8*smoothstep(2.4,1.5,vColor.r/max(vColor.b,.02))); }` : ''}
   d=p_rt(lc); float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.80)*vec3(1.03,1.,.96); d=.045+d*.955; thin=${crowd ? '1.' : '.55'}; E=lamps(vW,N);
   /* a pale colour keeps its hue instead of running over into yellow */ d/=max(1.,max(d.r,max(d.g,d.b))*1.06);
   if(uDay>0.&&vAux.y>.75&&vAux.y<.85) d=mix(d,vec3(.36,.70,.70),uDay*.8);
-  if(ly>29.5&&ly<32.){ d=vColor.rgb/p_K; p_S=vec3(vM.x,vAux.w,vM.y); thin=ly>30.5?1.3:.7; }`;
+  if(ly>29.5&&ly<32.){ d=vColor.rgb/p_K; p_S=vec3(vM.x,vAux.w,vM.y); thin=ly>30.5?1.3:.7;${crowd ? ' /* moonlight cools a dye, it does not make neon of it; and in full sun blue cloth pales */ { vec3 q=p_key/p_K; float g=dot(q,vec3(.3,.5,.2)); d*=mix(vec3(1.),vec3(g)/q,.62*(1.-smoothstep(.60,.95,q.r))); d=mix(d,vec3(dot(d,vec3(.3,.5,.2))),smoothstep(.02,.22,d.b-d.r)*mix(.22,.24,uDay)); d*=1.-.06*uDay*smoothstep(.02,.22,d.b-d.r); }' : ''} }`;
 const GROUND = /* glsl */`
   if(N.y<0.) N=-N; vec2 q=mapUV(vW.xz); vec4 cty=uCave<.5&&uSize>479.?texture2D(uLand,q):vec4(.5,.5,.5,0.),a=texture2D(uSplA,q),b=texture2D(uSplB,q); float gr=0.;
   float r1=vt(vW.xz*1.1+vW.y*.6)-.5,r2=vt(vW.xz*3.7+vW.y*1.7)-.5,r3=vt(vW.xz*.6+9.),rag=r1*.17+r2*.10,steep=smoothstep(.87,.66,N.y+rag),wide=(1.-uCave)*step(.5,step(54.,abs(vW.x+6.))+step(48.,abs(vW.z-2.))+step(vW.x,-32.5)),bank=wide*(1.-cty.a)*smoothstep(1.12,.62,vW.y+rag*1.6);
