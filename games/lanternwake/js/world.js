@@ -29,7 +29,7 @@ import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
 import { openTown, gone, tidy, weed } from './town.js';
 import { openShops, SITES, PITCHES } from './shopfronts.js';
-import { glades, trim } from './glades.js';
+import { glades, trim, verge } from './glades.js';
 import { homestead, trail, vista } from './homestead.js';
 import { homeGeo } from './homegeo.js'; import { STAGES, crop } from './homes.js';
 import { settle, FAR_PLACES } from './regions.js';
@@ -76,8 +76,8 @@ export function buildWorld(gfx, extraLights) {
   const alike = new Uint8Array(N * N); for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const t = tile[j * N + i]; let ok = 1; for (let b = -2; b <= 2 && ok; b++) for (let k = (j + b) * N + i - 2, e = k + 5; k < e; k++) if (tile[k] !== t) { ok = 0; break; } alike[j * N + i] = ok; }
   for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) {
     const q = (j * SN + i) * 4, c = (j >> 1) * N + (i >> 1); if (alike[c]) { const t = tile[c]; if (t === T.water) { sa[q + 2] = 252; sb[q + 2] = 88; } else { const k = chan[t]; (k < 4 ? sa : sb)[q + (k & 3)] = 252; } if (t === T.grass && i > 636 && j < 348 && landAt((i + .5) / 2 - H, (j + .5) / 2 - H) === 'copper') { const v = 96 + noise(i * .025, j * .025) * 60; sa[q] = 252 - v; sa[q + 3] = v; } continue; }
-    acc.fill(0); const x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, jx = (noise(x * .9, z * .9) - .5) * 1.1, jz = (noise(x * .9 + 40, z * .9) - .5) * 1.1;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = get(x + a * .55 + jx, z + b * .55 + jz); acc[t === T.water ? 2 : chan[t]]++; if (t === T.water) acc[6] += .35; }
+    acc.fill(0); const x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, /* the top of the river bank is green, not sand */ bank = Math.abs(x - riverX(z)) < 4.5 && hAt(x, z) > .2 && landAt(x, z) === 'old' ? Math.hypot(x + 66, z + 70) < 30 || Math.hypot(x + 74, z + 4) < 40 ? 2 : 1 : 0, jx = (noise(x * .9, z * .9) - .5) * 1.1, jz = (noise(x * .9 + 40, z * .9) - .5) * 1.1;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = get(x + a * .55 + jx, z + b * .55 + jz); const up = bank && t === T.water; acc[up ? bank - 1 : t === T.water ? 2 : chan[t]]++; if (t === T.water && !up) acc[6] += .35; }
     for (let k = 0; k < 4; k++) { sa[q + k] = acc[k] / 9.1 * 255; sb[q + k] = Math.min(255, acc[4 + k] / 9.1 * 255); }
   }
 
@@ -282,7 +282,7 @@ export function buildWorld(gfx, extraLights) {
   /* which squares of the player's land are bare: paved, or under something */
   const paved = new Uint8Array(LAND.w * LAND.d), landCell = (x, z) => { const i = Math.floor(x - LAND.x), j = Math.floor(z - LAND.z); return i < 0 || j < 0 || i >= LAND.w || j >= LAND.d ? -1 : j * LAND.w + i; };
   const LUSH = { old: 1, plain: 1.12, vale: 1.05, reeds: 1.1, coast: .7, isles: .9, oldroot: 1, giants: 1, copper: .55, snow: .16 }, HUE = { plain: [1.32, 1.08, .70], vale: [.94, 1.06, 1], reeds: [1.26, 1.03, .78], coast: [1.42, 1.04, .78], isles: [1.28, 1.08, .74], oldroot: [.80, .98, .92], giants: [.76, .96, .98], copper: [1.95, .97, .70], snow: [.9, 1, 1.1] };
-  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) === 'old') return inTown(x, z) || roadDist(x, z) < 1.35 ? 0 : .30 * dens; /* the edge of a path is grown over, not cut */ if (t === T.road) { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0) { const w = trail(x, z); if (w > .62) return 0; if (w > .3) return dens * .16; } return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
+  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) === 'old') return inTown(x, z) || roadDist(x, z) < 1.35 ? 0 : .30 * dens; /* the edge of a path is grown over, not cut */ if (t === T.road) { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } /* and it hangs over the edge of the river */ if (t === T.water && hAt(x, z) > .28 && Math.abs(x - riverX(z)) < 4.5 && landAt(x, z) === 'old') return .8 * dens; if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0) { const w = trail(x, z); if (w > .62) return 0; if (w > .3) return dens * .16; } return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
   const hue = (x, z, o) => { const h = HUE[landAt(x, z)]; if (h) { o[0] = h[0]; o[1] = h[1]; o[2] = h[2]; } };
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest; if (landAt(i - H + .5, j - H + .5) !== 'old' || onLand(i - H + .5, j - H + .5, 0)) continue;
     if (R() < (fo ? .20 : .045) * (1 - .85 * calm(i - H, j - H))) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .32 * smooth(.56, .72, noise(i * .21, j * .21)) * (1 - .8 * calm(i - H, j - H)) && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
@@ -299,10 +299,10 @@ export function buildWorld(gfx, extraLights) {
   openTown({ B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes }, A.bridge); tidy({ B, hAt, shapes, solid, own, idx, lights, nodes, toro, block });
   const shops = openShops({ B, kind, hAt, HG, HN, H, SN, N, T, idx, get, tile, solid, own, shapes, shape, shade, light, lights, sa, sb, nodes, coat: surf('solid', { double: true }) });
   const yard = homestead({ B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, lights, get, solid, last: () => lastShape });
-  glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp });
+  glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp, roads: G0.roads, landAt, WOOD, occ });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
-  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways });
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); verge({ B, nodes });
 
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);
