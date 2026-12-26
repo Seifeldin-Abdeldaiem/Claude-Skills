@@ -7,11 +7,15 @@ import { D } from './decals.js';
 import { ic } from './icons.js';
 import { KINDS, kindOf, eggGeo, shellGeo, nestGeo, flameGeo, petGeo } from './critters.js';
 import { hyp } from './mb.js';
+import { Pen, PAL, tone } from './brush.js';
 
 export const HEARTH = { x: -10, z: 15.5 }, WARM = 45;
 export const freshEggs = () => ({ got: {}, bag: [], fire: null, pals: {}, out: null, spot: KINDS.map(() => Math.random() * 3 | 0), dig: null, digs: 0 });
 export function mendEggs(S) { const f = freshEggs(), e = S.eggs = Object.assign(f, S.eggs && typeof S.eggs === 'object' ? S.eggs : {}); e.bag = e.bag.filter(kindOf); if (e.out && !e.pals[e.out]) e.out = null; if (e.fire && !kindOf(e.fire.k)) e.fire = null; }
 const SIZE = .60, PET = .60;
+
+/* freshly turned earth: a low heap and the clods that rolled off it */
+const UP = new THREE.Vector3(0, 1, 0), clods = () => { const p = new Pen(); p.rock(0, .03, 0, [.27, .15, .25], 61, tone(PAL.earth, 1.04), 0, .62, 3); for (let i = 0; i < 15; i++) { const a = i * 2.4, d = .06 + i * .029, s = .11 - i * .0045; p.rock(Math.cos(a) * d, .20 - d * .40, Math.sin(a) * d, [s * 1.2, s * .8, s], 70 + i, tone(PAL.earth, .88 + (i % 4) * .10), 0, .56, 1); } return p.geo(); };
 
 export function initEggs(G) {
   const { S, world, player, decals, sparks, sfx, audio, toast, banner, camera, gfx } = G, E = () => S.eggs, mat = surf('solid', { still: 1, nocut: 1 }), wild = [];
@@ -73,7 +77,7 @@ export function initEggs(G) {
     if (surface) {
       const f = E().fire; flame.rotation.y = clock * .4; const q = 1 + Math.sin(clock * 11) * .06 + Math.sin(clock * 17) * .04; flame.scale.set(1, q, 1); const d = hyp(player.x - HEARTH.x, player.z - HEARTH.z); if (d < 34 && Math.random() < dt * 26) { const a = Math.random() * 6.283; sparks.burst(HEARTH.x + Math.cos(a) * .6, base + 1.0, HEARTH.z + Math.sin(a) * .6, Math.random() < .3 ? 0x8fe4ff : 0x1f7dff, 1, .35, .8, .55, -2.6); }
       if (!show) { hot.visible = !!f; if (f) { const r = left(); setHot(f.k, r > 0 ? r < WARM * .33 ? 1 : 0 : 2); const w = r > 0 ? (Math.sin(clock * .9) > .86 ? .07 : 0) : .10; hot.position.set(HEARTH.x, base + .92, HEARTH.z); hot.rotation.set(Math.sin(clock * 21) * w, clock * .1, Math.cos(clock * 17) * w); if (r <= 0) { if (d < 26) decals.hold(D.mark, HEARTH.x, base + .16, HEARTH.z, 2.3, 0x9ff0ff, .5, 0, 0, .8); if (!f.told) { f.told = 1; toast(`${ic('egg')} The ${kindOf(f.k).egg} is ready to hatch`); if (d < 30) audio.from(HEARTH.x, HEARTH.z, () => sfx.crack()); } } } }
-      if (!paused) { if (!E().dig) { if ((digT -= dt) < 0) { digT = 9; bury(); } } else { const [x, z] = E().dig, r = hyp(player.x - x, player.z - z), y = world.groundY(x, z); mound ??= (() => { const g = new THREE.SphereGeometry(.55, 18, 10); g.scale(1, .32, 1); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 1 })); m.receiveShadow = true; world.scene.add(m); return m; })(); mound.visible = r < 40; mound.position.set(x, y, z); if (r < 22 && Math.random() < dt * 4) sparks.burst(x + (Math.random() - .5) * .6, y + .3, z + (Math.random() - .5) * .6, 0xffe08a, 1, .3, 1.2, .24, -.8); } }
+      if (!paused) { if (!E().dig) { if ((digT -= dt) < 0) { digT = 9; bury(); } } else { const [x, z] = E().dig, r = hyp(player.x - x, player.z - z), y = world.groundY(x, z); mound ??= mk(clods(), world.scene); mound.visible = r < 40; if (mound.position.x !== x || mound.position.z !== z) { mound.position.set(x, y, z); mound.quaternion.setFromUnitVectors(UP, new THREE.Vector3(world.groundY(x - .5, z) - world.groundY(x + .5, z), 1, world.groundY(x, z - .5) - world.groundY(x, z + .5)).normalize()); } if (r < 22 && Math.random() < dt * 4) sparks.burst(x + (Math.random() - .5) * .6, y + .3, z + (Math.random() - .5) * .6, 0xffe08a, 1, .3, 1.2, .24, -.8); } }
     }
     for (const w of wild) { if (w.cave !== (G.mode === 'cave')) continue; const d = hyp(w.x - player.x, w.z - player.z), seen = w.cave || d < 58; if (w.g.visible !== seen) w.g.visible = seen; if (d > 34) continue; w.t += dt; const j = Math.max(0, Math.sin(w.t * 1.1) - .82) * 5; w.e.rotation.set(Math.sin(w.t * 26) * .07 * j, w.t * .15, Math.cos(w.t * 23) * .07 * j); if (d < 22) { decals.hold(D.ring, w.x, w.y + .10, w.z, 1.25, w.k.c, .22 + (w.t * .4 % 1) * .6, 0, 0, .8); if (Math.random() < dt * 5) sparks.burst(w.x + (Math.random() - .5) * .9, w.y + .3 + Math.random() * .6, w.z + (Math.random() - .5) * .9, w.k.c, 1, .3, 1.4, .24, -.9); } }
     if (!pet && E().out) follow(); if (!pet) return; if (G.mode === 'inside') { pet.crowd.m.visible = false; return; }

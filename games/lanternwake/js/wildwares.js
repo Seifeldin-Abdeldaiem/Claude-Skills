@@ -10,16 +10,16 @@ const ivy = (P, R, p, l, n = 9) => { const at = t => [p[0] + .09 * sin(t * 4 + p
 
 /* one cap with a rolled edge on a stalk that had to grow round its neighbour. g: how much light it holds */
 const cup = (P, x, z, y0, s, c, k, g = 0, spots = 0, lean = .2) => {
-  const st = g ? pair('#eafcff', '#93cbe8') : pair('#fdeed2', '#b8959a'), dx = cos(k * 2.4) * lean * s, dz = sin(k * 2.4) * lean * s, H = .24 * s, r0 = .19 * s; P.fx = [0, g * .35, 1.2, .2];
+  const st = g ? pair('#b4c6c4', '#5f7e98') : pair('#fdeed2', '#b8959a'), dx = cos(k * 2.4) * lean * s, dz = sin(k * 2.4) * lean * s, H = .24 * s, r0 = .19 * s; P.fx = [0, g * .35, 1.2, .2];
   P.tube([[x, y0 - .05, z, .062 * s], [x + dx * .1, y0 + H * .30, z + dz * .1, .040 * s], [x + dx * .6, y0 + H * .8, z + dz * .6, .031 * s], [x + dx, y0 + H, z + dz, .036 * s]], (u, v) => tone(st, .84 + .2 * v), { nu: s > .8 ? 11 : 7, nv: 6, cap: false });
   P.at(x + dx, y0 + H, z + dz, k, -lean * .8 * cos(k), lean * .8 * sin(k)); const R1 = v => r0 * (v < .78 ? sin(v / .78 * 1.571) : 1 + .05 * sin((v - .78) / .22 * PI)), Y1 = v => v < .78 ? .165 * s * pow(cos(v / .78 * 1.571), .72) : -.035 * s * sin((v - .78) / .22 * 1.571);
-  P.fx = [0, g, 1.3, .3]; P.sheet(s > .8 ? 26 : 14, s > .8 ? 11 : 7, (u, v) => { const a = -u * T, r = R1(v) * (1 + .035 * sin(a * 3 + k)); return [cos(a) * r, Y1(v) - .012 * s * sin(a * 2 + k) * v, sin(a) * r]; }, (u, v) => tone(c, 1.14 - .26 * v + .06 * nz(u * 9, v * 4)), { flip: true, pole: [0, 1, 0] });
+  P.fx = [0, g, 1.3, .3]; P.sheet(s > .8 ? 26 : 14, s > .8 ? 11 : 7, (u, v) => { const a = -u * T, r = R1(v) * (1 + .035 * sin(a * 3 + k)); return [cos(a) * r, Y1(v) - .012 * s * sin(a * 2 + k) * v, sin(a) * r]; }, (u, v) => tone(c, g ? 1.36 - .72 * v + .34 * nz(u * 16 + k, v * 7) - .12 * (Math.round(u * 26) % 2) * v : 1.14 - .26 * v + .06 * nz(u * 9, v * 4)), { flip: true, pole: [0, 1, 0] });
   P.fx = [0, g * .5, 1.3, .2]; P.sheet(18, 1, (u, v) => { const a = -u * T, r = lerp(r0 * .97, .030 * s, v); return [cos(a) * r, -.030 * s + .040 * s * v, sin(a) * r]; }, (u, v) => tone(st, .72 + .26 * (Math.round(u * 18) % 2) - .12 * v));
   for (let i = 0; i < spots; i++) { const a = i * 2.4 + k, v = .14 + pow(i / spots, .8) * .56, r = R1(v), y = Y1(v), t = v / .78 * 1.571; P.at(cos(a) * r, y, sin(a) * r, -a + PI / 2, 0, 0).at(0, 0, 0, 0, t * .92, 0); const q = s * (.016 + .014 * ((i * 7) % 5) / 5); P.sheet(7, 1, (u, v) => { const b = u * T, w = q * (1 - v) * (1 + .12 * sin(b * 3 + i)); return [cos(b) * w, .003 + q * .34 * (1 - (1 - v) ** 2), sin(b) * w]; }, HUE.cream, { flip: true, pole: [0, 1, 0] }); P.out().out(); } P.out(); soft(P);
 };
-const RED = pair('#ee6f4c', '#8f324c'), ICE = pair('#c9dfd6', '#7391b0'), TAN = pair('#f2c48a', '#98635f');
+const RED = pair('#ee6f4c', '#8f324c'), ICE = pair('#7fa3a4', '#4d6482'), TAN = pair('#f2c48a', '#98635f');
 export const shroom = k => draw(842 + k, (P, R) => {
-  [[0, 0, 1.28], [.21, .08, .86], [-.18, .15, .72], [-.10, -.20, .62], [.13, -.21, .42], [.05, .27, .36], [-.31, -.04, .33]].forEach(([x, z, s], i) => cup(P, x, z, 0, s * (.94 + R() * .12), k ? tone(ICE, .92 + R() * .16) : tone(RED, .92 + R() * .16), i * 1.7 + k, k ? .28 : 0, i < 4 ? [9, 7, 6, 5][i] : 3, i ? .30 : .12));
+  [[0, 0, 1.28], [.21, .08, .86], [-.18, .15, .72], [-.10, -.20, .62], [.13, -.21, .42], [.05, .27, .36], [-.31, -.04, .33]].forEach(([x, z, s], i) => cup(P, x, z, 0, s * (.94 + R() * .12), k ? tone(ICE, .92 + R() * .16) : tone(RED, .92 + R() * .16), i * 1.7 + k, k ? .10 : 0, i < 4 ? [9, 7, 6, 5][i] : 3, i ? .30 : .12));
   for (let i = 0; i < 3; i++) tuft(P, R, cos(i * 2.1) * .30, sin(i * 2.1) * .30, 4, .18); P.rock(.30, .02, -.16, [.08, .05, .07], 4, PAL.stone, .5, .7, 1);
 });
 /* bark in long plates */
