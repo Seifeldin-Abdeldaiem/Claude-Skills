@@ -184,7 +184,7 @@ export function survey(oldRoads) {
     /* nobody walks off the edge: a wall of hills on three sides */
     const rim = Math.min(x + H, H - x, z + H) + (n1 - .5) * 16; if (rim < 24) e += step(smooth(24, 3, rim) * (11 + 9 * n1) * smooth(4, 26, -sea(x, z)), 3.6, .6, .95);
     for (let i = 0; i < LV.length; i += 4) { const a = x - LV[i], b = z - LV[i + 1], r = LV[i + 2], q = a * a + b * b; if (q < (r + 5) * (r + 5)) e = lerp(LV[i + 3], e, smooth(r - 1, r + 5, Math.sqrt(q))); }
-    const rd = roads.d[k]; if (rd < 8) e = lerp(roads.v[k], e, smooth(2.5, 7.5, rd)); return e;
+    const rd = roads.d[k]; /* through the high snow the way lies in an open trough, not in a slot: the walls stand back and lean away */ const hi = smooth(-140, -156, z), r0 = 2.5 + 1.3 * hi, r1 = Math.min(13.6, 7.5 + (3.5 + 5 * n1) * hi); if (rd < r1) e = lerp(roads.v[k], e, smooth(r0, r1, rd)); return e;
   }
   /* k: index into the half-metre arrays; o: height by the old rules, or null */
   function height(x, z, k, d, w, o) {
