@@ -58,7 +58,7 @@ const GLOW = /* glsl */`{ float g=vAux.y; if(g>0.){ float nv=max(dot(N,V),0.),fl
 /* walls, wood, cloth, people: their colour times the pattern of what they are made of, the pattern kept faint */
 const BODY = (solid, crowd) => /* glsl */`
   float ly=floor(vAux.x+.5),room=step(.6,uCave)*step(uCave,.8); vec2 mu=vM*(ly>13.5?1.:mix(.25,.62,room)); vec4 A1=texture(uA,vec3(mu,min(ly,21.))); vec3 av=uMean[int(min(ly,21.))],tx=mix(av,A1.rgb,ly>13.5?.9:${crowd ? '.35' : '.55'}); vec3 lc=vColor.rgb;
-  if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=mix(lc,mix(lc*1.6,vec3(.92,.74,.44),.40),mt*.85); }
+  if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=${crowd ? '/* woven in, not printed on: from across the street a robe is one colour first */ mix(lc,mix(lc*1.5,vec3(.90,.76,.54),.26),mt*.52)' : 'mix(lc,mix(lc*1.6,vec3(.92,.74,.44),.40),mt*.85)'}; }
   lc*=tx*tx*(ly==6.?1.35:1.55)*mix(1.,vAux.w,.55);
   ${solid ? `if(vAux.z>20.5){ vec2 k=vM*1.1+300.; float a1=vt(k*.9)*.5+vt(k*2.3)*.3+vt(k*6.1)*.2,side=step(30.,vM.y); vec2 pc=floor(vM*(side>.5?9.:3.4)),pf=fract(vM*(side>.5?9.:3.4))-.5; float ph=h1(pc+17.),pr=mix(.06,.34,fract(ph*7.3)),pore=step(side>.5?.35:.62,ph)*smoothstep(pr,pr*.45,length(pf-(h2(pc)-.5)*.5)); float lace=smoothstep(.52,.70,a1)*.75+smoothstep(.60,.74,vt(k*4.4))*.3; if(side<.5) lc=mix(lc*1.12,lc*vec3(.52,.36,.22),lace); lc*=.86+.28*vt(vM*17.+90.); lc*=1.-pore*(side>.5?.42:.55); }
   if(ly==6.){ float ms=smoothstep(.45,.85,N.y+vt(vW.xz*2.)*.4-.25)*(1.-uCave); lc=mix(lc,vec3(.17,.24,.075)*(.7+.6*A1.a),ms*.8*smoothstep(2.4,1.5,vColor.r/max(vColor.b,.02))); }` : ''}
@@ -109,7 +109,7 @@ void main(){
 #if NUM_DIR_LIGHTS > 0
   nl=dot(N,inverseTransformDirection(directionalLights[0].direction,viewMatrix));
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  sh=moonShade(vDirectionalShadowCoord[0])*cloudShade(vW.xz);
+  ${crowd ? '/* a cloak is a single sheet: it must not lie in its own shadow, only in that of the body and the hat, with an edge torn like brushwork */ sh=moonShade(vDirectionalShadowCoord[0]+vec4((vec2(vt(vW.xz*3.1+vW.y*2.3+5.),vt(vW.xz*3.1-vW.y*1.7+55.))-.5)*.0022*(1.-step(.6,uCave)),-mix(.0030,.0009,smoothstep(.20,.55,p_sun.y)),0.))*cloudShade(vW.xz);' : 'sh=moonShade(vDirectionalShadowCoord[0])*cloudShade(vW.xz);'}
   #endif
 #else
   shy=0.;
