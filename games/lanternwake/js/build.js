@@ -31,8 +31,8 @@ function side(m, w, h, spec, o) {
 const SIDES = [[0, 0, 1], [PI, 0, -1], [PI / 2, 1, 0], [-PI / 2, -1, 0]];
 /* what each letter-less house gets, by its size */
 const guess = (w, n) => { const k = max(1, round(w / 1.6)); return n ? 'W'.repeat(max(2, k)) : ['D', 'DR', 'WDR', 'WDWR'][min(3, k - 1)]; };
-/* every house is built twice: once to walk up to and once, much simpler, for the middle distance (speed.js asks for userData.mid) */
-export function house(seed, w, d, floors, o = {}) { const q = raise(new MB(seed), seed, w, d, floors, o), f = new MB(seed); f.far = true; q.geo.userData.mid = raise(f, seed, w, d, floors, o).geo; return q; }
+/* every house is built three times: to walk up to, simpler for the middle distance, and with little more than its shape and its lit windows for far away (speed.js asks for userData.mid and userData.far) */
+export function house(seed, w, d, floors, o = {}) { const q = raise(new MB(seed), seed, w, d, floors, o), f = new MB(seed); f.far = true; q.geo.userData.mid = raise(f, seed, w, d, floors, o).geo; const g = new MB(seed); g.far = 2; q.geo.userData.far = raise(g, seed, w, d, floors, o).geo; return q; }
 export function raise(m, seed, w, d, floors, o) {
   const n0 = m.p.length / 3, R = rng(seed * 31 + 7), li = [], F = .42, S = o.thatch, col = S ? PAL.thatch : hueOf(o.roof ?? ROOFS[seed % 5]), wall = o.wall?.[0]?.length ? o.wall : o.wall !== undefined ? duo(o.wall, .72) : [HUE.plaster, HUE.warm, HUE.rose, HUE.sand][seed % 4], ex = o.ex || {}, cloth = o.cloth || [HUE.indigo, HUE.madder, HUE.pine, HUE.ochre][seed % 4], post = o.post || HUE.post, fr = o.front || [];
   /* foot: stones in front, a plinth behind them, a porch of long boards */
@@ -213,7 +213,7 @@ export function lighthouse(H = 7.55, seed = 30) {
   /* the foot: big stones, set as they came */
   for (let r = 0, y = -.15; y < foot; r++, y += .43) { const n = 14 - r, d = .20 - r * .055; for (let i = 0; i < n; i++) { const a = (i + (r & 1) * .5 + (R() - .5) * .3) / n * 2 * PI; if (cos(a) > .95 && y > -.1) continue; const s = .36 + R() * .16; stone(m, sin(a) * (F(y) + d), y + (R() - .5) * .08, cos(a) * (F(y) + d), [s * 1.12, s * .82, s * .9], i * 3 + r * 5 + 1, .25 + R() * .5); } }
   /* timbers: posts that follow the wall, hoops that do not quite meet the same height twice */
-  const hoops = [foot + .12, red[0], red[1], H - .16]; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * PI; pole(m, [0, .33, .66, 1].map(t => { const y = lerp(foot - .3, H, t); return [...at(a + .05 * sin(i * 2.3 + t * 4), y, .045), .088 - .018 * t]; }), i % 3 ? HUE.wood : HUE.post, 6, { rough: .12, cap: false }); if (i % 2) { const k = i % 4 === 1 ? 0 : 1; beam(m, at(a, k ? red[1] + .1 : foot + .2, .05), at(a + 2 * PI / N, k ? H - .3 : lerp(foot, red[0], .7), .05), .055, HUE.wood); } }
+  const hoops = [foot + .12, red[0], red[1], H - .16]; for (let i = 0; i < N; i++) { const a = (i + .5) / N * 2 * PI; pole(m, [0, .33, .66, 1].map(t => { const y = lerp(cos(a) > .6 ? -.35 : foot - .3, H, t); return [...at(a + .05 * sin(i * 2.3 + t * 4), y, .045), .088 - .018 * t]; }), i % 3 ? HUE.wood : HUE.post, 6, { rough: .12, cap: false }); if (i % 2) { const k = i % 4 === 1 ? 0 : 1; beam(m, at(a, k ? red[1] + .1 : foot + .2, .05), at(a + 2 * PI / N, k ? H - .3 : lerp(foot, red[0], .7), .05), .055, HUE.wood); } }
   hoops.forEach((h, k) => pole(m, Array.from({ length: 25 }, (_, i) => { const a = i / 24 * 2 * PI; return [...at(a, h + .05 * sin(a * 2 + k * 2), .06), .078]; }), k === 1 ? HUE.post : HUE.wood, 6, { rough: .1, cap: false }));
   for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI; beam(m, at(a, H - .72, .02), [sin(a) * 1.84, H, cos(a) * 1.84], .058, HUE.wood); }
   /* the way in */

@@ -1,4 +1,7 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
+import { stall } from './stallwares.js';
+import { boat, floatLantern } from './waterwares.js';
+import * as SW from './streetwares.js';
 import { quay } from './nature.js';
 import { sleepingLamp } from './beasts.js';
 import * as THREE from 'three';
@@ -29,6 +32,7 @@ import { homeGeo } from './homegeo.js'; import { STAGES, crop } from './homes.js
 import { settle, FAR_PLACES } from './regions.js';
 import { HEARTH } from './eggs.js'; import { hearthGeo } from './critters.js';
 import { SOLID, CART } from './places.js';
+import { barrel } from './festwares.js';
 export { SPOTS, N, H, T, LAND, SHRINES, CAVE };
 
 /* the old island in the middle, where every thing keeps the place it always had */
@@ -108,12 +112,12 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
-  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', A.bed()); kind('box', A.letterBox());
-  kind('toro', A.toro()); kind('andon', A.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', A.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
+  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', SW.well()); kind('planter', SW.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', SW.bed()); kind('box', SW.letterBox());
+  kind('toro', SW.stoneLamp()); kind('andon', SW.andon()); kind('lamp', SW.lampPost(), solidM, { tinted: true }); kind('torii', SW.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
-  for (let i = 0; i < 5; i++) kind('stall' + i, A.stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
-  { const m = new MB(8); A.barrel(m); kind('barrel', m.geo()); const c = new MB(9); A.crate(c, .62); c.push(.1, .62, 0, .4); A.crate(c, .46); c.pop(); kind('crate', c.geo()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
-  kind('stairs', A.stairs(RISE)); kind('fence', A.fence());
+  for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', SW.signBoard()); kind('anvil', SW.anvil()); kind('workbench', SW.workbench());
+  { kind('barrel', barrel()); kind('crate', SW.crates()); kind('lant', SW.lant(), noCut, { cast: false }); }
+  kind('stairs', SW.stairs(RISE)); kind('fence', SW.fence());
 
   const LANT = [[1, .56, .20], [1, .34, .12], [1, .64, .28]];
   const lant = (x, y, z, k = 0, s = 1) => B.add('lant', x, y, z, s, 0, LANT[k]);
@@ -124,8 +128,8 @@ export function buildWorld(gfx, extraLights) {
   const andon = (x, z, y = hAt(x, z)) => { B.add('andon', x, y, z, 1, 0); light(x, 1.2, z, A.WARM, 1.5, 6.5, true); block(x, z, .5, .5); };
   const lamp = (x, z, y = hAt(x, z), ry = 0) => { B.add('lamp', x, y, z, 1, ry); light(x, 2.6, z, A.WARM, 2.6, 10, true); block(x, z, .5, .5, .2); };
   const geoAt = (geo, x, y, z, ry = 0, m = solidM) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; scene.add(o); statics.push(o); return o; };
-  const cords = new MB(21), poles = new MB(22);
-  const string = (ax, az, bx, bz, y = 3.7, pole = true) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(3, Math.round(len / 2.3)), ya = hAt(ax, az) + y, yb = hAt(bx, bz) + y, pt = t => [lerp(ax, bx, t), lerp(ya, yb, t) - Math.sin(t * Math.PI) * len * .055, lerp(az, bz, t)]; cords.tube(Array.from({ length: 13 }, (_, i) => pt(i / 12)), .018, C(0x2a1c16), L.plain, 4); if (pole) for (const [x, z] of [[ax, az], [bx, bz]]) { { const g = hAt(x, z); A.stringPole(poles, x, g, z, y); } block(x, z, .3, .3); } for (let i = 1; i < n; i++) { const p = pt(i / n); lant(p[0], p[1], p[2], i % 4 === 0 ? 1 : i % 4 === 2 ? 2 : 0, .8 + (i % 3) * .14); if (i % 2 === 1) light(p[0], y - .5, p[2], i % 4 === 0 ? A.RED : A.WARM, .9, 6.5, true); } };
+  const cords = new MB(21), POLES = [0, 1, 2].map(k => kind('strpole' + k, SW.stringPole(k)));
+  const string = (ax, az, bx, bz, y = 3.7, pole = true) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(3, Math.round(len / 2.3)), ya = hAt(ax, az) + y, yb = hAt(bx, bz) + y, pt = t => [lerp(ax, bx, t), lerp(ya, yb, t) - Math.sin(t * Math.PI) * len * .055, lerp(az, bz, t)]; cords.tube(Array.from({ length: 13 }, (_, i) => pt(i / 12)), .018, C(0x2a1c16), L.plain, 4); if (pole) for (const [x, z] of [[ax, az], [bx, bz]]) { { const g = hAt(x, z); const o = x === ax && z === az ? 1 : -1; const v = Math.abs(Math.round(x * 3 + z * 5)) % POLES.length; B.add('strpole' + v, x, g, z, [1, y / 4.2, 1], Math.atan2(-(bz - az) * o, (bx - ax) * o)); } block(x, z, .3, .3); } for (let i = 1; i < n; i++) { const p = pt(i / n); lant(p[0], p[1], p[2], i % 4 === 0 ? 1 : i % 4 === 2 ? 2 : 0, .8 + (i % 3) * .14); if (i % 2 === 1) light(p[0], y - .5, p[2], i % 4 === 0 ? A.RED : A.WARM, .9, 6.5, true); } };
 
   const free2 = (x, z) => { const t = get(x, z); return t !== T.water && t !== T.wood && !solid[idx(x, z)]; };
   /* Terraced row: houses stand shoulder to shoulder with their fronts on the street line, facing S, N, E or W. */
@@ -195,7 +199,7 @@ export function buildWorld(gfx, extraLights) {
     b.li.forEach(o => light(cx + o.x * co + o.z * si, o.y, cz - o.x * si + o.z * co, o.c, o.i, o.r, true)); for (const s of [-1, 1]) for (let d = .2; d < l; d += .45) shape(ax + dx * d + dz * s * (q.w + .24), az + dz * d - dx * s * (q.w + .24), .24, .24, .24); }
   /* water beside a bridge is still water: nobody stands there */
   for (const b of decks) if (b.q) for (let i = Math.floor(b.cx - b.len / 2 - 4); i < b.cx + b.len / 2 + 4; i++) for (let j = Math.floor(b.cz - b.len / 2 - 4); j < b.cz + b.len / 2 + 4; j++) { const x = i + .5, z = j + .5; if (get(x, z) !== T.wood || hAt(x, z) > .35 || DOCKS.some(([a, c, d, e]) => x > a - .5 && x < d + .5 && z > c - .5 && z < e + .5)) continue; let on = false; for (const q of decks) { const u = x - q.cx, v = z - q.cz, t = (u * q.dx + v * q.dz) / q.len + .5; if (t > -.05 && t < 1.05 && Math.abs(u * q.dz - v * q.dx) < (q.q ? q.q.w : q.w) + .45) { on = true; break; } } if (!on) { tile[idx(x, z)] = T.water; } }
-  for (const [x0, z0, x1, z1] of DOCKS) geoAt(A.dock(x1 - x0, z1 - z0), (x0 + x1) / 2, DECK, (z0 + z1) / 2);
+  for (const [x0, z0, x1, z1] of DOCKS) geoAt(SW.dock(x1 - x0, z1 - z0), (x0 + x1) / 2, DECK, (z0 + z1) / 2);
   /* the ends of a bridge reach out over the bank: stand on the planks there, not in them */
   const ramp = (x, z, h) => { let y = -.2; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .25 + 4) continue; const t = (u * b.dx + v * b.dz) / b.len + .5; if (t > 0 && t < 1 && Math.abs(u * b.dz - v * b.dx) < (b.q ? b.q.w + .2 : 1.95)) { const p = b.y + b.Y(t); if (p - h < 1) y = Math.max(y, p); } } return y; };
   const groundY = (x, z) => { if (get(x, z) !== T.wood) { const h = hAt(x, z); return Math.max(h, ramp(x, z, h)); } if (DOCKS.some(([a, b, c, e]) => x > a - .5 && x < c + .5 && z > b - .5 && z < e + .5)) return DECK; let y = DECK; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .36 + 9) continue; const t = (u * b.dx + v * b.dz) / b.len + .5, s = Math.abs(u * b.dz - v * b.dx); if (t > -.05 && t < 1.05 && s < b.w) y = b.y + b.Y(t); } return y; };
@@ -231,13 +235,13 @@ export function buildWorld(gfx, extraLights) {
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i], x = i - H + .5, z = j - H + .5; if (t === T.soil && i % 2 === 0 && j % 2 === 0) { const hs = []; for (const a of [0, 1]) for (const b of [0, 1]) for (const e of [-.25, .25]) if (get(x + a, z + b) === T.soil) hs.push(plant('rice', x + a + e, z + b + (R() - .5) * .2, .95 + R() * .25)); node('rice', x + .5, z + .5, hs, 1.4); } if (t === T.paddy && R() < .8) { const h = B.add('rice0', x + (R() - .5) * .3, hAt(x, z), z, .55 + R() * .2, R() * 6, [.45, .85, .5]); void h; } }
 
   /* ---- the Hollow's mouth ---- */
-  { const { x, z } = CAVE, y = hAt(x, z); geoAt(A.hollowMouth(), x, y, z);
+  { const { x, z } = CAVE, y = hAt(x, z); geoAt(SW.hollowMouth(), x, y, z);
     for (const [ox, oz, s, sy] of [[-4.4, -2.2, 3.0, 1.35], [4.5, -2.3, 3.1, 1.3], [0, -4.6, 4.6, 1.15], [-6.8, -.6, 1.8, 1], [7, -.4, 1.9, 1.1], [-3.2, -5.2, 3.4, 1.4], [3.6, -5.6, 3.6, 1.5]]) B.add('bluff' + (R() * 3 | 0), x + ox, y + s * .5, z + oz, [s, s * sy, s], R() * 6); block(x, z - 3.4, 17, 4); shade(x, z - 3.6, 15, 4); light(x, 2, z + .8, [.25, 1, .5], 4, 11, true);
     for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = 6 + R() * 20, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d * .9; if (!free(px, pz, 1) || (pz > z - 1 && Math.abs(px - x) < 5) || roadDist(px, pz) < 3.4) continue; const s = .5 + R() * (d > 13 ? 1.8 : .9), h = rockAt(px, pz, s, .8 + R() * .6); if (i % 7 === 0) node('stone', px, pz, [h], 1.4 + s); }
-    kind('grave', A.gravestone()); for (let i = 0; i < 60; i++) { const px = x - 13 + R() * 26, pz = z + 6 + R() * 11; if (free(px, pz, 0) && roadDist(px, pz) > 2.6) { B.add('grave', px, hAt(px, pz), pz, .8 + R() * .5, (R() - .5) * .5, null, 0, (R() - .5) * .25); block(px, pz, .7, .5); if (i % 6 === 0) light(px, .4, pz + .5, [.2, .9, .6], .9, 4, true); } } for (const k of [-3.4, 3.4]) toro(x + k, z + 2.4); }
+    kind('grave', SW.gravestone()); for (let i = 0; i < 60; i++) { const px = x - 13 + R() * 26, pz = z + 6 + R() * 11; if (free(px, pz, 0) && roadDist(px, pz) > 2.6 && slope(px, pz) < .5) { B.add('grave', px, hAt(px, pz), pz, .8 + R() * .5, (R() - .5) * .5, null, 0, (R() - .5) * .25); block(px, pz, .7, .5); if (i % 6 === 0) light(px, .4, pz + .5, [.2, .9, .6], .9, 4, true); } } for (const k of [-3.4, 3.4]) toro(x + k, z + 2.4); }
 
   /* ---- shrines ---- */
-  let cageG; const orbG = new THREE.SphereGeometry(.5, 24, 16), shrines = SHRINES.map((s, n) => { const y = hAt(s.x, s.z), geo = A.shrineBase(s.color); geoAt(geo, s.x, y, s.z); B.add('torii', s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, .72); for (const k of [-1.6, 1.6]) block(s.x + k, s.z + 4.4, .5, .5); for (const k of [-4.1, 4.1]) toro(s.x + k, s.z + .5); block(s.x, s.z, 4, 4); const orb = new THREE.Mesh(orbG, new THREE.MeshBasicMaterial({ color: 0x0a1216 })); orb.position.set(s.x, y + 2.5, s.z); orb.scale.setScalar(.82); orb.cage = new THREE.Mesh(cageG ??= sleepingLamp(), solidM); orb.add(orb.cage); const bm = beam(s.color); bm.position.set(s.x, y + 14, s.z); bm.visible = false; scene.add(orb, bm); light(s.x, .8, s.z, [new THREE.Color(s.color)].map(c => [c.r, c.g, c.b])[0], .8, 6, true); return { ...s, orb, beam: bm, n, y, lit: false }; });
+  let cageG; const orbG = new THREE.SphereGeometry(.5, 24, 16), shrines = SHRINES.map((s, n) => { const y = hAt(s.x, s.z), geo = SW.shrineBase(s.color); geoAt(geo, s.x, y, s.z); B.add('torii', s.x, hAt(s.x, s.z + 4.4), s.z + 4.4, .72); for (const k of [-1.6, 1.6]) block(s.x + k, s.z + 4.4, .5, .5); for (const k of [-4.1, 4.1]) toro(s.x + k, s.z + .5); block(s.x, s.z, 4, 4); const orb = new THREE.Mesh(orbG, new THREE.MeshBasicMaterial({ color: 0x0a1216 })); orb.position.set(s.x, y + 2.5, s.z); orb.scale.setScalar(.82); orb.cage = new THREE.Mesh(cageG ??= sleepingLamp(), solidM); orb.add(orb.cage); const bm = beam(s.color); bm.position.set(s.x, y + 14, s.z); bm.visible = false; scene.add(orb, bm); light(s.x, .8, s.z, [new THREE.Color(s.color)].map(c => [c.r, c.g, c.b])[0], .8, 6, true); return { ...s, orb, beam: bm, n, y, lit: false }; });
 
   /* ---- roadside lights ---- */
   /* lights beside the roads: in twos and threes where somebody once stopped, then nothing for a while. Never a row. */
@@ -287,16 +291,16 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);
-  const floats = [], FG = [0, 1].map(k => { const m = new THREE.InstancedMesh(A.floatLantern(k), noCut, 160); m.count = 0; m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; });
+  const floats = [], FG = [0, 1].map(k => { const m = new THREE.InstancedMesh(floatLantern(k), noCut, 160); m.count = 0; m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; });
   for (let i = 0; i < 90; i++) floats.push({ k: 0, river: true, z: -100 + R() * 200, off: (R() - .5) * 4, sp: .3 + R() * .5, ph: R() * 6 });
   const still = (x, z, k) => { if (get(x, z) !== T.water || hAt(x, z) > -.25) return; floats.push({ k, x, z, ph: R() * 6 }); light(x, .4, z, k ? [1, .35, .45] : A.WARM, k ? .8 : 1.1, 4.5, true); };
   for (const p of PONDS) { const big = p === LAKE; for (let i = 0; i < (big ? 46 : 22); i++) { const a = R() * 6.28, r = Math.sqrt(R()) * .9; still(p.x + Math.cos(a) * p.rx * r, p.z + Math.sin(a) * p.rz * r, R() < .5 ? 1 : 0); } for (let i = 0; i < (big ? 26 : 9); i++) { const a = R() * 6.28, r = Math.sqrt(R()) * .92, x = p.x + Math.cos(a) * p.rx * r, z = p.z + Math.sin(a) * p.rz * r; if (get(x, z) === T.water && hAt(x, z) < -.2) B.add('lily0', x, 0, z, .7 + R() * .5, R() * 6); } }
   for (let i = 0; i < 60; i++) still((R() - .5) * 80, 108 + R() * 11, 0);
   for (let i = 0; i < 700; i++) { const x = -44 + R() * 90, z = -38 + R() * 80; if (inCanal(x, z, 1.2) && x > riverX(z) + 3 && roadDist(x, z) > 3.4 && R() < .5) still(x, z, R() < .3 ? 1 : 0); }
-  const boatG = A.boat(), boats = [[-34, 118, 10, 6, .09], [34, 116, 12, 7, -.07], [56, 134, 15, 6, .05], [-64, 76, 9, 5, .12], [-178, 16, 17, 9, .05], [28, 188, 12, 6, -.05], [128, 180, 14, 7, .05]].map(([cx, cz, rx, rz, sp]) => ({ m: geoAt(boatG, cx, 0, cz, 0, noCut), cx, cz, rx, rz, sp, a: R() * 6 }));
-  for (const [x, z, ry] of [[-4, 98, .1], [4, 101, -.1], [-17, 112, 0], [16.8, 110, .1]]) { geoAt(boatG, x, .0, z, ry, noCut); light(x, 1.4, z + 1, A.WARM, 1.6, 6, true); }
+  const boatG = boat(), boats = [[-34, 118, 10, 6, .09], [34, 116, 12, 7, -.07], [56, 134, 15, 6, .05], [-64, 76, 9, 5, .12], [-178, 16, 17, 9, .05], [28, 188, 12, 6, -.05], [128, 180, 14, 7, .05]].map(([cx, cz, rx, rz, sp]) => ({ m: geoAt(boatG, cx, 0, cz, 0, noCut), cx, cz, rx, rz, sp, a: R() * 6 }));
+  for (const [x, z, ry] of [[-4, 98, .1], [4, 101, -.1], [-17, 112, 0], [16.8, 110, .1]]) { const g = hAt(x, z), dry = g > .1, o = geoAt(boatG, x, dry ? g + .24 : 0, z, ry, noCut); if (dry) { o.rotation.z = x < 0 ? .16 : -.13; o.rotation.x = -.05; o.updateMatrix(); } light(x, dry ? g + 1.5 : 1.4, z + 1, A.WARM, 1.6, 6, true); }
 
-  geoAt(cords.geo(), 0, 0, 0, 0, noCut).castShadow = false; geoAt(poles.geo(), 0, 0, 0);
+  geoAt(cords.geo(), 0, 0, 0, 0, noCut).castShadow = false;
 
   /* ---- light field ---- */
 
@@ -312,7 +316,7 @@ export function buildWorld(gfx, extraLights) {
   const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
 
   /* festival banners: along the harbor road, at the gates, by the shrine steps and in the village */
-  for (const k of [0, 1, 2, 3]) kind('nobori' + k, A.nobori(k), surf('solid', { double: true })); [[-6.4, -29.6, 0], [6.4, -29.6, 0], [-6.4, 37.8, 1], [6.4, 37.8, 1], [40, -5.4, 2], [40, 5.4, 2], [-9.5, 83.5, 1], [9.5, 83.5, 3], [-19, 85, 1], [-4.6, -47, 0], [4.6, -47, 0], [66, 9, 2]].forEach(([x, z, k]) => { if (inside(x, z) && get(x, z) !== T.water && hAt(x, z) > .2) { B.add('nobori' + k, x, hAt(x, z), z, 1, R() * .5 - .25); block(x, z, .3, .3); } });
+  for (const k of [0, 1, 2, 3]) kind('nobori' + k, SW.nobori(k), surf('solid', { double: true })); [[-6.4, -29.6, 0], [6.4, -29.6, 0], [-6.4, 37.8, 1], [6.4, 37.8, 1], [40, -5.4, 2], [40, 5.4, 2], [-9.5, 83.5, 1], [9.5, 83.5, 3], [-19, 85, 1], [-4.6, -47, 0], [4.6, -47, 0], [66, 9, 2]].forEach(([x, z, k]) => { if (inside(x, z) && get(x, z) !== T.water && hAt(x, z) > .2) { B.add('nobori' + k, x, hAt(x, z), z, 1, R() * .5 - .25); block(x, z, .3, .3); } });
   /* metres to the nearest open water, for deciding what the mirror has to show */
   const dry = new Float32Array(N * N).fill(99); { for (let i = 0; i < N * N; i++) if (tile[i] === T.water || (tile[i] === T.wood && HG[(i / N | 0) * 2 * HN + (i % N) * 2] < -.1)) dry[i] = 0; const go = (i, j, a, b, w) => { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N) dry[j * N + i] = Math.min(dry[j * N + i], dry[v * N + u] + w); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { go(i, j, -1, 0, 1); go(i, j, 0, -1, 1); go(i, j, -1, -1, 1.41); go(i, j, 1, -1, 1.41); } for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { go(i, j, 1, 0, 1); go(i, j, 0, 1, 1); go(i, j, 1, 1, 1.41); go(i, j, -1, 1, 1.41); } }
   const shore = (x, z) => inside(x, z) ? dry[idx(x, z)] : 0; Crowd.wet = (x, z) => shore(x, z) < 7;
@@ -329,11 +333,11 @@ export function buildWorld(gfx, extraLights) {
   const walkable = (x, z) => inside(x, z) && !solid[idx(x, z)] && tile[idx(x, z)] !== T.water;
   /* ease a round body out of whatever it touches, so it slides along instead of stopping. Returns how deep it still is. */
   const RIM = H - 3, hard = (x, z) => x < -RIM || x > RIM || z < -RIM || z > RIM || own[idx(x, z)] || tile[idx(x, z)] === T.water && hAt(x, z) < WADE;
-  const slide = (p, r) => {
+  const slide = (p, r, y = -99) => {
     let deep = 0; for (let it = 0; it < 4; it++) {
       deep = easeCells(p, r, hard, 1);
       const l = shapes.get(Math.floor(p.x / 4) * 1000 + Math.floor(p.z / 4)); if (l) for (const s of l) {
-        if (s.n?.until || s.n?.gone) continue; let dx = p.x - s.x, dz = p.z - s.z; const tc = s.tc ?? 1, ts = s.ts ?? 0; /* a house may stand a few degrees off the grid */ if (ts) { const lx = dx * tc - dz * ts; dz = dx * ts + dz * tc; dx = lx; } const px = dx, pz = dz;
+        if (s.n?.until || s.n?.gone || y > s.top - .24) continue; let dx = p.x - s.x, dz = p.z - s.z; const tc = s.tc ?? 1, ts = s.ts ?? 0; /* a house may stand a few degrees off the grid */ if (ts) { const lx = dx * tc - dz * ts; dz = dx * ts + dz * tc; dx = lx; } const px = dx, pz = dz;
         if (s.r) { const d = Math.hypot(dx, dz), o = s.r + r - d; if (o <= 0) continue; if (d < 1e-4) { dx = 1; dz = 0; } const k = o / (d || 1); p.x += dx * k; p.z += dz * k; deep = Math.max(deep, o); continue; }
         const qx = Math.max(-s.hw, Math.min(s.hw, dx)), qz = Math.max(-s.hd, Math.min(s.hd, dz)), ex = dx - qx, ez = dz - qz, d = Math.hypot(ex, ez); if (d >= r) continue;
         if (d > 1e-4) { const k = (r - d) / d; dx += ex * k; dz += ez * k; deep = Math.max(deep, r - d); } else { const ox = s.hw + r - Math.abs(dx), oz = s.hd + r - Math.abs(dz); if (ox < oz) dx += ox * (dx < 0 ? -1 : 1); else dz += oz * (dz < 0 ? -1 : 1); deep = Math.max(deep, Math.min(ox, oz)); }
@@ -343,6 +347,8 @@ export function buildWorld(gfx, extraLights) {
     }
     return deep;
   };
+  /* the top of a crate or a rock, for feet that have already got up there (weight.js measures s.top; without one a thing cannot be stood on) */
+  const topAt = (x, z, y) => { let t = -99; const l = shapes.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)); if (l) for (const s of l) if (s.top != null && y > s.top - .26 && s.top > t && !s.n?.until && !s.n?.gone && (s.r ? (x - s.x) * (x - s.x) + (z - s.z) * (z - s.z) < (s.r + .1) * (s.r + .1) : Math.abs(x - s.x) < s.hw + .12 && Math.abs(z - s.z) < s.hd + .12)) t = s.top; return t; };
   const ringG = new THREE.RingGeometry(.5, .6, 28).rotateX(-Math.PI / 2);
   const fishing = [[-1.4, 111], [1.4, 113], [-19.6, 109], [19.6, 109], [-21.4, 113], [-52, 76], [-72, 63], [riverX(20) + 5, 20], [riverX(-28) - 5, -28], [riverX(38) + 5, 38], [-10, 106], [-20, -10], [30, 35.6], ...far.fishing].map(([x, z]) => {
     let px = x, pz = z; for (let r = 0; r < 24 && !walkable(px, pz); r++) { px = x + Math.cos(r * 2.4) * r * .35; pz = z + Math.sin(r * 2.4) * r * .35; }
@@ -385,7 +391,7 @@ export function buildWorld(gfx, extraLights) {
   }
 
   /* ---- frame ---- */
-  const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
+  const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd(SW.brolly(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
   const small = distant.map(c => new Crowd(tiny(c.base), 90, scene)), SH = shadeBodies(), shades = SH.G.map(g => new Crowd(g, 200, scene)); shareCopies(crowds, distant, small, shades);
   const throng = new Throng({ npcs, near: crowds, mid: distant, small, shades, shadeOf: SH.of, brolly, hues: UMB, hAt, groundY, walkable, clear, path: (x, z) => PATH.has(get(x, z)) });
   /* view: camera x, z and its forward direction. rain: 0..1, opens umbrellas */
@@ -423,15 +429,15 @@ export function buildWorld(gfx, extraLights) {
   const map = document.createElement('canvas'); map.width = map.height = N * 2; const mg = map.getContext('2d'), img = mg.createImageData(N * 2, N * 2), MC = [[22, 62, 74], [186, 162, 116], [74, 108, 62], [42, 82, 50], [186, 148, 98], [152, 140, 134], [142, 100, 66], [150, 100, 64], [84, 118, 74]], ROOF = [150, 72, 56], TREE = [36, 66, 40], SNOW = [206, 216, 226];
   { const o = img.data, W2 = N * 2; for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const q = j * W2 + i, c = (j >> 1) * N + (i >> 1), t = tile[c], x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, a = HG[Math.max(0, j - 1) * HN + Math.max(0, i - 1)], b = HG[Math.min(HN - 1, j + 2) * HN + Math.min(HN - 1, i + 2)], h = h16[q], w = occ[q], sn = far.white(x, z) * (t === T.water ? 0 : .8); let k = 1 + clamp((a - b) * .26, -.38, .38) + (noise(x * .7, z * .7) - .5) * .12 + Math.min(.25, Math.max(0, h - 1) * .018), C3 = w > 242 ? ROOF : w > 102 ? TREE : MC[t]; if (t === T.water) { C3 = MC[0]; k *= 1.15 + clamp(h, -2, 0) * .3; } for (let e = 0; e < 3; e++) { const v = C3[e]; o[q * 4 + e] = (v + (SNOW[e] - v) * sn) * k; } o[q * 4 + 3] = 255; } } mg.putImageData(img, 0, 0);
 
-  const plotG = A.plotMark();
-  const stallMeshes = STALLS.map((s, n) => { BARS.push([s.x, s.z, 1.9, 1.6]); const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
+  const plotG = SW.plotMark();
+  const stallMeshes = STALLS.map((s, n) => { BARS.push([s.x, s.z, 1.9, 1.6]); const y = hAt(s.x, s.z), a = geoAt(stall(n, n % 2), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
   /* how far the camera may stand back before a hillside comes between it and the hero */
   const hill = (x, y, z, dx, dy, dz, d) => { for (let t = 2; t <= d; t += .6) if (hAt(x + dx * t, z + dz * t) > y + dy * t + .15) return Math.max(3.2, t - .9); return d; };
   /* for whoever leaves the road */
   const onRoad = (x, z) => { const t = get(x, z); return t === T.road || t === T.paving || t === T.wood; }, tall = (x, z) => occ[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)] > 216, qo = { x: 0, z: 0 }, open = (x, z) => { qo.x = x; qo.z = z; return inside(x, z) && slide(qo, .28) < .02 && Math.hypot(qo.x - x, qo.z - z) < .05; };
-  return { shops, onRoad, tall, open, hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => things.filter(h => h.name === name), base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, throng, cheer: v => { throng.cheer = Math.max(throng.cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
+  return { shops, onRoad, tall, open, hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => name ? things.filter(h => h.name === name) : things, shapes, snowy: far.white, topAt, base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, throng, cheer: v => { throng.cheer = Math.max(throng.cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };

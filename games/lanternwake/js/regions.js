@@ -1,5 +1,6 @@
 /* What grows, stands and lives in the new country, region by region. Its own dice, so that the old island stays as it was. */
 import * as WI from './wilds.js';
+import * as WW from './wildwares.js';
 import * as THREE from 'three';
 import { C, L, MB, rng, noise, clamp, smooth, lerp } from './mb.js';
 import { surf } from './gfx.js';
@@ -7,10 +8,15 @@ import { ledges } from './rocks.js';
 import { dress } from './roadside.js';
 import * as A from './build.js';
 import * as W from './farwares.js';
+import * as FW from './fieldwares.js';
+import { WAY, wayGeo } from './waywares.js';
+import { deer } from './beasts.js';
 import { T, H, N, BASE, FIELDS, ROADS, inTown } from './ground.js';
 import { initSigns, forks } from './signs.js';
+import { crowGeo } from './curios.js';
 import { PATHS, POOLS, POURS, white } from './lands.js';
 import { flowM, SPOTS, clearFar } from './spots.js';
+import { boat } from './waterwares.js';
 
 /* names, for the banner, the map and the journal. The first that fits wins. */
 export const FAR_PLACES = [
@@ -37,8 +43,8 @@ export function settle(K) {
   const ringOf = (n, r, f, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283; f(Math.cos(a) * r, Math.sin(a) * r, a, i); } };
 
   /* ---- models ---- */
-  const wide = surf('solid', { double: true }), leafy = F.mats.leafM; kind('mill', W.mill()); [0, 1, 2].forEach(k => kind('palm' + k, WI.palm(k), wide)); [0, 1].forEach(k => kind('giant' + k, WI.giant(k))); [0, 1, 2].forEach(k => kind('pillar' + k, WI.pillar(k))); kind('arch', WI.arch()); kind('slab', WI.slab()); kind('log', WI.log()); kind('stump', WI.stump()); [0, 1].forEach(k => kind('shroom' + k, WI.shroom(k), solidM, { cast: false })); kind('bloom', W.bloom(), solidM, { cast: false, tinted: true });
-  kind('hay', WI.hay()); kind('scare', WI.scare()); [0, 1].forEach(k => kind('crag' + k, ledges(k), F.mats.rockM, { tinted: true })), [0, 1].forEach(k => kind('ledges' + k, ledges(k), F.mats.rockM, { tinted: true })); kind('shell', WI.shell(), solidM, { cast: false }); kind('drift', WI.drift()); kind('finger', W.finger()); kind('arm', W.arm(), solidM, { tinted: true }); kind('way', WI.way()); kind('cairn', WI.cairn()); kind('brazier', WI.brazier()); kind('heron', WI.heron()); kind('skiff', A.boat(), noCut); kind('shellhorn', W.horn()); [0, 1, 2].forEach(k => K.B.kind('oak' + k + 'top', [F.oak[k][1]], { tinted: true })); kind('fruit', W.fruit(), solidM, { cast: false });
+  const wide = surf('solid', { double: true }), leafy = F.mats.leafM; kind('mill', FW.mill()); [0, 1, 2].forEach(k => kind('palm' + k, WW.palm(k), wide)); [0, 1].forEach(k => kind('giant' + k, WI.giant(k), undefined, { far: 158 })); [0, 1, 2].forEach(k => kind('pillar' + k, WW.pillar(k))); kind('arch', WW.arch()); kind('slab', WW.slab()); kind('log', WW.log()); kind('stump', WW.stump()); [0, 1].forEach(k => kind('shroom' + k, WW.shroom(k), solidM, { cast: false })); kind('bloom', FW.bloom(), solidM, { cast: false, tinted: true });
+  kind('hay', FW.hay()); kind('scare', crowGeo(true)); [0, 1].forEach(k => kind('crag' + k, ledges(k), F.mats.rockM, { tinted: true })), [0, 1].forEach(k => kind('ledges' + k, ledges(k), F.mats.rockM, { tinted: true })); kind('shell', WW.shell(), solidM, { cast: false }); kind('drift', WW.drift()); kind('way', WI.way()); kind('cairn', WW.cairn()); kind('brazier', WW.brazier()); kind('heron', WI.heron()); kind('skiff', boat(), noCut); kind('shellhorn', FW.horn()); [0, 1, 2].forEach(k => K.B.kind('oak' + k + 'top', [F.oak[k][1]], { tinted: true })); [0, 1, 2].forEach(k => kind('fruit' + k, FW.fruit(F.oak[k][1][0]), solidM, { cast: false }));
   const MV = A.millHouses(), MILL = MV.map((h, i) => ['mv' + i, h]); MV.forEach((h, i) => kind('mv' + i, h.geo));
 
   /* ---- villages ---- */
@@ -59,11 +65,11 @@ export function settle(K) {
   { const s = spot('longfall'); seat(s); toro(s.seat[0] - 2, s.seat[1] + .6); glow(-45.6, -174, [.35, .75, 1], 3, 14); }
   { const s = spot('cairn'); put('cairn', s.x, s.z, 1.5, 0); block(s.x, s.z, 1.6, 1.6, .8); ringOf(5, 3.4, (a, b, w, i) => { put('cairn', s.x + a, s.z + b, .4 + R() * .3); }); toro(s.x + 3, s.z + 2.6); }
   { const s = spot('mill'); seat(s); }
-  for (const [x, z, ry] of [[212, -30, .3], [150, 62, .2], [206, 36, -.5], [146, -34, .5], [116, 72, .4]]) { put('mill', x, z, 1, ry); block(x, z, 4.4, 4.4, 2.35); shade(x, z, 3.4, 3.4, 1); const o = new THREE.Mesh(sailGeo ??= W.sails(), wide); o.position.set(x + Math.sin(ry) * 2.2, hAt(x, z) + 7.35, z + Math.cos(ry) * 2.2); o.rotation.order = 'YXZ'; o.rotation.y = ry; o.castShadow = true; o.visible = false; scene.add(o); moving.push(o); turning.push({ o, x, z, v: .35 + R() * .25 }); light(x + Math.sin(ry) * 3.6, 2, z + Math.cos(ry) * 3.6, A.WARM, 2, 9, true); put('hay', x + 3.8, z + 1.8, 1); block(x + 3.8, z + 1.8, 1.2, 1.2, .62); }
-  { const s = spot('orchard'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { if (!i && !j) continue; const x = s.x + i * 4.7, z = s.z + j * 4.7, q = R() * 6.283, k = .9 + R() * .15; if (Math.hypot(i, j) > 2.5) continue; B.add('oak' + (R() * 3 | 0), x, hAt(x, z), z, k, q, [1.08, 1.05, .8]); B.add('fruit', x, hAt(x, z), z, k, q); block(x, z, .9, .9, .3); shade(x, z, .8, .8, .5); if (R() < .5) { put('crate', x + 1.1, z + .7, .8); block(x + 1.1, z + .7, .5, .5); } } glow(s.x, s.z, A.WARM, 2.4, 10); lamp(s.x + 1.6, s.z + 1.2); }
+  for (const [x, z, ry] of [[212, -30, .3], [150, 62, .2], [206, 36, -.5], [146, -34, .5], [116, 72, .4]]) { put('mill', x, z, 1, ry); block(x, z, 4.4, 4.4, 2.35); shade(x, z, 3.4, 3.4, 1); const o = new THREE.Mesh(sailGeo ??= FW.sails(), wide); o.position.set(x + Math.sin(ry) * 2.2, hAt(x, z) + 7.35, z + Math.cos(ry) * 2.2); o.rotation.order = 'YXZ'; o.rotation.y = ry; o.castShadow = true; o.visible = false; scene.add(o); moving.push(o); turning.push({ o, x, z, v: .35 + R() * .25 }); light(x + Math.sin(ry) * 3.6, 2, z + Math.cos(ry) * 3.6, A.WARM, 2, 9, true); put('hay', x + 3.8, z + 1.8, 1); block(x + 3.8, z + 1.8, 1.2, 1.2, .62); }
+  { const s = spot('orchard'); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { if (!i && !j) continue; const x = s.x + i * 4.7, z = s.z + j * 4.7, q = R() * 6.283, k = .9 + R() * .15; if (Math.hypot(i, j) > 2.5) continue; const o = R() * 3 | 0; B.add('oak' + o, x, hAt(x, z), z, k, q, [1.08, 1.05, .8]); B.add('fruit' + o, x, hAt(x, z), z, k, q); block(x, z, .9, .9, .3); shade(x, z, .8, .8, .5); if (R() < .5) { put('crate', x + 1.1, z + .7, .8); block(x + 1.1, z + .7, .5, .5); } } glow(s.x, s.z, A.WARM, 2.4, 10); lamp(s.x + 1.6, s.z + 1.2); }
   { const s = spot('beacon'), Z = s.z + 3.9; geoAt(A.lighthouse(13.3, 31), s.x, hAt(s.x, s.z), Z, Math.PI); block(s.x, Z, 5, 5, 2.7); shade(s.x, Z, 4.6, 4.6); glow(s.x + 2, s.z - 1, A.AMBER, 4.5, 18, 4); const y = hAt(s.x, s.z) + 14.4; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.5, 3.2, 40, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, 21), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float d; varying vec3 n,v; void main(){ d=position.z/42.; vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying float d; varying vec3 n,v; void main(){ float f=pow(abs(dot(n,v)),1.6); gl_FragColor=vec4(vec3(1.,.78,.42)*f*pow(1.-d,1.7)*.42,0.); }' })); beam.position.set(s.x, y, Z); beam.layers.set(1); beam.renderOrder = 4; beam.frustumCulled = false; beam.visible = false; scene.add(beam); moving.push(beam); turning.push({ o: beam, x: s.x, z: Z, v: .32, beam: 1 }); }
   { const s = spot('pools'); glow(s.x, s.z, [.4, .85, 1], 2, 9); }
-  { const s = spot('wreck'); geoAt(W.wreck(), s.x, hAt(s.x, s.z) - .1, s.z, .7); for (const [a, b] of [[-1.4, -1.8], [0, 0], [1.6, 2]]) block(s.x + a, s.z + b, 2, 2, 1.1); glow(s.x + 1.5, s.z + .6, A.WARM, 2.2, 9); }
+  { const s = spot('wreck'); geoAt(FW.wreck(), s.x, hAt(s.x, s.z) - .1, s.z, .7); for (const [a, b] of [[-1.4, -1.8], [0, 0], [1.6, 2]]) block(s.x + a, s.z + b, 2, 2, 1.1); glow(s.x + 1.5, s.z + .6, A.WARM, 2.2, 9); }
   { const s = spot('shells'); ringOf(7, 2.6, (a, b, w, i) => { const x = s.x + a, z = s.z + b; put('shellhorn', x, z, .8 + (i % 3) * .22, -w); block(x, z, .5, .5, .3); }); glow(s.x, s.z, [1, .7, .8], 2.2, 9); }
   { const s = spot('gate'); put('arch', s.x, s.z - 2.4, 1.05, .1); block(s.x - 2.1, s.z - 2.4, 1.2, 1.2); block(s.x + 2.1, s.z - 2.4, 1.2, 1.2); put('slab', s.x, s.z, 1, .1); for (const [a, b, k] of [[-4.2, 1.6, 1], [4, 2, 2]]) { put('pillar' + k, s.x + a, s.z + b, 1); block(s.x + a, s.z + b, 1, 1, .5); } glow(s.x, s.z - 2, [.35, 1, .8], 3, 12); }
   { const s = spot('court'); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) put('slab', s.x + i * 5.2, s.z + j * 5.2, 1, R() < .5 ? 0 : Math.PI / 2); ringOf(8, 8.6, (a, b, w, i) => { const k = i % 3; put('pillar' + k, s.x + a, s.z + b, 1.1); block(s.x + a, s.z + b, 1.1, 1.1, .55); if (i % 2) glow(s.x + a * .8, s.z + b * .8, [.35, 1, .7], 1.3, 6); }, .2); put('arch', s.x, s.z - 11, 1.1, 0); for (const k of [-2.3, 2.3]) block(s.x + k, s.z - 11, 1.2, 1.2); put('cairn', s.x, s.z, .9); block(s.x, s.z, 1.2, 1.2, .55); }
@@ -86,7 +92,7 @@ export function settle(K) {
   for (const r of PATHS) { let run = 5, side = 1; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += 13) { side = -side; const x = ax + dx * run - dz * 2.7 * side, z = az + dz * run + dx * 2.7 * side; if (free(x, z, 0) && landAt(x, z) !== 'old' && slope(x, z) < .5) (R() < .45 ? lamp : toro)(x, z); } run -= l; } }
 
   /* ---- fields and flower rows ---- */
-  for (const [x0, z0, x1, z1] of FIELDS) { for (let x = x0 + 1; x < x1 - .6; x += 1.1) { if ((x - x0) % 5 > 3.3) continue; for (let z = z0 + .6; z < z1 - 1; z += 2.1) { const hs = []; for (const a of [0, 1]) { const u = x + (R() - .5) * .3, v = z + a * 1.05; hs.push(put('rice0', u, v, 1.05 + R() * .3, R() * 6, [1.35, 1.12, .62])); } if (R() < .34) node('rice', x, z + .5, hs, 1.4); } } put('scare', (x0 + x1) / 2 + 3.9 - ((x1 - x0) / 2 + 3.9) % 5 + .4, (z0 + z1) / 2, 1.1, R() * 6); }
+  for (const [x0, z0, x1, z1] of FIELDS) { for (let x = x0 + 1; x < x1 - .6; x += 1.1) { if ((x - x0) % 5 > 3.3) continue; for (let z = z0 + .6; z < z1 - 1; z += 2.1) { const hs = []; for (const a of [0, 1]) { const u = x + (R() - .5) * .3, v = z + a * 1.05; hs.push(put('rice0', u, v, 1.05 + R() * .3, R() * 6, [1.08, 1, .86])); } if (R() < .34) node('rice', x, z + .5, hs, 1.4); } } put('scare', (x0 + x1) / 2 + 3.9 - ((x1 - x0) / 2 + 3.9) % 5 + .4, (z0 + z1) / 2, 1.1, R() * 6); }
   const ROWS = [[1.5, .18, .16], [1.6, .62, .10], [1.55, 1.2, .22], [1.5, .45, .85], [.75, .42, 1.5], [1.55, 1.5, 1.35]]; for (const [x0, z0, x1, z1] of [[139, 70, 168, 86], [182, 72, 196, 86], [146, -24, 164, -14], [196, -62, 222, -46], [112, 46, 126, 58]]) { let n = 0; for (let z = z0; z < z1; z += 1.35, n++) for (let x = x0 + (n % 2) * .4; x < x1; x += .8) { const u = x + (R() - .5) * .2, v = z + (R() - .5) * .16; if (roadDist(u, v) < 2.3 || solid[idx(u, v)] || get(u, v) !== T.grass || slope(u, v) > .7) continue; const c = ROWS[n % 6], j = .85 + R() * .3; put('bloom', u, v, 1 + R() * .3, R() * 6, [c[0] * j * .62, c[1] * j * .62, c[2] * j * .62]); } }
 
   /* ---- everything that grows ---- one walk over every square metre outside the old island */
@@ -129,7 +135,7 @@ export function settle(K) {
     if (hit('bush', thickets * wood || .4, () => plant('bush', x, z, .7 + R() * .7))) continue; if (hit('azalea', 1, () => plant('azalea', x, z, .7 + R() * .6))) continue; if (hit('redbush', 1, () => plant('redbush', x, z, .7 + R() * .6))) continue; if (hit('shroom', thickets, () => put('shroom' + (R() < .3 ? 1 : 0), x, z, .8 + R() * .9))) continue;
   }
 
-  dress(K, { big, white });
+  dress({ ...K, kind: (n, g, ...r) => K.kind(n, WAY[n] ? wayGeo(n) : g, ...r) }, { big, white });
 
   /* ---- waterfalls ---- */
   const falls = [[-45.6, -200, -176.4, 3.4], [-41.4, -194, -178, 1.5], [-49.6, -194, -178, 1.7], [148, -212, -200.4, 2.6], [-150, -206, -191.8, 2.4]].map(([cx, z0, z1, w], k) => {
@@ -140,7 +146,7 @@ export function settle(K) {
 
   /* ---- creatures ---- a few in each region, walking about only while somebody is near to see them */
   const HERDS = [['sheep', 152, -44, 9, 7], ['sheep', 200, 62, 10, 6], ['sheep', 128, 58, 8, 5], ['deer', -118, -40, 12, 4], ['deer', -4, -132, 14, 5], ['deer', -190, -56, 10, 3], ['deer', 128, -100, 12, 3], ['crab', 146, 156, 8, 7], ['crab', 210, 160, 9, 6], ['crab', 8, 162, 8, 5], ['crab', 52, 180, 7, 4], ['crab', -48, 190, 7, 4]], pace = { sheep: .5, deer: 1.1, crab: 1.3 }, MOSTB = { sheep: 18, deer: 12, crab: 18 };
-  const flocks = {}, beasts = []; for (const k in pace) { const m = flocks[k] = new THREE.InstancedMesh(W[k](), solidM, MOSTB[k]); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.layers.set(0); scene.add(m); } for (const [k, hx, hz, r, n] of HERDS) for (let i = 0; i < n; i++) for (let e = 0; e < 30; e++) { const x = hx + (R() - .5) * 2 * r, z = hz + (R() - .5) * 2 * r; if (!solid[idx(x, z)] && get(x, z) !== T.water && slope(x, z) < .5) { beasts.push({ k, x, z, hx, hz, r, tx: x, tz: z, ry: R() * 6, w: R() * 6, s: .85 + R() * .3 }); break; } }
+  const flocks = {}, beasts = []; for (const k in pace) { const m = flocks[k] = new THREE.InstancedMesh(FLOCK[k](), solidM, MOSTB[k]); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.layers.set(0); scene.add(m); } for (const [k, hx, hz, r, n] of HERDS) for (let i = 0; i < n; i++) for (let e = 0; e < 30; e++) { const x = hx + (R() - .5) * 2 * r, z = hz + (R() - .5) * 2 * r; if (!solid[idx(x, z)] && get(x, z) !== T.water && slope(x, z) < .5) { beasts.push({ k, x, z, hx, hz, r, tx: x, tz: z, ry: R() * 6, w: R() * 6, s: .85 + R() * .3 }); break; } }
 
   /* ---- places to fish and people to meet ---- */
   for (const p of [[-52, -170], [-144, 12], [-178, 37], [-172, 104], [141, 143], [2.5, 134], [50, 183], [-7, 223], [94, 195], [-92, 212], [199, 62], [120, -24], [-63, -129], [168, 160], [-206, 128], [204, 172]]) fishing.push(p);
@@ -159,4 +165,5 @@ export function settle(K) {
   }
   return { ways, signs, posts, fishing, crowds, moving, white, update, falls, beasts };
 }
+const FLOCK = { sheep: WI.sheep, deer: () => deer({ horn: 1 }).scale(1.75, 1.75, 1.75), crab: FW.crab };
 let sailGeo = null, fallM = null; const CREAM = 0xf0e4c8;

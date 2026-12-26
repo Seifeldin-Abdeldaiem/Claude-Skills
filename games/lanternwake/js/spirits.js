@@ -1,5 +1,6 @@
 /* Those who are not quite people any more: spirits, the restless dead, and the armour at the gate. Same bones as everybody else (rig.js, body.js). */
 import { MB, C, L, tint, mixc, noise, clamp, hyp } from './mb.js';
+import { repaint } from './repaint.js';
 import { ell, cone, line, un, cut, mirror, blob, front } from './sculpt.js';
 import { dress, fine, done, gaze, lips, GRIP, HATS, pipe } from './body.js';
 
@@ -23,7 +24,7 @@ export function ghost(o = {}) {
     for (let j = 0; j < 5; j++) m.ball(-.108 + Math.cos(j * 1.257) * .021, 1.452 + Math.sin(j * 1.257) * .021, .074, .017, .017, .008, 0xffb0c8, L.plain, { n: 4, seg: 7, e: .3 }); m.ball(-.11, 1.452, .083, .009, .009, .007, 0xffe08a, L.plain, { n: 3, seg: 6, e: .5 });
     m.push(...GRIP); m.fk = 31; pipe(m, [[0, -.02, -.03], [0, .02, .06], [0, .04, .12]], .006, C(0x7ab0d8), L.plain, 5, { e: .4 }); m.fk = 32; pipe(m, [[0, .04, .12], [0, -.02, .12]], .003, C(0x7ab0d8), L.plain, 4); m.lathe(0, -.14, .12, [[.026, 0], [.046, .02], [.058, .06], [.046, .10], [.026, .12]], 14, C(0x9fe8ff), L.plain, { e: 4 }); m.pop();
   } else { m.push(0, 1.462, 0); HATS.leaf(m, q, R); m.pop(); }
-  m.fk = 0; const g = done(m, { gait: 'float' }); g.userData.hold = o.lady ? 'lamp' : null; g.userData.piv = o.lady ? [GRIP[0], GRIP[1] + .04, GRIP[2] + .12] : null; return g;
+  m.fk = 0; const g = repaint(done(m, { gait: 'float' }), { keep: true }); g.userData.hold = o.lady ? 'lamp' : null; g.userData.piv = o.lady ? [GRIP[0], GRIP[1] + .04, GRIP[2] + .12] : null; return g;
 }
 
 /* ---- the restless dead ---- they were villagers once, and dressed like it */
@@ -44,7 +45,7 @@ export function zombie(type) {
   m.pop(); m.fk = 36; blob(m, un(.02, cone(0, 1.07, -.012, 0, 1.28, .005, .044, .036), cone(-.03, 1.10, .010, -.022, 1.25, .030, .012), cone(.03, 1.10, .010, .022, 1.25, .030, .012)), { lo: [-.09, 1.06, -.08], hi: [.09, 1.31, .08], res: R.limb, c: tint(s, .72), l: L.plain });
   if (brute) for (const q of AB) { m.fk = q < 0 ? 23 : 24; blob(m, (x, y, z) => un(.03, ell(q * .235, 1.105, -.01, .105, .078, .105), ell(q * .300, 1.05, -.01, .062, .068, .080))(x, y, z) + (noise(x * 22, y * 22 + z * 15) - .5) * .022, { lo: [q * .24 - .15, .96, -.15], hi: [q * .24 + .15, 1.22, .13], res: .022, c: (x, y) => tint(C(0x5f6470), .75 + clamp((y - 1) * 2) * .5), l: L.rock }); for (let i = 0; i < 3; i++) m.lathe(q * (.18 + i * .055), 1.165 - i * .012, -.01 + (i % 2) * .03, [[.024, 0], [.012, .055], [0, .10]], 6, 0xc4c6ce, L.plain, { rz: -q * .28 * (i + .3) }); }
   if (king) { m.fk = 20; const ruff = (x, y, z) => hyp(hyp(x * .70, z + .012) - .098, (y - 1.105) * .85) - .040 - Math.abs(Math.sin(Math.atan2(x, z) * 9)) * .008; blob(m, ruff, { lo: [-.24, 1.03, -.18], hi: [.24, 1.19, .16], res: R.trim, c: (x, y, z) => mixc(C(0xf0e6d2), C(0x3a2a2a), noise(x * 60, z * 60 + y * 30) > .74 ? .9 : 0), l: L.fur, ur: 5, vr: 5 }); for (const q of AB) { m.fk = q < 0 ? 23 : 24; for (let i = 0; i < 3; i++) blob(m, cut(ell(q * (.185 + i * .018), 1.098 - i * .036, -.010, .074, .046, .082), (x, y) => 1.080 - i * .036 - y, .008), { lo: [q * .2 - .11, .97, -.12], hi: [q * .2 + .11, 1.16, .10], res: R.trim, c: (x, y) => tint(C(i % 2 ? 0x3a2c3e : 0x5a4a60), y < 1.090 - i * .036 ? 2.2 : 1), l: L.plain }); } }
-  m.fk = 0; return done(m, { gait: T.gait });
+  m.fk = 0; return repaint(done(m, { gait: T.gait }), { stroke: .5 });
 }
 
 /* old armour that still thinks there is a gate to guard. The door is its shield: hit it from behind, or hit it hard */
@@ -62,7 +63,7 @@ export function warden() {
   /* the shield, a small round gate (hung from the left arm), and a short spear */
   m.push(...SHIELD, 0, .58); m.fk = 32; m.lathe(0, 0, 0, [[.545, -.03], [.545, .02], [.50, .035], [0, .035]], 30, 0x7a4a2c, L.plain, { rx: 1.57 }); m.lathe(0, 0, .03, [[.56, -.04], [.565, .01], [.54, .035], [.47, .035], [.46, 0]], 30, gold, L.plain, { rx: 1.57 }); m.lathe(0, 0, -.03, [[0, .001], [.55, 0]], 24, 0x4a2c1c, L.plain, { rx: -1.57 }); for (const x of [-.18, .18]) m.box(x, 0, .042, .055, .90, .02, dark, L.plain); m.lathe(0, 0, .045, [[.14, 0], [.09, .05], [0, .07]], 16, gold, L.plain, { rx: 1.57 }); m.ball(0, 0, .115, .045, .045, .025, 0xffa84a, L.plain, { e: 3.4, n: 5, seg: 10 }); m.pop();
   m.push(...GRIP); m.fk = 31; pipe(m, [[0, -.62, 0], [0, .1, 0], [0, .62, 0]], .0135, 0x5a3a28, L.wood, 6); m.lathe(0, .60, 0, [[.020, -.02], [.034, .05], [.022, .14], [0, .24]], 8, 0xc9d2dc, L.plain, { sz: .45 }); m.lathe(0, .54, 0, [[.030, -.05], [.018, .01], [.014, .05]], 9, red, L.fur); m.pop();
-  m.fk = 0; const g = done(m, { gait: 'guard' }); g.userData.hold = 'pike'; g.userData.piv = SHIELD; return g;
+  m.fk = 0; const g = repaint(done(m, { gait: 'guard' }), { stroke: .3 }); g.userData.hold = 'pike'; g.userData.piv = SHIELD; return g;
 }
 const SHIELD = [-.226, .62, .16];
 void front;

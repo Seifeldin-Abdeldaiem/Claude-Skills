@@ -1,6 +1,7 @@
 /* Which weapons are yours and which one is in your hand: finding them, choosing one in the book or on the way, and the two that stand somewhere in the world. */
 import * as THREE from 'three';
-import { MB, L, hyp } from './mb.js';
+import { hyp } from './mb.js';
+import { cabbageCart as cartGeo } from './festwares.js';
 import { surf } from './gfx.js';
 import { I, ic } from './icons.js';
 import { ARMS, IDS, armGeo, armed } from './arms.js';
@@ -9,15 +10,6 @@ const $ = id => document.getElementById(id);
 /* what the smithy makes, and how deep you must have been before it knows how */
 const FORGE = { twins: { cost: { coins: 60, stone: 4 }, deep: 0 }, hammer: { cost: { coins: 240, stone: 12, ember: 6 }, deep: 4 } };
 const CART = { x: 168.5, z: 8.2, ry: .35, coins: 220 }, HULL = { x: 84.6, z: 208.2, ry: -.6 };
-
-/* a handcart with cabbages, a money box, and room for something longer */
-function cartGeo() {
-  const m = new MB(77), wood = 0x8a6040, dark = 0x5a3c28; m.box(0, .62, 0, 1.5, .09, .95, wood, L.wood); for (const z of [-.46, .46]) m.box(0, .80, z, 1.5, .28, .06, wood, L.wood); m.box(-.73, .80, 0, .06, .28, .92, dark, L.wood);
-  for (const z of [-.42, .42]) m.box(1.05, .60, z, 1.0, .07, .07, dark, L.wood); m.box(1.52, .60, 0, .07, .07, .92, dark, L.wood); m.box(.95, .28, .30, .07, .62, .07, dark, L.wood); m.box(.95, .28, -.30, .07, .62, .07, dark, L.wood);
-  for (const z of [-.58, .58]) { m.push(-.2, .42, z, 0, 1, Math.PI / 2); m.lathe(0, -.035, 0, [[.34, 0], [.42, 0], [.42, .07], [.34, .07], [.34, 0]], 18, dark, L.wood); m.lathe(0, -.06, 0, [[0, 0], [.07, 0], [.07, .12], [0, .12]], 10, wood, L.wood); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; m.push(0, 0, 0, a); m.box(0, 0, 0, .72, .045, .05, wood, L.wood); m.pop(); } m.pop(); }
-  for (const [x, z, r, c] of [[-.45, -.2, .17, 0x8fbf5a], [-.15, .18, .18, 0x9acb62], [-.5, .2, .15, 0x7fb050], [-.12, -.22, .15, 0xe08a3a], [.16, -.05, .16, 0xe8963e]]) m.ball(x, .68 + r * .8, z, r, r * .82, r, c, L.plain, { n: 6, seg: 10 });
-  m.box(.52, .79, .22, .30, .24, .24, 0xb5402c, L.wood); m.box(.52, .915, .22, .33, .03, .27, 0xd9a444, L.plain); m.box(.52, .934, .22, .11, .012, .025, 0x2a1712, L.plain); return m.geo();
-}
 
 export function initArmory(G) {
   const { S, world, player, sparks, sfx, toast, banner, save, hud, COIN } = G, touch = document.body.classList.contains('touch'), solid = surf('solid', { nocut: true });
