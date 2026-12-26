@@ -4,11 +4,11 @@ const cone = (r, arc, wind, o) => ({ s: 'cone', r, arc, wind, ...o }), disc = (r
 /* foe: what the place is full of. boss: atk is [close, close, from afar]; then: what changes at half strength, when the watching ones join in.
    gift: kept for good. way: the waystone the door looks towards. kit: which stone of the Hollow, wood: trees for walls */
 export const LAIRS = [
-  { id: 'forest', at: 'Whispering Forest', n: 'The Acorn Deep', door: [-93.5, 0], way: [-75, -8], c: 0x8fe08a, kit: 0, wood: 1, floor: [.35, 1, 0, .55, 0, 0, .05], amb: [.046, .064, .062], fog: [.010, .024, .022],
+  { id: 'forest', at: 'Whispering Forest', n: 'The Acorn Deep', door: [-93.5, 0], way: [-75, -8], c: 0x8fe08a, kit: 0, wood: ['oak', 'gloam'], mood: 'moss', floor: [.35, 1, 0, .55, 0, 0, .05], amb: [.046, .064, .062], fog: [.010, .024, .022],
     foe: ['snagling', { n: 'Snagling', hp: 20, speed: 3.0, dmg: 8, scale: .9, xp: 8, reach: 2.6, rest: .9, atk: [line(3.6, .6, .60, { leap: 10 })] }],
     boss: ['antler', { n: 'Grandfather Antler', hp: 380, speed: 2.7, dmg: 20, scale: 2.1, reach: 3.4, rest: .95, atk: [cone(4.8, .9, .85), disc(4.6, 1.15), line(9.5, 1.2, 1.0, { leap: 19 })] }], then: { speed: 3.2, rest: .65, atk: [line(6.5, .7, .85, { n: 3, gap: .62 }), disc(5.2, 1.0), line(10.5, 1.4, .85, { leap: 22 })] }, cry: 'He lowers his head',
     gift: { n: 'Antler Crown', d: 'You have 20 more health.' } },
-  { id: 'maple', at: 'Maple Lake', n: 'The Red Den', door: [-91, 56.5], way: [-55, 57], c: 0xff8a3a, kit: 3, wood: 1, floor: [.10, .75, 0, .75, 0, .10, .10], amb: [.074, .048, .046], fog: [.030, .014, .010],
+  { id: 'maple', at: 'Maple Lake', n: 'The Red Den', door: [-91, 56.5], way: [-55, 57], c: 0xff8a3a, kit: 3, wood: ['maple', 'gold'], mood: 'embers', floor: [.10, .75, 0, .75, 0, .10, .10], amb: [.092, .056, .050], fog: [.034, .014, .012],
     foe: ['leaffox', { n: 'Leaf Fox', hp: 18, speed: 4.2, dmg: 8, scale: .9, xp: 9, reach: 3.2, rest: 1, atk: [line(4.4, .55, .55, { leap: 13 })] }],
     boss: ['redtail', { n: 'The Red Matriarch', hp: 360, speed: 3.4, dmg: 18, scale: 2.0, reach: 3.3, rest: .8, atk: [cone(4.6, 1.1, .70), line(7.5, .9, .75, { leap: 17 }), rain(1.6, 1.05)] }], then: { speed: 4.0, rest: .5, atk: [cone(5.0, 1.3, .60), line(7.5, .7, .75, { n: 5, gap: .5 }), rain(1.7, .95, { n: 12 })] }, cry: 'Her tails catch fire',
     gift: { n: 'Ember Tail', d: 'Your dash is ready a fifth sooner.' } },
@@ -48,7 +48,7 @@ export const LAIRS = [
     foe: ['heron', { n: 'Mirror Heron', hp: 20, speed: 3.2, dmg: 11, scale: 1.05, xp: 10, reach: 3.2, rest: 1, atk: [line(4.2, .4, .55)] }],
     boss: ['mirrorcrane', { n: 'The Mirror Crane', hp: 400, speed: 3.2, dmg: 21, scale: 2.2, reach: 3.8, rest: .8, atk: [line(7.5, .7, .70), cone(5.2, 1.2, .85), bolt(12, .95, { n: 7, gap: .30 })] }], then: { speed: 3.7, rest: .5, atk: [line(9, .6, .75, { n: 6, gap: 1.047 }), cone(5.6, 1.4, .75), bolt(12, .85, { n: 11, gap: .28 })] }, cry: 'Every mirror opens its eyes',
     gift: { n: 'Mirror Feather', d: 'Lucky hits come almost twice as often.' } },
-  { id: 'oldroot', at: 'Oldroot Forest', n: 'The Root Cathedral', door: [-185.5, -53.5], way: [-139, -31], c: 0xa0e070, kit: 0, wood: 1, floor: [.30, 1, 0, .50, 0, 0, .10], amb: [.050, .068, .050], fog: [.012, .026, .014],
+  { id: 'oldroot', at: 'Oldroot Forest', n: 'The Root Cathedral', door: [-185.5, -53.5], way: [-139, -31], c: 0xa0e070, kit: 0, wood: ['moss', 'oak'], mood: 'moss', floor: [.30, 1, 0, .50, 0, 0, .10], amb: [.050, .068, .050], fog: [.012, .026, .014],
     foe: ['mossback', { n: 'Mossback', hp: 34, speed: 2.6, dmg: 12, scale: 1, xp: 12, reach: 3.0, rest: 1.2, atk: [line(5.0, .7, .75, { leap: 14 })] }],
     boss: ['oldroot', { n: 'The Oldroot Boar', hp: 620, speed: 2.4, dmg: 26, scale: 2.5, reach: 3.8, rest: 1.1, atk: [cone(5.2, .9, .85), disc(5.0, 1.1), line(11, 1.6, 1.05, { leap: 22 })] }], then: { speed: 2.9, rest: .7, atk: [cone(5.6, 1.1, .75), disc(6.0, 1.05), line(12, 1.8, .90, { leap: 25 })] }, cry: 'The forest on his back wakes up',
     gift: { n: 'Root Tusk', d: 'You run a twelfth faster.' } },

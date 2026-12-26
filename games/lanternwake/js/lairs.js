@@ -18,19 +18,20 @@ export const beast = t => made[t] ??= (GEO[t] || crawler)();
 const STONE = [[pair('#c3bd9f', '#54606a'), .95], [pair('#dcb78f', '#6b5162'), .15], [pair('#bcccd2', '#4d6280'), .30], [pair('#c98f78', '#5a3a4a'), .05], [pair('#bdb0d2', '#4e4470'), .20]], rgb = c => [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255];
 export function doorGeo(l) {
   const P = new Pen(), R = rng(880 + l.kit * 7 + (l.wood || 0)), [st, moss] = STONE[l.kit], c = rgb(l.c), glow = [c.map(v => lerp(v, 1, .35)), c]; soft(P);
-  /* the hill it goes in to: broad stones at the back, sinking away */
-  for (const [x, y, z, a, b, d] of [[0, .85, -1.15, 1.75, 1.45, .95], [-1.25, .45, -.95, .95, .95, .9], [1.3, .5, -1.0, .95, 1.05, .9], [-.5, .2, -1.95, 1.3, .8, .8], [.8, .25, -1.85, 1.1, .75, .8]]) P.rock(x, y, z, [a, b, d], 40 + x * 3 + z, tone(st, .86 + R() * .1), moss, .58, 4);
-  /* the ring round the dark, each stone turned its own way */
-  for (let i = 0; i < 9; i++) { const a = PI * (i + .5) / 9, w = 1.24 + (R() - .5) * .10, s = i === 4 ? 1.22 : .92 + R() * .22; P.rock(cos(a) * w, -.04 + sin(a) * 1.72, -.05 + (R() - .5) * .12, [.36 * s, .33 * s, .42], 70 + i * 3, tone(st, .96 + R() * .16), moss * (.3 + .7 * sin(a)), .56, 3); }
-  /* darkness, a little of its light far down, and two eyes */
-  P.fx = [0, .02, 1, 0]; P.sheet(18, 8, (u, v) => { const a = PI * u; return [cos(a) * 1.16 * (1 - v), (sin(a) * 1.62) * (1 - v) + .05 * v, -.28 - .05 * v]; }, pair('#171022', '#0c0814'), { nor: () => [0, 0, 1] });
-  P.fx = [0, .42, 1, 0]; P.sheet(16, 6, (u, v) => { const a = PI * u, k = 1 - v; return [cos(a) * .74 * k, sin(a) * .52 * k * (1 + .12 * sin(u * 17)) + .02, -.20 - .01 * v]; }, (u, v) => tone(glow, .10 + .55 * v * v), { nor: () => [0, 0, 1] });
-  P.fx = [0, 2.4, 1, 0]; for (const s of [-1, 1]) P.rock(-.18 + s * .115, .92 + s * .02, -.17, [.045, .062, .02], 5, glow, 0, .95, 1); soft(P);
-  /* flat steps, and what the years laid round them */
-  for (let i = 0; i < 3; i++) P.rock((R() - .5) * .2, .0 - i * .015, .55 + i * .55, [.86 - i * .10, .10, .32], 20 + i, tone(st, 1.05), moss * .4, .62, 3); for (let i = 0; i < 8; i++) P.rock((i % 2 ? 1 : -1) * (1.15 + R() * .8), .04, .3 + R() * 1.3, [.12 + R() * .12, .10 + R() * .06, .14], 8 + i, st, moss, .56, 2);
-  for (const s of [-1, 1]) { P.tube([[s * 1.62, -.1, .62, .062], [s * 1.66, .9, .60, .050], [s * 1.60, 1.72, .62, .042], [s * 1.44, 1.86, .66, .026]], PAL.dark, { nu: 6, nv: 8, rough: .25 }); lampion(P, s * 1.42, 1.56, .68, .17, glow); }
-  if (l.kit !== 2 && l.kit !== 3) for (let i = 0; i < 12; i++) tuft(P, R, (i % 2 ? 1 : -1) * (1.3 + R() * .9), (R() - .5) * 2.2, 5, .32);
-  void mixp; void nz; void pow; void ss; return P.geo(1);
+  /* the hill it goes in to: broad stones, all of them behind the mouth, sinking away */
+  for (const [x, y, z, a, b, d] of [[0, 1.05, -2.15, 1.95, 1.75, 1.1], [-1.75, .55, -1.35, .95, 1.25, .95], [1.8, .5, -1.4, .95, 1.15, .95], [-.7, .25, -3.0, 1.4, .95, .9], [1.0, .3, -2.9, 1.2, .9, .9]]) P.rock(x, y, z, [a, b, d], 40 + x * 3 + z, tone(st, .84 + R() * .12), moss, .5, 4);
+  /* a short dark way in, so that nothing behind it shows, then the ring: big upright stones, one laid across, one that has slipped */
+  P.fx = [0, .015, 1, 0]; const ink = pair('#140d1c', '#08050f'), mouth = (u, k = 1) => { const a = PI * u; return [cos(a) * 1.22 * k, pow(Math.max(0, sin(a)), .72) * 2.02 * k]; };
+  P.sheet(20, 5, (u, v) => { const [x, y] = mouth(u, 1 + .06 * (1 - v)); return [x, y - .06, .20 - v * .75]; }, (u, v) => mixp(tone(st, .5), ink, ss(0, .7, v)), { nor: (u, v) => [-cos(PI * u) * .8, -sin(PI * u) * .6, .4] }); P.sheet(20, 7, (u, v) => { const [x, y] = mouth(u, 1 - v); return [x, y - .06 + .05 * v, -.55]; }, ink, { nor: () => [0, 0, 1] });
+  soft(P); for (const [x, y, w, h, d, s] of [[-1.42, .55, .42, .78, .46, 3], [-1.34, 1.52, .38, .56, .42, 9], [1.44, .50, .44, .74, .46, 14], [1.30, 1.44, .36, .60, .42, 21], [-.86, 2.10, .46, .34, .42, 27], [.02, 2.30, .62, .30, .50, 33], [.84, 2.06, .42, .36, .42, 38]]) P.rock(x, y, .02 + (R() - .5) * .14, [w, h, d], 70 + s, tone(st, 1.02 + R() * .16), moss * (y > 1.7 ? 1 : .35), .5, 3);
+  /* its own light, far down, and two eyes that found you first */
+  P.fx = [0, .55, 1, 0]; P.sheet(16, 6, (u, v) => { const a = PI * u, k = 1 - v; return [cos(a) * .78 * k, sin(a) * .42 * k * (1 + .12 * sin(u * 17)) + .0, -.50 - .01 * v]; }, (u, v) => tone(glow, .06 + .60 * v * v), { nor: () => [0, 0, 1] });
+  P.fx = [0, 2.6, 1, 0]; for (const s of [-1, 1]) P.rock(-.22 + s * .15, 1.12 + s * .03, -.46, [.058, .082, .02], 5, glow, 0, .95, 1); soft(P);
+  /* flat steps down, and what the years laid round them */
+  for (let i = 0; i < 3; i++) P.rock((R() - .5) * .24, .0 - i * .015, .62 + i * .60, [.98 - i * .10, .10, .34], 20 + i, tone(st, 1.05), moss * .4, .62, 3); for (let i = 0; i < 9; i++) P.rock((i % 2 ? 1 : -1) * (1.45 + R() * .8), .04, .35 + R() * 1.3, [.14 + R() * .16, .11 + R() * .08, .16], 8 + i, st, moss, .56, 2);
+  for (const s of [-1, 1]) { P.tube([[s * 1.95, -.1, .72, .066], [s * 2.0, 1.0, .70, .054], [s * 1.93, 1.95, .72, .044], [s * 1.72, 2.12, .78, .026]], PAL.dark, { nu: 6, nv: 8, rough: .25 }); lampion(P, s * 1.70, 1.80, .80, .19, glow); }
+  if (l.kit !== 2 && l.kit !== 3) for (let i = 0; i < 12; i++) tuft(P, R, (i % 2 ? 1 : -1) * (1.7 + R() * .8), .2 + R() * 1.1, 5, .32);
+  void nz; return P.geo(1);
 }
 
 /* ---- the ruler, cut in stone, for your land ---- the creature itself, standing still, with its colours worn down to rock */
@@ -75,7 +76,7 @@ export function initLairs(G) {
   let slow = 0, was = null;
   function update(dt) {
     const L = G.level, l = L?.lair;
-    if (l) { if (L.woody) L.gloom(player.x, player.z); const b = ruler(L); if (b?.calm && !L.slave && [player, ...G.net.mates()].some(p => hyp(p.x - b.x, p.z - b.z) < 9.5)) L.rouse(); if (was !== L) { was = L; L.met = false; } if (b && !b.calm && !L.met) { L.met = true; banner(b.t.n); sfx.slam(); sfx.groan(2.6); G.shake?.(.3); G.decals(D.ring, b.x, .15, b.z, 6, l.c, .8); } return; }
+    if (l) { if (L.woody) L.gloom(player.x, player.z); const b = ruler(L); if (b?.calm && !L.slave && [player, ...G.net.mates()].some(p => hyp(p.x - b.x, p.z - b.z) < 9.5)) L.rouse(); if (was !== L) { was = L; L.met = false; } if (b && !b.calm && !L.met) { L.met = true; sfx.slam(); sfx.groan(2.6); G.shake?.(.3); G.decals(D.ring, b.x, .15, b.z, 6, l.c, .8); } return; }
     if ((slow -= dt) > 0) return; slow = .4; const c = G.camera.position;
     for (const l of LAIRS) { const d = hyp(c.x - l.dx, c.z - l.dz); let m = doors.get(l); if (!m && d < 80) { m = new THREE.Mesh(doorGeo(l), surf('solid', { nocut: true })); m.position.set(l.dx, world.groundY(l.dx, l.dz) - .05, l.dz); m.rotation.y = l.ry; m.castShadow = m.receiveShadow = true; world.scene.add(m); doors.set(l, m); } if (m) m.visible = d < 85;
       if (G.mode === 'surface' && !told.has(l.id) && !spoil(S, l.id) && near(spot(l), 11)) { told.add(l.id); toast(`Something breathes under these stones: ${l.n}`); } }

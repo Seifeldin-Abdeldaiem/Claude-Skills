@@ -767,7 +767,7 @@ function step(dt) {
   if (rest) player.y = world.groundY(rest.s.seat[0], rest.s.seat[1]) + seatAt(rest);
   if (sky.changed) { sky.changed = false; if (mode === 'surface' && !paused && !people.cur) toast({ rain: 'Rain moves in over the roofs', storm: 'Thunder, close by', snow: 'It begins to snow', mist: 'Mist comes up off the water', breeze: 'The wind picks up', aurora: 'Green light spills across the sky', clear: 'The sky clears' }[sky.kind]); }
   world.mood.off = S.spook === false;
-  if (mode !== 'surface') world.mood.place(level?.woody ? 'gloam' : 'cave');
+  if (mode !== 'surface') world.mood.place(level?.lair?.mood || (level?.woody ? 'gloam' : 'cave'));
   world.mood.update(real, player.x, player.z, sky.hour, mode === 'surface' ? sky.p : null);
   if (mode === 'surface') world.life.update(paused ? 0 : dt, player.x, player.z, sky.late, sky.p, world.mood.at, world.hasWater());
   if (mode === 'surface') { const f = camera.getWorldDirection(pv), fl = hyp(f.x, f.z) || 1; Object.assign(eye, { x: camera.position.x, z: camera.position.z, fx: f.x / fl, fz: f.z / fl, hush: people.cur || null, hide: fest.hides }); world.update(dt, clock, build.on ? build.cam.x : player.x, build.on ? build.cam.z : player.z, sparks, eye, sky.p.rain); { const m = net.mayor(), h = {}; for (const p of net.live()) if (p.talk && p.w[0] === 'o') h[p.talk - 1] = p; people.follow(m?.v || null, h); } people.update(dt, clock, player, eye, !paused && !build.on && !rest); spotLife(dt);
