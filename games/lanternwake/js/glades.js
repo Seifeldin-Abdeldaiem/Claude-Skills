@@ -8,7 +8,7 @@ const WAYS = [
   /* the way round Stillmere */ [-207.4, 84, -206, 69, 2.6], [-206, 69, -200, 60, 2.6], /* under the giants */ [-142, -87, -140.6, -99, 2.4], /* to the outflow bridge */ [-143, 60, -159, 61.5, 2.4], [-150, 63, -156, 65, 2.2], [-150, 65, -153, 73, 3.4], /* down to the lake */ [-128, 24.6, -153, 16.4, 3.4], /* the foot of the path to the house under the giants */ [-117, -108.6, -122, -109, 1.7, 1], /* to the shining pool */ [-94, -47, -101.5, -58, 2.7], /* off the road to the dark gate */ [-68.2, -25.2, -64.4, -28.8, 1.3], /* the brow where the small house stands */ [-131, -113.4, -125.4, -108.4, 1.2, 1, 3.4],
 ];
 /* single things that stood right before the eye, or kept a clear one from being seen: which, where, how far round */
-const CLEAR = [[/^shroom1/, -213.3, -70.8, 1.5], [/^bush/, 163.1, -55.2, .6], [/^(reed|fern0)/, -47.4, -47.6, .6], [/^(reed|fern0)/, -46.3, -50.5, .8], [/^(fern0|flower)/, -48.7, -45.2, 1.3], [/^fern0/, 10.8, -84.4, .8], [/^sakura/, 10.1, -90, 1.9], [/^sakura/, 23.7, -96.1, 1.9], [/^maple/, -79.9, 65.1, 2.8], [/^sakura/, -37, -41.2, 4], [/^azalea/, -220.4, 117.2, 1.7], [/^flower/, 109.6, -30.4, 1.9], [/^bush/, -66, -34.7, .6]];
+const CLEAR = [[/^shroom1/, -213.3, -70.8, 1.5], [/^bush/, 163.1, -55.2, .6], [/^(reed|fern0)/, -47.4, -47.6, .6], [/^(reed|fern0)/, -46.3, -50.5, .8], [/^(fern0|flower)/, -48.7, -45.2, 1.3], [/^fern0/, 10.8, -84.4, .8], [/^sakura/, 10.1, -90, 1.9], [/^sakura/, 23.7, -96.1, 1.9], [/^maple/, -79.9, 65.1, 2.8], [/^sakura/, -37, -41.2, 4], [/^azalea/, -220.4, 117.2, 1.7], [/^flower/, 109.6, -30.4, 1.9], [/^bush/, -66, -34.7, .6], [/^bush/, -63.3, -37.1, .7], [/^bush/, -65.6, -38.4, .6]];
 /* where only the grass is kept low: all of those, and the walk in under the fruit trees */
 const LAWN = [...WAYS, [195.4, 83.8, 204, 92, 1.7]];
 /* ground that stood between the eye and the water, taken down to a lawn: from, to, half the width, how high it may be at each end */
@@ -50,7 +50,7 @@ const SET = {
   rock1: [[-120.2, -109.4, .8, 1], [-204.9, 75.0, .7, 2], [-136.4, 26.2, .8, 1], [-141.4, 23.4, .6, 2], [-206.7, 60.2, .6, 1]], rock3: [[83.3, -80.4, .8, 1], [-135.3, 26.7, .5, 2], [-203.4, 60.0, .5, 2], [-227.0, -80.6, .7, 1]],
   shroom0: [[-134.9, 24.7, 1.2], [-135.9, 25.4, .9], [-214.0, -72.4, 1], [-222.6, -68.4, 1.1]], shroom1: [/* before the dark gate */ [-67.9, -28.4, 1.3], [-68.6, -29.4, 1], [-66.6, -29.0, .9], [-62.6, -26.6, 1.2], [-61.8, -27.4, .9], [-221.2, -70.8, 1.2], [-215.6, -75.6, 1.1], [-224.0, -76.2, .9]],
 }, LIT = [[205.4, 88.4, 1], [-142.2, 22.6, 2.2], [-65.9, -89.0, 1.2], [-221.4, -78.2, .3], [73.0, -70.4, 2.6]];
-const MOSSY = [.50, .53, .47], LAMPS = [[-226.7, -78.3], [-202.8, 60.8], [17.9, -169.2]];
+const MOSSY = [.50, .53, .47], LAMPS = [[-66.2, -37.6], [-226.7, -78.3], [-202.8, 60.8], [17.9, -169.2]];
 
 export function glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp }) {
   const lie = (x, z) => { let y = 99; for (const w of DUG) { const d = off(w, x, z); if (d > w[4] + 5) continue; const u = w[2] - w[0], v = w[3] - w[1], t = Math.max(0, Math.min(1, ((x - w[0]) * u + (z - w[1]) * v) / (u * u + v * v))); y = Math.min(y, w[5] + (w[6] - w[5]) * t + 7 * smooth(w[4], w[4] + 5, d)); } return y; };
