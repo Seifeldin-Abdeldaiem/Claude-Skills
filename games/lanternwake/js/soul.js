@@ -70,7 +70,7 @@ export function compose(K) {
 /* ---- somebody's evening ----
    A cottage by itself, a little way off the road, its door towards whoever comes. Each has an old tree, a worn way in, one or two lamps and what the people
    of the house left lying when they went in to supper. [x, z] of the house, [x, z] of the road it is seen from, house, tree, which side the tree is on, what lies about */
-const HOMES = [
+export const HOMES = [
   [86.1, 86.5, 82.6, 98.5, 1, 'oldgold', -1, ['shoes', 'rod', 'skiff']], /* the net mender, back from the quay with two pairs of sandals to put side by side */
   [-53.4, 46.2, -51, 59, 0, 'oldmaple', 1, ['shoes', 'teaset']], /* an old couple: two cups, one chair pulled closer */
   [38, -54.5, 45, -42, 2, 'oldoak', -1, ['basket', 'ladder']], /* the picker, ladder still against the tree */

@@ -12,7 +12,7 @@ import * as FW from './fieldwares.js';
 import { WAY, wayGeo } from './waywares.js';
 import { deer } from './beasts.js';
 import { T, H, N, BASE, FIELDS, ROADS, inTown, furrow, swing } from './ground.js';
-import { bend, calm } from './soul.js';
+import { bend, calm, HOMES } from './soul.js';
 import { initSigns, forks } from './signs.js';
 import { crowGeo } from './curios.js';
 import { PATHS, POOLS, POURS, white } from './lands.js';
@@ -82,7 +82,7 @@ export function settle(K) {
   { const s = spot('paint'); seat(s); }
   { const s = spot('camp'); put('brazier', s.x, s.z, 1, 0); block(s.x, s.z, 1, 1); glow(s.x, s.z, [1, .45, .15], 4, 11); for (const [a, b, r] of [[2.2, .6, 1.5], [-1.9, 1.3, -.9], [.2, -2.3, 0]]) { put('log', s.x + a, s.z + b, .8, r); block(s.x + a, s.z + b, 1, 1, .5); } }
   /* one of the giants: its own trunk, and the crown of an oak grown large */
-  function big(x, z, k = R() * 2 | 0, s = .9 + R() * .3) { const y = hAt(x, z), c = jit(.3); B.add('giant' + k, x, y, z, s, R() * 6.283); const o = [2.5 * s, 1.9 * s, 2.5 * s], q = 'oak' + (R() * 3 | 0); B.add(q + 'top', x, y + (7.6 + k) * s, z, o, R() * 6.283, c); B.add(q + 'top', x + 2.4 * s, y + (5.6 + k) * s, z + 1.8 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); B.add(q + 'top', x - 2.2 * s, y + (6.1 + k) * s, z - 1.6 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); block(x, z, 3.6, 3.6, 1.65 * s); shade(x, z, 2.4, 2.4, .7); }
+  function big(x, z, k = R() * 2 | 0, s = .9 + R() * .3) { /* never on somebody's doorstep */ for (const [a, b, c, d] of HOMES) for (let t = 0; t <= 1; t += .25) if (Math.hypot(x - lerp(a, c, t), z - lerp(b, d, t)) < 9 - t * 3) return; const y = hAt(x, z), c = jit(.3); B.add('giant' + k, x, y, z, s, R() * 6.283); const o = [2.5 * s, 1.9 * s, 2.5 * s], q = 'oak' + (R() * 3 | 0); B.add(q + 'top', x, y + (7.6 + k) * s, z, o, R() * 6.283, c); B.add(q + 'top', x + 2.4 * s, y + (5.6 + k) * s, z + 1.8 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); B.add(q + 'top', x - 2.2 * s, y + (6.1 + k) * s, z - 1.6 * s, [1.7 * s, 1.4 * s, 1.7 * s], R() * 6, c); block(x, z, 3.6, 3.6, 1.65 * s); shade(x, z, 2.4, 2.4, .7); }
 
   /* ---- waystones, signposts, stairs, lamps by the road ---- */
   const nook = (x, z, r0 = 0) => { for (let r = r0, a = 0; r < 12; a += 1.1, r += .16) { const u = Math.floor(x + Math.cos(a) * r) + .5, v = Math.floor(z + Math.sin(a) * r) + .5; let ok = inside(u, v) && slope(u, v) < .3 && hAt(u, v) > .5; for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) if (solid[idx(u + i, v + j)] || get(u + i, v + j) === T.water || get(u + i, v + j) === T.wood) ok = false; if (ok && (get(u, v) === T.paving ? Math.abs(u) > 3 && Math.abs(v) > 3.4 : roadDist(u, v) > 2.6)) return [u, v]; } return null; };
@@ -129,7 +129,7 @@ export function settle(K) {
       if (G.palm && r < G.palm) { put('palm' + (R() * 3 | 0), x, z, .9 + R() * .4, R() * 6, jit(.2)); block(x, z, .8, .8, .26); shade(x, z, .8, .8, .4); continue; }
       if (G.crag && R() < G.crag) { const s = .9 + R() * .9; const h = put('crag' + (R() * 2 | 0), x, z, s, R() * 6, jit(.3)); block(x, z, 1.4, 1.4, s * .8); if (++stones % 3 === 0) node('stone', x, z, [h], 2.2); continue; }
       if (R() < G.rock * (1.15 - calm(x, z))) { const s = .6 + R() * .9, h = rock(x, z, s); if (s > .75 && ++stones % 2 === 0 && !rim) node('stone', x, z, [h], 1.4 + s); continue; }
-      if (G.log && R() < G.log) { put('log', x, z, .9 + R() * .4); block(x, z, 1.4, 1.4, .8); continue; } if (G.stump && R() < G.stump) { put('stump', x, z, 1); block(x, z, .8, .8, .4); continue; }
+      if (G.log && R() < G.log && slope(x, z) < .16) { put('log', x, z, .9 + R() * .4); block(x, z, 1.4, 1.4, .8); continue; } if (G.stump && R() < G.stump) { put('stump', x, z, 1); block(x, z, .8, .8, .4); continue; }
       if (!rim && R() < .0016) { node('herb', x, z, [B.add('herb0', x, hAt(x, z), z, 1 + R() * .4, R() * 6)], 1.5); continue; }
     }
     if (rd < 2) continue; const dim = (rim ? .5 : 1) * (1 - .93 * calm(x, z)), bank = near(x, z) ? 3 : 1, thickets = .5 + noise(x * .11 + 8, z * .11) * 1.2; let u = R(); const hit = (k, c, f) => { const v = (G[k] || 0) * dim * c; if (u < v) { f(); return true; } u -= v; return false; };

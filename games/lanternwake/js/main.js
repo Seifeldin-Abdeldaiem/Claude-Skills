@@ -653,6 +653,7 @@ const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), goal = new THRE
 /* pull the camera in when a wall or slope stands between it and the hero */
 function clearDist(x, y, z, dx, dy, dz, d) { if (level?.wild) return d; const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = .8; t < d + .3; t += .3) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.1, t - .55); return d; }
 const tgt = new THREE.Vector3(); let talkSide = 1;
+const LEAN = [[1.0, .2, .65], [1.9, .8, .56], [2.6, 1.8, .5], [1.5, 3.2, .7], [2.2, 4.6, .6]]; /* where a bank would crowd the picture: metres aside, metres ahead, how much below the lens it has to stay */
 function camGoal(dt = 1) {
   if (build.on && build.cam.frame) return build.cam.frame(look, goal, world.base);
   if (build.on) { const k = build.cam.zoom * .82; look.set(build.cam.x, world.base, build.cam.z); return goal.set(build.cam.x, world.base + 21 * k, build.cam.z + 16.5 * k); }
@@ -671,9 +672,12 @@ function camGoal(dt = 1) {
     tgt.set(view.x + Math.cos(yaw) * .45, view.y + 1.53, view.z - Math.sin(yaw) * .45);
     if (mode === 'cave') { pitch = Math.max(level.wild ? .16 : .24, pitch); d *= 1.12; }
     /* in a tight lane it rises a little to see over the roof, never sideways */
-    else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
+    else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (Math.min(clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d), world.hill(tgt.x, tgt.y, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d)) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = mode === 'cave' || people.cur || rest || eggs?.show ? clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d) : Math.max(2.1, Math.min(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
-  if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
+  if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') {
+    /* a bank beside the lens fills half the picture: the view leans away from it, and a little over it */
+    if (!homely.show && !rest) { const cx = Math.cos(yaw), sz = -Math.sin(yaw), side = s => { let h = 0; for (const [r, f, m] of LEAN) h = Math.max(h, (world.hAt(goal.x + cx * r * s - Math.sin(yaw) * f, goal.z + sz * r * s - Math.cos(yaw) * f) - goal.y + m) / 1.3); return Math.min(1, h); }, a = side(-1), b = side(1), w0 = (a - b) * 2.3; let k = w0; for (let n = 0; n < 5 && world.wall(goal.x + cx * k * 1.2, goal.z + sz * k * 1.2, goal.y); n++) k *= .6; goal.x += cx * k; goal.z += sz * k; goal.y += Math.max(a, b) * .35 + Math.min(a, b) * .7; }
+    goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); } return goal;
 }
 function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); U.uCamP.value.copy(camPos); }
 player.y = world.groundY(player.x, player.z); snapCamera();

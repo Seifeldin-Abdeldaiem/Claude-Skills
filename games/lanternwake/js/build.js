@@ -154,12 +154,12 @@ export function nobori(k) {
   for (const f of [0, 1]) skin(m, 12, 48, (u, v) => [.05 + (f ? 1 - u : u) * .62, 4.08 - (1 - v) * 2.9, f ? -.004 : .004], (u, v) => crest(f ? 1 - u : u, v), { k: (u, v) => { const q = f ? 1 - u : u; return .002 + q * .9 * (.35 + .65 * (1 - v)) * (f ? 1 : 1); }, n: [0, 0, 1] }); return m.geo();
 }
 /* arched plank bridge along +z, length len, deck height fn y(t) */
-export function bridge(len, w, arch) {
-  const m = new MB(len * 10 | 0), Y = t => sin(clamp(t) * PI) * arch, n = round(len / .30), li = [], R = m.R, red = HUE.red;
+export function bridge(len, w, arch, far = 0) {
+  const m = new MB(len * 10 | 0); m.far = far; const Y = t => sin(clamp(t) * PI) * arch, n = round(len / .30), li = [], R = m.R, red = HUE.red;
   for (let i = 0; i < n; i++) { const t = (i + .5) / n, z = (t - .5) * len, a = Math.atan((Y(t + .02) - Y(t - .02)) / (.04 * len)); slab(m, (R() - .5) * .07, Y(t) - .05, z, w + R() * .12, .1, len / n * .93, tone(HUE.wood, .92 + R() * .2), { rx: -a, j: .006, bev: .02 }); }
   for (const s of [-1, 1]) { const x = s * (w / 2 - .04), P = (h, r, q = 14) => Array.from({ length: q + 1 }, (_, i) => [x, Y(i / q) + h, (i / q - .5) * len, r]); pole(m, P(.95, .062), red, 7); pole(m, P(.55, .036), red, 5); pole(m, P(-.18, .15), HUE.dark, 6);
     const k = max(2, round(len / 1.5)); for (let i = 0; i <= k; i++) { const t = i / k, z = (t - .5) * len, end = i === 0 || i === k, h = end ? 1.18 : 1.02; pole(m, [[x, Y(t) - .15, z, end ? .095 : .062], [x, Y(t) + h, z, end ? .088 : .058]], red, 8); if (end) turn(m, x, Y(t) + h, z, [[.10, 0], [.10, .04], [.055, .06], [.095, .14], [.06, .22], [.012, .28]], 9, HUE.gold); if (i % 2 === 0) { pole(m, [[s * (w / 2 - .2), -2.6, z, .13], [s * (w / 2 - .2), Y(t) - .1, z, .12]], HUE.dark, 7, { cap: false }); chochin(m, s * (w / 2 + .14), Y(t) + .98, z, .12, PAPER, 3.8, .05); li.push({ x: s * (w / 2 + .3), y: 1.4, z, c: WARM, i: 1.5, r: 7, free: true }); } } }
-  return { geo: m.geo(), li, Y };
+  const g = m.geo(); if (!far) { g.userData.mid = bridge(len, w, arch, 1).geo; g.userData.far = bridge(len, w, arch, 2).geo; } return { geo: g, li, Y };
 }
 export function dock(w, d) {
   const m = new MB(w * 31 + d), long = d > w, L1 = long ? d : w, W1 = long ? w : d, R = m.R; m.push(0, 0, 0, long ? 0 : PI / 2); const n = round(L1 / .30); for (let i = 0; i < n; i++) bar(m, (R() - .5) * .16, -.05, (i + .5) * L1 / n - L1 / 2, W1 + R() * .2, .1, L1 / n - .025, tone(HUE.wood, .88 + R() * .28));
