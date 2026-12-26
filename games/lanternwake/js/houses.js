@@ -6,7 +6,7 @@ export { PAL, pair, mixp, tone, nz, lerp, clamp, ss };
 const { sin, cos, PI, abs, min, max, hypot, pow, sqrt, round, ceil } = Math;
 
 export const HUE = {
-  honey: pair('#d8a066', '#8c5d55'), board: pair('#c08158', '#7f4e4e'), wood: pair('#b8724f', '#7a4945'), post: pair('#a4614a', '#6c4042'), dark: pair('#8f5844', '#64403f'), red: pair('#d65c41', '#7a3049'), white: pair('#f9ead0', '#d2b3a4'), warm: pair('#f8d9a8', '#d9a78e'), rose: pair('#f3d0ac', '#d3a291'), sand: pair('#f1dcae', '#d2ab90'),
+  honey: pair('#d8a066', '#8c5d55'), board: pair('#c08158', '#7f4e4e'), wood: pair('#b8724f', '#7a4945'), post: pair('#a4614a', '#6c4042'), dark: pair('#8f5844', '#64403f'), red: pair('#d65c41', '#8f3d42'), white: pair('#f9ead0', '#d2b3a4'), warm: pair('#f8d9a8', '#d9a78e'), rose: pair('#f3d0ac', '#d3a291'), sand: pair('#f1dcae', '#d2ab90'),
   moss: pair('#8c9b68', '#46635c'), teal: pair('#8aa48c', '#43615f'), slate: pair('#949db4', '#4c5274'), brick: pair('#d17e5c', '#733f52'), plum: pair('#b48a86', '#5d4662'), hay: PAL.thatch,
   indigo: pair('#5f7fb5', '#2f3a69'), madder: pair('#d9533f', '#7f2b45'), ochre: pair('#e3ab4e', '#87564f'), pine: pair('#5f9472', '#2d5054'), violet: pair('#9a78b0', '#4c3a68'), iron: pair('#7d7b93', '#3b3854'), steam: pair('#cfc4c9', '#7d728f'), gold: pair('#f3c25c', '#97633f'), straw: PAL.straw, lip: pair('#e2a862', '#a3664a'), straw1: pair('#dfae68', '#865a4e'), straw2: pair('#bf8a55', '#6b4844'), cut: pair('#e8c391', '#8d6a66'), plaster: pair('#fae0b4', '#dbae98'), leaf: pair('#86a152', '#3a5a50'),
 };

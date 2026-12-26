@@ -131,13 +131,14 @@ export function buildWorld(gfx, extraLights) {
   const settleIn = (x, z, h, ry, along, out) => {
     const loose = Math.abs(x) < 48 && Math.abs(z) < 47 ? .3 : 1, n1 = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, n2 = Math.abs(Math.sin(x * 39.346 + z * 11.135) * 24634.6345) % 1; let gx = 0, gz = 0; const fx = x + Math.sin(ry) * h.d / 2, fz = z + Math.cos(ry) * h.d / 2; for (const e of [2, 4]) { gx += roadDist(fx - e, fz) - roadDist(fx + e, fz); gz += roadDist(fx, fz - e) - roadDist(fx, fz + e); }
     let t = Math.hypot(gx, gz) > .4 ? Math.atan2(gx, gz) - ry : 0; t = Math.atan2(Math.sin(t), Math.cos(t)); if (Math.abs(t) > .8) t = 0; t = (Math.max(-.11, Math.min(.11, t * .6)) + (n1 - .5) * .11) * loose;
-    for (const k of [1, .55, .2]) { const b = out * n2 * 1.5 * loose * k, sl = (n1 - .5) * .5 * loose, px = along ? x + sl : x + b, pz = along ? z + b : z + sl; if (along ? fits(px, pz, h.w - .9, h.d - 1.3) : fits(px, pz, h.d - 1.3, h.w - .9)) return [px, pz, ry + t]; } return [x, z, ry + t * .4];
+    for (const k of [1, .55, .2]) { const b = out * n2 * 1.5 * loose * k, sl = (n1 - .5) * .24, px = along ? x + sl : x + b, pz = along ? z + b : z + sl; if (along ? fits(px, pz, h.w - .9, h.d - 1.3) : fits(px, pz, h.d - 1.3, h.w - .9)) return [px, pz, ry + t]; } return [x, z, ry + t * .4];
   };
   const row = (face, a0, a1, front, pool) => {
     let a = a0, last = -1; const along = face === 'S' || face === 'N', out = face === 'S' || face === 'E' ? -1 : 1, ry = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 }[face];
     while (a < a1 - 4) {
       let hit = null; for (let k = 0, o = R() * pool.length | 0; k < pool.length && !hit; k++) { const i = (o + k) % pool.length, [name, h] = pool[i], w = h.w + .3; if ((i === last && pool.length > 2) || a + w > a1 + .3) continue; const c = a + w / 2, f = front + out * h.d / 2, x = along ? c : f, z = along ? f : c; if (along ? fits(x, z, h.w - 1, h.d - 1.4) : fits(x, z, h.d - 1.4, h.w - 1)) { place(name, h, ...settleIn(x, z, h, ry, along, out)); hit = w; last = i; } }
-      a += hit || .7;
+      a += hit || .7; /* in the villages the room that is left over lies between the houses, now more, now less, not all at the end of the row */
+      if (hit && !(Math.abs(front) < 48 && Math.abs(a0) < 47)) { const m = Math.min(...pool.map(p => p[1].w)) + .3, left = a1 + .3 - a; if (left > 0) a += (left % m) * (.30 + .65 * (Math.abs(Math.sin(a * 7.13 + front * 3.7) * 9182.37) % 1)); }
     }
   };
   const hv = (...n) => n.map(i => ['hv' + i, HV[i]]), HOMES = hv(0, 2, 4, 5, 7, 1), LOW = hv(0, 2, 4, 7), SHOPS = hv(1, 3, 5, 6, 4), FARM = TV.map((h, i) => ['tv' + i, h]), KURA = KV.map((h, i) => ['kv' + i, h]);
