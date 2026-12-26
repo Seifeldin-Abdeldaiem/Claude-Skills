@@ -11,6 +11,7 @@ import { WOOD, HEART, woodKit, enjuFoe } from './wood.js';
 import { RARE } from './rare.js';
 import { teaGeo, fontGeo } from './curios.js';
 import { KITS } from './deepwares.js';
+import { FLOOR } from './deepfloor.js';
 
 export const S = 44;
 const CS = 2, W = S * CS, toW = i => (i - S / 2 + .5) * CS;
@@ -24,7 +25,7 @@ const THEMES = [
 let KIT = null, WM = null; const WOODM = () => WM ??= surf('solid'), SHAFT = (() => { const g = new THREE.CylinderGeometry(.55, .95, 5.4, 20, 6, true), y = g.attributes.position, c = new Float32Array(y.count * 3); for (let i = 0; i < y.count; i++) c.fill(Math.pow(Math.max(0, .5 - y.getY(i) / 5.4), 1.5) * 1.6, i * 3, i * 3 + 3); return g.setAttribute('color', new THREE.BufferAttribute(c, 3)); })();
 function kit() {
   if (KIT) return KIT;
-  KIT = { ...Object.fromEntries(Object.entries(KITS).map(([k, f]) => [k, f()])),
+  KIT = { ...Object.fromEntries(Object.entries(KITS).map(([k, f]) => [k, f()])), ...Object.fromEntries(Object.entries(FLOOR).map(([k, f]) => [k, f()])),
     tea: teaGeo(), font: fontGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
@@ -66,7 +67,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const gm = new THREE.Mesh(gg, K.ground); gm.castShadow = gm.receiveShadow = true; scene.add(gm);
 
   const B = new Batcher(22), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
-  for (const k of ['crystal', 'mush', 'torch', 'mite', 'bones', 'prop']) B.kind(k, [[K[k], K.solid]]); K.rocks.forEach((r, i) => B.kind('rock' + i, [[r, K.solid]]));
+  for (const k of ['crystal', 'mush', 'torch', 'mite', 'bones', 'prop', 'moss', ...(wild ? [] : ['pave0', 'pave1', 'jars', 'roots'])]) B.kind(k, [[K[k], K.solid]]); K.rocks.forEach((r, i) => B.kind('rock' + i, [[r, K.solid]]));
   const far = (k, r) => dist[k] > r && k !== exit;
   if (wild) plantWood(); else for (let k = 0; k < S * S; k++) {
     const { x, z } = at(k); if (g[k]) { let nr = 0; for (const d of [1, -1, S, -S]) if (g[k + d] === 0) nr = d; if (nr && R() < .55) { const s = .5 + R() * .8; B.add('rock' + (R() * 4 | 0), x + (nr === 1 ? .8 : nr === -1 ? -.8 : 0), .1, z + (nr === S ? .8 : nr === -S ? -.8 : 0), [s, s * (nr === -S ? .6 : 1.1), s], R() * 6); } continue; }
@@ -77,6 +78,10 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
       else if (r < .30) { B.add('torch', wx, 0, wz, 1, R()); light(wx - ox * .5, 1.8, wz - oz * .5, [1, .46, .14], 3.4, 9.5, true); }
       else if (r < .42) B.add('mite', wx, 0, wz, .6 + R() * .6, R() * 6); else if (r < .47) B.add('bones', wx, 0, wz, 1, R() * 6); }
     else if (far(k, 3) && R() < .018) { B.add('prop', x, 0, z, 1, 0); light(x, 1.9, z, A.WARM, 2.8, 9, true); } else if (R() < .03) B.add('bones', x + R() - .5, 0, z + R() - .5, 1, R() * 6); else if (R() < .06) { const s = .12 + R() * .18; B.add('rock' + (R() * 4 | 0), x + R() - .5, .02, z + R() - .5, s, R() * 6); }
+  }
+  /* things underfoot, from a dice of their own so that the floors people share stay the same */
+  if (!wild) { const D = rng(seed + 71), lay = (k, x, z, s, a = D() * 6.28) => cell(x, z) || B.add(k, x, .012 + D() * .008, z, s, a); for (const e of [start, exit]) { const c = at(e); for (let i = 0; i < 7; i++) { const a = i * .9 + D() * .4, d = 2.7 + D() * 1.1; lay('pave' + (i & 1), c.x + Math.cos(a) * d, c.z + Math.sin(a) * d, .74 + D() * .24); } lay('pave0', c.x, c.z + (e === start ? 1.9 : -1.9), .9); }
+    for (const k of region) { const { x, z } = at(k), jx = x + D() - .5, jz = z + D() - .5, r = D(), w = [[1, 1, 0], [-1, -1, 0], [S, 0, 1], [-S, 0, -1]].find(([d]) => g[k + d]); if (hyp(x - at(start).x, z - at(start).z) < 3.6 || k === exit) continue; if (w && w[2] < 1) { if (r < .10) B.add('roots', x + w[1] * .55, -.02, z + w[2] * .55, .8 + D() * .5, w[1] > 0 ? -1.57 : w[1] < 0 ? 1.57 : 0); else if (r < .15) lay('jars', x + w[1] * .3, z + w[2] * .3, .8 + D() * .35); else if (r < .42) lay('moss', x + w[1] * .5, z + w[2] * .5, .8 + D() * .8); } else if (r < .055 && open(k) === 8) lay('pave' + (r < .028 ? 0 : 1), jx, jz, .8 + D() * .4); else if (r < .13) lay('moss', jx, jz, .5 + D() * .6); }
   }
   /* trees stand thick along the paths and thin out where nobody can see. Candles on stumps mark the way from the gate to the far end: somebody keeps lighting them */
   function plantWood() {
@@ -89,7 +94,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
         if (e ? r < .60 : f ? r < .42 : r < .10) B.add('dead' + (n++ % 9 === 4 ? 3 : R() * 3 | 0), jx, y - .15, jz, (e ? .78 : .95) + R() * .45, R() * 6.28, dim()); else if (has('pine0') && (e ? r < .74 : r < .80)) B.add('pine' + (R() * 2 | 0), jx, y - .1, jz, .62 + R() * .5, R() * 6, [.30, .42, .52]);
         if (e) { if (R() < .55 && has('bush0')) B.add('bush0', x + (R() - .5) * 1.6, y * .8, z + (R() - .5) * 1.6, .8 + R() * .6, R() * 6, [.34, .42, .46]); if (R() < .35) { const s = .3 + R() * .45; B.add('rock' + (R() * 4 | 0), x + (R() - .5) * 1.7, y * .7 - s * .2, z + (R() - .5) * 1.7, s, R() * 6, [.26, .30, .34]); } if (R() < .10) { B.add('mush', jx, y * .8, jz, .9 + R() * .8, R() * 6, mixc(glow, [.4, 1, .9], R())); light(jx, .8, jz, [.22, .75, 1], 1.5, 6, true); } }
         continue; }
-      if (r < .16 && has('fern0')) B.add('fern' + (R() * 2 | 0), jx, 0, jz, .55 + R() * .6, R() * 6, [.45, .58, .62]); else if (r < .19 && far(k, 3)) B.add('bones', jx, 0, jz, 1, R() * 6); else if (r < .215 && far(k, 4) && !way.has(k)) B.add('grave', jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add('mush', jx, .01, jz, .5 + R() * .5, R() * 6, mixc(glow, [.4, 1, .9], R()));
+      if (r < .16 && has('fern0')) B.add('fern' + (R() * 2 | 0), jx, 0, jz, .55 + R() * .6, R() * 6, [.45, .58, .62]); else if (r < .19 && far(k, 3)) B.add('bones', jx, 0, jz, 1, R() * 6); else if (r > .93) B.add('moss', jx, .01, jz, .6 + R() * .7, R() * 6, [.62, .74, .80]); else if (r < .215 && far(k, 4) && !way.has(k)) B.add('grave', jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add('mush', jx, .01, jz, .5 + R() * .5, R() * 6, mixc(glow, [.4, 1, .9], R()));
       if (open(k) === 8 && R() < .06) light(x, 4.2, z, cold, 3.4, 11, true);
     }
   }
