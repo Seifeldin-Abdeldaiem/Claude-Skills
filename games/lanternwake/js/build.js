@@ -60,10 +60,10 @@ export function raise(m, seed, w, d, floors, o) {
   if (ex.wood) firewood(m, (ex.wood < 0 ? -1 : 1) * (w / 2 + .34), 0, -.15, 4, min(7, d / .3 | 0)); if (ex.pots) { const s = ex.pots, x = s * (w / 2 - .42); jar(m, x, F, d / 2 + .40, .17, .34, HUE.indigo); jar(m, x - s * .36, F, d / 2 + .32, .115, .21, HUE.madder); } if (ex.jar) jar(m, ex.jar * (w / 2 + .34), 0, d / 2 + .72, .27, .52, PAL.earth); if (ex.broom) broom(m, ex.broom * (w / 2 - .3), F, d / 2 + .08);
   if (ex.persimmon) { const [p, q, n] = ex.persimmon; persimmons(m, p, q, F + (S ? 2.08 : 2.25) - (floors > 1 ? .36 : .58), d / 2 + .72, n, o.fine); } if (ex.green) { shrub(m, ex.green * (w / 2 + .45), 0, d / 2 + .55, .42); } if (ex.barrel) { m.push(ex.barrel * (w / 2 + .42), 0, d / 2 + .5); barrel(m); m.pop(); }
   if (ex.sign) { const s = ex.sign, x = s * (w / 2 + .06), sy = F + 1.9; pole(m, [[x, sy, d / 2 + .1, .03], [x, sy + .03, d / 2 + .9, .026]], HUE.wood, 5); const zz = d / 2 + .56; for (const f of [1, -1]) skin(m, 3, 6, (u, v) => [x + f * .012 + .02 * sin(v * 5), sy - .02 - (1 - v) * 1.1, zz - f * (u - .5) * .44], (u, v) => hypot((u - .5) * .44, (v - .66) * 1.1) < .14 || v < .1 ? PAL.cream : cloth, { k: (u, v) => (1 - v) * .4 + .002 }); }
-  if (ex.chimney) { const [cx, cz] = ex.chimney; chimney(m, cx, y + .55, cz, o.ch ?? 2.6); } const smoke = ex.chimney ? [ex.chimney[0], y + .65 + (o.ch ?? 2.6), ex.chimney[1]] : ex.smoke ? [ex.smoke[0], y + 1.5, ex.smoke[1]] : null;
+  if (ex.chimney) { const [cx, cz] = ex.chimney; chimney(m, cx, y + .55, cz, o.ch ?? 2.6); } const smoke = ex.chimney ? [ex.chimney[0], y + .65 + (o.ch ?? 2.6), ex.chimney[1]] : ex.smoke ? [ex.smoke[0], y + 1.5, ex.smoke[1]] : o.thatch && !o.part ? [w * .22, y + 2.1, 0] : null; /* no chimney: it finds its way out through the straw */
   /* nothing on this island was ever quite straight */
   const s0 = seed * 1.7, ln = (R() - .5) * (o.lean ?? .10), H = y; m.warp((X, Y, Z) => { const t = clamp(Y / H, 0, 1.4); return [X + ln * t * t + sin(Y * 1.4 + Z * .8 + s0) * .022, Y + sin(X * 1.0 + Z * .7 + s0) * .028 * t, Z + sin(Y * 1.6 + X * .7 + s0) * .022]; }, n0);
-  return { geo: o.part ? null : m.geo(), li, smoke, w: w + 1.6, d: d + 1.8, h: y };
+  const out = { geo: o.part ? null : m.geo(), li, w: w + 1.6, d: d + 1.8, h: y, smoke }; if (out.geo && smoke) out.geo.userData.smoke = smoke; return out;
 }
 /* ---- who lives in the city ---- One roof makes the island: brown straw in thick courses over cream walls. Heights, windows and small things take turns; only the tall house of the merchants has tiles */
 const CITY = [
@@ -76,13 +76,10 @@ const CITY = [
   [3.6, 3.2, 3, { thatch: false, roof: HUE.moss, tw: .55, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
   [5.4, 3.8, 1, { front: ['WDR'], wall: HUE.warm, cloth: HUE.pine, ex: { chimney: [1.5, -1.1], wood: 1, persimmon: [1.1, 2.1, 3], pots: 1 } }],
 ];
-/* where smoke goes up, by the name the world knows a house by: [x, y, z] beside its middle */
-export const SMOKE = {};
-const named = (id, l) => { l.forEach((h, i) => { if (h.smoke) SMOKE[id + i] = h.smoke; }); return l; };
-export const cityHouses = () => named('hv', CITY.map(([w, d, f, o], i) => house(500 + i, w, d, f, { thatch: true, ...o })));
-export const farmHouses = () => named('tv', [[{ front: ['DR'], ex: { broom: -1, jar: 1, persimmon: [.1, 1.95, 8], smoke: [-.8, -.7] } }], [{ front: ['WDR'], ex: { wood: 1, pots: 1, chimney: [1.2, -1.0], persimmon: [.8, 2.0, 4] } }]].map(([o], i) => house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, wall: [HUE.plaster, HUE.warm][i], cloth: [HUE.ochre, HUE.indigo][i], ...o })));
+export const cityHouses = () => (CITY.map(([w, d, f, o], i) => house(500 + i, w, d, f, { thatch: true, ...o })));
+export const farmHouses = () => ([[{ front: ['DR'], ex: { broom: -1, jar: 1, persimmon: [.1, 1.95, 8], smoke: [-.8, -.7] } }], [{ front: ['WDR'], ex: { wood: 1, pots: 1, chimney: [1.2, -1.0], persimmon: [.8, 2.0, 4] } }]].map(([o], i) => house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, wall: [HUE.plaster, HUE.warm][i], cloth: [HUE.ochre, HUE.indigo][i], ...o })));
 /* storehouses: thick walls with few windows under the same straw */
-export const storeHouses = () => named('kv', [0, 1].map(i => house(580 + i, 5.6 + i * .8, 4, 1 + i, { thatch: true, wall: [HUE.white, HUE.plaster][i], front: [i ? 'RdK' : 'KdR', 'KK'], sides: ['P', 'K'], back: ['P', 'P'], porch: i ? undefined : false, lamps: [[i ? .40 : -.40]], ex: i ? { jar: 1, persimmon: [-2.4, -1.7, 2] } : { barrel: 1, wood: -1 } })));
+export const storeHouses = () => ([0, 1].map(i => house(580 + i, 5.6 + i * .8, 4, 1 + i, { thatch: true, wall: [HUE.white, HUE.plaster][i], front: [i ? 'RdK' : 'KdR', 'KK'], sides: ['P', 'K'], back: ['P', 'P'], porch: i ? undefined : false, lamps: [[i ? .40 : -.40]], ex: i ? { jar: 1, persimmon: [-2.4, -1.7, 2] } : { barrel: 1, wood: -1 } })));
 export const landmarks = () => ({
   hall: house(565, 8, 5, 2, { roof: HUE.moss, front: ['KWdWK', 'WWWW'], sides: ['KPK', 'WW'], wall: HUE.plaster, low: HUE.board, grand: 1, rail: HUE.wood, lamps: [[-.44, -.16, .16, .44]], lean: 0, ex: {} }),
   tea: house(560, 7, 5.4, 3, { roof: HUE.teal, front: ['RdS', 'WWW', 'WW'], sides: ['KPK', 'WW', 'W'], wall: HUE.warm, low: HUE.honey, cloth: HUE.pine, rail: HUE.red, grand: 1, lamps: [[-.46, .46], [-.40, .40]], lean: 0, ex: {} }),
@@ -91,7 +88,7 @@ export const landmarks = () => ({
   pagoda: house(563, 5.6, 5.6, 5, { roof: HUE.teal, front: ['KdK', 'WPW', 'WW', 'W', 'R'], sides: ['KPK', 'WPW', 'WW', 'W', 'R'], back: ['KPK', 'WPW', 'WW', 'W', 'R'], wall: HUE.white, post: HUE.red, rail: HUE.red, pyr: true, lamps: [[-.46, .46], [-.46, .46], [-.46, .46]], lean: 0, ex: {} }),
   shrine: house(564, 9, 5, 2, { roof: HUE.moss, front: ['KWdWK', 'WWWW'], sides: ['KPK', 'WW'], wall: HUE.white, post: HUE.red, deck: HUE.honey, rail: HUE.red, grand: 1, red: 1, lamps: [[-.46, -.18, .18, .46]], lean: 0, ex: {} }),
 });
-export const millHouses = () => named('mv', [[4.8, 3.8, 2, { front: ['RD', 'WW'], wall: HUE.plaster, cloth: HUE.pine, ex: { wood: 1, persimmon: [-1.8, -1.2, 2], smoke: [.8, -.7] } }], [5.4, 4, 1, { front: ['WDR'], wall: HUE.sand, cloth: HUE.madder, ex: { broom: -1, pots: 1, chimney: [1.4, -1], persimmon: [1.0, 2.2, 4] } }], [4.4, 3.8, 2, { front: ['DR', 'W'], wall: HUE.warm, cloth: HUE.ochre, ex: { green: -1, jar: 1 } }]].map(([w, d, f, o], i) => house(700 + i, w, d, f, { thatch: true, ...o })));
+export const millHouses = () => ([[4.8, 3.8, 2, { front: ['RD', 'WW'], wall: HUE.plaster, cloth: HUE.pine, ex: { wood: 1, persimmon: [-1.8, -1.2, 2], smoke: [.8, -.7] } }], [5.4, 4, 1, { front: ['WDR'], wall: HUE.sand, cloth: HUE.madder, ex: { broom: -1, pots: 1, chimney: [1.4, -1], persimmon: [1.0, 2.2, 4] } }], [4.4, 3.8, 2, { front: ['DR', 'W'], wall: HUE.warm, cloth: HUE.ochre, ex: { green: -1, jar: 1 } }]].map(([w, d, f, o], i) => house(700 + i, w, d, f, { thatch: true, ...o })));
 
 /* the roof over the last floor, and the gable walls under it */
 function top(m, W, D, T, o) {

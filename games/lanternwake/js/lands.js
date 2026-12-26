@@ -141,10 +141,10 @@ export function paintCountry(sea) {
 export function country(x, z) {
   if (old4(x, z) < .7807) return 'old';
   if (z > 128 && x > -110 && x < 100 && isle(x, z) < 1.4) return 'isles'; const w = (noise(x * .03 + 20, z * .03) - .5) * 24;
-  if (z < -118 + w && x < 92 + w) return z < -158 + w * .5 ? 'snow' : x < -92 ? 'giants' : 'vale';
+  if (z < -118 + w && x < 92 + w) return z < -158 + w * .5 + (noise(x * .11, z * .11 + 8) - .5) * 9 ? 'snow' : x < -92 + (noise(z * .045, 31) - .5) * 26 ? 'giants' : 'vale';
   if (x > 84 + w * .4 && z < -76 + w * .5) return z < -190 + w * .4 ? 'snow' : 'copper';
-  if (x > 60) return z > 116 + w * .6 ? 'coast' : 'plain';
-  if (x < -60) return z > 82 + w ? 'reeds' : 'oldroot';
+  const v = (noise(z * .045 + 7, 12) - .5) * 20; if (x > 60 + v) return z > 116 + w * .6 ? 'coast' : 'plain';
+  if (x < -60 + v) return z > 82 + w ? 'reeds' : 'oldroot';
   return 'vale';
 }
 
@@ -157,7 +157,10 @@ function bend(l, n = 5, keep = null) {
 }
 /* where bridges stand, tiles are wood */
 const span = (x, z, more = 0) => { for (let i = 0; i < BRIDGES.length; i++) { const B = BRIDGES[i], ax = B.a[0], az = B.a[1], dx = B.b[0] - ax, dz = B.b[1] - az; if (Math.abs(x - ax - dx / 2) > Math.abs(dx) / 2 + 4 + more || Math.abs(z - az - dz / 2) > Math.abs(dz) / 2 + 4 + more) continue; const l = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / l, s = Math.abs((x - ax) * dz - (z - az) * dx) / l; if (t > -more && t < l + more && s < B.w + .75 + more) return B; } return null; };
-export const PATHS = NEW_ROADS.map(r => bend(r, 4, (x, z) => span(x, z, 1))), RIVERS = BROOKS.map(r => bend(r, 6));
+/* Feet made these roads, not a plan: every bend drifts a little to one side or the other. Two roads that meet drift together, and what is built stays where it was built. */
+const PINS = [...LEVEL.map(([x, z, r]) => [x, z, r - 2]), ...BRIDGES.flatMap(({ a, b }) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); return Array.from({ length: n + 3 }, (_, i) => [a[0] + (b[0] - a[0]) * (i - 1) / n, a[1] + (b[1] - a[1]) * (i - 1) / n, 3]); }), [111, -2.6, 5], [-134.6, 104, 5], [180.4, 131.6, 5], [-32.6, -155, 5], [-121.2, 116, 4], [187, 84.4, 5], [-24, -206, 4], [212, 18, 6], [27.6, -167.3, 5], [93.4, -146.7, 5]];
+const drift = r => r.map(([x, z, ...y]) => { let a = smooth(.62, .86, old4(x, z)) * 8.5; for (const [u, v, q] of PINS) a *= smooth(q, q + 6, Math.hypot(x - u, z - v)); return [x + (noise(x * .062 + 13, z * .062 + 3) + .34 * noise(x * .17 + 5, z * .17) - .67) * a, z + (noise(x * .062 + 57, z * .062 + 41) + .34 * noise(x * .17, z * .17 + 9) - .67) * a, ...y]; });
+export const PATHS = NEW_ROADS.map(r => drift(bend(r, 4, (x, z) => span(x, z, 1)))), RIVERS = BROOKS.map(r => bend(r, 6));
 
 /* the whole surface. old: how the old island was shaped, as a function of place and what the arrays already know. */
 export function survey(oldRoads) {

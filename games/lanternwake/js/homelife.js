@@ -7,7 +7,7 @@ import { surf } from './gfx.js';
 import { SPOT, FOLK } from './folk.js';
 import { WARES } from './wares.js';
 import { CUSHION, siteGeo, bedsGeo, flyGeo, pieces, spotOf, sketch } from './homesite.js';
-import { outfit } from './homeroom.js';
+import { outfit, late } from './homeroom.js';
 import { HOME_KEY, STAGES, LAST, FOODS, PANTRY, PARTS, homeOf, stage as stageOn, doorOf, rectAt, room, grow, site, bring, special, boon, gift } from './homes.js';
 
 const $ = id => document.getElementById(id), HUE = { wood: 0x9a6a40, stone: 0xa8a298, coins: 0xffc84a, ember: 0xff7a30 };
@@ -193,7 +193,7 @@ export function initHome(G) {
     if (miss.length) { if (!want || miss.some(k => bag(k) >= q.need[k] - q.got[k]) && hyp(player.x - at.x, player.z - at.z) < 30) return board(); if (want === 'coins') return G.sell?.() || [W.STALLS[0].x, W.STALLS[0].z + 1.4, 3.4]; if (want === 'ember') return [W.CAVE.x, W.CAVE.z, 3.6]; return near(world.nodes, n => !n.until && n.type === want); }
     const s = special(q.st, S, eat()); return s.go === 'hall' ? [G.HALL.x, G.HALL.z, 3.4] : s.go === 'shrine' ? (() => { const h = W.SHRINES[S.lit.indexOf(false)]; return h && [h.x, h.z, 4]; })() : near(people.V, v => !v.hidden && (q.st === 1 ? !S.folk[v.id]?.met : people.hearts(v.id) < 4 && S.folk[v.id]?.met));
   }
-  locate(); if (at.on) outfit(share().room('home' + lv(), HOME_KEY).data, lv()); was = lv(); if (H.seen < 0) H.seen = was; drawSite();
+  locate(); if (at.on) { const r = share().room('home' + lv(), HOME_KEY).data; outfit(r, lv()); if (!H.hung && mine()) { late(r, lv()); H.hung = 1; } } was = lv(); if (H.seen < 0) H.seen = was; drawSite();
   /* a world from before there were houses is told once */
   const hello = () => { if (H.told) return; H.told = 1; if (!G.fresh && at.on) setTimeout(() => { if (!G.busy()) toast(`${ic('home')} There is a small house of your own on your land now. You wake there from today`); }, 5200); save(); };
   const start = () => { if (G.fresh && S.intro < 3) return 'This is your land'; hello(); return S.landAt || !at.on || hyp(player.x - at.x, player.z - at.z) > 30 ? 'Lantern City' : 'Home'; };
