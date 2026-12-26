@@ -19,7 +19,7 @@ export function initBed(G) {
   /* the nearest bed with room in it, on the side you stand on */
   function choose() { const P = inner.P, b = inner.room.data.items.filter(i => BEDS.includes(i[0])).map(i => [i, place(i, 0), place(i, 1)]).sort((a, b) => Math.hypot(a[1].x - P.x, a[1].z - P.z) - Math.hypot(b[1].x - P.x, b[1].z - P.z)); if (!b.length) return null; for (const [, l, r] of b) { const o = [l, r].filter(s => !inRoom().some(p => same(p, s))); if (o.length) return o.sort((s, t) => Math.hypot(s.x - P.x, s.z - P.z) - Math.hypot(t.x - P.x, t.z - P.z))[0]; } return place(b[0][0], 2); }
   const day = () => Math.floor(S.time / 960), tell = () => net.rest(me && [me.side, Math.round(me.x * 100), Math.round(me.z * 100), Math.round(me.y * 100), Math.round(me.a * 100), G.grows() ? 1 : 0]);
-  function lie() { const s = choose() || { side: 3, x: inner.P.x, z: inner.P.z, a: 0, y: 0 }; me = { ...s, day: day(), t: 0 }; if (s.side < 3) inner.lie(eye(s)); document.body.classList.add('abed'); sfx.pat(); tell(); all = 0; draw(); }
+  function lie() { const s = choose() || { side: 3, x: inner.P.x, z: inner.P.z, a: 0, y: 0 }; me = { ...s, day: day(), t: 0 }; if (s.side < 3) inner.lie(eye(s)); document.body.classList.add('abed'); sfx.pat(); tell(); all = 0; covers(); draw(); }
   const eye = s => ({ x: s.x - Math.sin(s.a) * 1.36, z: s.z - Math.cos(s.a) * 1.36, y: s.y + .36, yaw: s.a + Math.PI });
   /* false: nobody else is here, so there is nothing to wait for */
   function go() { if (me || !others().length) return !!me; if (inner.room.on && inner.room.data.items.some(i => BEDS.includes(i[0]))) { lie(); return true; } if (net.view) net.seeLand(null); if (!G.homely.goIn(() => { G.homely.stand(1.3); G.warp(); lie(); })) { me = { side: 3, x: 0, z: 0, a: 0, y: 0, day: day(), t: 0 }; tell(); draw(); } return true; }
@@ -36,7 +36,7 @@ export function initBed(G) {
   function covers() { if (!inner.room.on) return; const l = inRoom().map(p => p.rest); if (me && me.side < 3) l.push(me); if (!l.length) { if (cover) cover.visible = false; return; } if (!cover) { cover = new THREE.InstancedMesh(quilt(), surf('solid', { nocut: true }), 6); cover.frustumCulled = false; cover.castShadow = cover.receiveShadow = true; } if (cover.parent !== inner.scene) inner.scene.add(cover); cover.visible = true; cover.count = Math.min(6, l.length); l.slice(0, 6).forEach((s, i) => { O.position.set(s.x - Math.sin(s.a) * .52, s.y + .08, s.z - Math.cos(s.a) * .52); O.rotation.y = s.a; O.updateMatrix(); cover.setMatrixAt(i, O.matrix); }); cover.instanceMatrix.needsUpdate = true; }
   const O = new THREE.Object3D(); let slow = 0;
   function tick(dt) {
-    if (due && !G.travelling()) G.swap(wake); covers(); if (me) me.t += dt; if ((slow -= dt) > 0) return; const q = .2 - slow; slow = .2;
+    if (due && !G.travelling()) G.swap(wake); if (me) me.t += dt; if ((slow -= dt) > 0) return; const q = .2 - slow; slow = .2; covers();
     const ps = others(); for (const p of ps) { const was = noted.get(p.tag); if (!!p.rest !== !!was) { noted.set(p.tag, !!p.rest); if (p.rest && was !== undefined && !me) toast(`${ic('home')} ${e(p.name)} has gone to bed`); } } for (const t of noted.keys()) if (!ps.some(p => p.tag === t)) noted.delete(t); for (const p of ps) if (!noted.has(p.tag)) noted.set(p.tag, !!p.rest);
     if (!me) { if (text) draw(); return; }
     /* taken somewhere else, or the sun came up by itself */

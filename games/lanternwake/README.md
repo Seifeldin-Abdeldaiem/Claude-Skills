@@ -23,6 +23,14 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 - "The Two Hundred and Seventh Lamp" is one story in ten short chapters. It starts at Shio's lighthouse after three customers served and three neighbours met. Progress is each player's own and is kept in the journal under Story.
 - A few nights have something slightly wrong in them, at most two small events a night. `S.spook = false` turns all of them off and the story still works from start to end.
 
+## The cooking journey
+
+- Fifteen dishes in five tiers. You start with three; the rest are taught by neighbours who like you, wait on a stump in a beautiful place (High Windmill, Bamboo Hot Spring, Old Row Orchard, Shepherd's Fire), or lie in the Gloamwood. The last one closes the long story.
+- Every new dish is made by hand at its own place in the kitchen: pinch, pound, roll, pull, stir, turn, steam, bake. A good one counts as practice: 4 for bronze (easier timing), 14 for silver (a second portion), 32 for gold (your own garnish, better pay).
+- Five kitchen tools from the smith, one at a time: knife, griddle, copper pot, steamer, stone oven. Each stands in the kitchen afterwards and opens dishes.
+- Five stars. Feed enough guests and a special guest announces the evening: Tome, Captain Oda, Madam Plume, Old Goro, then the whole street. Serve the wish well and the star flies up to the counter. Each star changes the hall and the street front, and brings more guests.
+- The recipe book lies on the counter. One next step stands in the journal, the ledger and the corner of the screen.
+
 ## The Gloamwood and the witch
 
 - The Gloamwood is a dark wood west of the city, entered through an arch off the forest road. It uses the cave's combat with its own layout and foes, and gets darker towards the far end. Level ids: below 500 are Hollow floors, 500 and up the wood, 700 and up its heart.
@@ -37,12 +45,19 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 - Sharing: a player can share their land, a house and the restaurant with friends. Everyone who shares a place owns it, can edit it at the same time, and keeps a copy in their own save. Restaurant takings are split.
 
-- Night and weather follow the longest-standing player. Whoever sleeps moves the night on for everyone.
+- Night and weather follow the longest-standing player. The night passes once everybody who is there has gone to bed.
 - The Hollow: one shared layout per floor. The first player on a floor moves the zombies; if they leave, the next takes over. Everyone present is paid for each kill. Crystals and chests are per player.
 - Kitchens: pans, board and mats are shared, using a version number per station. The owner's game runs the guests and the takings; a friend who serves keeps the tip.
 - Land and rooms are sent in pieces only while a friend is looking at them.
 - Neighbours, market spirits, stalls, shrines and gathering are shared while friends are together.
 - Eggs, companions, treasure, rune chests and trades are per player. Friends see each other's companions.
+
+## Your house
+
+- A new world starts on your land beside a small cottage with a mat and a chest. The house grows in six stages: small cottage, side room, porch, pantry, guest room, tower lamp. `homes.js` holds what each stage needs, its footprint and what it opens. Bring wood, stone and coins to the board next to it, do one other thing (meet neighbours, open the restaurant, earn stars, friendship, shrines), then sleep: the neighbours build it by morning.
+- Stages: a parcel in the chest each morning; breakfast that helps all day; evening visitors on the porch and cushions for the dogs; a pantry that sends food to the restaurant and a garden that gives more; a guest; a lamp that can be seen from anywhere.
+- The house is an item on the land (`home0` to `home5`), its room is `S.rooms[999999]`, the rest is `S.home`. `mendHome` gives older worlds a small cottage on free squares. It cannot be let or sold. Furniture stays where it was when the room grows.
+- Sleeping together: with friends around, the night passes only when everybody is in bed (`bed.js`). Whoever waits sees for whom and can get up. Two fit in one bed, a visitor may use the bed of the host, and everybody wakes to the same hour and weather.
 
 ## Day and night
 
@@ -93,6 +108,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `hounds.js`, `dogs.js` the three dogs: models and movement; timetable, friendship, small scenes.
 - `story.js` every word and step of the long story, `tale.js` runs it. `eerie.js` the small wrong things. `evening.js` what townspeople do together, rain, going home, what they remember of last night, placed sounds.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
+- `cookery.js` facts and sums of the cooking journey (dishes, tools, stars, practice, next step, mender, `cookery` for other files, `SOLD` for shops). `stove.js` the hand steps. `kitchenware.js` tools, stars and props. `plates.js` dish models. `starnight.js` star evenings. `cookbook.js` lessons, pages, recipe book, board. `frontage.js` the eatery from the street.
 - `shops.js` counters, keepers, errands and what the goods do. `shopdata.js` every word and price. `shopfronts.js` the models and where they stand, `shopkit.js` the parts they are made of, `marks.js` the drawn signs, `goods.js` icons, lantern papers and dyes.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
 - `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` speed, arcs, skids and dash, which prompt wins, holding E to gather.
@@ -100,6 +116,8 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `lands.js` the whole country as plain numbers: 480 x 480 m, regions, roads, brooks, pools, 21 bridges, islands, and a half-metre grid of the distance to the nearest road. `ground.js` turns that into heights, tiles and walls. `regions.js` plants and settles everything outside the old island, with models from `farwares.js`, moods from `farmood.js` and spans from `bridges.js`. New things to gather go to the end of `world.nodes`.
 - `turf.js` the ground sheet in 40 m squares, `meadow.js` grass that grows round the player from a small pool of patches. Far squares, patches, houses and people leave the scene until somebody comes near.
 - `travel.js` waystones, signposts, the clouds over unwalked country, and what the far quiet places do. Saved as `S.ways`, `S.fog`, `S.spotN`; `mendTravel` fills them in for older worlds. `mendLand` in `land.js` lays an old 22 x 22 plot out on the 52 x 30 one.
+- `homes.js` the six stages in numbers, `homegeo.js` how they look outside, `homelife.js` living there: building site, morning, porch, pantry, lamp. `homesite.js` the pile and scaffolding, `homeroom.js` how a room grows, `homeware.js`, `homewalls.js` the furniture that comes with it, `outlook.js` the view through its windows and door, `bed.js` going to bed together.
+- `signs.js` signposts at the forks and city gates: it follows the roads in `lands.js` to say which way each place lies.
 - `net.js` playing together: who is here, chat, shared night and weather, co-op cave, visiting land, homes and kitchens.
 - `share.js` places owned together and how two edits are merged.
 - `arms.js` the nine weapons: numbers, shapes, icons, and joining one to a body so it costs no extra draw. `moves.js` how each is swung and held. `brawl.js` whom it reaches and the light it makes. `armory.js` finding, forging, choosing. A new weapon is an entry in `ARMS`, a shape, a move, a `SHOW` and a sound in `sfx.arm`; append it at the end, its place in the list is what friends are sent.

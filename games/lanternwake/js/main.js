@@ -62,13 +62,15 @@ import { initHud } from './hud.js';
 import { initBook, TABS } from './book.js';
 import { initPages } from './pages.js';
 import { initQuests } from './quests.js';
+import { mendCook } from './cookery.js';
+import { initCookbook } from './cookbook.js';
 import { initFirst } from './first.js';
 import { initTitle } from './title.js';
 import { initPad } from './pad.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
-const ITEMS = Object.fromEntries(['wood', 'stone', 'herb', 'rice', 'fish', 'ember', 'lantern', ...RK].map(k => [k, ic(k)]));
+const ITEMS = Object.fromEntries(['wood', 'stone', 'herb', 'rice', 'fish', 'ember', 'lantern', ...RK, 'flour', 'eggs', 'persimmon'].map(k => [k, ic(k)]));
 const COIN = ic('coin');
 const UP = {
   axe: { e: ic('axe'), n: 'Axe', d: 'More wood per chop', mat: 'wood' },
@@ -84,7 +86,7 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = Object.assign(freshEat(), S.eat); S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); mendShops(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); if (!S.eat.room || !Array.isArray(S.eat.room.items)) S.eat.room = freshEat().room; S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); mendShops(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 mendHome(S);
 const keep = keeper(S, {
@@ -196,7 +198,7 @@ function hud() {
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the quiet places of the land (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
-  q = quests.pick({ main: q, first: first.quest(), here, story: tale.now(), nettle: mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest() }); night?.news(); $('quest').classList.toggle('first', !!first.quest());
+  q = quests.pick({ main: q, first: first.quest(), here, kitchen: cookbook.quest(), story: tale.now(), nettle: mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest() }); night?.news(); $('quest').classList.toggle('first', !!first.quest());
   if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) { questT = performance.now() + (coarse && innerWidth < innerHeight ? 6000 : 14000); $('qi').innerHTML = quests.icon(); $('qi').classList.toggle('pic', !!quests.now?.pic); } questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', (first.on && !(coarse && innerWidth < innerHeight)) || (mode === 'inside' && !coarse) || performance.now() < questT);
   $('dayn').textContent = `Day ${sky.night}`;
   const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind + sky.dark) { $('day').dataset.k = sky.kind + sky.dark; $('day').innerHTML = sky.kind === 'clear' && !sky.dark ? `<i class="ic">${SUN}</i>` : ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
@@ -234,7 +236,8 @@ function smithPanel() {
     const lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [u.mat]: [4, 9, 16, 26][lv] };
     return `<div class="row"><div class="i">${u.e}</div><div class="m">${u.n} <span class="pips" aria-label="level ${lv} of 4">${[0, 1, 2, 3].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span><small>${u.d}</small>${lv < 4 ? `<span class="cost">${costText(cost)}</span>` : ''}</div>${lv < 4 ? `<button data-k="${k}" ${has(cost) ? '' : 'disabled'}>Upgrade</button>` : '<b>Finished</b>'}</div>`;
   }).join('');
-  openPanel('The smithy', `<p class="purse">You have ${S.coins} ${COIN}</p>${armory.smith()}${rows}`, () => {
+  openPanel('The smithy', `<p class="purse">You have ${S.coins} ${COIN}</p>${armory.smith()}${cookbook.smith()}${rows}`, () => {
+    cookbook.smithWire($('panelBox'));
     armory.smithWire($('panelBox'), smithPanel);
     $('panelBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k, lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [UP[k].mat]: [4, 9, 16, 26][lv] };
@@ -277,7 +280,7 @@ function sit(s, msg) { const [x, z, h, ry] = s.seat; rest = { s, bx: player.x, b
 function stand() { if (!rest) return; player.x = rest.bx; player.z = rest.bz; view.yaw = view.yaw0; view.pitch = view.pitch0; rest = null; document.body.classList.remove('scenic'); hud(); save(); }
 function ringSpot(id) { const s = SPOTS.find(q => q.id === id), y = s && world.groundY(s.x, s.z); if (id === 'bell') { audio.bell(); bellT = 2.4; for (let i = 0; i < 3; i++) setTimeout(() => sparks.burst(s.x, y + 2.6, s.z, 0xffd890, 60, 6 + i * 3, 1.6, .3, 0), i * 260); } if (id === 'drum') { audio.drum(0); drumK = 1; world.cheer(1); sparks.burst(s.x, y + 1.6, s.z, 0xff9a50, 10, 3, .5, .22, 2); } if (id === 'chimes') [0, 2, 4, 1, 3, 5, 6].forEach((k, i) => setTimeout(() => audio.note(k), i * 210)); }
 function useSpot(s) {
-  night.did(s.id);
+  night.did(s.id); cookbook.visit(s.id);
   if (['bell', 'drum', 'chimes'].includes(s.id)) net.act('d', s.id);
   if (s.far) return travel.spot(s);
   if (s.seat) { sit(s, { tree: 'You tie a paper wish to a low branch', spring: 'The warmth gets into your bones', falls: 'The water says the same thing for ever, kindly', pavilion: 'The lake holds the sky very carefully', lookout: 'White mountains, and a whole valley before them', fire: 'Someone left a dry log for you', swing: 'Lean back' }[s.id]); if (s.id === 'tree' && buff.luck < clock) { buff.luck = clock + 180; toast('Spirit\'s luck: extra from every harvest for three minutes'); audio.chime(); } if (s.id === 'fire' && S.inv.fish) { S.inv.fish--; S.hp = maxHp(); toast(`You roast a ${ITEMS.fish} and feel whole again`); hud(); } return; }
@@ -316,7 +319,7 @@ function fadeSwap(fn) {
   if (travelling) return; if (book.on) closePanel(); travelling = true; paused = true; $('fade').style.opacity = 1;
   setTimeout(() => { try { fn(); } finally { $('fade').style.opacity = 0; paused = !started || book.on; travelling = false; } }, 380);
 }
-inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, net: () => net, rest: () => restPanel(), home: () => homely, swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
+inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, cook: { book: () => cookbook.book(), next: () => cookbook.next(), gives: k => cookbook.gives(k), medal: k => cookbook.medal(k), boardHtml: (...a) => cookbook.boardHtml(...a), boardWire: (...a) => cookbook.boardWire(...a) }, net: () => net, rest: () => restPanel(), home: () => homely, swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
 /* leave whatever closed-in place the player is in, without a fade of its own */
 function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.dispose(); level = null; setCave(false); fight.leave(); vault.leave(); eggs.leaveCave(); } backOutside(); }
@@ -419,7 +422,7 @@ function openChest() {
 }
 const nodesBy = closeBy(world.nodes, 5, player), spotsBy = closeBy(SPOTS, 12, player), waiting = s => s.state === 'wait', grown = n => !n.until;
 function interaction() {
-  const thread = mode !== 'inside' && !rest && !fishing && !eggs.show && (tale.prompt() || witch.prompt()); if (thread) return thread;
+  const thread = mode !== 'inside' && !rest && !fishing && !eggs.show && (tale.prompt() || witch.prompt() || cookbook.prompt()); if (thread) return thread;
   if (mode === 'inside') return inner.target ? [inner.target.label, () => {}] : null;
   if (level?.wild) return gloam.prompt();
   if (mode === 'cave') {
@@ -490,7 +493,7 @@ function interaction() {
   }
   const lift = toys.prompt(); if (lift) return lift; const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
   if (tree) return [document.body.classList.contains('touch') ? ic('axe') + 'Chop wood: tap the axe first' : ic('axe') + 'Take the axe to chop wood', () => ui.nudge('axe'), false, document.body.classList.contains('touch') ? '' : '2'];
-  if (atHome) return ['Build on your land', () => build.toggle(true)];
+  if (atHome && S.intro > 2) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
 }
@@ -525,6 +528,7 @@ const onPlot = () => player.x > W.LAND.x - 7 && player.x < W.LAND.x + W.LAND.w +
 const travel = initTravel({ world, S, player, sfx, audio, sparks, toast, banner, hop, sit, openPanel, save, hud, near, night: () => sky.night, heal: () => { S.hp = maxHp(); }, openMap: () => $('mini').click(), shopArms: s => shops.arms(s) });
 maps.use(travel);
 const shops = initShops(Object.assign(Object.create(teller, {}), { net, trades, maxHp, COIN, ITEMS, luck: s => { buff.luck = Math.max(buff.luck, clock + s); }, follow: id => { quests.follow(id); hud(); } }));
+const cookbook = initCookbook(Object.assign(Object.create(teller, {}), { W, tale, net, has, pay, costText, ITEMS, COIN, gate: () => [gloam.gate.position.x, gloam.gate.position.z, 3.4], changed: () => inner?.changed(), shift: () => mode === 'inside' && inner.shift }));
 const evening = initEvening(Object.assign(Object.create(teller, {}), { tale, net, SPOTS }));
 const vault = initVault({ decals, sparks, sfx, toast, banner, player, hurt, from: audio.from, loot: v => { const c = Math.round((70 + v.deep * 25) * (1 + trades.lv('hunt') * .1) * (perk('coral') ? 1.5 : 1)); S.coins += c; toast(`${COIN} +${c} from the old chest`); fight.gain(20 + v.deep * 8); give('ember', 2 + (v.deep / 2 | 0)); trades.did('hunt', 5); } });
 /* ---------- tonight's list and the festivals ---------- */
@@ -753,8 +757,9 @@ function step(dt) {
     if (!paused) travel.tick(dt);
     if (!paused) for (const s of spotsBy()) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
+  world.soul.update(mode === 'surface' && !paused ? dt : 0, player.x, player.y, player.z, sky, camera, mode === 'surface' && !paused && !build.on && !people.cur && !fishing, world.quiet);
   if (mode === 'cave') people.voices(dt, player, !paused);
-  tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt);
+  tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt); if (mode !== 'inside') cookbook.update(paused ? 0 : dt);
   eerie.update(paused ? 0 : dt, !paused && !build.on && !rest);
   evening.update(paused ? 0 : dt, clock, !paused && !build.on); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
   if (mode === 'surface') { dogs.friends(net.live()); dogs.tick(dt); dogs.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); }
@@ -821,4 +826,4 @@ window.__lw = { shops, get homely() { return homely; }, get bed() { return bed; 
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
   travel, onPlot,
-  setDist: d => { S.cam.dist = dist = d; }, pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+  setDist: d => { S.cam.dist = dist = d; }, pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, cookbook, gloam, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };

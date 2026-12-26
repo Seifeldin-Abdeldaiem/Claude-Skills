@@ -6,8 +6,8 @@ import { hyp } from './mb.js';
 import { surf } from './gfx.js';
 import { SPOT, FOLK } from './folk.js';
 import { WARES } from './wares.js';
-import { siteGeo, bedsGeo, flyGeo, pieces, spotOf, sketch } from './homesite.js';
-import { outfit } from './homeroom.js';
+import { CUSHION, siteGeo, bedsGeo, flyGeo, pieces, spotOf, sketch } from './homesite.js';
+import { outfit, late } from './homeroom.js';
 import { HOME_KEY, STAGES, LAST, FOODS, PANTRY, PARTS, homeOf, stage as stageOn, doorOf, rectAt, room, grow, site, bring, special, boon, gift } from './homes.js';
 
 const $ = id => document.getElementById(id), HUE = { wood: 0x9a6a40, stone: 0xa8a298, coins: 0xffc84a, ember: 0xff7a30 };
@@ -38,10 +38,12 @@ export function initHome(G) {
   const mat = surf('solid', { nocut: true }), pile = new THREE.Mesh(new THREE.BufferGeometry(), mat), beds = new THREE.Mesh(new THREE.BufferGeometry(), mat); for (const m of [pile, beds]) { m.castShadow = m.receiveShadow = true; m.visible = false; world.scene.add(m); }
   let drawn = '', shown = null, plan = null;
   const put = (m, x, z, a) => { m.position.set(x, world.hAt(x, z), z); m.rotation.y = a; m.updateMatrixWorld(); };
+  /* the ground at a spot x to the side and z in front of (ox, oz), measured from there */
+  const lie = (ox, oz) => (x, z) => world.hAt(ox + at.sx * x + at.fx * z, oz + at.sz * x + at.fz * z) - world.hAt(ox, oz);
   function drawSite() {
     locate(); plan = mine() && at.on ? site(land()) : null; const q = plan && shown ? { ...plan, got: shown.got, k: shown.k } : plan, key = q ? `${q.st}|${pieces(q)}|${Math.round(q.k * 24)}|${side}|${at.x},${at.z},${at.a}` : ''; const st = at.on && mine() ? lv() : -1, bk = st >= 2 ? `${at.x},${at.z},${at.a}` : '';
-    if (bk !== beds.key) { beds.key = bk; if (bk) { if (!beds.geometry.index) beds.geometry = bedsGeo(); const p = out(.75, -STAGES[st].foot[0] / 2 + .8); put(beds, p.x, p.z, at.a); dogs.home?.([0, 1.02, 2.10].map(o => [p.x + at.sx * o, p.z + at.sz * o]), at.a); } else dogs.home?.(null); }
-    if (key !== drawn) { drawn = key; pile.geometry.dispose(); pile.geometry = q ? siteGeo(q, side) : new THREE.BufferGeometry(); if (q) put(pile, at.x, at.z, at.a); }
+    if (bk !== beds.key) { beds.key = bk; if (bk) { const p = out(.75, -STAGES[st].foot[0] / 2 + .8); beds.geometry.dispose(); beds.geometry = bedsGeo(lie(p.x, p.z)); put(beds, p.x, p.z, at.a); dogs.home?.(CUSHION.map(([x, z]) => [p.x + at.sx * x + at.fx * z, p.z + at.sz * x + at.fz * z]), at.a); } else dogs.home?.(null); }
+    if (key !== drawn) { drawn = key; pile.geometry.dispose(); pile.geometry = q ? siteGeo(q, side, lie(at.x, at.z)) : new THREE.BufferGeometry(); if (q) put(pile, at.x, at.z, at.a); }
     if (at.on) { const n = Math.min(LAST, Math.max(1, st + 1)), b = spotOf(n, side), p = out(2.6, b.bx * .55); (SPOT.site ??= [0, 0])[0] = p.x; SPOT.site[1] = p.z; const c = out(1.5, side * 1.9); (SPOT.porch ??= [0, 0])[0] = c.x; SPOT.porch[1] = c.z; }
     const by = G.mode === 'surface' && hyp(player.x - at.x, player.z - at.z) < 62; pile.visible = by && !!drawn; beds.visible = by && !!bk;
   }
@@ -55,7 +57,7 @@ export function initHome(G) {
   }
   function flying(dt) {
     if (!air.length || !plan) return; const p = spotOf(plan.st, side), g = out(p.z, p.x), gx = g.x, gz = g.z; let left = 0; const T = .55;
-    air.forEach((a, i) => { a.t += dt; const u = Math.max(0, Math.min(1, a.t / T)); if (a.t >= T && !a.done) { a.done = true; shown.got[a.k] = Math.min(plan.need[a.k], (shown.got[a.k] || 0) + a.v); const ks = Object.keys(plan.need); shown.k = ks.reduce((s, k) => s + (shown.got[k] || 0) / plan.need[k], 0) / ks.length; a.k === 'coins' ? sfx.coin() : a.k === 'wood' ? sfx.chop() : a.k === 'stone' ? sfx.mine() : sfx.clink?.(1); sparks.burst(gx, world.base + .8, gz, HUE[a.k], 5, 1.4, .4, .14, 4); }
+    air.forEach((a, i) => { a.t += dt; const u = Math.max(0, Math.min(1, a.t / T)); if (a.t >= T && !a.done) { a.done = true; shown.got[a.k] = Math.min(plan.need[a.k], (shown.got[a.k] || 0) + a.v); const ks = Object.keys(plan.need); shown.k = ks.reduce((s, k) => s + (shown.got[k] || 0) / plan.need[k], 0) / ks.length; a.k === 'coins' ? sfx.coin() : a.k === 'wood' ? sfx.chop() : a.k === 'stone' ? sfx.mine() : sfx.clink?.(1); sparks.burst(gx, world.hAt(gx, gz) + .8, gz, HUE[a.k], 5, 1.4, .4, .14, 4); }
       if (!a.done) left++; const vis = a.t > 0 && !a.done ? 1 : 0; FQ.setFromEuler(FE.set(a.r + u * 5, a.r, u * 3)); FM.compose(FV.set(player.x + (gx - player.x) * u, player.y + 1.1 + Math.sin(u * 3.14) * 1.9 - u * .4, player.z + (gz - player.z) * u), FQ, F1.setScalar(vis || .0001)); fly.setMatrixAt(i, FM); }); fly.instanceMatrix.needsUpdate = true;
     drawSite(); if (!left) { air = []; fly.visible = false; shown = null; drawSite(); after?.(); after = null; }
   }
@@ -99,7 +101,7 @@ export function initHome(G) {
     const was = site(land()), took = bring(land(), S.pid, S, special(was.st, S, eat()).ok); if (!took) return; player.ry = Math.atan2(pile.position.x + at.sx * spotOf(was.st, side).x - player.x, pile.position.z + at.sz * spotOf(was.st, side).x - player.z); plan = site(land()); hud(); save();
     if (!Object.keys(took).length) return drawSite(); carry(took, was); after = () => { const q = site(land()); plan = q; if (q?.ready) allIn(); else if (q?.full) toast(`Everything is here. One thing is missing: ${special(q.st, S, eat()).t.toLowerCase()}`); hud(); };
   }
-  function allIn() { gather(); banner('Everything is here'); toast(crew.length ? 'Your neighbours are coming to help. Sleep, and wake to a new house' : 'Sleep, and wake to a new house'); sfx.shrine(); for (let i = 0; i < 3; i++) sparks.burst(at.x, world.base + 2 + i, at.z, 0xffd070, 24, 3, 1, .22, 1); }
+  function allIn() { gather(); banner('Everything is here'); toast(crew.length ? 'Your neighbours are coming to help. Sleep, and wake to a new house' : 'Sleep, and wake to a new house'); sfx.shrine(); for (let i = 0; i < 3; i++) sparks.burst(at.x, world.hAt(at.x, at.z) + 2 + i, at.z, 0xffd070, 24, 3, 1, .22, 1); }
 
   /* ---- night and morning ---- */
   let news = null, show = null; /* news: the page about a new house, shown once you have looked at it. show: the view while you look */
@@ -191,7 +193,7 @@ export function initHome(G) {
     if (miss.length) { if (!want || miss.some(k => bag(k) >= q.need[k] - q.got[k]) && hyp(player.x - at.x, player.z - at.z) < 30) return board(); if (want === 'coins') return G.sell?.() || [W.STALLS[0].x, W.STALLS[0].z + 1.4, 3.4]; if (want === 'ember') return [W.CAVE.x, W.CAVE.z, 3.6]; return near(world.nodes, n => !n.until && n.type === want); }
     const s = special(q.st, S, eat()); return s.go === 'hall' ? [G.HALL.x, G.HALL.z, 3.4] : s.go === 'shrine' ? (() => { const h = W.SHRINES[S.lit.indexOf(false)]; return h && [h.x, h.z, 4]; })() : near(people.V, v => !v.hidden && (q.st === 1 ? !S.folk[v.id]?.met : people.hearts(v.id) < 4 && S.folk[v.id]?.met));
   }
-  locate(); if (at.on) outfit(share().room('home' + lv(), HOME_KEY).data, lv()); was = lv(); if (H.seen < 0) H.seen = was; drawSite();
+  locate(); if (at.on) { const r = share().room('home' + lv(), HOME_KEY).data; outfit(r, lv()); if (!H.hung && mine()) { late(r, lv()); H.hung = 1; } } was = lv(); if (H.seen < 0) H.seen = was; drawSite();
   /* a world from before there were houses is told once */
   const hello = () => { if (H.told) return; H.told = 1; if (!G.fresh && at.on) setTimeout(() => { if (!G.busy()) toast(`${ic('home')} There is a small house of your own on your land now. You wake there from today`); }, 5200); save(); };
   const start = () => { if (G.fresh && S.intro < 3) return 'This is your land'; hello(); return S.landAt || !at.on || hyp(player.x - at.x, player.z - at.z) > 30 ? 'Lantern City' : 'Home'; };

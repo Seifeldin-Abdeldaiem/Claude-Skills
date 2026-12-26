@@ -60,7 +60,7 @@ export function makeFlora(wood, stone, block = stone) {
   out.grass = [[[tuft(1, 34, .33, .52, C(0x123a14), C(0x6fa02a), .0155), grassM]], [[tuft(2, 28, .46, .46, C(0x123a14), C(0x8fae34), .015), grassM]]];
   out.reed = [[[reeds(), cover]]];
   out.rice = [[[ricePlant(), cover]]];
-  put('oldmaple', oldMaple()); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
+  put('oldmaple', oldMaple()); for (const k of ['gold', 'sakura', 'oak']) put('old' + k, oldMaple(k)); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
   /* red lilies stand in clumps; small stars, white and yellow, lie scattered between them */
   out.flower = [[[stars(7, [PAL.cream, PAL.cream, pair('#e9cdf0', '#8f78a8')]), cover]], [[stars(8, [pair('#ffd873', '#a87a5c'), PAL.cream, pair('#ffb58a', '#a8646c')]), cover]], [[lilies(3), cover]]];
   out.lily = [[[pads(), wood]]];
