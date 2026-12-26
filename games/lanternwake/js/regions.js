@@ -59,7 +59,7 @@ export function settle(K) {
   row('S', -204, -183, 111.4, K.FARM); row('N', -206, -186, 124.2, K.FARM); for (const [x, z] of [[-184, 119.4], [-196, 119.6], [-178, 111]]) if (free2(x, z)) lamp(x, z); put('skiff', -171, 119, 1, .5); light(-171, 1.4, 119, A.WARM, 1.6, 6, true); { const x = -193, z = 121.6; B.add('stall1', x, hAt(x, z), z, 1, Math.PI); block(x, z + .8, 2.6, .9); light(x, 2, z - .6, A.WARM, 1.9, 7, true); }
   /* the fishers of the Saltglass coast */
   row('S', 178, 184, 124.6, K.KURA); row('W', 118, 137, 189.4, K.HOMES); for (const [x, z] of [[183.6, 126], [188.6, 116]]) if (free2(x, z)) lamp(x, z); for (const [x, z, k] of [[151, 131, 0], [159, 130.6, 1], [168, 151, 2], [131, 147, 0], [142, 151, 1]]) if (free2(x, z)) { put('para' + k, x, z, 1); block(x, z + .4, 1.1, 1.1); light(x + .5, 1.7, z + .5, A.WARM, 1.1, 5, true); }
-  place('hv7', HV[7], -14, -214.6, 0); place('hv4', HV[4], -6, -212.4, 0); for (const [x, z] of [[-19.6, -201.4], [-8, -209.6], [-19.6, -210]]) if (!solid[idx(x, z)]) lamp(x, z); string(-20.6, -208.6, -7.6, -208.6, 4.4);
+  place('hv7', HV[7], -14, -214.6, .12); place('hv4', HV[4], -6, -212.4, -.16); for (const [x, z] of [[-19.6, -201.4], [-8, -209.6], [-19.6, -210]]) if (!solid[idx(x, z)]) lamp(x, z); string(-20.6, -208.6, -7.6, -208.6, 4.4);
 
   /* ---- landmarks and quiet places ---- */
   const spot = id => SPOTS.find(s => s.id === id), glow = (x, z, c, i, r, y = 1.2) => light(x, y, z, c, i, r, true), seat = (s, extra = 0) => { const [x, z, , ry] = s.seat; B.add('bench', x, hAt(x, z), z, 1, ry + Math.PI + extra); block(x, z, 1.2, .5); };
