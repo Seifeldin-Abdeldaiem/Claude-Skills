@@ -1,6 +1,6 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
 import * as THREE from 'three';
-import { MB, C, L, rng, noise, Batcher, clamp, lerp, tint } from './mb.js';
+import { MB, C, L, rng, noise, Batcher, clamp, lerp, tint, smooth } from './mb.js';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { makeFlora } from './flora.js';
 import * as A from './build.js';
@@ -12,7 +12,7 @@ import { Life } from './life.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, clearOf, bare } from './spots.js';
 import { N, H, T, LAND, SHRINES, CAVE, BASE, DECK, FLIGHTS, RISE, ROADS, DOCKS, PONDS, LAKE, riverX, hillX, canalSd, inCanal, inTown, makeGround } from './ground.js';
-import { HN, BRIDGES } from './lands.js';
+import { HN, BRIDGES, paintCountry, white } from './lands.js';
 import { Meadow } from './meadow.js';
 import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
@@ -64,11 +64,21 @@ export function buildWorld(gfx, extraLights) {
     for (let k = 0; k < 4; k++) { sa[q + k] = acc[k] / 9.1 * 255; sb[q + k] = Math.min(255, acc[4 + k] / 9.1 * 255); }
   }
 
+  /* the new roads: each country has its own width and its own stones underfoot, and no edge runs straight */
+  const WAYS2 = { plain: [1.75, .1, 1], vale: [1.55, .42, 0], copper: [2.1, .28, 0], coast: [1.7, .30, 0], isles: [1.45, .34, 0], reeds: [1.45, .12, 1], oldroot: [1.35, .58, 0], giants: [1.35, .66, 0], snow: [1.6, .40, 0] };
+  for (let j = 8; j < SN - 8; j++) for (let i = 8; i < SN - 8; i++) {
+    const x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, rd = roadDist(x, z); if (rd > 3.6) continue; const t = tile[(j >> 1) * N + (i >> 1)]; if (t !== T.road && t !== T.grass && t !== T.forest && t !== T.sand) continue; const g = landAt(x, z), W = WAYS2[g]; if (!W) continue;
+    const n1 = noise(x * .10 + 50, z * .10), n2 = noise(x * .7, z * .7), w = W[0] * (.72 + n1 * .62) + (n2 - .5) * .9, on = smooth(w + .42, w - .42, rd), q = (j * SN + i) * 4, base = g === 'oldroot' || g === 'giants' ? 1 : g === 'copper' && sa[q + 2] > 60 || g === 'coast' && sa[q + 2] > 60 || g === 'isles' && sa[q + 2] > 60 ? 2 : 0;
+    /* stones sunk into the road in patches; on the plain two ruts with grass between them */
+    let st = smooth(.62, .74, noise(x * .16 + 7, z * .16) * .7 + W[1] * .5 + (noise(x * 1.3, z * 1.3) - .5) * .3) * smooth(w - .1, w - .7, rd), rut = W[2] ? smooth(.55, .15, rd) * smooth(.30, .5, noise(x * .2 + 90, z * .2)) * .85 : 0;
+    sa[q] = sa[q + 1] = sa[q + 2] = sa[q + 3] = 0; sb[q] = sb[q + 1] = 0; sa[q + base] = 252 * Math.max(1 - on, on * rut); sa[q + 3] = 252 * on * (1 - rut) * (1 - st); sb[q] = 252 * on * (1 - rut) * st;
+  }
+
   /* ---- scatter helpers ---- */
   const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), F = makeFlora(solidM, noCut), farM = surf('solid', { far: true });
   /* how far off a thing is still drawn, by kind */
-  const FAR = { flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
-  const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb']);
+  const FAR = { flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100, vine: 60, face: 128, heap: 80, pots: 70, picnic: 70, mile: 60, pinwheels: 80 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
+  const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb', 'vine']);
   for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: k === 'grass' ? 1 : 0, vary: VARY[k], tinted: k !== 'rock' }));
   const kind = (n, geo, m = solidM, o) => B.kind(n, [[geo, m]], o);
   const lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
@@ -231,7 +241,7 @@ export function buildWorld(gfx, extraLights) {
   /* which squares of the player's land are bare: paved, or under something */
   const paved = new Uint8Array(LAND.w * LAND.d), landCell = (x, z) => { const i = Math.floor(x - LAND.x), j = Math.floor(z - LAND.z); return i < 0 || j < 0 || i >= LAND.w || j >= LAND.d ? -1 : j * LAND.w + i; };
   const LUSH = { old: 1, plain: 1.12, vale: 1.05, reeds: 1.1, coast: .7, isles: .9, oldroot: 1, giants: 1, copper: .55, snow: .16 }, HUE = { plain: [1.32, 1.08, .70], vale: [.94, 1.06, 1], reeds: [1.26, 1.03, .78], coast: [1.42, 1.04, .78], isles: [1.28, 1.08, .74], oldroot: [.80, .98, .92], giants: [.76, .96, .98], copper: [2.6, .94, .42], snow: [.9, 1, 1.1] };
-  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
+  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) !== 'old') { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
   const hue = (x, z, o) => { const h = HUE[landAt(x, z)]; if (h) { o[0] = h[0]; o[1] = h[1]; o[2] = h[2]; } };
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest; if (landAt(i - H + .5, j - H + .5) !== 'old' || onLand(i - H + .5, j - H + .5, 0)) continue;
     if (R() < (fo ? .20 : .045)) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .07 && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
@@ -259,10 +269,11 @@ export function buildWorld(gfx, extraLights) {
 
   const h16 = new Float32Array(SN * SN); for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const k = j * HN + i; h16[j * SN + i] = (HG[k] + HG[k + 1] + HG[k + HN] + HG[k + HN + 1]) / 4; }
   const occT = dataTex(occ, SN, SN, THREE.RedFormat, THREE.UnsignedByteType), hgtT = dataTex(toHalf(h16), SN, SN, THREE.RedFormat, THREE.HalfFloatType), sA = dataTex(sa, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType), sB = dataTex(sb, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const cty = paintCountry(G0.sea), landT = dataTex(cty.land, cty.size, cty.size, THREE.RGBAFormat, THREE.UnsignedByteType), seaT = dataTex(cty.sea, cty.size, cty.size, THREE.RGBAFormat, THREE.UnsignedByteType);
   let landLights = [];
   let rt = null; const relight = () => { rt?.dispose(); rt = gfx.bake([...lights, ...landLights, ...extraLights()], N, N * Q.lf / 2, occT); enter(); };
   const amb = new THREE.Color(.040, .078, .092);
-  const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = occT; U.uHgt.value = hgtT; U.uSplA.value = sA; U.uSplB.value = sB; U.uSize.value = N; U.uCave.value = 0; U.uAmb.value.copy(amb); };
+  const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = occT; U.uHgt.value = hgtT; U.uSplA.value = sA; U.uSplB.value = sB; U.uLand.value = landT; U.uSea.value = seaT; U.uSize.value = N; U.uCave.value = 0; U.uAmb.value.copy(amb); };
 
   /* ---- moon ---- */
   const hemi = new THREE.HemisphereLight(0x5fa6b4, 0x1c2a22, .62); scene.add(hemi); const moon = new THREE.DirectionalLight(0xa4c4dc, 1.75); moon.castShadow = true; moon.shadow.mapSize.setScalar(Q.shadow); Object.assign(moon.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 140 }); moon.shadow.bias = -.0006; moon.shadow.normalBias = .06; moon.shadow.radius = 3; scene.add(moon, moon.target);
