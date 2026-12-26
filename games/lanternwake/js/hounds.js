@@ -5,6 +5,7 @@ import { MB, C, L, tint, mixc, clamp } from './mb.js';
 import { ell, cone, line, un, mirror, blob, front } from './sculpt.js';
 import { surf, U } from './gfx.js';
 import { Crowd } from './chars.js';
+import { repaint } from './repaint.js';
 
 /* shoulder, hip, neck and head hinges, knees, tail root, ears, how far the body drops when lying and how steeply it sits */
 const RIG = {
@@ -108,6 +109,6 @@ export const DOGS = [
   { id: 'ketchup', n: 'Ketchup', they: 'he', rig: 'lab', s: 1.12, v: 1, pace: 1.7, top: 7.4, step: 5.0, make: () => { const m = lab({ seed: 802, c: 0x2a2130, sheen: 0x5d4d68 }); bandana(m, [0, .675, .335], .134, .62, 0xc42f26); return m; } },
   { id: 'murphy', n: 'Murphy', they: 'he', rig: 'lab', s: 1.22, v: .82, pace: 1.15, top: 6.0, step: 4.6, make: () => { const m = lab({ seed: 803, c: 0x2d2430, sheen: 0x62526a, grey: .95, fat: 1.07, iris: 0x6a4220 }); collar(m, [0, .690, .345], [0, .80, .44], .133, 0x3a6a9c, 0xe8d9b0, .027); return m; } },
 ];
-export const dogGeo = d => d.geo ??= d.make().geo();
+export const dogGeo = d => d.geo ??= repaint(d.make().geo(), { stroke: .30, black: true });
 /* one dog, ready to draw */
 export function hound(d, scene) { const c = new Crowd(dogGeo(d), 1, scene), [m, shade, u] = hide(d.rig); c.m.material = m; c.m.customDepthMaterial = shade; return { c, u, m }; }

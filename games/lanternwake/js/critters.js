@@ -3,6 +3,7 @@
 import { MB, C, L, tint, mixc, clamp, smooth, noise, rng, hyp } from './mb.js';
 import { blob, ell, un, cone, line, cut, mirror, front } from './sculpt.js';
 import { eyes, mouth } from './chars.js';
+import { repaint } from './repaint.js';
 
 export const KINDS = [
   { id: 'moss', n: 'Mosslet', egg: 'Mossy Egg', c: 0x7fbf4a, v: 1.1, perk: 'One more herb every time you pick', hint: 'Somewhere green and shaded, west of the city.', at: [[-70, -8], [-88, 4], [-62, 14]] },
@@ -93,4 +94,4 @@ const PETS = {
   },
 };
 const cache = {};
-export const petGeo = id => cache[id] ??= (() => { const m = new MB(800 + id.length); PETS[id](m); return m.geo(); })();
+export const petGeo = id => cache[id] ??= (() => { const m = new MB(800 + id.length); PETS[id](m); return repaint(m.geo()); })();
