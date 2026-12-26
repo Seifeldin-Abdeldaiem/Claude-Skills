@@ -5,8 +5,8 @@ import { cellUV, CELL } from './tex.js';
 
 export const LEAVES = {
   maple: [pair('#f59a4d', '#8d3f50'), pair('#fdc067', '#a9544d'), pair('#dc6640', '#6b2f4a')], gold: [pair('#f0c558', '#8f6a48'), pair('#fbdc83', '#a88152'), pair('#d79a45', '#76504a')],
-  oak: [pair('#a9b45c', '#3f5f55'), pair('#cdc870', '#5a7758'), pair('#7f9a55', '#2f4c50')], sakura: [pair('#f7bfa9', '#94648c'), pair('#ffdcc0', '#b07f98'), pair('#e99b8b', '#784a78')],
-  bush: [pair('#9aac58', '#39584f'), pair('#bcc06a', '#527056'), pair('#75914f', '#2b484c')], redbush: [pair('#e5814a', '#7d3a4c'), pair('#f5a95c', '#9a4b4c'), pair('#c25a40', '#5e2a46')], azalea: [pair('#f0a08e', '#8a5880'), pair('#ffcbb0', '#a8738c'), pair('#d97c74', '#6f4470')],
+  oak: [pair('#a9b45c', '#3f5f55'), pair('#cdc870', '#5a7758'), pair('#7f9a55', '#2f4c50')], sakura: [pair('#fbc5a8', '#a86a7c'), pair('#ffe0c2', '#c08a8c'), pair('#ee9f86', '#8a4f68')],
+  bush: [pair('#9aac58', '#39584f'), pair('#bcc06a', '#527056'), pair('#75914f', '#2b484c')], redbush: [pair('#e5814a', '#7d3a4c'), pair('#f5a95c', '#9a4b4c'), pair('#c25a40', '#5e2a46')], azalea: [pair('#f2a088', '#97586c'), pair('#ffceb0', '#b4787c'), pair('#dd7d6c', '#7a4460')],
 };
 /* leaves in brushfuls round a few cushions; the light treats each cushion as one soft form */
 function cushions(B, R, L, dens = 95, size = .34, wind = 1, scale = 1) {

@@ -61,7 +61,7 @@ export function initHud(G) {
     else if (/^(Serve|Bring|This spirit)/.test(text)) { for (const s of G.spirits) if (s.state === 'wait') near(s.x, s.z, 1.5); }
     else if (/(Chop|Mine|Pick|Harvest)/.test(text)) { for (const n of world.nodes) if (!n.until && Math.abs(n.x - player.x) < 5) near(n.x, n.z, n.type === 'wood' ? 2 : 1.2); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); }
     else if (/^(Pet|Stroke|.*<\/i>Pet|Let )/.test(text)) { for (const b of G.people.beasts) near(b.x, b.z, 1.1); for (const d of G.dogs.D) near(d.x, d.z, 1.2); const p = G.eggs.pet; if (p) near(p.x, p.z, 1.3); }
-    else { for (const [p, h] of PLACES) near(p.x, p.z, h); for (const s of world.shrines) near(s.x, s.z, 2.6); for (const s of G.SPOTS) near(s.x, s.z, 1.9); for (const s of W.STALLS) near(s.x, s.z, 2.4); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); }
+    else { G.homely?.pips(near); for (const [p, h] of PLACES) near(p.x, p.z, h); for (const s of world.shrines) near(s.x, s.z, 2.6); for (const s of G.SPOTS) near(s.x, s.z, 1.9); for (const s of W.STALLS) near(s.x, s.z, 2.4); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); }
     at.on = bd < (/^(Cast|Waiting|Pull)/.test(text) ? 9 : 4.8); if (at.on) at.y = (l || world).groundY(at.x, at.z);
   }
   /* heads near the hero, as boxes on the screen; and what a chip set down at x, y would cover of them */
@@ -103,9 +103,18 @@ export function initHud(G) {
   }
 
   /* ---- once a frame ---- */
-  let keyFor = 'surface';
+  let keyFor = 'surface', calm = false, still = 0, sum = '';
+  /* on a walk with nothing to do the menus step back and leave the island to itself. Anything done with a tool, the bag or the pointer brings them back */
+  const wake = () => { still = 0; if (calm) { calm = false; body.remove('calm'); } };
+  addEventListener('keydown', e => { if (!/^(Key[WASDQR]|Arrow|Shift|Space)/.test(e.code)) wake(); }, true); addEventListener('pointerdown', e => { if (e.target.closest?.('.hud,#dock')) wake(); }, true); addEventListener('wheel', () => { still = Math.min(still, 3); }, { passive: true, capture: true });
+  addEventListener('pointermove', e => { if (calm && e.clientY > H0 - 110 && !e.buttons && !document.pointerLockElement) wake(); });
+  function rest(dt) {
+    const s = S.coins + '|' + S.hp + '|' + S.tool + '|' + $('qt')?.textContent; if (s !== sum) { sum = s; wake(); }
+    if (touch || G.mode !== 'surface' || G.paused || body.contains('fight') || body.contains('building') || S.hp < G.maxHp() * .6) return wake();
+    still += dt; if (!calm && still > (S.tool === 'staff' ? 7 : 14)) { calm = true; body.add('calm'); body.toggle('newcomer', !/Day ([2-9]|\d\d)/.test($('dayn').textContent)); }
+  }
   let talking = false, zoneT = 0;
-  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
+  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } rest(dt); prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
   /* keys 1 to 4 take a tool in hand, 5 to 9 use a quick thing */
   const key = n => { if (n === 1 && S.tool === 'staff') G.rearm(); else if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
   const cycle = d => { const i = TOOLS.findIndex(t => t[0] === S.tool); hold(TOOLS[(i + d + TOOLS.length) % TOOLS.length][0]); sfx.tick(); };
