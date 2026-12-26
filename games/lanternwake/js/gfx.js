@@ -49,7 +49,7 @@ vec3 lanterns(vec3 p,vec3 N,vec3 V,float rough,out vec3 spec){
     if(i==0) at*=occMarch(p.xz+N.xz*.3,uDynP[0].xz,j); vec3 c=uDynC[i].rgb*at*uLit; d+=c*n2; spec+=c*pow(max(dot(N,normalize(Li+V)),0.),mix(90.,6.,rough))*mix(1.2,.1,rough); }
   return d; }
 void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.4,3.2,n)<ign(gl_FragCoord.xy)*.98+.01) discard; } }
-void cutout(){ nearfade(); vec3 d=uHero-uCamP; float t=dot(vW-uCamP,d)/dot(d,d); if(uCut>0.&&t<.9&&vW.y>uHero.y-.7){ float r=length(vW-uCamP-d*t); float cr=mix(.8,uCutR,smoothstep(1.8,3.2,vW.y-uHero.y))*(1.+.10*sin(atan(vW.y-uHero.y,vW.x-uHero.x)*5.)); if(smoothstep(cr-.09,cr+.09,r)<ign(gl_FragCoord.xy)*.98+.01) discard; } }
+void cutout(){ nearfade(); vec3 d=uHero-uCamP; float t=dot(vW-uCamP,d)/dot(d,d); if(uCut>0.&&t<.9&&vW.y>uHero.y-.7){ float r=length(vW-uCamP-d*t); float cr=mix(.8,uCutR,smoothstep(1.8,3.2,vW.y-uHero.y))*(1.+.10*sin(atan(vW.y-uHero.y,vW.x-uHero.x)*5.)); if(smoothstep(cr-.035,cr+.035,r)<ign(gl_FragCoord.xy)*.98+.01) discard; } }
 `;
 /* Characters are posed in the vertex shader. aAnim = walk phase, stride, right arm, flash. aPose = head yaw, head pitch, left arm, mouth.
    Parts: 1,2 feet · 3 left arm · 4 right arm · 5 head · 6 eyes · 7 ears · 8 tail · 9 loose cloth · 10 mouth */
