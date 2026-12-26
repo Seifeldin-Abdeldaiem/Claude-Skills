@@ -22,7 +22,7 @@ export function dyed(c, warm = .06) { if (typeof c === 'number' && OWN[c]) retur
 const seen = q => q <= .0031308 ? max(0, q) * 12.92 : 1.055 * pow(min(1, q), 1 / 2.4) - .055;
 
 /* ---- from the brush into the figure ---- */
-class Ink extends Pen {
+export class Ink extends Pen {
   constructor(k = 1) { super(); this.k = k; this.pt = []; this.fx = [0, 0, 1, 0]; }
   vert(q, n, c, uv, f) { const i = super.vert(q, n, c, uv, f); if (c.pat) this.pt[i] = c.pat; return i; }
   /* fewer, larger strokes for those seen from further off */
@@ -30,7 +30,7 @@ class Ink extends Pen {
   tube(P, col, o = {}) { const k = this.k; return super.tube(P, col, { ...o, nu: max(4, Math.round((o.nu || 9) / k)), nv: max(P.length > 2 ? P.length : 1, Math.round((o.nv || P.length * 4) / k)) }); }
 }
 /* part: a number of rig.js, or a function of the place. two: with an inside */
-function lay(m, P, part, o = {}) {
+export function lay(m, P, part, o = {}) {
   const n = P.p.length / 3, b = m.p.length / 3, was = m.fk; m.fk = 0; const one = (i, s, d) => { const j = i * 3, x = P.p[j], y = P.p[j + 1], z = P.p[j + 2], nx = P.n[j] * s, ny = P.n[j + 1] * s, nz_ = P.n[j + 2] * s, k = typeof part === 'function' ? part(x, y, z) : part, t = P.pt[i], g = P.f[i * 4 + 1];
     if (t) return m.vert(x + nx * d, y + ny * d, z + nz_ * d, nx, ny, nz_, P.u[i * 2] * t.u, P.u[i * 2 + 1] * t.v, t.c, t.l, 0, k, 1); m.vert(x + nx * d, y + ny * d, z + nz_ * d, nx, ny, nz_, P.s[j], P.s[j + 2], [P.l[j], P.l[j + 1], P.l[j + 2]], o.dry ? 30 : 31, g > 0 ? g * 2.1 : 0, k, P.s[j + 1]); };
   for (let i = 0; i < n; i++) one(i, 1, 0); for (const i of P.i) m.ix.push(b + i); if (o.two) { for (let i = 0; i < n; i++) one(i, -1, .004); for (let i = 0; i < P.i.length; i += 3) m.ix.push(b + n + P.i[i], b + n + P.i[i + 2], b + n + P.i[i + 1]); } m.fk = was; return m;

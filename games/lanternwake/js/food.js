@@ -1,5 +1,4 @@
 /* Close-up food and cookware. Everything is sculpted, and glossy parts carry animation tag 20, which the shader reads as wet. */
-import { repaint } from './cast.js';
 import { MB, L, C, tint, mixc, noise, hyp, clamp } from './mb.js';
 import { cakeGeo } from './syrup.js';
 import { ell, un, cone, cut, blob, smax } from './sculpt.js';
@@ -58,18 +57,3 @@ export function kitchen(W, D) {
 export const kettle = () => make('kettle', m => { m.lathe(0, 0, 0, [[0, 0], [.13, .01], [.18, .08], [.165, .17], [.08, .22], [.03, .235], [.022, .26], [0, .265]], 30, 0x3a3a40, L.plain, { k: WET }); m.tube([[.15, .10, 0], [.24, .15, 0], [.29, .23, 0]], t => .028 * (1 - t * .45), 0x3a3a40, L.plain, 10, { k: WET }); m.tube([[-.12, .18, 0], [-.10, .33, 0], [0, .38, 0], [.10, .33, 0], [.12, .18, 0]], .013, 0xb98a55, L.wood, 8); });
 export const potSoup = () => make('potsoup', m => { m.lathe(0, 0, 0, [[.222, 0], [0, .002]], 30, C(0xb8803e), L.plain, { k: WET }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .05 + (i % 4) * .035; m.lathe(Math.cos(a) * r, .0, Math.sin(a) * r, [[.028, 0], [.026, .008], [.014, .015], [0, .017]], 14, i % 3 ? 0x9a6238 : 0xf4e8c8, L.plain, { k: WET }); } });
 export const tray = () => make('tray', m => { m.lathe(0, 0, 0, [[0, 0], [.17, 0], [.19, .012], [.195, .032], [.185, .032], [.178, .014], [0, .012]], 36, 0x7a2a22, L.wood, { k: 0 }); });
-/* first-person hands in the player's own sleeves */
-/* lamplight bleaches pale skin so close to the eye, so the hands start a little rosier */
-const warmer = c => mixc(c, C(0xc4604e), .44);
-export function hands(l) {
-  const m = new MB(44), /* so near the eye, and always in lamplight, skin needs more blood in it */ sk = l.kind === 'person' ? mixc(C(l.skin), C(0xe8705e), .30) : warmer(C(l.fur || { fox: 0xe07a30, cat: 0xf2e8dc, bunny: 0xefe7da, tanuki: 0x8d6a4a, frog: 0x7fae4a, bear: 0x6a4a3a, mouse: 0x8f8a90 }[l.kind] || 0xefe7da)), pat = L[l.pat] ?? L.cloth, fur = l.kind === 'person' ? L.plain : L.fur;
-  const SK = []; for (const s of [-1, 1]) {
-    const m0 = m.p.length / 3; /* a palm under the tray, a thumb over the rim, and four fingers that lie apart, the far one highest so that each shows above the one before it */
-    const palm = un(.016, ell(s * .184, -.022, -.012, .023, .019, .046), cone(s * .186, -.022, .03, s * .20, -.055, .13, .025, .031)), LEN = [.121, .110, .114, .128], fing = [0, 1, 2, 3].map(i => { const z = -.056 + i * .0262, y = -.021 - i * .0085, e = LEN[i]; return un(.003, cone(s * .180, y - .001, z + .004, s * (e + .034), y - .005, z - .002, .0115, .0106), cone(s * (e + .034), y - .005, z - .002, s * (e + .013), y - .002, z - .003, .0104, .0095), cone(s * (e + .013), y - .002, z - .003, s * e, y + .003, z - .003, .0094, .0084)); });
-    const thumb = un(.005, cone(s * .196, -.008, .020, s * .191, .021, -.004, .0135, .0116), cone(s * .191, .021, -.004, s * .172, .030, -.018, .0114, .0096)), tip = l.kind === 'person' ? mixc(sk, C(0xe08a70), .38) : sk, all = un(.0022, ...fing);
-    blob(m, un(.006, un(.010, palm, thumb), all), { lo: [s > 0 ? .095 : -.25, -.10, -.080], hi: [s > 0 ? .25 : -.095, .048, .16], res: .0046, c: (x, y, z) => mixc(sk, tip, clamp((.150 - Math.abs(x)) * 22)), l: fur, occ: .016 }); SK.push([m0, m.p.length / 3]);
-    const sl = cone(s * .20, -.055, .115, s * .27, -.16, .36, .062, .10); blob(m, (x, y, z) => Math.max(sl(x, y, z) + Math.sin(Math.atan2(x - s * .22, y + .09) * 5 + z * 20) * .004, .10 - z), { lo: [s > 0 ? .10 : -.40, -.30, .08], hi: [s > 0 ? .40 : -.10, .05, .44], res: .017, c: C(l.robe), l: pat, ur: 3, vr: 3 });
-    blob(m, (x, y, z) => hyp(sl(x, y, z), z - .108) - .012, { lo: [s > 0 ? .10 : -.32, -.15, .08], hi: [s > 0 ? .32 : -.10, .04, .14], res: .009, c: C(l.trim || 0xf3e6cd), l: L.cloth });
-  }
-  /* the same skin as on everybody's face: one colour for light, one for shade */ repaint(m); /* and it stays warm in the shade, or it goes grey by lamplight */ if (l.kind === 'person') for (const [a, b] of SK) for (let i = a; i < b; i++) { m.t[i * 2] = m.c[i * 3] * .76; m.a[i * 4 + 3] = m.c[i * 3 + 1] * .56; m.t[i * 2 + 1] = m.c[i * 3 + 2] * .60; } return m.geo();
-}
