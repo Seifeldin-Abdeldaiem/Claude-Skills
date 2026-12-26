@@ -24,12 +24,12 @@ export class RoomDay {
     const wall = (cx, cz, W, ry, win, sunny) => {
       const c = Math.cos(ry), s = Math.sin(ry), at = (x, y, z) => [cx + x * c + z * s, y, cz - x * s + z * c], nrm = [s, c], n = Math.max(2, Math.round(W / 2.3)); /* nrm: into the room */
       for (let i = 0; i < n; i++) if (win(i, n)) { const x = -W / 2 + (i + .5) * W / n, ww = Math.min(1.5, W / n - .4), cn = z => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => [...at(x + (u - .5) * ww, 1.72 + (v - .5) * 1.1, z), u, v]);
-        quad(cn(.056), nrm, 0, [0, 0, 0, 0]); if (!sunny) continue; quad(cn(.05), nrm, 1, [1, 1, 1, 1]);
+        if (eat) quad(cn(.056), nrm, 0, [0, 0, 0, 0]); if (!sunny) continue; quad(cn(.05), nrm, 1, [1, 1, 1, 1]);
         for (const u of [.18, .5, .82]) quad([[...at(x + (u - .5) * ww, 1.17, .08), u, 0], [...at(x + (u - .5) * ww, 2.27, .08), u, 1], [...at(x + (u - .5) * ww, 2.27, .08), u, 1], [...at(x + (u - .5) * ww, 1.17, .08), u, 0]], nrm, 2, [0, 0, 1, 1]); }
     };
     wall(0, -d / 2, w, 0, eat ? () => false : (i, n) => i !== n >> 1, true); wall(-w / 2, 0, d, Math.PI / 2, i => i % 2 === 0, true); wall(w / 2, 0, d, -Math.PI / 2, i => i % 2 === 1, true);
     const side = (w - DOOR) / 2; for (const s of [-1, 1]) wall(s * (DOOR / 2 + side / 2), d / 2, side, Math.PI, () => true, false);
-    quad([[-DOOR / 2, 0, d / 2 + .34, 0, 0], [DOOR / 2, 0, d / 2 + .34, 1, 0], [DOOR / 2, HIGH - .9, d / 2 + .34, 1, 1], [-DOOR / 2, HIGH - .9, d / 2 + .34, 0, 1]], [0, -1], 0, [0, 0, 0, 0]);
+    if (eat) /* homes look out on outlook.js instead of bright paper */ quad([[-DOOR / 2, 0, d / 2 + .34, 0, 0], [DOOR / 2, 0, d / 2 + .34, 1, 0], [DOOR / 2, HIGH - .9, d / 2 + .34, 1, 1], [-DOOR / 2, HIGH - .9, d / 2 + .34, 0, 1]], [0, -1], 0, [0, 0, 0, 0]);
     const g = this.mesh.geometry; g.dispose(); const n = this.mesh.geometry = new THREE.BufferGeometry(); n.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); n.setAttribute('a', new THREE.Float32BufferAttribute(A, 4)); n.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); n.setIndex(I); this.u.uBox.value.set(w / 2 - .06, d / 2 - .06);
   }
   update(sky, room) {
