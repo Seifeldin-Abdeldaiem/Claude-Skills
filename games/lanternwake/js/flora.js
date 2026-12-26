@@ -1,4 +1,5 @@
 /* Trees with real leaf-cluster cards and rounded crown normals, plus grass, ferns, reeds, rocks. */
+import { pads } from './fieldwares.js';
 import * as THREE from 'three';
 import { MB, C, L, rng, noise, mixc, tint, lerp, clamp, smooth } from './mb.js';
 import { CELL, cellUV } from './tex.js';
@@ -68,8 +69,7 @@ export function makeFlora(wood, stone) {
   put('oldmaple', oldMaple()); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
   /* red lilies stand in clumps; small stars, white and yellow, lie scattered between them */
   out.flower = [[[stars(7, [PAL.cream, PAL.cream, pair('#e9cdf0', '#8f78a8')]), cover]], [[stars(8, [pair('#ffd873', '#a87a5c'), PAL.cream, pair('#ffb58a', '#a8646c')]), cover]], [[lilies(3), cover]]];
-  const lily = new MB(9), LR = rng(9); for (let i = 0; i < 6; i++) { const s = .5 + LR() * .5; card(lily, [(LR() - .5) * 2.6, .04 + i * .004, (LR() - .5) * 2.6], [0, 1, 0], [1, 0, 0], LR() * 6.28, s, s, CELL.lily, [0, 1, 0], mixc(C(0x2c5a34), C(0x5f8a3a), LR()), 0); }
-  out.lily = [[[lily.geo(), cover]]];
+  out.lily = [[[pads(), wood]]];
   out.herb = [[[moonbell(12), cover]]];
   /* chiselled rocks */
   const rockM = stone; out.rock = [];
