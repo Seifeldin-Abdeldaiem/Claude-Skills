@@ -75,6 +75,7 @@ const WEEDS = [
   /* before the pagoda one sees the gate and the way up to it, not a hedge; on the square nothing green right by the lens */ [-29.6, -4.6, .9, /^(bush|redbush|azalea)/], [-32.2, -5.6, .4, /^bush/], [-33.7, -8.2, .4, /^bush/], [-28, -6.6, .4, /^bush/], [-27.9, -3.9, .4, /^barrel/], [13.2, 9.2, .8, /^(fern|bush|flower)/], [13.9, 11.8, .4, /^azalea/], [28.1, 93.7, .4, /^bush/], [111.3, -48.1, .4, /^lamp/], [104.1, -41.6, .4, /^lamp/], [69.6, 91.5, .4, /^ropepost/], [71.9, 91.1, .5, /^flower2/], [106.1, -159.6, .5, /^ledges/], [-31, -13, 8, /^redbush/],
   [-124.6, -108.2, 4, /^rope/], [13.5, 152.5, .3, /^ropepost/], [12.4, 152.1, 1.4, /^rope0/], [11.3, 151.7, .3, /^ropepost/], [10.1, 151.9, .6, /^fern0/], [10.1, 151.7, 1.4, /^rope0/], [71.6, 91.8, .3, /^ropepost/], [70.6, 91.6, 1.3, /^rope0/], [74.3, 92.3, .4, /^ropepost/], [109.6, -41, 2.6, /^toro/],
   [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
+  /* lanterns and posts right before the thing one came to see: the lighthouse, the square, the pagoda, the Maple Shrine, the rice */ [31.9, 94.5, .3, /^toro/], [33.47, 94.28, .3, /^toro/], [11.8, 4.9, .3, /^lamp/], [4.4, 6.6, .3, /^para/], [-25.95, -2.38, .3, /^lamp/], [-80.83, 66.88, .3, /^toro/], [70.0, 21.4, .3, /^lamp/], [205.6, 93.2, .3, /^lamp/], [19.45, -17.61, .3, /^andon/],
   [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/], [-207.6, 83.5, .5, /^toro/],
 ];
 /* and a few things that stood in the way of a view are carried a few steps: from x z, to x z, how wide */
@@ -112,7 +113,7 @@ const THERE = [
   ['cart', -153.8, 108.3, 1, 2.2, 1.5], ['flower0', -152.6, 109.3, 1.1, 0], ['flower1', -153.4, 109.9, .9, 1], ['azalea1', -155.4, 107.6, .7, 2], ['flower1', -150.4, 114.8, 1.1, 0], ['flower0', -151.2, 115.6, 1, 2],
   ['flower0', -121.3, -109.3, 1.1, 0], ['flower1', -120.6, -108.7, 1, 2], ['flower0', -121.0, -108.2, .9, 4], ['fern2', -121.8, -109.2, .9, 1], ['fern2', -121.7, -108.0, 1, 3], ['fern2', -123.2, -109.2, .8, 5], ['azalea2', -120.6, -110.2, .8, 1], ['fern2', -123.2, -107.6, .8, 2],
   ['skiff', 121.4, 140.6, .95, 2.0, 1.8], ['nets', 118.6, 139.8, .9, 1.2, 1.1], ['reed0', 120.2, 141.6, .9, 1],
-  ['cart', 203.6, 88.6, 1, .7, 1.5], ['basket', 202.2, 88.3, 1, 1], ['basket', 201.6, 91.9, 1.1, 2],
+  ['oldgold0', 203.1, 98.4, 1, 1.2, 1.6], ['ladder', 202.2, 97.0, 1, 2.4], ['cart', 204.6, 94.6, 1, .7, 1.5], ['basket', 203.0, 94.4, 1, 1], ['basket', 201.6, 96.0, 1.1, 2],
   ['skiff', 17.6, 160.7, .9, .7, 1.8], ['drift', 15.4, 159.5, .8, 1.2],
   ['fern0', 188.9, 176.6, 1, 0], ['fern0', 188.2, 175.4, .85, 2], ['fern0', 189.5, 178.0, 1.1, 4], ['reed0', 188.4, 177.4, .8, 1], ['fern2', 189.4, 176.3, 1, 1], ['drift', 187.6, 178.6, .8, 2.3], ['fern2', 188.8, 174.9, .9, 3],
 ];
@@ -134,6 +135,8 @@ const MOVED = [
   [/^tv/, 85.3, 15.5, 87.6, 22.2, 4.4, 3.6], /* the last farmhouse by the rice looks out over the big field */
   [/^oak/, -25.0, 93.3, -28.8, 100.8, .3, 1.0], /* by the landing: a tree beside the water, not over the lens */
   [/^lamp/, 106.0, -46.4, 104.3, -49.4, 1.2, .5], /* it hung before the roof of the cottage behind it */
+  [/^lamp/, -126.4, -109.11, -130.6, -107.7, 1.2, .6], /* beside the house under the giants, not before it */
+  [/^hv4/, 21.66, -13.99, 23.7, -13.4, 4.4, 1.6], /* a step back from the crossing: the whole house is seen */
   [/^pots/, 48.9, -32.4, 48.7, -24.5, .3, .8], /* jars by the letter box */
 ];
 export function move(K) {
