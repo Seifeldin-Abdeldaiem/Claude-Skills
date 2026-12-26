@@ -131,7 +131,7 @@ export function initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has,
     const b = beasts.find(b => b.k.startsWith('cat') && Math.hypot(b.x - pl.x, b.z - pl.z) < 1.5); if (b && !(b.pet > 0)) return ['Pet the cat', () => { b.pet = 2.5; b.wait = 3; sparks.burst(b.x, world.groundY(b.x, b.z) + .9, b.z, 0xff8aa8, 14, 1.4, 1, .2, -1); sfx.get(); say({ x: b.x, z: b.z, s: .5 }, pickOf(['Mrrp.', 'Prrrrr.', '...', 'Mau.']), 2); }];
     return null;
   }
-  function passer(pl) { let n = null, d0 = 1.5; for (const q of world.npcs) { const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d < d0) { d0 = d; n = q; } } return n && ['Say hello', () => { n.hold = 3.4; say(n, pickOf(Math.random() < .35 ? MOOD[sky.kind] : light(CROWD, sky)), 3.6); chirp(1); }]; }
+  function passer(pl) { if (S.intro === 2) return null; /* the introduction asks for a neighbour */ let n = null, d0 = 1.5; for (const q of world.npcs) { const d = Math.hypot(q.x - pl.x, q.z - pl.z); if (d < d0) { d0 = d; n = q; } } return n && ['Say hello', () => { n.hold = 3.4; say(n, pickOf(Math.random() < .35 ? MOOD[sky.kind] : light(CROWD, sky)), 3.6); chirp(1); }]; }
 
   /* the player waves, dances, bows: whoever is near answers */
   function greet(pl, k) { let n = 0; for (const v of V) if (!v.hidden && Math.hypot(v.x - pl.x, v.z - pl.z) < 7) { react(v, k, 2.4); v.ry = Math.atan2(pl.x - v.x, pl.z - v.z); const r = rec(v.id); if (r.met && r.wave !== sky.night) { r.wave = sky.night; add(v.id, 1); } n++; } for (const q of world.npcs) if (Math.hypot(q.x - pl.x, q.z - pl.z) < 6) { q.em = k; q.emD = 1.8 + Math.random() * .6; q.emT = q.emD; q.hold = q.emD; if (n++ % 4 === 0) say(q, pickOf(REPLY[k] || REPLY.wave), 2.4); } api.onGreet?.(k); return n; }

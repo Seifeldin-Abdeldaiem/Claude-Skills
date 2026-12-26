@@ -759,6 +759,8 @@ hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.cl
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && canStand(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 setInterval(() => started && save(), 8000);
+/* once per world: there is far more than the town */
+setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);
 window.__lw = {
   panels: { smith: smithPanel, bench: benchPanel, shop: shopPanel, rest: restPanel, cave: cavePanel },
   night, fest, odd, trip, feel, keys, act, maxHp,
