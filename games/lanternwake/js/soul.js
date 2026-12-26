@@ -30,7 +30,7 @@ function paling(K, Z, P, side, lazy, red) {
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
    children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
-const AWAY = [[/^nobori/, 169, 21, 5], [/^(oak|maple|gold|sakura|pine)/, 168, 28.5, 5.5], [/^toro/, 48.9, -26.9, 2], [/^(crag|redbush|heap|rock|cairn)/, 107.5, -140.5, 2.6], [/^bush/, -209.2, 125.1, 1], [/^bloom/, 194.5, 84.5, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^palm/, 106.6, 119.4, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
+const AWAY = [[/^nobori/, 169, 21, 5], [/^(oak|maple|gold|sakura|pine)/, 168, 28.5, 5.5], [/^toro/, 48.9, -26.9, 2], [/^(crag|redbush|heap|rock|cairn)/, 107.5, -140.5, 2.6], [/^bush/, -209.2, 125.1, 1], [/^bloom/, 194.5, 84.5, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^palm/, 106.6, 119.4, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1], [/^(oak|fruit)/, 195.2, 91.0, 2.2], [/^(oak|fruit)/, 193.9, 87.6, 2.4], [/^crate/, 195.5, 88.3, 1.6], [/^(bush|redbush|azalea)/, -147.5, 58.4, 2.2]];
 const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
 export function compose(K) {
   const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
@@ -121,7 +121,7 @@ export const worn = (x, z) => WORN.has(wk(x, z));
 export function hearths(K) {
   const { B, F, kind, house, place, light, lamp, hAt, idx, nodes, solid, own, shapes, shape, sa, sb, SN, H, roadDist, free, get, T, slope } = K, Z = rng(7703), held = new Set(nodes.flatMap(n => n.handles)), specs = COTS.map(([w, d, o], i) => { const h = house(720 + i, w, d, 1, o); kind('cot' + i, h.geo); return h; }), wood = surf('solid', { double: true }); for (const k of ['shoes', 'teaset', 'basket', 'ladder', 'rod', 'felt']) kind(k, prop(k), wood); let made = 0, moved = 0;
   for (const [x_, z_, px, pz, k, tree, side, with_] of HOMES) {
-    const far = x_ === -125.8 ? 1 : 0, x = x_ - far * 1.1, z = z_ - far * 3.6; /* the small house under the giants stands back from its bank, so that the whole roof is seen. Moved here, not in the list: what grows is laid out by the list */
+    const far = x_ === -125.8 ? 1 : 0, x = x_ - far * 4.0, z = z_ + far * 1.4; /* the small house under the giants stands on the brow, so that its window is seen from both roads. Moved here, not in the list: what grows is laid out by the list */
     const l = hyp(px - x, pz - z), fx = (px - x) / l, fz = (pz - z) / l, rx = fz, rz = -fx, ry = Math.atan2(fx, fz) - side * .22, at = (r, f) => [x + rx * r + fx * f, z + rz * r + fz * f], T0 = at(side * 6.4, 3.4);
     for (let i = nodes.length - 1; i >= 0; i--) { const n = nodes[i]; if (hyp(n.x - x, n.z - z) < 4.6 || hyp(n.x - T0[0], n.z - T0[1]) < 1.6) { n.handles.forEach(h => held.delete(h)); nodes.splice(i, 1); moved++; } }
     /* whatever had seeded itself where the house, the way in and the view of it are, makes room */
