@@ -35,9 +35,11 @@ for (const k in GRIP) GRIP[k].k = k;
 
 /* ---- made once for each look ---- */
 const R3 = 13; /* what is kept of every point: place, normal, finger, three weights */
+/* skin near a lamp: warm in the shade, never plum and never orange */ const lamplit = p => [[p[0][0], p[0][1] * .88, p[0][2] * .88], [p[0][0] * .76, p[0][1] * .62, p[0][2] * .64]];
+const skinOf = l => { const F = FUR[l.kind]; return l.kind !== 'person' ? dyed(l.fur || (l.kind === 'tanuki' || l.kind === 'fox' ? F[2] : F[0])) : dyed(l.skin ?? 0xf4c9a2); };
 function carved(l) {
-  const beast = l.kind !== 'person', F = FUR[l.kind], P = new Ink(1), sk = beast ? dyed(l.fur || (l.kind === 'tanuki' || l.kind === 'fox' ? F[2] : F[0])) : dyed(l.skin ?? 0xf4c9a2), hot = beast ? tone(sk, .86) : mixp(sk, pair('#f08a68', '#b05a48'), .45), nail = beast ? tone(sk, .55) : mixp(sk, pair('#ffe6d6', '#d99a86'), .62); P.fx = [0, 0, 1.1, .1];
-  /* shaded skin near a lamp is red, not plum */ const warm = p => beast ? p : [[p[0][0], p[0][1] * .82, p[0][2] * .80], [p[0][0] * .77, p[0][1] * .56, p[0][2] * .50]];
+  const beast = l.kind !== 'person', P = new Ink(1), sk = skinOf(l), hot = beast ? tone(sk, .86) : mixp(sk, pair('#f08a68', '#b05a48'), .45), nail = beast ? tone(sk, .55) : mixp(sk, pair('#ffe6d6', '#d99a86'), .62); P.fx = [0, 0, 1.1, .1];
+  /* shaded skin near a lamp is red, not plum */ const warm = p => beast ? p : lamplit(p);
   carve(P, whole, [-.108, -.052, -.206], [.066, .034, .084], .0040, (x, y, z) => { let c = sk; for (let i = 0; i < 5; i++) { const a = J[i], D = DIR[i], t = (x - a[0][0]) * D[0] + (y - a[0][1]) * D[1] + (z - a[0][2]) * D[2], len = DIG[i][4] + DIG[i][5] + DIG[i][6]; if (chain(i, x, y, z) > .003 || t < -.006) continue; const up = i < 4 ? y - (a[0][1] + D[1] * t) : ((x - a[0][0] - D[0] * t) * -.42 + (y - a[0][1] - D[1] * t) * .90 + (z - a[0][2] - D[2] * t) * .1), sd = i < 4 ? hypot2(x - a[0][0] - D[0] * t, z - a[0][2] - D[2] * t) : abs((x - a[0][0] - D[0] * t) * .74 + (z - a[0][2] - D[2] * t) * -.66), r = DIG[i][7]; c = mixp(c, hot, .55 * ss(len - .030, len, t) + (up > 0 ? .42 * max(...[0, DIG[i][4], DIG[i][4] + DIG[i][5]].map(q => ss(.009, .001, abs(t - q)))) : 0)); if (up > r * .42 && t > len - .0185 && t < len - .0045 && sd < r * .60) c = nail; } return warm(c); });
   const m = new MB(44); lay(m, P, 0); const n = m.p.length / 3, rig = new Float32Array(n * R3);
   for (let i = 0; i < n; i++) { const x = m.p[i * 3], y = m.p[i * 3 + 1], z = m.p[i * 3 + 2]; let b = -1, bd = 9; for (let k = 0; k < 5; k++) { const d = chain(k, x, y, z) - (k > 3 ? .0015 : 0); if (d < bd) { bd = d; b = k; } } const D = DIR[b], a = J[b][0], t = (x - a[0]) * D[0] + (y - a[1]) * D[1] + (z - a[2]) * D[2], q = DIG[b], th = b > 3, near = ss(th ? .016 : .011, .0015, bd), o = i * R3; rig.set([x, y, z, m.n[i * 3], m.n[i * 3 + 1], m.n[i * 3 + 2], b, near * ss(th ? -.010 : -.013, th ? .020 : .011, t), ss(q[4] - .010, q[4] + .010, t), ss(q[4] + q[5] - .009, q[4] + q[5] + .009, t)], o); }
@@ -45,17 +47,18 @@ function carved(l) {
   const all = m.p.length / 3, out = new Float32Array(all * R3); out.set(rig); for (let i = n; i < all; i++) out.set([m.p[i * 3], m.p[i * 3 + 1], m.p[i * 3 + 2], m.n[i * 3], m.n[i * 3 + 1], m.n[i * 3 + 2], 0, 0, 0, 0], i * R3); return { m, rig: out, n: all };
 }
 const hypot2 = (a, b) => sqrt(a * a + b * b);
-/* the sleeve: white, open and wide at the hand with the dark of the lining inside, gold round the edge, folds that gather in the crook of the elbow.
-   Laid out straight along z; the arm bends it */
+/* the arm: bare to below the elbow, the sleeve pushed up above it. Laid out straight along z; the arm bends it */
 const HS = 1.13, WR = .058, FORE = .25, LONG = .66;
 function sleeve(l, side) {
-  const m = new MB(45), P = new Ink(1), white = l.coat || (l.kind === 'person' && (l.sleeve || 'wide') === 'wide' ? 0xf3e6cd : l.robe), c = dyed(white), tr = dyed(l.trim || 0xf0c050), sd = side * 1.7, end = LONG, T = 6.28318, el = WR + FORE;
-  const R = (a, z) => { const near = ss(.13, .0, abs(z - el)); return lerp(.0670, .0385, ss(.034, .118, z)) + .007 * ss(.13, el + .05, z) + .012 * ss(el, LONG, z) + .0032 * sin(a * 3 + z * 17 + sd) * ss(.05, .12, z) + (.0016 + .0044 * near) * sin(z * 92 + 1.7 * sin(a + sd)) * ss(.09, .16, z) * (.65 + .35 * sin(a * 2 + sd)); };
-  const at = (a, z, d = 0) => { const q = R(a, z) + d; return [cos(a) * q, sin(a) * q * .95 - .010 * ss(.12, .04, z), z + .010 * sin(a + sd) * ss(.11, .04, z) - .012 * min(0, sin(a)) * ss(.11, .04, z)]; };
-  P.fx = [0, 0, 1, .15]; P.sheet(28, 30, (u, v) => at(u * T, .040 + v * (end - .040)), (u, v) => { const a = u * T, z = .040 + v * (end - .040), f = sin(z * 92 + 1.7 * sin(a + sd) - .8); return tone(c, 1 - (.05 + .13 * ss(.13, .02, abs(z - el))) * ss(.1, .9, -f) * ss(.09, .16, z)); }, { flip: true });
-  P.sheet(28, 2, (u, v) => at(u * T, .035 + v * .013, .0016), tr, { flip: true });
-  /* the lining, dark, narrowing to the wrist */ const dark = pair('#5a4152', '#33263c'); P.fx = [0, 0, .5, 0]; P.sheet(28, 4, (u, v) => { const a = u * T, o = at(a, .037), k = v * v * .4 + v * .6; return [lerp(o[0] * .965, cos(a) * .032, k), lerp(o[1] * .965, sin(a) * .032, k), lerp(o[2], .105, k)]; }, dark);
-  /* folds drawn with the brush: thick in the middle, gone at the ends */ P.fx = [0, 0, 1, .1]; const ln = mixp(c, pair('#c99a80', '#8a6a72'), .62); for (const [z0, a0, len, sl, w] of [[.128, 1.2, 1.1, .022, .0034], [el - .062, 1.9, 1.5, .030, .0044], [el - .026, .6, 1.2, -.026, .0040], [el - .006, 2.5, 1.4, .020, .0046], [el - .04, 4.4, 1.2, .02, .004]]) P.sheet(12, 2, (u, v) => { const a = a0 + sd * .2 + (u - .5) * len; return at(a, z0 + sl * (u - .5) + .012 * sin(u * PI) + (v - .5) * w * sin(u * PI) * 1.6, .0016); }, ln, { flip: true });
+  const m = new MB(45), P = new Ink(1), white = l.coat || (l.kind === 'person' && (l.sleeve || 'wide') === 'wide' ? 0xf3e6cd : l.robe), c = dyed(white), tr = dyed(l.trim || 0xf0c050), sd = side * 1.7, T = 6.28318, el = WR + FORE, sk = skinOf(l), warm = l.kind === 'person', S0 = el - .088;
+  /* the bare arm: round at the muscle, flat at the wrist */ const thick = z => lerp(.0262, .0385, ss(.05, .20, z)) - .003 * ss(.22, el, z), bare = warm ? lamplit(sk) : sk;
+  P.fx = [0, 0, 1.1, .1]; P.sheet(20, 16, (u, v) => { const a = u * T, z = .040 + v * (S0 + .05 - .040), q = thick(z); return [cos(a) * q * (1.10 - .10 * ss(.06, .16, z)) - side * .004 * sin(ss(.05, .26, z) * PI), sin(a) * q * .94, z]; }, (u, v) => tone(bare, 1.03 - .10 * ss(.72, 1, v)), { flip: true });
+  /* a sleeve pushed up for the work: folded back on itself, then loose cloth whose gathers run along the arm and fade */
+  const R = (a, z) => { const t = z - S0, g = ss(.34, .02, t); return .0500 + .017 * ss(.0, .07, t) - .006 * ss(.12, .30, t) + g * (.0034 * sin(a * 7 + sd + t * 14) + .0022 * sin(a * 11 - sd * 2 - t * 22)); }, at = (a, z, d = 0) => { const q = R(a, z) + d; return [cos(a) * q, sin(a) * q * .95, z + .009 * sin(a + sd) * ss(.10, .0, z - S0)]; };
+  P.fx = [0, 0, 1, .15]; P.sheet(44, 22, (u, v) => at(u * T, S0 + .012 + v * (LONG - S0 - .012)), (u, v) => { const a = u * T, t = v * (LONG - S0), f = sin(a * 7 + sd + t * 14); return tone(c, 1 - .15 * ss(.1, .95, -f) * ss(.26, .03, t)); }, { flip: true });
+  /* the turned-back edge, a soft roll with the gold hem on it */ const roll = (r0, z0, w, h, col, nv) => P.sheet(36, nv, (u, v) => { const a = u * T, b = v * PI, k = 1 + .05 * sin(a * 5 + sd); return [cos(a) * (r0 + sin(b) * h * k), sin(a) * (r0 + sin(b) * h * k) * .95, z0 + .009 * sin(a + sd) + (.5 - .5 * cos(b)) * w * k]; }, col, { flip: true });
+  roll(.0455, S0 - .012, .046, .0150, (u, v) => tone(c, 1.02 - .12 * ss(.6, 1, v)), 8); roll(.0440, S0 - .015, .015, .0110, tr, 5);
+  /* dark inside the opening */ P.fx = [0, 0, .5, 0]; P.sheet(24, 2, (u, v) => { const a = u * T, q = lerp(.0450, .034, v); return [cos(a) * q, sin(a) * q * .95, S0 - .014 + .009 * sin(a + sd) + v * .022]; }, pair('#5a4152', '#33263c'));
   lay(m, P, 0, { two: 1 }); return m;
 }
 /* tools that are taken up for one moment of the work. The working end at the origin, the handle up the x-y slope, as with the ladle */
