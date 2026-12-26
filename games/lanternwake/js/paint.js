@@ -14,8 +14,8 @@ export const HOURS = {
   night: { key: v(.53, .66, .86), shS: v(.25, .32, .46), shA: v(.018, .034, .085), back: v(.45, .62, .95), pool: 1.05, hor0: v(.19, .26, .44), hor1: v(.26, .33, .50), low0: v(.13, .20, .38), low1: v(.17, .24, .42), mid0: v(.075, .125, .29), mid1: v(.09, .14, .31), top: v(.035, .062, .18), cl0: v(.10, .14, .30), cl1: v(.28, .35, .54) },
   /* rooms, the Hollow, the Gloamwood */
   room: { key: v(1.08, .98, .82), shS: v(.62, .55, .56), shA: v(.055, .035, .06), back: v(0, 0, 0), pool: .85 },
-  cave: { key: v(.5, .6, .7), shS: v(.26, .33, .43), shA: v(.012, .030, .058), back: v(0, 0, 0), pool: 1.1 },
-  wood: { key: v(.5, .56, .76), shS: v(.29, .33, .50), shA: v(.030, .026, .085), back: v(.3, .35, .6), pool: 1.1 },
+  cave: { key: v(.47, .57, .78), shS: v(.27, .30, .41), shA: v(.024, .028, .064), back: v(0, 0, 0), pool: 1.1 },
+  wood: { key: v(.53, .64, .90), shS: v(.25, .30, .48), shA: v(.024, .028, .088), back: v(.3, .35, .6), pool: 1.1 },
 };
 /* what the clock says: [hour of the game's day, which light] */
 export const CLOCK = [[0, 'morn'], [1.3, 'noon'], [3.6, 'noon'], [4.7, 'gold'], [5.45, 'dusk'], [6.15, 'dusk'], [6.75, 'blue'], [7.5, 'night'], [10.5, 'night'], [11.15, 'blue'], [11.6, 'morn'], [12, 'morn']];
