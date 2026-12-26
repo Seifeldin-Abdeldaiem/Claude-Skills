@@ -2,7 +2,7 @@
    Then the walk along every new road that sets them out, with trees close by, and the stone that dresses every cliff. */
 import { MB, C, L, rng, noise, clamp, smooth, lerp, tint } from './mb.js';
 import { chunk, face, heap } from './rocks.js';
-import { T, H, N } from './ground.js';
+import { T, H, N, riverX } from './ground.js';
 import { PATHS, POURS } from './lands.js';
 import { SPOTS } from './spots.js';
 
@@ -73,6 +73,9 @@ export function dress(K, { big, white }) {
     if (lip && !wet) { const a = x - dx * (u + .1), b = z - dz * (u + .1); if (R() < .46 && roadDist(a, b) > 2.4) put(pick(g === 'copper' ? ['redbush', 'reed', 'redbush'] : g === 'coast' ? ['reed', 'bush'] : ['fern', 'fern', 'bush', 'flower', 'azalea']), a, b, .7 + R() * .6); if (R() < (g === 'copper' || g === 'coast' ? .12 : .34) && D > 1.5) B.add('vine' + (R() * 2 | 0), x + dx * .62 * s, y + 1.72 * s, z + dz * .62 * s, [s * (.8 + R() * .5), s * (.8 + R() * .7), s], Math.atan2(dx, dz), g === 'copper' ? [1.5, .7, .4] : jit()); }
     if (low) { const e = f + .35 + R() * .5, a = x + dx * e + (R() - .5) * 1.2, b = z + dz * e + (R() - .5) * 1.2, r = R(); if (inside(a, b) && roadDist(a, b) > 3.0 && hAt(a, b) > -.5 && quiet(a, b, 30)) { if (r < .30) { const c = .42 + R() * .62 * Math.min(1.3, D / 3); B.add('heap' + (R() * 2 | 0), a, hAt(a, b) - .05, b, c, R() * 6.283, hu.map(q => q * (.85 + R() * .25))); shape(a, b, 0, 0, .8 * c); } else if (r < .72 && !wet && hAt(a, b) > .3) put(pick(g === 'copper' ? ['redbush', 'reed'] : g === 'coast' ? ['reed', 'bush'] : ['fern', 'fern', 'fern', 'bush', 'flower']), a, b, .75 + R() * .6); } }
   }
+
+  /* the river has a bank of stones, reeds and flowers instead of a bare wedge of earth */
+  for (let z = -112; z < 108; z += .9 + R() * .8) for (const s of [-1, 1]) { if (s > 0 && Math.abs(z) < 46) continue; const x = riverX(z) + s * (3.3 + R() * 1.6), h = hAt(x, z); if (h < -.7 || h > .85 || get(x, z) === T.wood || get(x, z) === T.road || get(x, z) === T.paving || landAt(x, z) !== 'old' || roadDist(x, z) < 3.2) continue; const r = R(); if (r < .34) { const c = .30 + R() * R() * .55; B.add('heap' + (R() * 2 | 0), x, h - .06, z, c, R() * 6.283, HUES.old.map(q => q * (.8 + R() * .3))); } else if (r < .82) put('reed', x, z, .8 + R() * .6); else if (h > .35) put(pick(['fern', 'flower', 'azalea']), x, z, .7 + R() * .4); }
 
   /* ---- along the roads ---- */
   const crowded = (x, z) => { for (const p of done) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 340) return true; return false; }, done = []; let turn = 0;

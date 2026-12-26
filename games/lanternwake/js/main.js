@@ -590,6 +590,7 @@ const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), goal = new THRE
 function clearDist(x, y, z, dx, dy, dz, d) { if (level?.wild) return d; const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = 1.6; t < d; t += .4) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.6, t - .5); return d; }
 const tgt = new THREE.Vector3(); let talkSide = 1;
 function camGoal(dt = 1) {
+  if (build.on && build.cam.frame) return build.cam.frame(look, goal, world.base);
   if (build.on) { const k = build.cam.zoom * .82; look.set(build.cam.x, world.base, build.cam.z); return goal.set(build.cam.x, world.base + 21 * k, build.cam.z + 16.5 * k); }
   const snap = dt === 1, glide = k => snap ? 1 : 1 - Math.exp(-dt * k); view.sy += (view.yaw - view.sy) * glide(22); view.sp += (view.pitch - view.sp) * glide(22); view.dz = view.dz === undefined || snap ? dist : view.dz + (dist - view.dz) * glide(9);
   let yaw = view.sy, pitch = view.sp, d = view.dz * LENS * (innerWidth < innerHeight ? 1.1 : 1);
