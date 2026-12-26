@@ -1,6 +1,6 @@
 /* Which weapons are yours and which one is in your hand: finding them, choosing one in the book or on the way, and the two that stand somewhere in the world. */
 import * as THREE from 'three';
-import { MB, L } from './mb.js';
+import { MB, L, hyp } from './mb.js';
 import { surf } from './gfx.js';
 import { I, ic } from './icons.js';
 import { ARMS, IDS, armGeo, armed } from './arms.js';
@@ -21,7 +21,7 @@ function cartGeo() {
 
 export function initArmory(G) {
   const { S, world, player, sparks, sfx, toast, banner, save, hud, COIN } = G, touch = document.body.classList.contains('touch'), solid = surf('solid', { nocut: true });
-  const has = id => S.arms.includes(id), near = (o, r) => Math.hypot(player.x - o.x, player.z - o.z) < r;
+  const has = id => S.arms.includes(id), near = (o, r) => hyp(player.x - o.x, player.z - o.z) < r;
 
   /* ---- in the hand and on the bar ---- */
   const dress = () => G.hero.swap(armed(S.look, S.arm));

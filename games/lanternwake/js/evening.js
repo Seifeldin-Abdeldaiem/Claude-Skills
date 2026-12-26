@@ -3,6 +3,7 @@
 import { TOWN } from './chars.js';
 import { STALLS } from './world.js';
 import { DAYTALK, byDay } from './day.js';
+import { hyp } from './mb.js';
 
 const pick = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
 /* overheard. The first speaks, the second answers, and that is all you get */
@@ -27,7 +28,7 @@ const COOK = ['Buns! Hot buns!', 'Last of the chestnuts!', 'Broth, broth, broth!
 const AFTER = ['I did four lamps tonight. FOUR. My arms.', 'You take the odd ones, I take the even ones.', 'Mine went out. I sneezed. Do not tell Shio.', 'I never looked up before. They are all a bit different.', 'Goodnight, lamp. ...What? Everyone does it.'];
 
 export function initEvening(G) {
-  const { S, world, player, people, dogs, audio, sfx, sky, sparks, tale } = G, N = world.npcs, hy = Math.hypot, dist = o => hy(o.x - player.x, o.z - player.z);
+  const { S, world, player, people, dogs, audio, sfx, sky, sparks, tale } = G, N = world.npcs, hy = hyp, dist = o => hy(o.x - player.x, o.z - player.z);
   const free = n => !n.job && !n.away && !n.land && !(n.hold > 0) && !(n.emT > 0), child = n => TOWN[n.g]?.small;
   const open = (ax, az, bx, bz) => { const d = hy(bx - ax, bz - az), k = Math.ceil(d / .6); for (let i = 1; i <= k; i++) if (!world.walkable(ax + (bx - ax) * i / k, az + (bz - az) * i / k)) return false; return true; };
   const near = (x, z, r, f = free) => N.filter(n => hy(n.x - x, n.z - z) < r && f(n)).sort((a, b) => hy(a.x - x, a.z - z) - hy(b.x - x, b.z - z));
