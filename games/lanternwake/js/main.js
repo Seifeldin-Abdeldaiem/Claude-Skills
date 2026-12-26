@@ -446,7 +446,7 @@ function reel() {
   else toast('Too soon, it slipped away');
   fishing = null; doing('reel', .5);
 }
-function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; }
+function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; sh.orb.cage.visible = !on; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
 
 let current = null, shake = 0, hurtK = 0;
