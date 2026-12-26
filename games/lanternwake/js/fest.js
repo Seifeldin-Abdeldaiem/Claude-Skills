@@ -1,15 +1,14 @@
 /* Festival nights. Every third night something is on: goldfish, lantern boats, ring toss or a drum circle.
    Which one follows from the number of the night, so friends on one island find the same thing in the same place. */
 import * as THREE from 'three';
-import { MB, C, L, rng, tint, mixc, clamp, lerp, hyp } from './mb.js';
+import { rng, clamp, lerp, hyp } from './mb.js';
 import { U, surf } from './gfx.js';
 import { NOISE } from './tex.js';
 import { D } from './decals.js';
 import { Crowd } from './chars.js';
-import { blob, ell, un, cone } from './sculpt.js';
 import { ic } from './icons.js';
 import { BOOTH, PIER } from './places.js';
-import * as A from './build.js';
+import { stand, packed, tub, goldfish, scoop, pegs, table, bell, ring, taiko, boat } from './festwares.js';
 
 export const FESTS = [
   { id: 'fish', n: 'Goldfish scooping', act: 'Scoop goldfish', in: 'in the city square', rule: ['Move the paper scoop over a fish. Press to dip, let go to lift.', 'Paper gets weak in water. You have three.'], stars: [4, 8, 13], pay: 6, unit: 'points', hue: '#ff8a5c' },
@@ -18,51 +17,6 @@ export const FESTS = [
   { id: 'drum', n: 'Drum circle', act: 'Join the drum circle', in: 'in the city square', rule: ['Listen, then answer with the same beat.', 'Red is the skin, blue is the rim.'], stars: [13, 20, 26], pay: 4, unit: 'beats', hue: '#ff9ab8' },
 ];
 export const festOf = n => n > 1 && n % 3 === 2 ? FESTS[(n - 2) / 3 % FESTS.length | 0] : null;
-
-/* ---- the models ---- */
-const INDIGO = 0x274a6e, RED = 0xb23c2c, CREAM = 0xf3e6cd, WOOD = 0x7c5238, DARK = 0x3a261c;
-function stand() {
-  const m = new MB(501), y1 = 2.55; for (const s of [-1, 1]) { m.box(s * 1.5, y1 / 2, -1.18, .12, y1, .12, DARK); m.box(s * 1.5, 1.05, -.86, .10, 2.1, .10, DARK); m.box(s * 1.5, 2.1, -1.0, .08, .08, .5, DARK); } m.box(0, y1, -1.18, 3.3, .1, .14, WOOD); m.box(0, .82, -1.1, 3.0, .08, .34, WOOD); m.box(0, .40, -1.1, 2.9, .74, .26, tint(C(WOOD), .8));
-  /* striped cloth roof, sagging a little between the poles, with a scalloped hem */
-  const col = u => Math.floor(u * 11) % 2 ? C(CREAM) : C(RED), roof = (u, v) => [(u - .5) * 3.5, y1 + .06 - v * v * .30 - v * .16 - Math.sin(u * Math.PI) * .05 * (1 - v), -1.24 + v * .98, u * 3.5, v]; m.grid(33, 5, roof, col, L.cloth); m.grid(33, 5, (u, v) => { const p = roof(u, v); p[1] -= .015; return p; }, u => tint(col(u), .6), L.cloth, { flip: true });
-  for (const f of [false, true]) m.grid(66, 2, (u, v) => { const p = roof(u, 1); return [p[0], p[1] - v * (.13 + .07 * Math.abs(Math.sin(u * 11 * Math.PI))), p[2] + (f ? -.008 : .008), u * 3.5, v]; }, (u, v) => tint(col(u), f ? .6 : 1 - v * .1), L.cloth, { flip: f });
-  /* curtain behind, dyed with waves */
-  for (let i = 0; i < 4; i++) m.grid(6, 5, (u, v) => { const x = -1.42 + i * .71 + u * .69; return [x, 2.44 - v * 1.5, -1.17 + Math.sin(u * 6.28 + i) * .025 * v, x, v * 1.5]; }, C(INDIGO), L.wave, {});
-  for (let i = 0; i < 4; i++) m.grid(6, 5, (u, v) => { const x = -1.42 + i * .71 + u * .69; return [x, 2.44 - v * 1.5, -1.185 + Math.sin(u * 6.28 + i) * .025 * v, x, v * 1.5]; }, tint(C(INDIGO), .8), L.wave, { flip: true });
-  for (const [x, c] of [[-1.35, 0xffc06a], [1.35, 0xffc06a]]) A.chochin(m, x, 2.02, -.34, .15, c, 3.2, .06);
-  return m.geo();
-}
-/* on an ordinary night the corner is packed away: crates under a cloth, and a board that says what comes next */
-function packed() { const m = new MB(502); m.push(-.45, 0, .2, .2); A.crate(m, .62); m.pop(); m.push(.4, 0, .1, -.3); A.crate(m, .56); m.pop(); m.push(-.1, .6, .12, .5); A.crate(m, .44); m.pop(); for (let i = 0; i < 5; i++) m.lathe(.78, .03 + i * .035, .55, [[.17, 0], [.20, .015], [.17, .03]], 18, i % 2 ? RED : CREAM, L.wood); m.box(-.9, .32, .55, .07, .64, .07, DARK); m.box(-.9, .78, .56, .72, .46, .05, WOOD); m.box(-.9, .78, .59, .62, .36, .02, CREAM, L.plain); for (let i = 0; i < 3; i++) m.box(-.9, .88 - i * .10, .603, .42 - i * .08, .032, .008, i ? DARK : RED, L.plain); return m.geo(); }
-function tub() {
-  const m = new MB(503), W = 1.16, H = .72; for (const s of [-1, 1]) { m.box(0, .27, s * H, W * 2 + .1, .54, .08, WOOD); m.box(s * W, .27, 0, .08, .54, H * 2, WOOD); m.box(0, .55, s * H, W * 2 + .2, .05, .16, tint(C(WOOD), 1.25)); m.box(s * W, .55, 0, .16, .05, H * 2 + .1, tint(C(WOOD), 1.25)); }
-  for (const s of [-1, 1]) for (const y of [.12, .42]) m.box(0, y, s * (H + .045), W * 2 + .12, .05, .015, 0xc9973f, L.plain); m.box(0, .16, 0, W * 2 - .06, .04, H * 2 - .06, 0x1d5f74, L.plain);
-  for (let i = 0; i < 26; i++) m.ball((m.R() - .5) * 2.1, .185, (m.R() - .5) * 1.25, .03 + m.R() * .035, .018, .03 + m.R() * .03, [0x6f8a86, 0x9ab0a4, 0x4d6e72, 0xc9c0a4][m.R() * 4 | 0], L.plain, { n: 4, seg: 7 }); m.push(.82, .19, -.42); for (let i = 0; i < 6; i++) m.tube([[i * .03, 0, 0], [i * .035 + .02, .1, .02], [i * .03 - .02, .2, .05]], t => .012 * (1 - t) + .003, 0x3f8a4c, L.plain, 4); m.pop();
-  /* a bowl for what you catch, on a stool beside the tub */
-  m.cyl(1.72, 0, .42, .2, .2, .40, WOOD, L.wood, { seg: 12 }); m.lathe(1.72, .41, .42, [[.05, 0], [.12, .02], [.23, .12], [.27, .22], [.25, .22], [.21, .13], [.1, .05], [0, .045]], 22, 0x3f7fa8, L.plain, { cf: (q, c) => q > .35 && q < .52 ? C(CREAM) : c }); m.lathe(1.72, .57, .42, [[0, 0], [.225, 0]], 18, 0x2f8c9c, L.plain, { k: 20 }); return m.geo();
-}
-function goldfish() {
-  const m = new MB(504), c = C(0xffffff), body = un(.05, ell(0, .3, .06, .115, .145, .25), ell(0, .29, .24, .085, .095, .10));
-  blob(m, body, { lo: [-.16, .1, -.24], hi: [.16, .5, .38], res: .034, c, l: L.wave, ur: 5, vr: 7 });
-  const fin = (f, k) => { m.grid(7, 5, f, c, L.wave, { k }); m.grid(7, 5, f, tint(c, .9), L.wave, { k, flip: true }); }; for (const s of [-1, 1]) fin((u, v) => [s * (.015 + v * .13 + u * .02), .3 + (u - .5) * (.06 + v * .30), -.17 - v * .30 - Math.abs(u - .5) * .14, .03, .03], 8);
-  fin((u, v) => [0, .42 + v * .11 * Math.sin(u * 2.6 + .3), .16 - u * .30 - v * .05, .03, .03], 0); for (const s of [-1, 1]) { fin((u, v) => [s * (.085 + v * .15 * Math.sin(.5 + u * 2.3)), .24 - v * .05, .15 - u * .13 - v * .06, .03, .03], 0); m.ball(s * .088, .325, .245, .026, .034, .034, 0x15100e, L.plain, { n: 5, seg: 8 }); m.ball(s * .105, .337, .258, .009, .010, .010, 0xffffff, L.plain, { n: 3, seg: 5, e: 1 }); }
-  return m.geo();
-}
-function scoop() { const m = new MB(505); m.lathe(0, 0, 0, [[.178, -.012], [.202, 0], [.178, .014], [.172, 0], [.178, -.012]], 30, 0xe05a48, L.plain); m.tube([[0, 0, .19], [0, .05, .34], [0, .13, .62]], t => .016 + t * .008, 0xe05a48, L.plain, 7); return m.geo(); }
-function pegs() {
-  const m = new MB(506); m.box(0, .22, .40, 2.3, .44, .56, WOOD); m.box(0, .455, .40, 2.36, .04, .62, C(RED), L.cloth); m.box(0, .29, -.18, 2.3, .58, .66, tint(C(WOOD), .85)); m.box(0, .595, -.18, 2.36, .04, .70, C(INDIGO), L.wave); for (const s of [-1, 1]) m.box(s * 1.0, .95, -.62, .07, 1.9, .07, DARK); m.box(0, 1.86, -.62, 2.2, .07, .09, DARK);
-  for (const x of [-.72, 0, .72]) peg(m, x, .475, .42, 0xf2c14e); return m.geo();
-}
-function peg(m, x, y, z, c, h = .24) { m.cyl(x, y, z, .075, .06, .04, DARK, L.wood, { seg: 14 }); m.cyl(x, y + .03, z, .026, .020, h, 0xe8cfa0, L.wood, { seg: 10 }); m.ball(x, y + h + .05, z, .042, .042, .042, c, L.plain, { n: 6, seg: 12 }); }
-function table() { const m = new MB(507); m.lathe(0, 0, 0, [[0, 0], [.50, 0], [.52, .02], [.50, .045], [0, .05]], 34, CREAM, L.plain, { cf: (q, c, th) => q > .55 && q < .9 ? C(0x3f7fa8) : c }); for (let i = 0; i < 4; i++) { const a = i * 1.5708; peg(m, Math.sin(a) * .36, .045, Math.cos(a) * .36, 0x7fc4e8, .2); } m.ball(0, .09, 0, .1, .07, .1, 0xc9973f, L.plain); return m.geo(); }
-function bell() { const m = new MB(508); m.tube([[-.12, .78, 0], [-.05, .42, 0], [0, .30, 0]], .008, DARK, L.plain, 5); m.tube([[.12, .78, 0], [.05, .42, 0], [0, .30, 0]], .008, DARK, L.plain, 5); m.box(0, .02, 0, .30, .03, .30, tint(C(WOOD), 1.2)); peg(m, 0, .03, 0, 0xffd24a, .18); m.lathe(0, -.02, 0, [[.0, -.12], [.075, -.12], [.06, -.03], [.03, 0], [0, 0]], 14, 0xe0aa3c, L.plain); return m.geo(); }
-function ring() { const m = new MB(509); m.lathe(0, 0, 0, [[.088, 0], [.10, -.013], [.113, 0], [.10, .013], [.088, 0]], 26, 0xffffff, L.plain, { cf: (q, c, th) => Math.floor(th / 6.284 * 8) % 2 ? C(0xe0553f) : C(0xfff1d6) }); return m.geo(); }
-function taiko(c, s) {
-  const m = new MB(510 + c), wood = C(0x8a3426), R = .42 * s, H = .74 * s; m.push(0, 0, 0); for (const q of [-1, 1]) { m.tube([[q * R * .95, 0, .28], [q * R * .8, .34, -.02], [q * R * .62, .62, -.26]], .04, DARK, L.wood, 6); m.tube([[q * R * .95, 0, -.34], [q * R * .85, .3, 0]], .04, DARK, L.wood, 6); } m.box(0, .16, .1, R * 1.9, .06, .06, DARK); m.pop();
-  m.push(0, .42, -.02, 0, 1, .78); const pr = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pr.push([R * (.86 + .20 * Math.sin(t * Math.PI)), t * H]); } m.lathe(0, 0, 0, pr, 30, wood, L.wood); for (const y of [.015, H - .03]) { m.lathe(0, y, 0, [[R * .86, -.02], [R * .93, .0], [R * .93, .045], [R * .86, .06]], 30, tint(wood, .55), L.plain); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; m.ball(Math.cos(a) * R * .945, y + .022, Math.sin(a) * R * .945, .018, .018, .018, 0xe0b04c, L.plain, { n: 3, seg: 6 }); } }
-  m.lathe(0, H + .012, 0, [[R * .9, 0], [R * .84, .014], [R * .5, .016], [R * .3, .016], [0, .016]], 30, C(0xf2e4c6), L.plain, { cf: (q, c0) => q > .7 ? C([0xd9503a, 0x3f7fa8][c]) : q < .28 ? tint(c0, .8) : c0 }); m.pop(); return m.geo();
-}
-function boat() { const m = new MB(512); for (const s of [1, -1]) m.grid(12, 4, (u, v) => { const t = (u * 2 - 1) * .985, w = .27 * Math.pow(1 - Math.pow(Math.abs(t), 2.4), .7); return [s * w * Math.sqrt(v), -.05 + v * .15 + Math.pow(Math.abs(t), 3) * .12, t * .56, t, v]; }, C(0xf2dcae), L.plain, { flip: s < 0 }); m.grid(12, 2, (u, v) => { const t = (u * 2 - 1) * .9, w = .25 * Math.pow(1 - Math.pow(Math.abs(t), 2.4), .7); return [(v * 2 - 1) * w, .055, t * .5, t, v]; }, C(0x9a6a44), L.wood, {}); const P = C(0xffb45c); m.lathe(0, .07, 0, [[.13, 0], [.155, .03], [.165, .16], [.155, .30], [.12, .33], [0, .335]], 6, P, L.plain, { e: 4.6, cf: (q, c) => tint(c, .5 + .7 * Math.sin(Math.min(1, .25 + q * .8) * 2.6)) }); for (let i = 0; i < 6; i++) { const a = i * 1.0472; m.tube([[Math.cos(a) * .16, .06, Math.sin(a) * .16], [Math.cos(a) * .17, .23, Math.sin(a) * .17], [Math.cos(a) * .145, .39, Math.sin(a) * .145]], .008, DARK, L.plain, 4); } return m.geo(); }
 
 /* shallow water in the tub: caustics below, lamps on top. wear: the holes that open in wet paper */
 const waterMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uP: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: 'varying vec2 q; void main(){ q=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -85,7 +39,7 @@ export function initFest(G) {
   const mesh = (geo, mat = solid, to = grp, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; to.add(m); return m; }, set = () => { const g = new THREE.Group(); g.visible = false; grp.add(g); return g; };
   const front = mesh(stand()), boxes = mesh(packed()), sets = { fish: set(), rings: set(), drum: set() };
   /* goldfish */
-  mesh(tub(), solid, sets.fish); const wm = waterMat(), water = mesh(new THREE.PlaneGeometry(2.24, 1.36).rotateX(-Math.PI / 2), wm, sets.fish, false); water.position.y = .47; water.layers.set(1); water.renderOrder = 1; const school = new Crowd(goldfish(), 18, scene); school.m.castShadow = false;
+  mesh(tub(), solid, sets.fish); const wm = waterMat(), water = mesh(new THREE.PlaneGeometry(2.24, 1.36).rotateX(-Math.PI / 2), wm, sets.fish, false); water.position.y = .47; water.layers.set(1); water.renderOrder = 1; const shoals = [0, 1, 2].map(k => { const c = new Crowd(goldfish(k), 18, scene); c.m.castShadow = false; return c; }), school = { get on() { return shoals.some(c => c.m.visible); }, begin() { for (const c of shoals) c.begin(); }, end() { for (const c of shoals) c.end(); } };
   const net = new THREE.Group(); mesh(scoop(), solid, net, false); const pm = paperMat(), paper = mesh(new THREE.CircleGeometry(.176, 28).rotateX(-Math.PI / 2), pm, net, false); paper.layers.set(1); paper.renderOrder = 2; net.visible = false; sets.fish.add(net);
   /* rings */
   mesh(pegs(), solid, sets.rings); const turn = mesh(table(), solid, sets.rings); turn.position.set(0, .615, -.18); const swing = mesh(bell(), solid, sets.rings); swing.position.set(0, 1.08, -.62); const rings = new THREE.InstancedMesh(ring(), solid, 9); rings.setColorAt(0, new THREE.Color(1, 1, 1)); rings.count = 0; rings.frustumCulled = false; rings.castShadow = false; sets.rings.add(rings);
@@ -141,14 +95,14 @@ export function initFest(G) {
   const wasd = () => [(held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0), (held.has('s') || held.has('arrowdown') ? 1 : 0) - (held.has('w') || held.has('arrowup') ? 1 : 0)];
 
   /* fish live in the tub all night, whether anyone plays or not */
-  let fish = []; const KINDS3 = [{ v: 1, w: .15, s: .52, sp: .20, dye: [.86, .13, .03] }, { v: 2, w: .20, s: .62, sp: .17, dye: [.95, .72, .52] }, { v: 3, w: .11, s: .42, sp: .34, dye: [1.0, .52, .03] }];
+  let fish = []; const KINDS3 = [{ v: 1, w: .15, s: .52, sp: .20, n: 0 }, { v: 2, w: .20, s: .62, sp: .17, n: 1 }, { v: 3, w: .11, s: .42, sp: .34, n: 2 }];
   const newFish = k => ({ k: KINDS3[k], x: (Math.random() - .5) * 1.9, z: (Math.random() - .5) * 1.05, a: Math.random() * 6.28, turn: 0, tt: 0, run: 0, up: 0, got: 0, ph: Math.random() * 6 }); function shoal() { fish = Array.from({ length: 13 }, (_, i) => newFish(i < 8 ? 0 : i < 11 ? 1 : 2)); }
   function swim(dt, play) {
     for (const f of fish) {
       if (f.got) { f.up += dt * 1.6; continue; } if ((f.tt -= dt) < 0) { f.tt = .5 + Math.random() * 1.4; f.turn = (Math.random() - .5) * 2.4; } f.run = Math.max(0, f.run - dt); const sp = f.k.sp * (f.run > 0 ? 4.2 : 1); f.a += f.turn * dt; const nx = f.x + Math.sin(f.a) * sp * dt, nz = f.z + Math.cos(f.a) * sp * dt; const ex = Math.abs(nx) - .98, ez = Math.abs(nz) - .54; if (ex > 0 || ez > 0) { let d = Math.atan2(-f.x, -f.z) - f.a; d = Math.atan2(Math.sin(d), Math.cos(d)); f.a += d * Math.min(1, dt * 7); }
       f.x = clamp(nx, -1.04, 1.04); f.z = clamp(nz, -.60, .60); f.ph += dt * (3 + sp * 9); for (const o of fish) if (o !== f && !o.got) { const dx = f.x - o.x, dz = f.z - o.z, d = hyp(dx, dz); if (d < .16 && d > .001) { f.x += dx / d * dt * .12; f.z += dz / d * dt * .12; } }
     }
-    school.begin(); for (const f of fish) { let x = f.x, z = f.z, y = .185, s = f.k.s, a = f.a + Math.sin(f.ph) * (f.run > 0 ? .34 : .16); if (f.got) { const t = Math.min(1, f.up), i = f.slot; x = lerp(f.gx, 1.72 + Math.sin(i * 2.1 + clock * .5) * .10, t); z = lerp(f.gz, .42 + Math.cos(i * 2.1 + clock * .5) * .10, t); y = lerp(.4, .40, t) + Math.sin(t * Math.PI) * .75; s *= lerp(1, .62, t); a = t < 1 ? f.a + t * 9 : i * 2.1 + clock * .5 + 1.6; if (t >= 1 && i > 5) continue; if (t >= 1 && !f.in) { f.in = true; sfx.splash(); } } school.put(BOOTH.x + x, base + y, BOOTH.z + z, a, s, f.ph, 0, 0, 0, 0, { dye: f.k.dye }); } school.end();
+    school.begin(); for (const f of fish) { let x = f.x, z = f.z, y = .185, s = f.k.s, a = f.a + Math.sin(f.ph) * (f.run > 0 ? .34 : .16); if (f.got) { const t = Math.min(1, f.up), i = f.slot; x = lerp(f.gx, 1.72 + Math.sin(i * 2.1 + clock * .5) * .10, t); z = lerp(f.gz, .42 + Math.cos(i * 2.1 + clock * .5) * .10, t); y = lerp(.4, .40, t) + Math.sin(t * Math.PI) * .75; s *= lerp(1, .62, t); a = t < 1 ? f.a + t * 9 : i * 2.1 + clock * .5 + 1.6; if (t >= 1 && i > 5) continue; if (t >= 1 && !f.in) { f.in = true; sfx.splash(); } } shoals[f.k.n].put(BOOTH.x + x, base + y, BOOTH.z + z, a, s, f.ph); } school.end();
   }
 
   const GAMES = {
@@ -222,7 +176,7 @@ export function initFest(G) {
   const fr = {}; function frame(x, y, z, yaw, pitch, hw, hh) { const t = Math.tan(camera.fov * Math.PI / 360); fr.x = x; fr.y = y; fr.z = z; fr.yaw = yaw; fr.pitch = pitch; fr.d = Math.max(hh / t, hw / (t * innerWidth / innerHeight)); return fr; }
 
   function update(dt, t, paused) {
-    clock = t; if (today && !on && !!tonight !== isOpen()) { setup(); if (tonight && !paused) { toast(`<b>${today.n}</b> is starting ${today.in}`); audio.chime(); } } if (!tonight) return; const close = hyp(player.x - BOOTH.x, player.z - BOOTH.z) < 26; if (tonight.id === 'fish') { if (close || on) swim(dt, !!on); else if (school.m.visible) { school.begin(); school.end(); } }
+    clock = t; if (today && !on && !!tonight !== isOpen()) { setup(); if (tonight && !paused) { toast(`<b>${today.n}</b> is starting ${today.in}`); audio.chime(); } } if (!tonight) return; const close = hyp(player.x - BOOTH.x, player.z - BOOTH.z) < 26; if (tonight.id === 'fish') { if (close || on) swim(dt, !!on); else if (school.on) { school.begin(); school.end(); } }
     if (tonight.id === 'rings' && (close || on)) { turn.rotation.y = t * .55; swing.position.x = Math.sin(t * 1.15) * .62; } if (tonight.id === 'fish') { const u = wm.uniforms.uP.value; u.z += dt; }
     if (!on || paused) return; on.t += dt; const g = GAMES[on.f.id]; if (on.go && g.step(on.d, dt)) finish(); if (on) g.draw(on.d);
   }
