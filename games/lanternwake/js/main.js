@@ -179,7 +179,7 @@ const costText = cost => Object.entries(cost).map(([k, v]) => `<span class="nb${
 
 let questHtml = '', questT = 0;
 function hud() {
-  $('coins').textContent = S.coins; ui.bar();
+  if ($('coins').textContent !== String(S.coins)) $('coins').textContent = S.coins; ui.bar();
   const hpw = Math.max(0, S.hp / maxHp() * 100) + '%'; if ($('hpfill').style.width !== hpw) $('hpfill').style.width = $('hpghost').style.width = hpw;
   document.body.classList.toggle('hurt', S.hp < maxHp() - .5);
   const lit = S.lit.filter(Boolean).length;
@@ -200,8 +200,8 @@ function hud() {
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
   q = quests.pick({ main: q, first: first.quest(), here, kitchen: cookbook.quest(), story: tale.now(), nettle: mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest() }); night?.news(); $('quest').classList.toggle('first', !!first.quest());
   if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) { questT = performance.now() + (coarse && innerWidth < innerHeight ? 6000 : 14000); $('qi').innerHTML = quests.icon(); $('qi').classList.toggle('pic', !!quests.now?.pic); } questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', (first.on && !(coarse && innerWidth < innerHeight)) || (mode === 'inside' && !coarse) || performance.now() < questT);
-  $('dayn').textContent = `Day ${sky.night}`;
-  const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; $('clock').textContent = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('day').dataset.k !== sky.kind + sky.dark) { $('day').dataset.k = sky.kind + sky.dark; $('day').innerHTML = sky.kind === 'clear' && !sky.dark ? `<i class="ic">${SUN}</i>` : ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
+  if ($('dayn').textContent !== `Day ${sky.night}`) $('dayn').textContent = `Day ${sky.night}`;
+  const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; const ck = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('clock').textContent !== ck) $('clock').textContent = ck; if ($('day').dataset.k !== sky.kind + sky.dark) { $('day').dataset.k = sky.kind + sky.dark; $('day').innerHTML = sky.kind === 'clear' && !sky.dark ? `<i class="ic">${SUN}</i>` : ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
 }
 
 let paused = true, eggs = null;
@@ -824,7 +824,7 @@ function loop(now) {
   const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw); meter(raw);
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
-hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');
+hud(); step(.016); gfx.warm(world.scene, world.detail); people.face('haru'); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && world.open(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 else if (homely.at.on && !S.landAt) { homely.stand(2.2); snapCamera(); }

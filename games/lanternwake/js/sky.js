@@ -84,7 +84,7 @@ export class Sky {
   shoot() { this.star = 1; const a = -.7 + Math.random() * .9; this.u.uShoot.value.set(Math.sin(a), .34 + Math.random() * .12, -Math.cos(a), 1); }
   /* The light moves on in steps smaller than the eye notices, and mostly while the shadows are drawn anew anyway because the player has walked on. */
   aim(dt) {
-    const d = this.w.detail, n = lightDir(this.hour, this.n), c = d.n.dot(n); this.dirT -= dt; if (c > .9999999 || (c > .99998 && (!d.stale && this.dirT > 0)) || (c > .9995 && !d.stale && this.dirT > 0)) return;
+    const d = this.w.detail, n = lightDir(this.hour, this.n), c = d.n.dot(n); this.dirT -= dt; if (c > .999996 || (c > .99998 && (!d.stale && this.dirT > 0)) || (c > .9995 && !d.stale && this.dirT > 0)) return;
     this.dirT = 1.4; d.n.copy(n); d.X.copy(UP).cross(n).normalize(); d.Y.crossVectors(n, d.X); d.a = d.b = 1e9;
   }
   update(dt, cam, surface, onThunder) {
