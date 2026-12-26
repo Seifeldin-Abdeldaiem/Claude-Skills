@@ -98,7 +98,7 @@ export function buildWorld(gfx, extraLights) {
   const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb', 'vine']);
   for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: k === 'grass' ? 1 : 0, vary: VARY[k], tinted: k !== 'rock' }));
   /* tall narrow things that step aside for the lens as a whole, and how wide each of them is */
-  const NARROW = { giant: 2.4, para: 1.9, shroom: 1.2, stump: 1.2, pillar: 1.35, palm: 1.1, way: 1.5, strpole: 1, shrinelet: 1.4, chimes: 1.3, mile: 1.1, brazier: 1.2, scare: 1.1, icelamp: 1.1, pinwheels: 1.2, cairn: 1.3, nets: 1.5, grave: 1.1, sign: 1.2, bench: 1.5, crate: 1.3, barrel: 1.1, hay: 1.4, bollard: 1.1 }, slims = new Map(), slim = (k, d) => { const q = k + (d ? 'd' : ''); if (!slims.has(q)) slims.set(q, surf('solid', { nocut: true, whole: true, slim: k, double: d })); return slims.get(q); };
+  const NARROW = { giant: 2.4, para: 1.9, shroom: 1.2, stump: 1.2, pillar: 1.35, palm: 1.1, way: 1.5, strpole: 1, shrinelet: 1.4, chimes: 1.3, mile: 1.1, brazier: 1.2, scare: 1.1, icelamp: 1.1, pinwheels: 1.2, cairn: 1.3, nets: 1.5, grave: 1.1, sign: 1.2, bench: 1.5, crate: 1.3, barrel: 1.1, hay: 1.4, bollard: 1.1, drift: 1.5 }, slims = new Map(), slim = (k, d) => { const q = k + (d ? 'd' : ''); if (!slims.has(q)) slims.set(q, surf('solid', { nocut: true, whole: true, slim: k, double: d })); return slims.get(q); };
   const kind = (n, geo, m = solidM, o) => { const w = NARROW[n.replace(/\d+$/, '')]; if (w && (m === solidM || n.startsWith('palm'))) m = slim(w, n.startsWith('palm')); if (F[n] || named.has(n)) console.error('two models are called ' + n); named.add(n); return B.kind(n, [[geo, m]], o); }, named = new Set();
   const lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   const occ = new Uint8Array(SN * SN);
@@ -161,7 +161,7 @@ export function buildWorld(gfx, extraLights) {
   const lineZ = -4.6; for (const [n, x] of [['smith', SMITH.x], ['work', BENCH.x], ['tea', INN.x], ['hall', 9]]) place(n, SP[n], x, (n === 'tea' || n === 'hall' ? -3.4 : lineZ) - SP[n].d / 2);
   B.add('anvil', SMITH.x, hAt(SMITH.x, SMITH.z), SMITH.z, 1); light(SMITH.x - 1.4, 1, SMITH.z, [1, .32, .08], 2.4, 7, true); B.add('workbench', BENCH.x, hAt(BENCH.x, BENCH.z), BENCH.z, 1); light(BENCH.x, 1.6, BENCH.z, A.WARM, 1.8, 7, true);
   /* temple quarter: path, pond garden and pagoda on the river side */
-  place('pagoda', SP.pagoda, -31, -22.4); B.add('torii', -31, hAt(-31, -4), -4, .8); for (const z of [-7, -11, -15]) for (const s of [-1, 1]) toro(-31 + s * 2, z);
+  place('pagoda', SP.pagoda, -31, -22.4); B.add('torii', -31, hAt(-31, -10), -10, .8); for (const z of [-7, -13, -16.5]) for (const s of [-1, 1]) toro(-31 + s * 2, z);
   kind('hearth', hearthGeo()); B.add('hearth', HEARTH.x, hAt(HEARTH.x, HEARTH.z), HEARTH.z, 1, 0); block(HEARTH.x, HEARTH.z, 2.2, 2.2); shade(HEARTH.x, HEARTH.z, 1.6, 1.6, .5); light(HEARTH.x, 1.9, HEARTH.z, [.30, .72, 1], 3.0, 9, true);
   const spots = buildSpots({ scene, B, kind, block, shade, light, hAt, geoAt, rockAt, plant, R, lant, DECK, mergedCords: cords });
   /* market square and the rows that frame it */
@@ -223,7 +223,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- shrine hill ---- */
   for (const f of FLIGHTS) B.add('stairs', hillX(f - 1.6), hAt(hillX(f), f + .4), f, 1);
-  for (const z of [-44, -50, -57, -64.6 - .8, -72.6, -79.8, -87]) { const x = hillX(z); B.add('torii', x, hAt(x, z), z, .92); const one = z === -44 || z === -87 ? 0 : noise(z * 1.7, 4) > .5 ? 1 : -1; /* each of these was given by somebody. Some were never followed by a second */ for (const s of [-1, 1]) { block(x + s * 2.05, z, .6, .6); if (!one || one === s) toro(x + s * (3.4 + noise(z, s) * 1.0), z + 1.0 + noise(z, s + 5) * 1.4); } light(x, 2.6, z, A.RED, 1.3, 7, true); }
+  for (const z of [-44, -50, -57, -64.6 - .8, -72.6, -79.8]) { const x = hillX(z); B.add('torii', x, hAt(x, z), z, .92); const one = z === -44 ? 0 : noise(z * 1.7, 4) > .5 ? 1 : -1; /* each of these was given by somebody. Some were never followed by a second */ for (const s of [-1, 1]) { block(x + s * 2.05, z, .6, .6); if (!one || one === s) toro(x + s * (3.4 + noise(z, s) * 1.0), z + 1.0 + noise(z, s + 5) * 1.4); } light(x, 2.6, z, A.RED, 1.3, 7, true); }
   place('shrine', SP.shrine, 0, -101.4);
   for (let i = 0; i < 420; i++) { const x = (R() - .5) * 74, z = -56 - R() * 46; if (free(x, z, 1) && clearOf(x, z) && Math.abs(x - hillX(z)) > 5.4 && Math.hypot(x, z + 94) > 7 && R() < .5) tree(R() < .72 ? 'sakura' : R() < .5 ? 'maple' : 'pine', x, z, .75 + R() * .4); }
 
@@ -266,7 +266,7 @@ export function buildWorld(gfx, extraLights) {
     if (!bamboo && (glade < (forest ? .42 : .47) || home < 15 || roadDist(x, z) < 6.5 && R() < .55)) { if (R() < .05) plant(['bush', 'azalea', 'fern'][R() * 3 | 0], x, z, .7 + R() * .6); continue; }
     if (!forest && !bamboo && !maple && (patch < .54 || R() < .6)) { if (R() < .16) plant(['bush', 'azalea', 'bush'][R() * 3 | 0], x, z, .8 + R() * .7); continue; } if (R() < .25) continue;
     const kd = bamboo ? (R() < .85 ? 'bamboo' : 'maple') : maple ? (R() < .68 ? 'maple' : R() < .7 ? 'gold' : 'pine') : forest ? (R() < .5 ? 'oak' : R() < .75 ? 'pine' : 'gold') : ['oak', 'pine', 'maple', 'gold', 'oak'][R() * 5 | 0];
-    const h = tree(kd, x, z, .8 + R() * .5); if (k % 5 === 0) node('wood', x, z, [h], 2.0);
+    if (bamboo && (roadDist(x, z) < 5 || Math.hypot(x + 50.5, z + 46) < 7)) continue; const h = tree(kd, x, z, .8 + R() * .5); if (k % 5 === 0) node('wood', x, z, [h], 2.0);
   }
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const x = i - H + .5, z = j - H + .5; if (landAt(x, z) !== 'old') continue; const sl = slope(x, z), t = tile[j * N + i]; if (sl > .8 && clearOf(x, z) && t !== T.road && t !== T.wood && t !== T.paving && hAt(x, z) > .6) { const r = R(); /* a bank is grass and fern; now and then a big old stone looks out of it */ if (r < .018) rockAt(x, z, 1.15 + R() * 1.1, .70 + R() * .3, 0); else if (r < .16) plant(['fern', 'fern', 'bush', 'fern', 'flower', 'azalea'][R() * 6 | 0], x, z, .7 + R() * .6); } else if (t === T.water && hAt(x, z) > -.7 && R() < .10) rockAt(x, z, .35 + R() * .5, .9, 0); else if (t === T.sand && R() < .03) rockAt(x, z, .25 + R() * .6, .8, 0); else if ((t === T.grass || t === T.forest) && hAt(x, z) < .8 && Math.abs(x - riverX(z)) < 6 && R() < .5) plant('reed', x, z, .7 + R() * .5); }
   for (let k = 0; k < 2600; k++) { const x = (R() - .5) * N0 * .9, z = (R() - .5) * N0 * .9; if (landAt(x, z) !== 'old' || !free(x, z, 0) || !wild(x, z)) continue; const fo = get(x, z) === T.forest; if (k % 2 && (fo || R() < .3)) node('herb', x, z, [B.add('herb0', x, hAt(x, z), z, 1 + R() * .4, R() * 6)], 1.5); }
