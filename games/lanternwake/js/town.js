@@ -136,6 +136,7 @@ const MOVED = [
   [/^lamp/, 106.0, -46.4, 104.3, -49.4, 1.2, .5], /* it hung before the roof of the cottage behind it */
   [/^pots/, 48.9, -32.4, 48.7, -24.5, .3, .8], /* jars by the letter box */
   [/^pine/, 6.5, -179.3, 1.0, -176.5, .3, 1.0], /* beside the long stairs in the snow: its boughs hung before the moon */
+  [/^pine/, -63.5, -164.8, -70.5, -163.0, .3, 1.0], /* by the Long White Fall: one bough hung in to the corner of the picture */
 ];
 export function move(K) {
   const { B, hAt, shapes, solid, own, idx, lights, nodes } = K, held = new Set(nodes.flatMap(n => n.handles));
