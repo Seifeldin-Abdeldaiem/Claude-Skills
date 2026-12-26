@@ -39,7 +39,7 @@ export function initFest(G) {
   const mesh = (geo, mat = solid, to = grp, cast = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; to.add(m); return m; }, set = () => { const g = new THREE.Group(); g.visible = false; grp.add(g); return g; };
   const front = mesh(stand()), boxes = mesh(packed()), sets = { fish: set(), rings: set(), drum: set() };
   /* goldfish */
-  mesh(tub(), solid, sets.fish); const wm = waterMat(), water = mesh(new THREE.PlaneGeometry(2.24, 1.36).rotateX(-Math.PI / 2), wm, sets.fish, false); water.position.y = .47; water.layers.set(1); water.renderOrder = 1; const school = new Crowd(goldfish(), 18, scene); school.m.castShadow = false;
+  mesh(tub(), solid, sets.fish); const wm = waterMat(), water = mesh(new THREE.PlaneGeometry(2.24, 1.36).rotateX(-Math.PI / 2), wm, sets.fish, false); water.position.y = .47; water.layers.set(1); water.renderOrder = 1; const shoals = [0, 1, 2].map(k => { const c = new Crowd(goldfish(k), 18, scene); c.m.castShadow = false; return c; }), school = { get on() { return shoals.some(c => c.m.visible); }, begin() { for (const c of shoals) c.begin(); }, end() { for (const c of shoals) c.end(); } };
   const net = new THREE.Group(); mesh(scoop(), solid, net, false); const pm = paperMat(), paper = mesh(new THREE.CircleGeometry(.176, 28).rotateX(-Math.PI / 2), pm, net, false); paper.layers.set(1); paper.renderOrder = 2; net.visible = false; sets.fish.add(net);
   /* rings */
   mesh(pegs(), solid, sets.rings); const turn = mesh(table(), solid, sets.rings); turn.position.set(0, .615, -.18); const swing = mesh(bell(), solid, sets.rings); swing.position.set(0, 1.08, -.62); const rings = new THREE.InstancedMesh(ring(), solid, 9); rings.setColorAt(0, new THREE.Color(1, 1, 1)); rings.count = 0; rings.frustumCulled = false; rings.castShadow = false; sets.rings.add(rings);
@@ -95,14 +95,14 @@ export function initFest(G) {
   const wasd = () => [(held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0), (held.has('s') || held.has('arrowdown') ? 1 : 0) - (held.has('w') || held.has('arrowup') ? 1 : 0)];
 
   /* fish live in the tub all night, whether anyone plays or not */
-  let fish = []; const KINDS3 = [{ v: 1, w: .15, s: .52, sp: .20, dye: [.86, .13, .03] }, { v: 2, w: .20, s: .62, sp: .17, dye: [.95, .72, .52] }, { v: 3, w: .11, s: .42, sp: .34, dye: [1.0, .52, .03] }];
+  let fish = []; const KINDS3 = [{ v: 1, w: .15, s: .52, sp: .20, n: 0 }, { v: 2, w: .20, s: .62, sp: .17, n: 1 }, { v: 3, w: .11, s: .42, sp: .34, n: 2 }];
   const newFish = k => ({ k: KINDS3[k], x: (Math.random() - .5) * 1.9, z: (Math.random() - .5) * 1.05, a: Math.random() * 6.28, turn: 0, tt: 0, run: 0, up: 0, got: 0, ph: Math.random() * 6 }); function shoal() { fish = Array.from({ length: 13 }, (_, i) => newFish(i < 8 ? 0 : i < 11 ? 1 : 2)); }
   function swim(dt, play) {
     for (const f of fish) {
       if (f.got) { f.up += dt * 1.6; continue; } if ((f.tt -= dt) < 0) { f.tt = .5 + Math.random() * 1.4; f.turn = (Math.random() - .5) * 2.4; } f.run = Math.max(0, f.run - dt); const sp = f.k.sp * (f.run > 0 ? 4.2 : 1); f.a += f.turn * dt; const nx = f.x + Math.sin(f.a) * sp * dt, nz = f.z + Math.cos(f.a) * sp * dt; const ex = Math.abs(nx) - .98, ez = Math.abs(nz) - .54; if (ex > 0 || ez > 0) { let d = Math.atan2(-f.x, -f.z) - f.a; d = Math.atan2(Math.sin(d), Math.cos(d)); f.a += d * Math.min(1, dt * 7); }
       f.x = clamp(nx, -1.04, 1.04); f.z = clamp(nz, -.60, .60); f.ph += dt * (3 + sp * 9); for (const o of fish) if (o !== f && !o.got) { const dx = f.x - o.x, dz = f.z - o.z, d = hyp(dx, dz); if (d < .16 && d > .001) { f.x += dx / d * dt * .12; f.z += dz / d * dt * .12; } }
     }
-    school.begin(); for (const f of fish) { let x = f.x, z = f.z, y = .185, s = f.k.s, a = f.a + Math.sin(f.ph) * (f.run > 0 ? .34 : .16); if (f.got) { const t = Math.min(1, f.up), i = f.slot; x = lerp(f.gx, 1.72 + Math.sin(i * 2.1 + clock * .5) * .10, t); z = lerp(f.gz, .42 + Math.cos(i * 2.1 + clock * .5) * .10, t); y = lerp(.4, .40, t) + Math.sin(t * Math.PI) * .75; s *= lerp(1, .62, t); a = t < 1 ? f.a + t * 9 : i * 2.1 + clock * .5 + 1.6; if (t >= 1 && i > 5) continue; if (t >= 1 && !f.in) { f.in = true; sfx.splash(); } } school.put(BOOTH.x + x, base + y, BOOTH.z + z, a, s, f.ph, 0, 0, 0, 0, { dye: f.k.dye }); } school.end();
+    school.begin(); for (const f of fish) { let x = f.x, z = f.z, y = .185, s = f.k.s, a = f.a + Math.sin(f.ph) * (f.run > 0 ? .34 : .16); if (f.got) { const t = Math.min(1, f.up), i = f.slot; x = lerp(f.gx, 1.72 + Math.sin(i * 2.1 + clock * .5) * .10, t); z = lerp(f.gz, .42 + Math.cos(i * 2.1 + clock * .5) * .10, t); y = lerp(.4, .40, t) + Math.sin(t * Math.PI) * .75; s *= lerp(1, .62, t); a = t < 1 ? f.a + t * 9 : i * 2.1 + clock * .5 + 1.6; if (t >= 1 && i > 5) continue; if (t >= 1 && !f.in) { f.in = true; sfx.splash(); } } shoals[f.k.n].put(BOOTH.x + x, base + y, BOOTH.z + z, a, s, f.ph); } school.end();
   }
 
   const GAMES = {
@@ -176,7 +176,7 @@ export function initFest(G) {
   const fr = {}; function frame(x, y, z, yaw, pitch, hw, hh) { const t = Math.tan(camera.fov * Math.PI / 360); fr.x = x; fr.y = y; fr.z = z; fr.yaw = yaw; fr.pitch = pitch; fr.d = Math.max(hh / t, hw / (t * innerWidth / innerHeight)); return fr; }
 
   function update(dt, t, paused) {
-    clock = t; if (today && !on && !!tonight !== isOpen()) { setup(); if (tonight && !paused) { toast(`<b>${today.n}</b> is starting ${today.in}`); audio.chime(); } } if (!tonight) return; const close = hyp(player.x - BOOTH.x, player.z - BOOTH.z) < 26; if (tonight.id === 'fish') { if (close || on) swim(dt, !!on); else if (school.m.visible) { school.begin(); school.end(); } }
+    clock = t; if (today && !on && !!tonight !== isOpen()) { setup(); if (tonight && !paused) { toast(`<b>${today.n}</b> is starting ${today.in}`); audio.chime(); } } if (!tonight) return; const close = hyp(player.x - BOOTH.x, player.z - BOOTH.z) < 26; if (tonight.id === 'fish') { if (close || on) swim(dt, !!on); else if (school.on) { school.begin(); school.end(); } }
     if (tonight.id === 'rings' && (close || on)) { turn.rotation.y = t * .55; swing.position.x = Math.sin(t * 1.15) * .62; } if (tonight.id === 'fish') { const u = wm.uniforms.uP.value; u.z += dt; }
     if (!on || paused) return; on.t += dt; const g = GAMES[on.f.id]; if (on.go && g.step(on.d, dt)) finish(); if (on) g.draw(on.d);
   }
