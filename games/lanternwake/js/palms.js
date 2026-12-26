@@ -127,7 +127,7 @@ export class Palms {
   /* a movement that is over in a moment: k is its name, d how long, x y z where */
   gesture(k, d, x = 0, y = 0, z = 0) { const a = this.act; a.k = k; a.d = d; a.t = 0; a.x = x; a.y = y; a.z = z; }
   get busy() { return this.act.t < this.act.d; }
-  begin(camera) { INV.copy(camera.matrixWorld).invert(); CW.copy(camera.matrixWorld); this.asp = camera.aspect; this.R.job = this.L.job = null; this.want = null; this.busyAt = false; this.R.tan = this.L.tan = Math.tan(camera.fov * PI / 360); this.wide = this.R.wide = this.L.wide = clamp(camera.aspect / 1.6, .42, 1.25) * Math.tan(camera.fov * PI / 360) / .5774; /* clear of the bar of ingredients, however wide the window is */ const h = Math.tan(camera.fov * PI / 360) * camera.aspect; this.free = innerWidth > 900 ? min(.44, 285 / (innerWidth / 2) * h * .60 + .115) : 0; }
+  begin(camera) { INV.copy(camera.matrixWorld).invert(); CW.copy(camera.matrixWorld); this.asp = camera.aspect; this.R.job = this.L.job = null; this.want = null; this.busyAt = false; this.R.tan = this.L.tan = Math.tan(camera.fov * PI / 360); this.wide = this.R.wide = this.L.wide = clamp(camera.aspect / 1.6, .42, 1.25) * Math.tan(camera.fov * PI / 360) / .5774; /* clear of the bar of ingredients, however wide the window is */ const h = Math.tan(camera.fov * PI / 360) * camera.aspect; this.free = innerWidth > 900 ? min(.44, 285 / (innerWidth / 2) * h * .60 + .130) : 0; }
   /* work with a tool: its working end at x y z, turned by ry, leaning by rz more. The right hand has the handle; a rolling pin has two */
   wield(k, x, y, z, ry = 0, rz = 0) { this.want = k; this.tip.set(x, y, z); this.turn = ry; this.lean = rz; }
   /* t: seconds, bob and go: the walk */
