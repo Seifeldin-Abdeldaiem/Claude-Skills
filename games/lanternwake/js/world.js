@@ -105,7 +105,7 @@ export function buildWorld(gfx, extraLights) {
   [0, 1, 2].forEach(k => B.kind('bluff' + k, [[bluff(k), F.mats.rockM]], {}));
   const plant = (k, x, z, s, ry = R() * 6.28) => B.add(pick(0, k), x, hAt(x, z), z, s, ry, k === 'rock' ? null : jit());
   const tree = (k, x, z, s) => { if (vista(x, z)) return plant(R() < .5 ? 'fern' : 'bush', x, z, .7); const h = plant(k, x, z, s); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); return h; };
-  const rockAt = (x, z, s, sy = 1, solidR = 1) => { const h = B.add(s > 1.15 ? 'bluff' + (R() * 3 | 0) : pick(0, 'rock'), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.28); if (solidR) { block(x, z, Math.min(2.4, s * 1.5), Math.min(2.4, s * 1.5), s * .62); shade(x, z, s * 1.4, s * 1.2, .9); } return h; };
+  const rockAt = (x, z, s, sy = 1, solidR = 1) => { if (s > 1.15 && solidR) s = Math.min(s, Math.max(1, (roadDist(x, z) - 1.7) * 1.15)); const h = B.add(s > 1.15 ? 'bluff' + (R() * 3 | 0) : pick(0, 'rock'), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.28); if (solidR) { block(x, z, Math.min(2.4, s * 1.5), Math.min(2.4, s * 1.5), s * .62); shade(x, z, s * 1.4, s * 1.2, .9); } return h; };
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
