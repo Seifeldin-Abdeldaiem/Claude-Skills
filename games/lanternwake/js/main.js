@@ -765,7 +765,7 @@ function step(dt) {
   if (mode === 'cave') people.voices(dt, player, !paused);
   tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt); if (mode !== 'inside') cookbook.update(paused ? 0 : dt);
   eerie.update(paused ? 0 : dt, !paused && !build.on && !rest);
-  evening.update(paused ? 0 : dt, clock, !paused && !build.on); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
+  evening.update(paused ? 0 : dt, clock, !paused && !build.on); if (!started) shops.ready(); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
   if (mode === 'surface') { dogs.friends(net.live()); dogs.tick(dt); dogs.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); }
   if (mode === 'cave') vault.update(paused ? 0 : dt); eggs.update(dt, clock, paused); motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
   if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); armory.update(paused ? 0 : dt); odd.update(paused ? 0 : dt, clock, paused);
