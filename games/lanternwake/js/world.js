@@ -74,7 +74,7 @@ export function buildWorld(gfx, extraLights) {
   /* most squares lie among their own kind: only the seams need the slow way */
   const alike = new Uint8Array(N * N); for (let j = 2; j < N - 2; j++) for (let i = 2; i < N - 2; i++) { const t = tile[j * N + i]; let ok = 1; for (let b = -2; b <= 2 && ok; b++) for (let k = (j + b) * N + i - 2, e = k + 5; k < e; k++) if (tile[k] !== t) { ok = 0; break; } alike[j * N + i] = ok; }
   for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) {
-    const q = (j * SN + i) * 4, c = (j >> 1) * N + (i >> 1); if (alike[c]) { const t = tile[c]; if (t === T.water) { sa[q + 2] = 252; sb[q + 2] = 88; } else { const k = chan[t]; (k < 4 ? sa : sb)[q + (k & 3)] = 252; } if (t === T.grass && i > 636 && j < 348 && landAt((i + .5) / 2 - H, (j + .5) / 2 - H) === 'copper') { const v = 70 + noise(i * .06, j * .06) * 110; sa[q] = 252 - v; sa[q + 3] = v; } continue; }
+    const q = (j * SN + i) * 4, c = (j >> 1) * N + (i >> 1); if (alike[c]) { const t = tile[c]; if (t === T.water) { sa[q + 2] = 252; sb[q + 2] = 88; } else { const k = chan[t]; (k < 4 ? sa : sb)[q + (k & 3)] = 252; } if (t === T.grass && i > 636 && j < 348 && landAt((i + .5) / 2 - H, (j + .5) / 2 - H) === 'copper') { const v = 96 + noise(i * .025, j * .025) * 60; sa[q] = 252 - v; sa[q + 3] = v; } continue; }
     acc.fill(0); const x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, jx = (noise(x * .9, z * .9) - .5) * 1.1, jz = (noise(x * .9 + 40, z * .9) - .5) * 1.1;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const t = get(x + a * .55 + jx, z + b * .55 + jz); acc[t === T.water ? 2 : chan[t]]++; if (t === T.water) acc[6] += .35; }
     for (let k = 0; k < 4; k++) { sa[q + k] = acc[k] / 9.1 * 255; sb[q + k] = Math.min(255, acc[4 + k] / 9.1 * 255); }
@@ -91,14 +91,14 @@ export function buildWorld(gfx, extraLights) {
   }
 
   /* ---- scatter helpers ---- */
-  const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), slimM = surf('solid', { nocut: true, whole: true, slim: true }), F = makeFlora(solidM, noCut, surf('solid', { nocut: true, whole: true })), farM = surf('solid', { far: true });
+  const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), slimM = surf('solid', { nocut: true, whole: true, slim: 1.3 }), F = makeFlora(surf('solid', { nocut: true, whole: true, slim: 1.15 }), noCut, surf('solid', { nocut: true, whole: true })), farM = surf('solid', { far: true });
   /* how far off a thing is still drawn, by kind */
   const FAR = { grit: 26, flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 76, kerbB: 76, rock: 108, ropepost: 80, rope: 80, wash: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100, vine: 60, face: 128, rib: 260, heap: 80, pots: 70, picnic: 70, mile: 60, pinwheels: 80 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
   for (const v of F.rock) { const g = v[0][0]; g.userData.far = lite(g, .3); } /* small stones far off and in the water */
   const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb', 'vine']);
   for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: k === 'grass' ? 1 : 0, vary: VARY[k], tinted: k !== 'rock' }));
   /* tall narrow things that step aside for the lens as a whole, and how wide each of them is */
-  const NARROW = { para: 1.9, shroom: 1.2, stump: 1.2, pillar: 1.35, palm: 1.1, way: 1.5, strpole: 1, shrinelet: 1.4, chimes: 1.3, mile: 1.1, brazier: 1.2, scare: 1.1, icelamp: 1.1, pinwheels: 1.2, cairn: 1.3, nets: 1.5, grave: 1.1, sign: 1.2, bench: 1.5, crate: 1.3, barrel: 1.1, hay: 1.4, bollard: 1.1 }, slims = new Map(), slim = (k, d) => { const q = k + (d ? 'd' : ''); if (!slims.has(q)) slims.set(q, surf('solid', { nocut: true, whole: true, slim: k, double: d })); return slims.get(q); };
+  const NARROW = { giant: 2.4, para: 1.9, shroom: 1.2, stump: 1.2, pillar: 1.35, palm: 1.1, way: 1.5, strpole: 1, shrinelet: 1.4, chimes: 1.3, mile: 1.1, brazier: 1.2, scare: 1.1, icelamp: 1.1, pinwheels: 1.2, cairn: 1.3, nets: 1.5, grave: 1.1, sign: 1.2, bench: 1.5, crate: 1.3, barrel: 1.1, hay: 1.4, bollard: 1.1 }, slims = new Map(), slim = (k, d) => { const q = k + (d ? 'd' : ''); if (!slims.has(q)) slims.set(q, surf('solid', { nocut: true, whole: true, slim: k, double: d })); return slims.get(q); };
   const kind = (n, geo, m = solidM, o) => { const w = NARROW[n.replace(/\d+$/, '')]; if (w && (m === solidM || n.startsWith('palm'))) m = slim(w, n.startsWith('palm')); if (F[n] || named.has(n)) console.error('two models are called ' + n); named.add(n); return B.kind(n, [[geo, m]], o); }, named = new Set();
   const lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   const occ = new Uint8Array(SN * SN);

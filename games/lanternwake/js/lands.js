@@ -125,7 +125,7 @@ export const pond = (p, x, z) => { const a = (x - p.x) / p.rx, b = (z - p.z) / p
 /* where water falls: x, half width, z. No stone stands in front of it. */
 export const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]];
 /* where the snow never melts, 0 .. 1: a ragged edge with tongues reaching down, further north where the red ledges begin. Painted into a small picture for the shaders. */
-export const white = (x, z) => z > -128 ? 0 : smooth(-146, -165, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24);
+export const white = (x, z) => z > -128 ? 0 : smooth(-146, -165, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24 - smooth(30, 12, Math.hypot(x - 20, z + 163)) * 20);
 /* the colour of the ground from country to country (1 = as painted), and the colour of its water: open sea, cold, marsh */
 const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [.98, 1.05, .84], reeds: [.91, .99, .84], oldroot: [.80, .94, .82] };
 export function paintCountry(sea) {
@@ -178,7 +178,7 @@ export function survey(oldRoads) {
     /* the Copper Steps: broad ledges, three metres apart */
     if (x > 78 && z < -62) { const a = smooth(80, 112, x) * smooth(-64, -96, z) * smooth(-214, -186, z), c = Math.max(0, 1.5 + 13 * noise(x * .02 + 9, z * .02 + 4) * (.6 + .6 * n2)); const s = ramp(x + 90, z); e += step(c * a, 3.05, .8 * s, 1 - .05 * s); }
     /* the Oldroot: hollows and mossy banks */
-    if (x < -84 && z > -170 && z < 100) { const a = smooth(-86, -108, x) * smooth(-170, -140, z) * smooth(100, 78, z), p = noise(x * .032 + 3, z * .032) * .74 + n2 * .26; if (p > .4) { const s = .13 * (1 - ramp(x - 60, z)); e += a * (2.7 * smooth(.545 - s, .565 + s * .5, p) + 2.5 * smooth(.665 - s * .3, .685 + s, p)); } }
+    if (x < -84 && z > -170 && z < 100) { const a = smooth(-86, -108, x) * smooth(-170, -140, z) * smooth(100, 78, z), p = noise(x * .032 + 3, z * .032) * .74 + n2 * .26; if (p > .4) { const s = .045 + .10 * (1 - ramp(x - 60, z)); e += a * (2.7 * smooth(.545 - s, .565 + s * .5, p) + 2.5 * smooth(.665 - s * .5, .685 + s, p)); } }
     /* the plain rolls, the coast has dunes, the Reedwater is flat */
     if (x > 100 && z > -90) { const a = smooth(100, 122, x) * smooth(-90, -70, z); e += a * (z > 112 ? .7 * noise(x * .11, z * .11) : 2.3 * noise(x * .024 + 4, z * .024) - .4); }
     if (x > 172 && z > 158) e += 6.2 * smooth(24, 15, Math.hypot((x - 193) * 1.1, z - 190) + (n2 - .5) * 6);

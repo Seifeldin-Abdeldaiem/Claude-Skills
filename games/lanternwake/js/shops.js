@@ -80,6 +80,8 @@ export function initShops(G) {
   /* ---- small things that show up at a shop once a story is over ---- */
   const extra = {}; function keepsakes() { for (const [k, id] of [['wheel', 'whet'], ['book', 'books'], ['cup', 'tea']]) { const s = W.sites[id], m = extra[k], near = dist(s.x, s.z) < 60; if (Z().er[k] === 3 && near && !m) { const o = extra[k] = new THREE.Mesh(trifle(k), W.coat); o.position.set(s.x, s.y, s.z); o.rotation.y = s.ry; o.castShadow = false; world.scene.add(o); } else if (m) m.visible = near && Z().er[k] === 3; } }
 
+  /* behind the title there is time: one keeper every few pictures, so that nobody has to be made while you walk past */
+  let idle = 0; const ready = () => { if (++idle % 4) return; const M = K.find(M => !M.geo && SHOPS[M.sid].fig); if (M) make(M); };
   let slow = 0, wait = 0; function update(dt, t, free) {
     if (G.mode !== 'surface') { for (const M of K) if (M.c?.m.visible) { M.c.begin(); M.c.end(); } return; }
     if (on(S, 'bath') && S.hp < G.maxHp()) S.hp = Math.min(G.maxHp(), S.hp + dt * 1.1); if (dt) bump();
@@ -186,7 +188,7 @@ export function initShops(G) {
   /* ---- what the bought things do out in the world ---- */
   const did0 = G.trades.did; G.trades.did = (k, n = 1, sub) => did0(k, on(S, 'learn') ? n * 2 : n, sub);
   const spend = k => { if (!(Z().n[k] > 0)) return 0; if (--Z().n[k] === 0) toast({ edge: 'Your edge is blunt again', bait: 'The bait tin is empty' }[k]); return 1; };
-  return {
+  return { ready,
     update, prompt, marks, names, arms, task, K, by, wagon: () => wag, call: id => call(by[id]), show, take, sell: sellOne, make: id => make(by[id]),
     /* one more for a tree, rock, herb or rice */
     more: k => k === 'herb' || k === 'rice' ? +owns(S, 'gloves') : spend('edge'), bait: () => spend('bait'), pace: () => (on(S, 'cloud') ? 1.1 : 1) * (owns(S, 'wool') && ['rain', 'storm', 'snow'].includes(sky.kind) ? 1.08 : 1),
