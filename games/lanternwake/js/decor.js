@@ -1,9 +1,8 @@
 /* Furniture, wallpapers and floors for the rooms you can walk into. Models face +z; sizes are in metres. */
-import { MB, L, C, tint, mixc } from './mb.js';
+import { MB, L, C, tint } from './mb.js';
 import { HOMEWARE } from './homeware.js';
 import { FIT, wayOf } from './fittings.js';
 
-const DARK = 0x3a261c, WOOD = 0x6a4630, RAIL = 0x7c5238, HONEY = 0x9a6a40, PAPER = 0xffc46c, BRASS = 0xc9973f;
 const WARM = [1, .52, .19], AM = [1, .64, .30], RED = [1, .34, .14];
 
 /* t tab, w/d footprint, cost, cosy points, li lights, seats [x,z,facing], sol solid part [x,z,w,d] (false: walk over it), wall: hangs on a wall */
