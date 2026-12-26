@@ -39,9 +39,11 @@ export function siteGeo(q, side) {
   }
   return m.geo();
 }
+/* where they lie, measured from the first: to the side, and towards you */
+export const CUSHION = [[0, .10], [1.08, -.22], [2.08, .26]];
 /* three cushions beside the steps, one for each dog */
 export function bedsGeo() {
-  const m = new MB(702); [[0, 0xb5483a, .40], [1.02, 0x2f5d7a, .37], [2.10, 0x4a6a4a, .48]].forEach(([x, c, r], i) => { m.push(x + [0, .06, -.02][i], 0, [.10, -.22, .26][i], [.4, 1.3, 2.2][i], [1.05, .92, 1.12][i]); m.lathe(0, 0, 0, [[0, .05], [r * .82, .05], [r * .9, .10], [r, .17], [r * 1.10, .15], [r * 1.14, .06], [r * 1.05, 0]], 22, C(c), L.knit); m.lathe(0, .055, 0, [[r * .84, 0], [r * .5, .035], [0, .04]], 20, C([0xe8d3a0, 0xe9dcc0, 0xd8c48c][i]), L.fur); m.pop(); });
+  const m = new MB(702); [[0xb5483a, .40], [0x2f5d7a, .37], [0x4a6a4a, .48]].forEach(([c, r], i) => { m.push(CUSHION[i][0], 0, CUSHION[i][1], [.4, 1.3, 2.2][i], [1.05, .92, 1.12][i]); m.lathe(0, 0, 0, [[0, .05], [r * .82, .05], [r * .9, .10], [r, .17], [r * 1.10, .15], [r * 1.14, .06], [r * 1.05, 0]], 22, C(c), L.knit); m.lathe(0, .055, 0, [[r * .84, 0], [r * .5, .035], [0, .04]], 20, C([0xe8d3a0, 0xe9dcc0, 0xd8c48c][i]), L.fur); m.pop(); });
   return m.geo();
 }
 export const flyGeo = () => { const m = new MB(703); m.box(0, 0, 0, .34, .17, .17, C(0xffffff), L.plain); return m.geo(); };

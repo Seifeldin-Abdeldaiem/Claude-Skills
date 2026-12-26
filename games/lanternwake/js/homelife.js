@@ -6,7 +6,7 @@ import { hyp } from './mb.js';
 import { surf } from './gfx.js';
 import { SPOT, FOLK } from './folk.js';
 import { WARES } from './wares.js';
-import { siteGeo, bedsGeo, flyGeo, pieces, spotOf, sketch } from './homesite.js';
+import { CUSHION, siteGeo, bedsGeo, flyGeo, pieces, spotOf, sketch } from './homesite.js';
 import { outfit } from './homeroom.js';
 import { HOME_KEY, STAGES, LAST, FOODS, PANTRY, PARTS, homeOf, stage as stageOn, doorOf, rectAt, room, grow, site, bring, special, boon, gift } from './homes.js';
 
@@ -40,7 +40,7 @@ export function initHome(G) {
   const put = (m, x, z, a) => { m.position.set(x, world.base, z); m.rotation.y = a; m.updateMatrixWorld(); };
   function drawSite() {
     locate(); plan = mine() && at.on ? site(land()) : null; const q = plan && shown ? { ...plan, got: shown.got, k: shown.k } : plan, key = q ? `${q.st}|${pieces(q)}|${Math.round(q.k * 24)}|${side}|${at.x},${at.z},${at.a}` : ''; const st = at.on && mine() ? lv() : -1, bk = st >= 2 ? `${at.x},${at.z},${at.a}` : '';
-    if (bk !== beds.key) { beds.key = bk; if (bk) { if (!beds.geometry.index) beds.geometry = bedsGeo(); const p = out(.75, -STAGES[st].foot[0] / 2 + .8); put(beds, p.x, p.z, at.a); dogs.home?.([0, 1.02, 2.10].map(o => [p.x + at.sx * o, p.z + at.sz * o]), at.a); } else dogs.home?.(null); }
+    if (bk !== beds.key) { beds.key = bk; if (bk) { if (!beds.geometry.index) beds.geometry = bedsGeo(); const p = out(.75, -STAGES[st].foot[0] / 2 + .8); put(beds, p.x, p.z, at.a); dogs.home?.(CUSHION.map(([x, z]) => [p.x + at.sx * x + at.fx * z, p.z + at.sz * x + at.fz * z]), at.a); } else dogs.home?.(null); }
     if (key !== drawn) { drawn = key; pile.geometry.dispose(); pile.geometry = q ? siteGeo(q, side) : new THREE.BufferGeometry(); if (q) put(pile, at.x, at.z, at.a); }
     if (at.on) { const n = Math.min(LAST, Math.max(1, st + 1)), b = spotOf(n, side), p = out(2.6, b.bx * .55); (SPOT.site ??= [0, 0])[0] = p.x; SPOT.site[1] = p.z; const c = out(1.5, side * 1.9); (SPOT.porch ??= [0, 0])[0] = c.x; SPOT.porch[1] = c.z; }
     const by = G.mode === 'surface' && hyp(player.x - at.x, player.z - at.z) < 62; pile.visible = by && !!drawn; beds.visible = by && !!bk;
