@@ -17,7 +17,7 @@ function fewer(geo, every, grow) {
   const p = g.attributes.position.array; for (let q = 0; q < m; q++) for (let c = 0; c < 3; c++) { let s = 0; for (let v = 0; v < 4; v++) s += p[(q * 4 + v) * 3 + c]; s /= 4; for (let v = 0; v < 4; v++) p[(q * 4 + v) * 3 + c] = s + (p[(q * 4 + v) * 3 + c] - s) * grow; }
   const ix = new Uint16Array(m * 6); for (let q = 0; q < m; q++) ix.set([q * 4, q * 4 + 1, q * 4 + 2, q * 4, q * 4 + 2, q * 4 + 3], q * 6); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = geo.boundingSphere; const l = thin.get(geo) || {}; l[every] = g; thin.set(geo, l); return g;
 }
-const copies = (geo, leaf) => leaf ? [geo, geo, fewer(geo, 2, 1.36)] : lods(geo);
+const copies = (geo, leaf) => leaf ? [geo, fewer(geo, 2, 1.36), fewer(geo, 3, 1.62)] : lods(geo);
 /* parts that wear the same coat are sewn together, so that they are drawn in one go */
 const sewn = new WeakMap();
 function sew(a, b) {
@@ -61,7 +61,7 @@ export class Herd {
     const n = this.count = list.length, v = new THREE.Vector3(); this.scene = scene; this.lanes = []; this.kinds = []; const at = new Map(), names = [...new Set(list.map(h => h.name))].sort(), num = new Map(), tally = {}, stem = s => s.replace(/\d+$/, '');
     for (const h of list) { tally[h.name] = (tally[h.name] || 0) + 1; }
     const total = {}; for (const k of names) if (kinds[k].o.vary) total[stem(k)] = (total[stem(k)] || 0) + tally[k];
-    const lane = (key, parent, parts, cap, o) => { let l = at.get(key); if (!l) { l = new Lane(parent, parts, cap, o); l.set = o.set; at.set(key, l); this.lanes.push(l); } return l; };
+    const lane = (key, parent, parts, cap, o) => { let l = at.get(key); if (!l) { l = new Lane(parent, parts, cap, o); for (const m of l.meshes) m.name = key; l.set = o.set; at.set(key, l); this.lanes.push(l); } return l; };
     for (const k of names) {
       const { meshes, o } = kinds[k], vary = !!o.vary, st = vary ? stem(k) : k, first = vary ? kinds[st + '0'] ? st + '0' : k : k, cap = tally[k], all = vary ? total[st] : cap, leafy = m => m.alphaTest > 0, L = meshes.map(([g, m]) => copies(g, leafy(m))), Z = kinds[first].meshes.map(([g, m]) => copies(g, leafy(m))), color = o.tinted || list.some(h => h.name === k && h.color), far = m => swap.get(m) || m;
       const tri = q => L.reduce((s, l) => s + l[q].index.count / 3, 0), T = [tri(0), tri(1), tri(2)], few = Math.min(cap, 20), same1 = L.every(l => l[1] === l[0]) || (!vary && (T[0] - T[1]) * few < 9000), same2 = !vary && (L.every(l => l[2] === l[1]) || (T[1] - T[2]) * few < 9000), heavy = T[0] > 14000, odd = o.vary > 1 ? st + (+k.slice(st.length) % 2) : k, main = scene;

@@ -29,7 +29,7 @@ export function lite(geo, cell, keep = .82) {
 
 /* [near, middle, far, shadow] */
 const cache = new WeakMap();
-export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = geo.userData.mid || lite(geo, small ? .035 : .075), b = lite(a, small ? .075 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
+export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = geo.userData.mid || lite(geo, small ? .035 : .075), b = geo.userData.far || lite(a, small ? .075 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
 
 /* every crowd, so that shadows can use their light copies */
 export const CROWDS = new Set();
