@@ -113,7 +113,9 @@ export function initHud(G) {
   function rest(dt) {
     const s = S.coins + '|' + S.hp + '|' + S.tool + '|' + $('qt')?.textContent; if (s !== sum) { sum = s; wake(); }
     if (touch || G.mode !== 'surface' || G.paused || body.contains('fight') || body.contains('building') || S.hp < G.maxHp() * .6) return wake();
-    still += dt; if (!calm && still > (S.tool === 'staff' ? 7 : 14)) { calm = true; body.add('calm'); body.toggle('newcomer', !/Day ([2-9]|\d\d)/.test($('dayn').textContent)); }
+    still += dt; const walks = (player.go || 0) > .3; if (use.classList.contains('quiet') !== (/Build on your land/.test(label || '') && (walks || calm))) use.classList.toggle('quiet');
+    /* the island comes first: a few steps, and everything that is not needed steps back. A key, a coin, a wound, a new task or a pointer at the edge brings it back */
+    if (!calm && still > (walks ? 1.6 : 4.5) + (S.tool === 'staff' ? 0 : 3)) { calm = true; body.add('calm'); body.toggle('newcomer', !/Day ([2-9]|\d\d)/.test($('dayn').textContent)); }
   }
   let talking = false, zoneT = 0;
   function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } rest(dt); prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }

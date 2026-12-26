@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { MB, C, L, rng, noise, mixc, tint, lerp, clamp, smooth } from './mb.js';
 import { CELL, cellUV } from './tex.js';
 import { surf } from './gfx.js';
-import { bentTree, shrub, plume, lilies, stars, dock, sedge, boulder, oldMaple, ropePost, rope, moonbell } from './nature.js';
+import { bentTree, shrub, plume, lilies, stars, dock, sedge, boulder, oldMaple, ropePost, rope, moonbell, pineTree } from './nature.js';
 import { PAL, pair, Pen } from './brush.js';
 
 /* one leaf card: centre p, facing n, roll, size; normal comes from the crown so lighting is soft and round */
@@ -44,11 +44,7 @@ export function makeFlora(wood, stone) {
   const twig = surf('leaf', { nocut: true }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, leafM]]);
   for (let s = 0; s < 3; s++) {
     put('oak', bentTree(11 + s, 'oak', { hi: 1.12, sp: 1.05 })); put('maple', bentTree(31 + s, 'maple', { sp: 1.1 })); put('gold', bentTree(51 + s, 'gold', { hi: 1.1 })); put('sakura', bentTree(71 + s, 'sakura', { hi: .94, sp: 1.12 }));
-    /* firs: slim, tiers of boughs that hang a little, blue-green below and olive where the light lies */
-    tree('pine', 91 + s, (a, b, R) => { const H = 5.6 + R() * 1.9, P = new Pen(), k = R() * .5 - .25; P.fx = [0, 0, 1, .5]; P.tube([[0, -.4, 0, .26], [k * .2, .5, 0, .16], [k * .6, H * .5, 0, .10], [k, H, 0, .02]], PAL.bark, { nu: 7, nv: 8, rough: .3 }); a.pen = P;
-      for (let t = 0; t < 9; t++) { const f = t / 9, y = 1.15 + f * (H - 1.2), r = (1.62 * Math.pow(1 - f, .85) + .16) * (.9 + R() * .2), n = Math.round(12 - f * 6), cx = k * y / H; for (let i = 0; i < n; i++) { const g = i / n * 6.283 + t * 1.3 + R() * .35, nx = Math.cos(g), nz = Math.sin(g), l = r * (.85 + R() * .3), c = mixc([.36, .54, .43], [.66, .70, .42], clamp(f * .55 + R() * .5));
-        card(b, [cx + nx * l * .52, y - .12 - l * .12, nz * l * .52], [nx * .62, 1, nz * .62], [-nx, .42, -nz], 0, .62 * (1 - f * .3), l * 1.0 + .25, CELL.pine, [nx * .72, .66, nz * .72], c, .25 + f * .4, 1, 29); } }
-      for (const q of [0, 1.571]) card(b, [k, H + .05, 0], [Math.cos(q), .1, Math.sin(q)], [0, 1, 0], 0, .42, 1.0, CELL.pine, [0, 1, 0], [.60, .68, .44], .7, 1, 29); });
+    put('pine', pineTree(91 + s));
     tree('bamboo', 111 + s, (a, b, R) => { const [P, L] = canes(R); a.pen = P; for (const { at } of L) for (let k = 0; k < 15; k++) { const t = .40 + R() * .62, g = R() * 6.28, nx = Math.cos(g), nz = Math.sin(g), p = at(Math.min(1, t)), q = .38 + R() * .3; card(b, [p[0] + nx * q, p[1] - .05, p[2] + nz * q], [nx, .8, nz], [0, 1, 0], (R() - .5) * .8, 1.2, 1.2, CELL.bamboo, [nx * .6, .8, nz * .6], mixc([.44, .62, .42], [.80, .82, .45], clamp(t - .25 + R() * .4)), 1, lerp(.7, 1, t), 29); } });
     put('bush', shrub(131 + s, 'bush')); put('redbush', shrub(141 + s, 'redbush')); put('azalea', shrub(151 + s, 'azalea'));
     /* undergrowth: silver plumes, broad leaves, sedge */
