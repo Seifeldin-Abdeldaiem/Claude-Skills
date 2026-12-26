@@ -23,6 +23,14 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 - "The Two Hundred and Seventh Lamp" is one story in ten short chapters. It starts at Shio's lighthouse after three customers served and three neighbours met. Progress is each player's own and is kept in the journal under Story.
 - A few nights have something slightly wrong in them, at most two small events a night. `S.spook = false` turns all of them off and the story still works from start to end.
 
+## The cooking journey
+
+- Fifteen dishes in five tiers. You start with three; the rest are taught by neighbours who like you, wait on a stump in a beautiful place (High Windmill, Bamboo Hot Spring, Old Row Orchard, Shepherd's Fire), or lie in the Gloamwood. The last one closes the long story.
+- Every new dish is made by hand at its own place in the kitchen: pinch, pound, roll, pull, stir, turn, steam, bake. A good one counts as practice: 4 for bronze (easier timing), 14 for silver (a second portion), 32 for gold (your own garnish, better pay).
+- Five kitchen tools from the smith, one at a time: knife, griddle, copper pot, steamer, stone oven. Each stands in the kitchen afterwards and opens dishes.
+- Five stars. Feed enough guests and a special guest announces the evening: Tome, Captain Oda, Madam Plume, Old Goro, then the whole street. Serve the wish well and the star flies up to the counter. Each star changes the hall and the street front, and brings more guests.
+- The recipe book lies on the counter. One next step stands in the journal, the ledger and the corner of the screen.
+
 ## The Gloamwood and the witch
 
 - The Gloamwood is a dark wood west of the city, entered through an arch off the forest road. It uses the cave's combat with its own layout and foes, and gets darker towards the far end. Level ids: below 500 are Hollow floors, 500 and up the wood, 700 and up its heart.
@@ -93,6 +101,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - `hounds.js`, `dogs.js` the three dogs: models and movement; timetable, friendship, small scenes.
 - `story.js` every word and step of the long story, `tale.js` runs it. `eerie.js` the small wrong things. `evening.js` what townspeople do together, rain, going home, what they remember of last night, placed sounds.
 - `inside.js` interiors, cooking, guests, the business and decorating. `decor.js` furniture and rooms. `food.js` dishes and the kitchen. `syrup.js` the viscous syrup simulation and hotcakes.
+- `cookery.js` facts and sums of the cooking journey (dishes, tools, stars, practice, next step, mender, `cookery` for other files, `SOLD` for shops). `stove.js` the hand steps. `kitchenware.js` tools, stars and props. `plates.js` dish models. `starnight.js` star evenings. `cookbook.js` lessons, pages, recipe book, board. `frontage.js` the eatery from the street.
 - `shops.js` counters, keepers, errands and what the goods do. `shopdata.js` every word and price. `shopfronts.js` the models and where they stand, `shopkit.js` the parts they are made of, `marks.js` the drawn signs, `goods.js` icons, lantern papers and dyes.
 - `night.js` tonight's three wishes, stamps and gifts. `fest.js` the four festival nights and their games. `odd.js`, `curios.js`, `uggs.js` ten hidden oddities and their models. `places.js` where the booth, the boots and the rest stand.
 - `trip.js` one trip into the Hollow: the purse and the spring. `feel.js` speed, arcs, skids and dash, which prompt wins, holding E to gather.
