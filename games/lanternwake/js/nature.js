@@ -5,8 +5,8 @@ import { cellUV, CELL } from './tex.js';
 
 export const LEAVES = {
   maple: [pair('#f59a4d', '#8d3f50'), pair('#fdc067', '#a9544d'), pair('#dc6640', '#6b2f4a')], gold: [pair('#f0c558', '#8f6a48'), pair('#fbdc83', '#a88152'), pair('#d79a45', '#76504a')],
-  oak: [pair('#a9b45c', '#3f5f55'), pair('#cdc870', '#5a7758'), pair('#7f9a55', '#2f4c50')], sakura: [pair('#f4b3b4', '#94648c'), pair('#ffd6c6', '#b07f98'), pair('#e08f9f', '#784a78')],
-  bush: [pair('#9aac58', '#39584f'), pair('#bcc06a', '#527056'), pair('#75914f', '#2b484c')], redbush: [pair('#e5814a', '#7d3a4c'), pair('#f5a95c', '#9a4b4c'), pair('#c25a40', '#5e2a46')], azalea: [pair('#f2a3a8', '#8a5880'), pair('#ffc9bf', '#a8738c'), pair('#d97f93', '#6f4470')],
+  oak: [pair('#a9b45c', '#3f5f55'), pair('#cdc870', '#5a7758'), pair('#7f9a55', '#2f4c50')], sakura: [pair('#f7bfa9', '#94648c'), pair('#ffdcc0', '#b07f98'), pair('#e99b8b', '#784a78')],
+  bush: [pair('#9aac58', '#39584f'), pair('#bcc06a', '#527056'), pair('#75914f', '#2b484c')], redbush: [pair('#e5814a', '#7d3a4c'), pair('#f5a95c', '#9a4b4c'), pair('#c25a40', '#5e2a46')], azalea: [pair('#f0a08e', '#8a5880'), pair('#ffcbb0', '#a8738c'), pair('#d97c74', '#6f4470')],
 };
 /* leaves in brushfuls round a few cushions; the light treats each cushion as one soft form */
 function cushions(B, R, L, dens = 95, size = .34, wind = 1, scale = 1) {
@@ -29,8 +29,8 @@ export const shrub = (seed, kind) => { const R = rng(seed * 311 + 5), B = [[0, .
 /* one blade as a flat strip that bends over */
 const strip = (P, x, z, a, l, w, bend, c, sway = .5, n = 4) => P.sheet(1, n, (u, v) => [x + sin(a) * l * v * bend + (u - .5) * w * (1 - v * .9) * cos(a), l * (1.25 * v - .75 * bend * v * v), z + cos(a) * l * v * bend - (u - .5) * w * (1 - v * .9) * sin(a)], c, { nor: () => [0, 1, 0], fx: (u, v) => [v * v * sway, 0, 1, .2] });
 export function plume(seed) {
-  const P = new Pen(), R = rng(seed + 31); for (let k = 0; k < 4; k++) { const x = (R() - .5) * .7, z = (R() - .5) * .7, h = .85 + R() * .5, a = .9 + (R() - .5) * 1.2, b = .2 + R() * .22, T = [x + sin(a) * b, h, z + cos(a) * b]; P.tube([[x, 0, z, .009], [x + sin(a) * b * .25, h * .5, z + cos(a) * b * .25, .008], [...T, .005]], PAL.straw, { nu: 3, nv: 3, cap: false, fx: (u, v) => [v * v * .7, 0, 1, .3] });
-    for (let i = 0; i < 8; i++) { const t = i / 8, A = a + (R() - .5) * 2.6, l = (.30 - .15 * t) * (.8 + R() * .5), x0 = T[0] + sin(a) * t * .16, y0 = T[1] - .05 + t * .22, z0 = T[2] + cos(a) * t * .16; P.sheet(1, 2, (u, v) => [x0 + sin(A) * l * v * .75 + (u - .5) * .060 * sin(v * 3 + .15) * cos(A), y0 + l * (.55 * v - .85 * v * v) + .05 * v, z0 + cos(A) * l * v * .75 - (u - .5) * .060 * sin(v * 3 + .15) * sin(A)], PAL.plume, { nor: () => [0, .5, .86], fx: (u, v) => [.7 + v * .35, 0, 1.5, .5] }); }
+  const P = new Pen(), R = rng(seed + 31); for (let k = 0; k < 3; k++) { const x = (R() - .5) * .7, z = (R() - .5) * .7, h = .85 + R() * .5, a = .9 + (R() - .5) * 1.2, b = .2 + R() * .22, T = [x + sin(a) * b, h, z + cos(a) * b]; P.tube([[x, 0, z, .009], [x + sin(a) * b * .25, h * .5, z + cos(a) * b * .25, .008], [...T, .005]], PAL.straw, { nu: 3, nv: 3, cap: false, fx: (u, v) => [v * v * .7, 0, 1, .3] });
+    for (let i = 0; i < 14; i++) { const t = i / 14, A = a + (R() - .5) * 2.6, l = (.30 - .15 * t) * (.8 + R() * .5), x0 = T[0] + sin(a) * t * .16, y0 = T[1] - .05 + t * .22, z0 = T[2] + cos(a) * t * .16; P.sheet(1, 3, (u, v) => [x0 + sin(A) * l * v * .75 + (u - .5) * .030 * sin(v * 3 + .15) * cos(A), y0 + l * (.55 * v - .85 * v * v) + .05 * v, z0 + cos(A) * l * v * .75 - (u - .5) * .030 * sin(v * 3 + .15) * sin(A)], PAL.plume, { nor: () => [0, .5, .86], fx: (u, v) => [.7 + v * .35, 0, 1.5, .5] }); }
     for (let i = 0; i < 4; i++) strip(P, x, z, R() * 6.283, h * (.6 + R() * .3), .034, .55, R() < .5 ? PAL.straw : PAL.deep); } return P.geo(1);
 }
 export function lilies(seed, n = 6) {
@@ -43,4 +43,4 @@ export function stars(seed, cols, n = 13, sp = .72) {
 /* broad leaves close to the ground */
 export function dock(seed) { const P = new Pen(), R = rng(seed + 400); for (let i = 0; i < 9; i++) { const a = i * 2.4 + R() * .5, l = .34 + R() * .34, w = .13 + R() * .06, c = [PAL.deep, PAL.grass, LEAVES.oak[0]][R() * 3 | 0]; P.sheet(2, 3, (u, v) => [sin(a) * l * v * .8 + (u - .5) * w * sin(v * 2.7 + .25) * cos(a), l * (1.0 * v - .72 * v * v) + abs(u - .5) * .05, cos(a) * l * v * .8 - (u - .5) * w * sin(v * 2.7 + .25) * sin(a)], c, { nor: () => [sin(a) * .3, .9, cos(a) * .3], fx: (u, v) => [v * .25, 0, 1, .2] }); } return P.geo(1); }
 export const sedge = seed => { const P = new Pen(), R = rng(seed + 900); for (let i = 0; i < 18; i++) strip(P, (R() - .5) * .3, (R() - .5) * .3, R() * 6.283, .5 + R() * .5, .030, .35 + R() * .35, [PAL.grass, PAL.straw, PAL.deep][R() * 3 | 0], .5, 3); return P.geo(1); };
-export const boulder = (seed, moss = .7) => { const P = new Pen(); P.fx = [0, 0, .7, .3]; P.rock(0, .1, 0, [.62, .50, .56], seed, PAL.stone, moss); return P.geo(); };
+export const boulder = (seed, moss = .7) => { const P = new Pen(); P.fx = [0, 0, .7, .3]; P.rock(0, .1, 0, [.60, .50, .56], seed, PAL.stone, moss, .60, 4); return P.geo(); };
