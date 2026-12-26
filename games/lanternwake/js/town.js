@@ -78,7 +78,7 @@ const WEEDS = [
   [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/], [-207.6, 83.5, .5, /^toro/],
 ];
 /* and a few things that stood in the way of a view are carried a few steps: from x z, to x z, how wide */
-const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.2, .5, .5, .16], [-61.5, -80.5, -62, -74.6, 1.4, 1.4, .8]];
+const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.2, .5, .5, .16], [-61.5, -80.5, -62, -74.6, 1.4, 1.4, .8], /* the waystone in the snow stood right before the hut */ [-8.5, -200.5, -4.5, -203.5, 1.4, 1.4, .8]];
 export function weed(K) {
   /* the one stone by the tide pools that could be split fills the lower corner of the picture there */ { const n = K.nodes, i = n.findIndex(q => q.handles.some(h => /^bluff/.test(h.name) && Math.hypot(h.m.elements[12] - 206.4, h.m.elements[14] - 151.8) < 1)); if (i >= 0) n.splice(i, 1); }
   const { B, hAt, shapes, solid, own, idx, lights, nodes, block, ways } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), at = [];
@@ -135,6 +135,8 @@ const MOVED = [
   [/^oak/, -25.0, 93.3, -28.8, 100.8, .3, 1.0], /* by the landing: a tree beside the water, not over the lens */
   [/^lamp/, 106.0, -46.4, 104.3, -49.4, 1.2, .5], /* it hung before the roof of the cottage behind it */
   [/^pots/, 48.9, -32.4, 48.7, -24.5, .3, .8], /* jars by the letter box */
+  [/^pine/, 6.5, -179.3, 1.0, -176.5, .3, 1.0], /* beside the long stairs in the snow: its boughs hung before the moon */
+  [/^pine/, -63.5, -164.8, -70.5, -163.0, .3, 1.0], /* by the Long White Fall: one bough hung in to the corner of the picture */
 ];
 export function move(K) {
   const { B, hAt, shapes, solid, own, idx, lights, nodes } = K, held = new Set(nodes.flatMap(n => n.handles));
