@@ -1,4 +1,5 @@
 /* Fighting in the Hollow: a three-swing chain, four abilities, target lock, dodging, levels, and everything that shows it on screen. */
+import { on } from './shops.js';
 import { U } from './gfx.js';
 import { D } from './decals.js';
 import { hits, rain } from './foes.js';
@@ -20,7 +21,7 @@ export function initFight(G) {
   const { S, player, decals, sparks, sfx, camera } = G, $ = id => document.getElementById(id), cds = [0, 0, 0, 0], bolts = [], wells = [], stars = [], later = [], fuses = [];
   let combo = 0, comboT = 0, want = null, target = null, locked = false, edge = 0, stop = 0, glow = 0, glowC = [1, .5, .2], barHtml = '', lastFoe = null, foeT = 0;
   S.xp ??= Math.min(2600, (S.kills || 0) * 5); S.lv ??= 1; while (S.lv < MAXLV && S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; }
-  const L = () => G.level, power = () => (13 + S.up.staff * 7 + (S.flags.trained ? 6 : 0)) * (1 + (S.lv - 1) * .055) * (G.level?.mod?.id === 'glass' ? 1.5 : 1), later_ = (t, f) => later.push({ t, f, l: L() });
+  const L = () => G.level, power = () => (13 + S.up.staff * 7 + (S.flags.trained ? 6 : 0)) * (1 + (S.lv - 1) * .055) * (G.level?.mod?.id === 'glass' ? 1.5 : 1) * (on(S, 'fire') ? 1.2 : 1), later_ = (t, f) => later.push({ t, f, l: L() });
   const near = (o, r) => hyp(o.x - player.x, o.z - player.z) < r;
 
   /* ---- numbers and bars over heads ---- */
@@ -49,7 +50,7 @@ export function initFight(G) {
     const l = L(); if (!l || !l.zombies.includes(z)) return; const block = guarded(z), nap = z.state === 'idle', sure = edge > 0 || (nap && l.mod?.id === 'sleep'); if (block) { if (!heavy) { mul *= .12; kx *= .15; kz *= .15; } else mul *= .7; } const crit = (sure && (!block || heavy)) || (!block || heavy) && Math.random() < .08 + (G.pet('gold') ? .05 : 0) + (S.stamps >= 20 ? .05 : 0); if (sure) edge = 0; const n = Math.max(1, Math.round(power() * mul * (G.pet('ember') ? 1.12 : 1) * (.92 + Math.random() * .16) * (crit ? 1.9 : 1))), h = z.t.scale * 1.1 + (z.type === 'wisp' ? .4 : 0);
     say(z.x, h + .5, z.z, n, crit ? 'crit' : heavy ? 'big' : ''); decals.play(D.star, z.x, h * .85, z.z, crit ? 1.25 : heavy ? 1 : .72, crit ? 0xffe27a : c, crit ? .26 : .19, Math.random() * 1.57); if (crit || heavy) decals.play(D.ring, z.x, .15, z.z, 1.5 * z.t.scale, crit ? 0xffd860 : c, .32); sparks.burst(z.x, h * .85, z.z, c, crit ? 16 : 9, crit ? 7 : 5, .32, .15, 9);
     if (block) { const a = z.ry, sx = z.x + Math.sin(a) * .6, sz = z.z + Math.cos(a) * .6; sparks.burst(sx, .9, sz, 0xffe6b0, heavy ? 30 : 12, heavy ? 7 : 4.5, .35, .12, 7); if (heavy) { sfx.slam(); say(z.x, h + 1.0, z.z, 'Guard broken', 'note'); decals.play(D.ring, z.x, .15, z.z, 2.6, 0xffe0a0, .4); } else { sfx.parry(); if ((clinkT -= 1) < 0) { clinkT = 2; say(z.x, h + 1.0, z.z, 'Blocked', 'pal'); } } }
-    sfx.hit(heavy || crit ? 1 : .55, crit, S.arm, z.type); G.shake(crit ? .20 : heavy ? .15 : .07); stop = Math.max(stop, crit || heavy ? .075 : .035); lastFoe = z; foeT = 5; z.flash = .1; if (z.state === 'idle') z.state = 'chase'; if (G.pet('frost')) z.slowT = 1.6; if (fx) chill(z, fx);
+    sfx.hit(heavy || crit ? 1 : .55, crit, S.arm, z.type); G.shake(crit ? .20 : heavy ? .15 : .07); stop = Math.max(stop, crit || heavy ? .070 : .042); lastFoe = z; foeT = 5; z.flash = .1; if (z.state === 'idle') z.state = 'chase'; if (G.pet('frost')) z.slowT = 1.6; if (fx) chill(z, fx);
     if (l.slave) told.push([z.id, n, +kx.toFixed(1), +kz.toFixed(1), (heavy ? 1 : 0) | fx << 1]); else land(z, n, kx, kz, heavy);
   }
   const flush = () => { while (told.length) G.act('h', told.splice(0, 10)); };
@@ -122,7 +123,7 @@ export function initFight(G) {
     for (let i = wells.length - 1; i >= 0; i--) { const w = wells[i]; w.t += dt; if (w.t > w.d) { wells.splice(i, 1); continue; } decals.hold(D.well, w.x, .13, w.z, 3.5, 0x86e8ff, w.t / w.d); for (const z of l.zombies) if (hyp(z.x - w.x, z.z - w.z) < 3.5) z.slowT = .2; if ((w.tick -= dt) < 0) { w.tick = .8; if (near(w, 3.5) && S.hp > 0 && S.hp < G.maxHp()) { const n = Math.min(Math.round(G.maxHp() * .055), Math.ceil(G.maxHp() - S.hp)); S.hp += n; say(player.x, 2.3, player.z, '+' + n, 'heal'); G.hud(); } sparks.burst(w.x + (Math.random() - .5) * 5, .3, w.z + (Math.random() - .5) * 5, 0x9fefff, 3, .6, 1.2, .13, -1.4); } }
     for (let i = stars.length - 1; i >= 0; i--) { const s = stars[i]; s.t += dt; const k = s.t / .75; if (k < 1) { decals.hold(D.disc, s.x, .13, s.z, 3.6, 0xc9a2ff, k); decals.hold(D.orb, s.x + (1 - k) * 3, 1 + (1 - k) * 11, s.z - (1 - k) * 2, .7 + k * .5, 0xd8b8ff); continue; } stars.splice(i, 1); decals.play(D.beam, s.x, 0, s.z, 3.4, 0xcfa8ff, .55); decals.play(D.ring, s.x, .15, s.z, 5.2, 0xd8b8ff, .6); decals.play(D.ring, s.x, .16, s.z, 3.2, 0xffffff, .35); decals.play(D.star, s.x, 1.1, s.z, 2, 0xe4d0ff, .28); sparks.burst(s.x, .6, s.z, 0xd8b8ff, 60, 9, .8, .2, 9); sfx.star(); G.shake(.42); light([.75, .55, 1], 1.8);
       if (s.mine) { for (const z of [...l.zombies]) { const d = hyp(z.x - s.x, z.z - s.z) || 1; if (d < 3.7 + z.t.scale * .3) hit(z, 4.2, (z.x - s.x) / d * 13, (z.z - s.z) / d * 13, true, 0xd8b8ff); } G.chip(o => hyp(o.x - s.x, o.z - s.z) < 3.8); flush(); } }
-    for (const s of l.shots) { decals.hold(D.orb, s.x, 1, s.z, .5, s.mine ? 0xffe27a : 0xff5a2a); if (s.mine) { const z = l.zombies.find(q => hyp(q.x - s.x, q.z - s.z) < .6 + q.t.scale * .4); if (z) { s.life = 0; hit(z, 2.2, s.vx * .5, s.vz * .5, true); flush(); } } }
+    for (const s of l.shots) { { /* spat in an arc: up a little, then down */ const e = Math.max(0, 1 - s.life / 2.2); s.y = s.mine ? 1 : .95 + .55 * Math.sin(Math.min(1, e * 1.7) * 3.14) - .35 * e; } decals.hold(D.orb, s.x, s.y, s.z, .5, s.mine ? 0xffe27a : 0xff5a2a); if (s.mine) { const z = l.zombies.find(q => hyp(q.x - s.x, q.z - s.z) < .6 + q.t.scale * .4); if (z) { s.life = 0; hit(z, 2.2, s.vx * .5, s.vz * .5, true); flush(); } } }
   }
   /* the ground shows where each blow will land, filling up as it comes */
   function warnings() {

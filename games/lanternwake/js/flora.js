@@ -1,4 +1,6 @@
 /* Trees with real leaf-cluster cards and rounded crown normals, plus grass, ferns, reeds, rocks. */
+import { pads } from './fieldwares.js';
+import { reeds, ricePlant, canes } from './leafwares.js';
 import * as THREE from 'three';
 import { MB, C, L, rng, noise, mixc, tint, lerp, clamp, smooth } from './mb.js';
 import { CELL, cellUV } from './tex.js';
@@ -36,39 +38,35 @@ function trunk(mb, h, r, lean, R, col = 0x6b4a34, limbs = []) {
   const e = pts[5]; for (const b of limbs) mb.tube([e, [lerp(e[0], b[0], .5), lerp(e[1], b[1], .35), lerp(e[2], b[2], .5)], [b[0], b[1], b[2]]], t => r * (.6 - .42 * t), C(col), L.bark, 6);
 }
 const S = {};
-export function makeFlora(wood, stone) {
+export function makeFlora(wood, stone, block = stone) {
   const leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true, low: true });
   const out = {}, tree = (name, seed, f) => { const R = rng(seed), a = new MB(seed), b = new MB(seed); f(a, b, R); (out[name] ??= []).push([[(a.pen || a).geo(), wood], [b.geo(), leafM]]); };
   const twig = surf('leaf', { nocut: true }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, leafM]]);
   for (let s = 0; s < 3; s++) {
     put('oak', bentTree(11 + s, 'oak', { hi: 1.12, sp: 1.05 })); put('maple', bentTree(31 + s, 'maple', { sp: 1.1 })); put('gold', bentTree(51 + s, 'gold', { hi: 1.1 })); put('sakura', bentTree(71 + s, 'sakura', { hi: .94, sp: 1.12 }));
     put('pine', pineTree(91 + s));
-    tree('bamboo', 111 + s, (a, b, R) => { for (let i = 0; i < 5; i++) { const x = (R() - .5) * 1.5, z = (R() - .5) * 1.5, h = 6 + R() * 3, lx = (R() - .5) * 1.6, lz = (R() - .5) * 1.6, pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([x + lx * t * t, t * h - .2, z + lz * t * t]); }
-      a.tube(pts, t => .085 * (1.1 - t * .6), mixc(C(0x5c7a34), C(0x9aa84e), R()), L.plain, 7); for (let k = 1; k < 9; k++) { const p = pts[Math.min(8, k)]; a.cyl(p[0], p[1] - .02, p[2], .1 - k * .005, .1 - k * .005, .045, C(0xb8b070), L.plain, { seg: 7 }); }
-      for (let k = 0; k < 13; k++) { const t = .42 + R() * .6, g = R() * 6.28, nx = Math.cos(g), nz = Math.sin(g); card(b, [x + lx * t * t + nx * .5, t * h, z + lz * t * t + nz * .5], [nx, .7, nz], [0, 1, 0], (R() - .5) * .8, 1.15, 1.15, CELL.bamboo, [nx * .6, .8, nz * .6], mixc(C(0x2c4a1c), C(0xa3bf52), clamp(t - .3 + R() * .3)), 1, lerp(.55, 1, t)); } } });
+    tree('bamboo', 111 + s, (a, b, R) => { const [P, L] = canes(R); a.pen = P; for (const { at } of L) for (let k = 0; k < 15; k++) { const t = .40 + R() * .62, g = R() * 6.28, nx = Math.cos(g), nz = Math.sin(g), p = at(Math.min(1, t)), q = .38 + R() * .3; card(b, [p[0] + nx * q, p[1] - .05, p[2] + nz * q], [nx, .8, nz], [0, 1, 0], (R() - .5) * .8, 1.2, 1.2, CELL.bamboo, [nx * .6, .8, nz * .6], mixc([.44, .62, .42], [.80, .82, .45], clamp(t - .25 + R() * .4)), 1, lerp(.7, 1, t), 29); } });
     put('bush', shrub(131 + s, 'bush')); put('redbush', shrub(141 + s, 'redbush')); put('azalea', shrub(151 + s, 'azalea'));
     /* undergrowth: silver plumes, broad leaves, sedge */
     (out.fern ??= []).push([[s === 0 ? plume(161) : s === 1 ? dock(161) : sedge(161), twig]]);
   }
   /* what hangs over the edge of a cliff: strands of leaves, long and short */
-  for (let s = 0; s < 2; s++) tree('vine', 171 + s, (a, b, R) => { a.ball(0, 0, 0, .04, .04, .04, 0x3a2a1c, L.bark, { n: 3, seg: 4 }); for (let i = 0; i < 9; i++) { const x = (i - 4) * .26 + (R() - .5) * .16, l = .5 + R() * (i % 3 ? .7 : 1.5), n = Math.ceil(l / .24); for (let k = 0; k <= n; k++) { const f = k / n, y = .12 - f * l, z = .10 + Math.sin(f * 2.4) * .10 + (R() - .5) * .08; card(b, [x + (R() - .5) * .12, y, z], [(R() - .5) * .8, .35, 1], [0, 1, 0], R() * 6.28, lerp(.44, .26, f), lerp(.44, .26, f), CELL.ivy, [(R() - .5) * .5, .55, .75], mixc(C(0x1c5a2c), C([0x8fc844, 0xb8c848][s]), clamp(1 - f * .7 + (R() - .5) * .4)), .2 + f * .8, lerp(1, .7, f)); } } });
+  for (let s = 0; s < 2; s++) tree('vine', 171 + s, (a, b, R) => { a.pen = new Pen(); a.pen.rock(0, 0, 0, [.03, .03, .03], 1, PAL.bark, 0, .9, 0); for (let i = 0; i < 9; i++) { const x = (i - 4) * .26 + (R() - .5) * .16, l = .5 + R() * (i % 3 ? .7 : 1.5), n = Math.ceil(l / .24); for (let k = 0; k <= n; k++) { const f = k / n, y = .12 - f * l, z = .10 + Math.sin(f * 2.4) * .10 + (R() - .5) * .08; card(b, [x + (R() - .5) * .12, y, z], [(R() - .5) * .8, .35, 1], [0, 1, 0], R() * 6.28, lerp(.44, .26, f), lerp(.44, .26, f), CELL.ivy, [(R() - .5) * .5, .55, .75], mixc([.36, .55, .42], [[.68, .76, .40], [.80, .74, .42]][s], clamp(1 - f * .7 + (R() - .5) * .4)), .2 + f * .8, lerp(1, .8, f), 29); } } });
   /* grass tuft, blades with curved tips */
   const blade = (mb, x, z, a, h, w, bend, c0, c1) => { const dx = Math.cos(a), dz = Math.sin(a); let p = null; for (let k = 0; k <= 3; k++) { const f = k / 3, ww = w * (1 - f * f), y = h * f * (1 - f * .15), o = bend * f * f, cl = mixc(c0, c1, f); const id = [-1, 1].map(q => mb.vert(x + dx * o - dz * ww * q, y, z + dz * o + dx * ww * q, dx * .25, 1, dz * .25, 0, 0, cl, 0, 0, f * f * 1.1, lerp(.55, 1.08, f))); if (p) mb.ix.push(p[0], p[1], id[0], p[1], id[1], id[0]); p = id; } };
   const tuft1 = (seed, n, h, sp, c0, c1, w) => { const m = new MB(seed), R = rng(seed); for (let i = 0; i < n; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * sp; blade(m, Math.cos(a) * d, Math.sin(a) * d, a + (R() - .5), h * (.62 + R() * .55), w * (.8 + R() * .5), .10 + R() * .34, c0, mixc(c1, tint(c1, 1.5), R() * .5)); } return m.geo(); };
   /* near: many fine blades. Further off fewer and wider ones with fewer bends: five triangles a blade, then three, then one */
   const tuft = (seed, n, h, sp, c0, c1, w = .022) => { const g = tuft1(seed, n, h, sp, c0, c1, w), i0 = []; for (let b = 0; b < n; b++) for (const i of [0, 1, 4, 1, 5, 4, 4, 5, 6]) i0.push(b * 8 + i); g.setIndex(i0); g.userData.blades = [[[0, 1, 4, 1, 5, 4, 4, 5, 6], .80, 1.2], [[0, 1, 6], .40, 2.7]].map(([t, q, k]) => { const c = Math.max(4, Math.round(n * q)), f = tuft1(seed, c, h, sp, c0, c1, w * k), ix = []; for (let b = 0; b < c; b++) for (const i of t) ix.push(b * 8 + i); f.setIndex(ix); return f; }); return g; };
   out.grass = [[[tuft(1, 34, .33, .52, C(0x123a14), C(0x6fa02a), .0155), grassM]], [[tuft(2, 28, .46, .46, C(0x123a14), C(0x8fae34), .015), grassM]]];
-  out.reed = [[[tuft(3, 12, 1.5, .3, C(0x24351a), C(0x8f9c4c), .028), grassM]]];
-  const rice = new MB(4), RR = rng(4); for (let i = 0; i < 26; i++) { const a = RR() * 6.28, d = Math.sqrt(RR()) * .42; blade(rice, Math.cos(a) * d, Math.sin(a) * d, a, .7 + RR() * .25, .026, .22, C(0x4a5a1c), C(0xe0bb4e)); }
-  out.rice = [[[rice.geo(), grassM]]];
+  out.reed = [[[reeds(), cover]]];
+  out.rice = [[[ricePlant(), cover]]];
   put('oldmaple', oldMaple()); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
   /* red lilies stand in clumps; small stars, white and yellow, lie scattered between them */
   out.flower = [[[stars(7, [PAL.cream, PAL.cream, pair('#e9cdf0', '#8f78a8')]), cover]], [[stars(8, [pair('#ffd873', '#a87a5c'), PAL.cream, pair('#ffb58a', '#a8646c')]), cover]], [[lilies(3), cover]]];
-  const lily = new MB(9), LR = rng(9); for (let i = 0; i < 6; i++) { const s = .5 + LR() * .5; card(lily, [(LR() - .5) * 2.6, .04 + i * .004, (LR() - .5) * 2.6], [0, 1, 0], [1, 0, 0], LR() * 6.28, s, s, CELL.lily, [0, 1, 0], mixc(C(0x2c5a34), C(0x5f8a3a), LR()), 0); }
-  out.lily = [[[lily.geo(), cover]]];
+  out.lily = [[[pads(), wood]]];
   out.herb = [[[moonbell(12), cover]]];
   /* chiselled rocks */
-  const rockM = stone; out.rock = [];
+  const rockM = block; out.rock = [];
   for (let s = 0; s < 5; s++) out.rock.push([[boulder(200 + s, s < 3 ? .8 : .3), rockM]]);
   out.mats = { leafM, wood, grassM, rockM, herbM: stone, cover };
   return out;

@@ -1,7 +1,7 @@
 /* What a walker comes across beside the long roads: a cart, a wayside shrine, a tent, a wall that somebody built and nobody mended.
    Then the walk along every new road that sets them out, with trees close by, and the stone that dresses every cliff. */
 import { MB, C, L, rng, noise, clamp, smooth, lerp, tint } from './mb.js';
-import { chunk, face, heap } from './rocks.js';
+import { chunk, face, heap, rib } from './rocks.js';
 import { T, H, N, LAND, riverX } from './ground.js';
 import { PATHS, POURS } from './lands.js';
 import { SPOTS } from './spots.js';
@@ -51,7 +51,7 @@ const GROW = {
 
 export function dress(K, { big, white }) {
   const { B, F, kind, hAt, slope, get, idx, solid, inside, roadDist, landAt, solidM, light, shade, block, shape, free } = K, R = rng(4177), pick = l => l[R() * l.length | 0], jit = (a = .4, b = .22) => { const v = 1 - a / 2 + R() * a, w = (R() - .5) * b; return [v * (1 + w), v, v * (1 - w)]; };
-  for (const [k, f] of Object.entries(MODELS)) kind(k, geo(1600 + k.length * 7 + k.charCodeAt(0), f)); [0, 1, 2, 3].forEach(k => kind('face' + k, face(k), solidM, { tinted: true })); [0, 1].forEach(k => kind('heap' + k, heap(k), solidM, { tinted: true }));
+  for (const [k, f] of Object.entries(MODELS)) kind(k, geo(1600 + k.length * 7 + k.charCodeAt(0), f)); [0, 1, 2, 3].forEach(k => kind('face' + k, face(k), F.mats.rockM, { tinted: true })); [0, 1].forEach(k => kind('heap' + k, heap(k), F.mats.rockM, { tinted: true })); [0, 1, 2].forEach(k => kind('rib' + k, rib(k), F.mats.rockM, { tinted: true }));
   const name = k => F[k] ? k + (R() * F[k].length | 0) : k === 'palm' ? 'palm' + (R() * 3 | 0) : k, quiet = (x, z, r = 121) => { for (const s of SPOTS) if ((x - s.x) ** 2 + (z - s.z) ** 2 < r) return false; return true; };
   const put = (k, x, z, s = 1, ry = R() * 6.283, c = null, dy = 0) => B.add(name(k), x, hAt(x, z) + dy, z, s, ry, F[k] && !c ? jit() : c), snowy = (x, z) => z < -128 && white(x, z) > .4;
 
@@ -60,12 +60,17 @@ export function dress(K, { big, white }) {
   const cells = []; for (let j = 5; j < N - 5; j++) for (let i = 5; i < N - 5; i++) { const x = i - H + .5, z = j - H + .5; if (Math.abs(x + 2) < 56 && Math.abs(z) < 50) continue; if (slope(x, z) > .92) cells.push(j * N + i); }
   for (let i = cells.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0, t = cells[i]; cells[i] = cells[j]; cells[j] = t; }
   const g0 = (x, z) => noise(x * .16 + 5, z * .16) > .5, grid = new Map(), G = 4, gk = (x, z) => Math.floor(x / G) * 4096 + Math.floor(z / G);
+  /* high walls first get their ribs, with room between them for snow, scree and grass to run down */
+  const ribs = [], wall = (x, z) => { let dx = hAt(x - 1.2, z) - hAt(x + 1.2, z), dz = hAt(x, z - 1.2) - hAt(x, z + 1.2); const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let f = 0, u = 0; while (f < 14 && hAt(x + dx * (f + .5), z + dz * (f + .5)) < hAt(x + dx * f, z + dz * f) - .16) f += .5; while (u < 14 && hAt(x - dx * (u + .5), z - dz * (u + .5)) > hAt(x - dx * u, z - dz * u) + .16) u += .5; return { dx, dz, f, u, y0: hAt(x + dx * f, z + dz * f), y1: hAt(x - dx * u, z - dz * u) }; };
+  for (const q of cells) { const x = q % N - H + .5, z = (q / N | 0) - H + .5; if (roadDist(x, z) < 5 || hAt(x, z) < .4 || POURS.some(p => Math.abs(x - p[0]) < p[1] + (p[0] > 90 ? 7.5 : 2) && Math.abs(z - p[2]) < 24) || Math.hypot(x - 76, z + 76) < 16) continue; const w = wall(x, z), D = w.y1 - w.y0; if (D < 6.5) continue; const bx = x + w.dx * (w.f - 1.6), bz = z + w.dz * (w.f - 1.6), s0 = clamp(D * .115, .72, landAt(x, z) === 'snow' ? 2.2 : 1.25), tier = 6.6 * s0 + 3 * noise(x * .05, z * .05); let yb = w.y0 - .3; if (D > 13 && hAt(x, z) - w.y0 > 5 * s0) yb = hAt(x, z) - 1.4 * s0; const px = yb > w.y0 ? x : bx, pz = yb > w.y0 ? z : bz; if (roadDist(px, pz) < 4.4 || ribs.some(p => Math.hypot(p.x - px, p.z - pz) < tier)) continue;
+    const s = s0 * (.80 + R() * .4), g = POURS.some(p => p[0] > 90 && Math.hypot(px - p[0], pz - p[2]) < 34) ? 'copper' : landAt(px + w.dx * 3, pz + w.dz * 3), hu = HUES[g], v = .88 + R() * .18; ribs.push({ x: px, z: pz, s }); const up = yb > w.y0; B.add('rib' + (R() * 3 | 0), px - w.dx * s * (up ? 1.1 : .3), yb - (up ? 1.5 * s : 0), pz - w.dz * s * (up ? 1.1 : .3), [s * (.9 + R() * .3), s * (.85 + R() * .4), s], Math.atan2(w.dx, w.dz) + (R() - .5) * .5, hu.map(c => c * v)); shape(px, pz, 0, 0, 1.9 * s); }
+  const byRib = (x, z) => ribs.some(p => Math.hypot(p.x - x, p.z - z) < 4.6 * p.s);
   for (const q of cells) {
     const x = q % N - H + .2 + R() * .6, z = (q / N | 0) - H + .2 + R() * .6, h = hAt(x, z); if (h < -.3 || roadDist(x, z) < 2.7 || POURS.some(p => Math.abs(x - p[0]) < p[1] - 1 && Math.abs(z - p[2]) < 14) || Math.hypot(x - 76, z + 76) < 12) continue;
     let dx = hAt(x - .6, z) - hAt(x + .6, z), dz = hAt(x, z - .6) - hAt(x, z + .6); const l = Math.hypot(dx, dz); if (l < .5) continue; dx /= l; dz /= l;
     let f = 0, u = 0; while (f < 9 && hAt(x + dx * (f + .5), z + dz * (f + .5)) < hAt(x + dx * f, z + dz * f) - .22) f += .5; while (u < 9 && hAt(x - dx * (u + .5), z - dz * (u + .5)) > hAt(x - dx * u, z - dz * u) + .22) u += .5;
-    const y0 = hAt(x + dx * f, z + dz * f), y1 = hAt(x - dx * u, z - dz * u), D = y1 - y0; if (D < .9) continue;
-    const vary = R(), wide = vary < .20 ? 1.45 : vary > .74 ? .82 : 1, s = clamp(.50 + D * .10, .58, D > 7 ? 1.95 : 1.3) * (vary < .20 ? 1.28 + R() * .35 : vary > .74 ? .56 + R() * .2 : .84 + R() * .36), top = s * 2.0; if (vary > .97) continue; let y = Math.round((h - top * .45) / 1.05) * 1.05 + (R() - .5) * (g0(x, z) ? .62 : .34); if (y + top > y1 + .4) y = y1 + .4 - top * (.92 + R() * .12); if (y < y0 - .5) y = y0 - .4;
+    const y0 = hAt(x + dx * f, z + dz * f), y1 = hAt(x - dx * u, z - dz * u), D = y1 - y0; if (D < .9 || (D > 6.5 && (landAt(x, z) === 'snow' || R() < .82 || !byRib(x, z))) || (landAt(x, z) === 'snow' && R() < .7)) continue;
+    const vary = R(), wide = vary < .20 ? 1.45 : vary > .74 ? .82 : 1, s = clamp(.50 + D * .10, .58, 1.3) * (vary < .20 ? 1.28 + R() * .35 : vary > .74 ? .56 + R() * .2 : .84 + R() * .36), top = s * 2.0; if (vary > .97) continue; let y = Math.round((h - top * .45) / 1.05) * 1.05 + (R() - .5) * (g0(x, z) ? .62 : .34); if (y + top > y1 + .4) y = y1 + .4 - top * (.92 + R() * .12); if (y < y0 - .5) y = y0 - .4;
     let ok = true; const gi = Math.floor(x / G), gj = Math.floor(z / G); for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) { const L0 = grid.get((gi + a) * 4096 + gj + b); if (L0) for (const p of L0) { const ex = x - p.x, ez = z - p.z, m = (s + p.s) / 2; if (Math.abs(y - p.y) < 1.28 * m && Math.abs(ex * -dz + ez * dx) < 2.05 * m && Math.abs(ex * dx + ez * dz) < 2.6 * m) { ok = false; break; } } } if (!ok) continue;
     const p = { x, z, y, s }, k = gk(x, z); (grid.get(k) || grid.set(k, []).get(k)).push(p); const g = landAt(x, z), hu = HUES[g], v = .84 + R() * .24 + (noise(Math.round(y / 1.05) * 3.7, 5) - .5) * .30, w = (R() - .5) * .08, sx = s * wide * (.86 + R() * .34);
     B.add('face' + (R() * 4 | 0), x - dx * .30 * s, y, z - dz * .30 * s, [sx, s * (wide > 1 ? .74 + R() * .16 : .88 + R() * .36), s * (.92 + R() * .3)], Math.atan2(dx, dz) + (R() - .5) * (.45 + vary * .5), [hu[0] * v * (1 + w), hu[1] * v, hu[2] * v * (1 - w)]); shape(x + dx * .1 * s, z + dz * .1 * s, 0, 0, .85 * s);

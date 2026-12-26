@@ -1,15 +1,13 @@
 /* Small wrong things. Rare, quiet, never explained at the time, and always followed by something kind.
    None of it happens when the player has switched it off (S.spook === false). None of it takes control away, and none of it is loud. */
 import * as THREE from 'three';
-import { MB, C, L, hyp } from './mb.js';
+import { hyp } from './mb.js';
+import { mask } from './festwares.js';
 import { surf } from './gfx.js';
-import { ell, un, mirror, blob, cone } from './sculpt.js';
 
 const pick = a => a[Math.random() * a.length | 0], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const KIND = ['Cold tonight. Have a chestnut.', 'There you are. We were just talking about you.', 'You look like you have seen a tax collector.', 'Walk with us a bit, if you like.', 'Lovely night. Quiet, for a second there.'];
 /* a fox mask on a post, the kind people hang out for the festival */
-function mask() { const m = new MB(91); m.lathe(0, 0, 0, [[.05, 0], [.042, .8], [.045, 1.52], [0, 1.54]], 8, 0x5a3a28, L.wood); const w = C(0xf2e8da), r = C(0xb5352a); blob(m, un(.05, ell(0, 1.62, .06, .19, .22, .07), cone(0, 1.55, .10, 0, 1.52, .25, .075, .03), mirror(cone(.12, 1.78, .04, .16, 1.96, .02, .06, .012))), { lo: [-.26, 1.36, -.05], hi: [.26, 2.02, .30], res: .026, c: (x, y) => { const e = hyp((Math.abs(x) - .085) * 1, (y - 1.655) * 2.1); return e < .045 ? C(0x14090a) : (e < .066 || (y > 1.86 && Math.abs(x) > .1) || hyp(x, (y - 1.76) * .7) < .03) ? r : w; }, l: L.plain }); m.ball(0, 1.525, .272, .022, .016, .014, 0x14090a, L.plain, { n: 4, seg: 7 }); return m.geo(); }
-
 export function initEerie(G) {
   const { S, world, player, camera, people, dogs, audio, sfx, sky } = G, on = () => S.spook !== false, dist = (x, z) => hyp(player.x - x, player.z - z);
   let amount = 0, goal = 0, left = 0, sent = 0, cool = 150, tonight = 0, night = 0, ev = null, mode0 = null;

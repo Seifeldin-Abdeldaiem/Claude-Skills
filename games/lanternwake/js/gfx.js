@@ -11,7 +11,7 @@ export const DYN = 6;
 export const U = {
   uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uMean: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
   uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uCutR: { value: 1.5 },
-  uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
+  uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, /* one thing that shudders or topples: where it stands, and how far it leans which way */ uKick: { value: new THREE.Vector4(0, 0, 0, 0) }, /* bend.js: which way the ground cover leans round the player, and how it swings */ uBend: { value: null }, uBendK: { value: new THREE.Vector2(0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
   /* uDay: how much daylight there is. uLit: how many of the lanterns are burning. uCld: how dark the shadows of passing clouds are */
   uDay: { value: 0 }, uLit: { value: 1 }, uCld: { value: 0 },
   /* uLand: colour of each country's ground, and in alpha how much snow lies there. uSea: open sea, cold water, marsh water */
@@ -37,7 +37,7 @@ varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn;
 ${NOISE} ${VT} ${EER} ${LAMP}
 float cloudShade(vec2 p){ return uCld<=0.?1.:1.-uCld*smoothstep(.46,.72,vt(p*.021+uTime*vec2(.030,.011))*.72+vt(p*.067+uTime*vec2(.034,.02))*.28); }
 /* moon shadow: four soft samples, compared by the graphics chip itself */
-float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0006; vec2 a=vec2(1.05,.42)*uShR,b=vec2(-a.y,a.x); return .25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
+float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0006; vec2 a=vec2(1.05,.42)*uShR*(uCave>.6&&uCave<.8?7.:1.),b=vec2(-a.y,a.x); return .25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 vec2 mapUV(vec2 xz){ return xz/uSize+.5; }
 void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.2,2.0,n)<.5+(ign(gl_FragCoord.xy)-.5)*.1) discard; } }
@@ -80,11 +80,11 @@ export function surf(mode, o = {}) {
   const leaf = mode === 'leaf' || mode === 'grass';
   const m = new THREE.MeshStandardMaterial({ vertexColors: mode !== 'ground', roughness: .9, metalness: 0, side: leaf || o.double ? THREE.DoubleSide : THREE.FrontSide });
   if (mode === 'leaf') { m.map = leafMap; m.alphaTest = .42; m.alphaToCoverage = Q.msaa > 0; }
-  m.customProgramCacheKey = () => mode + (o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
+  m.customProgramCacheKey = () => mode + (o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer; ${EER} ${GUST} ${mode === 'crowd' ? CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand; uniform float uCave; ${leaf ? LEAFLIT : 'uniform float uSize;'}`)
+      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand; uniform float uCave; ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -99,20 +99,36 @@ export function surf(mode, o = {}) {
 #endif
 ` : ''} ${leaf && !o.still ? `{ float k=aux.z*mix(1.,uWind,.8); float g=gust(io.xz+position.xz); vec2 ph=(io.xz+position.xz)*.8; vec2 bo=k*vec2(sin(uTime*1.7+ph.x)*(.05+.03*g)+g*.24+sin(uTime*8.+ph.x*5.)*.035*g,cos(uTime*1.4+ph.y)*.05+g*.10); /* a blade bends, it does not grow */ float bl=length(bo),bh=max(position.y,.02); bo*=bh/(bh+bl*.8); transformed.xz+=bo; transformed.y+=k*(sin(uTime*3.1+ph.x*3.)*.015-g*.05)*min(1.,bh)-min(bh*.5,dot(bo,bo)/(bh*2.+.1)); vColor.rgb*=1.+${mode === 'grass' ? '.55*min(k,.8)' : '.10'}*g;
         #ifdef USE_INSTANCING
-          vec3 wq=(instanceMatrix*vec4(transformed,1.)).xyz; vec2 hd=wq.xz-uHero.xz; float pr=smoothstep(1.15,.2,length(hd))*smoothstep(1.4,.6,wq.y-uHero.y+.4)*min(1.,k*2.5); if(pr>.002) transformed+=(vec3(normalize(hd+.001)*.42,-.30).xzy*pr)*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+          vec3 wq=(instanceMatrix*vec4(transformed,1.)).xyz; /* a single plant leans as one piece from its root, a patch of grass blade by blade */ vec2 rt=${mode === 'grass' ? 'wq.xz' : 'mix(wq.xz,io.xz,.88)'},hd=rt-uHero.xz; float pr=smoothstep(1.15,.2,length(hd))*smoothstep(1.4,.6,wq.y-uHero.y+.4)*min(1.,k*2.5); if(pr>.002) transformed+=(vec3(normalize(hd+.001)*.42,-.30).xzy*pr)*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
+          if(uBendK.x>.5&&k>.004&&max(abs(hd.x),abs(hd.y))<13.&&wq.y-uHero.y<1.9){ vec4 bf=(texture2D(uBend,rt*uBendK.y)*255.-128.)/127.; float bk=min(1.,k*2.6),low=smoothstep(2.6,.5,wq.y-uHero.y+.9); vec2 bv=bf.xy*.46*low+bf.zw*.34; transformed+=(vec3(bv.x,-.55*length(bv)*min(1.,max(position.y,0.)*2.),bv.y)*bk)*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz); }
         #endif
         }` : ''}
       ${mode === 'solid' && !o.still ? `
       /* aux.z: up to 1 cloth, 2 to 3 things that hang, 10 to 11 a lit paper window */
       if(aux.z>.001&&aux.z<3.5){ vec2 wp=io.xz+position.xz; float g=gust(wp),q=min(1.4,uWind); if(aux.z<1.1) transformed+=objectNormal*aux.z*(sin(uTime*2.1+wp.x*1.7+wp.y*1.3+position.y*2.4)*(.035+.05*q)+g*(.20+.07*sin(uTime*9.+position.y*7.+wp.x*3.)));
-        else { float w=aux.z-2.; transformed.xz+=w*(vec2(sin(uTime*1.3+wp.x*.6),cos(uTime*1.05+wp.y*.6))*(.03+.05*q)+vec2(.13,.06)*g); if(uEer.w>.002){ float e=eer(wp); vec2 to=uEer.xy-wp; transformed.xz+=w*e*.5*to/max(1.,length(to))+w*e*.05*sin(uTime*13.+wp.x*9.); transformed.y+=w*e*.10; } } }
+        else { float w=aux.z-2.; transformed.xz+=w*(vec2(sin(uTime*1.3+wp.x*.6),cos(uTime*1.05+wp.y*.6))*(.03+.05*q)+vec2(.13,.06)*g); if(uEer.w>.002){ float e=eer(wp); vec2 to=uEer.xy-wp; transformed.xz+=w*e*.5*to/max(1.,length(to))+w*e*.05*sin(uTime*13.+wp.x*9.); transformed.y+=w*e*.10; } }
+        #ifdef USE_INSTANCING
+        vec3 bq=(instanceMatrix*vec4(position,1.)).xyz; if(uBendK.x>.5&&max(abs(bq.x-uHero.x),abs(bq.z-uHero.z))<13.&&bq.y-uHero.y<3.4){ vec4 bf=(texture2D(uBend,bq.xz*uBendK.y)*255.-128.)/127.; float bw=aux.z<1.1?aux.z*1.1:(aux.z-2.)*.9; vec2 bv=bf.zw*.75+bf.xy*.16; transformed+=(vec3(bv.x,length(bv)*.18,bv.y)*bw)*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz); }
+        #endif
+        }
       if(aux.z>9.5&&aux.z<11.1) vAux.z=10.+fract(aux.z+io.x*.137+io.z*.071)*.98;` : ''}
+      ${mode === 'solid' || mode === 'leaf' ? `
+#ifdef USE_INSTANCING
+ if(abs(uKick.z)+abs(uKick.w)>.0002&&distance(io.xz,uKick.xy)<.12){ mat3 im=mat3(instanceMatrix); vec3 kp=im*transformed; float ka=length(uKick.zw)*(1.+${leaf ? '.35*aux.z' : '0.'}); vec2 kd=normalize(uKick.zw); float kh=dot(kp.xz,kd); vec3 kq=kp; kq.xz+=kd*(kh*(cos(ka)-1.)+kp.y*sin(ka)); kq.y=kp.y*cos(ka)-kh*sin(ka); transformed+=(kq-kp)*im/dot(im[0],im[0]); }
+#endif
+` : ''}
       ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp=vec4(transformed,1.);
       #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;
       #endif
+      ${o.whole ? `/* a stone that stands before the hero goes as a whole; half a stone is no stone */ vHide=0.;
+      #ifdef USE_INSTANCING
+      { float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); }
+      #else
+      { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); }
+      #endif` : ''}
       vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
     s.fragmentShader = fragment(mode, o, COMMON, SHADES);
   };

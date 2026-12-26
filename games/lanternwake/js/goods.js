@@ -21,7 +21,7 @@ const PIC = {
   fire: jar('#d8443c', '#e0a13c'), jam: jar('#e8772f', '#6f8a45'),
   spice: g('<ellipse cx="16" cy="25" rx="11" ry="4" fill="#8a3f2a"/><path d="M5 10v15q11 6 22 0V10z" fill="#c8432f"/><ellipse cx="16" cy="10" rx="11" ry="4.200" fill="#e0a13c"/><path d="M10 9.500h1M15 11h1M20 9h1M17 8h1" stroke="#7a2a18" stroke-width="2.200"/><path d="M10 17h12v6H10z" fill="#fff3d8"/>'),
   clover: g('<path d="M16 17q1 7 5 12" fill="none" stroke="#3d6b35" stroke-width="3"/><path d="M16 16q-7 1-9-3t3-6q5 0 6 9zM16 16q-1-7 3-9t6 3q0 5-9 6zM16 16q7-1 9 3t-3 6q-5 0-6-9zM16 16q1 7-3 9t-6-3q0-5 9-6z" fill="#5fa04c"/>'),
-  wool: g('<circle cx="15" cy="17" r="11" fill="#e8dcc8"/><path d="M6 12q9 0 14 14M5 18q7 0 10 10M11 7q10 3 14 13" stroke="#a8906a" fill="none"/><path d="M4 29 28 5" stroke="#b5402c" stroke-width="2.600"/>'),
+  wool: g('<circle cx="15" cy="17" r="11" fill="#e8dcc8"/><path d="M6 12q9 0 14 14M5 18q7 0 10 10M11 7q10 3 14 13" stroke="#a8906a" fill="none"/><path d="M24 23q6 0 5 6" stroke="#a8906a" fill="none"/>'),
   cake: g('<ellipse cx="16" cy="24" rx="13" ry="4" fill="#3f5b8c"/><path d="M5 14v6q0 5 11 5t11-5v-6z" fill="#d9964a"/><path d="M5 14q-1-6 11-6t11 6-11 5-11-5z" fill="#efc07a"/><path d="M18 10a4 4 0 1 0 1 6 4.500 4.500 0 0 1-1-6z" fill="#a8602a"/>'),
   fruit: g('<path d="M4 16h24l-3 11q-9 3-18 0z" fill="#c9a060"/><path d="M5 20h22M7 24h18" stroke="#8a5a28"/><circle cx="11" cy="12" r="5" fill="#e8772f"/><circle cx="20" cy="12" r="5.500" fill="#e8772f"/><path d="M9 8q2 2 4 0M18 7.500q2 2 5 0" stroke="#4b7f3f" stroke-width="2.600" fill="none"/>'),
   cup: g('<path d="M8 8h16l-2 15q-6 4-12 0z" fill="#9cc0c8"/><path d="M8 8q8 4 16 0-8-4-16 0z" fill="#dbeeee"/><path d="M11 15q3-3 5 0t5 0" stroke="#3f5b8c" stroke-width="2" fill="none"/>'),

@@ -4,7 +4,7 @@ export function initPad(G) {
   addEventListener('gamepadconnected', () => on = true); addEventListener('gamepaddisconnected', () => { on = !!navigator.getGamepads?.().some(Boolean); G.stick.x = G.stick.y = 0; });
   const send = (k, type) => dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
   /* a button that behaves like a key */
-  const KEYS = { 0: 'e', 2: ' ', 1: 'shift', 3: 'm', 9: 'Escape', 8: 'j', 10: 'c' }, HALL = { 3: 'f' };
+  const KEYS = { 0: 'e', 2: ' ', 1: 'shift', 3: 'm', 9: 'Escape', 8: 'j', 10: 'c', 11: 'f' }, HALL = { 3: 'f', 11: 'F13' };
   return dt => {
     if (!on) return; const p = [...navigator.getGamepads()].find(Boolean); if (!p) return; const b = i => !!p.buttons[i]?.pressed, book = G.book.on || !G.started, hit = i => { const n = b(i), o = was[i]; was[i] = n; return n && !o; }, [x, y, rx, ry] = p.axes.map(dead);
     if (book) { if (hit(12)) G.book.move(0, -1); if (hit(13)) G.book.move(0, 1); if (hit(14)) G.book.move(-1, 0); if (hit(15)) G.book.move(1, 0); if (hit(0)) document.activeElement?.click?.(); if (G.started && (hit(1) || hit(9))) G.book.close(); return; }

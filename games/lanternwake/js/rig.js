@@ -80,7 +80,7 @@ export const GAIT = { plain: PLAIN, old: { ...PLAIN, stoop: .20, bounce: .55, sw
 export const MOVES = {}, SPIN = {};
 
 let seeds = 0;
-export const body = () => ({ t: -1, x: 0, y: 0, z: 0, ry: 0, v: 0, lx: 0, lz: 1, m: 0, ph: 0, ac: 0, tu: 0, tx: 0, tz: 0, wx: 0, wz: 0, px: 0, pz: 0, qx: 0, qz: 0, la: 0, ra: 0, le: 0, land: 0, k: 0, ga: 0, gb: 0, act: null, live: false, hit: 0, e: 0, n: 0, sit: 0, slope: 0, seed: (++seeds * .61803) % 1 * 100, foot: 0, lift: 0 });
+export const body = () => ({ t: -1, x: 0, y: 0, z: 0, ry: 0, v: 0, lx: 0, lz: 1, m: 0, ph: 0, ac: 0, sp: 0, sv: 0, rp: 0, rv: 0, tu: 0, tx: 0, tz: 0, wx: 0, wz: 0, px: 0, pz: 0, qx: 0, qz: 0, la: 0, ra: 0, le: 0, land: 0, k: 0, ga: 0, gb: 0, act: null, live: false, hit: 0, e: 0, n: 0, sit: 0, slope: 0, seed: (++seeds * .61803) % 1 * 100, foot: 0, lift: 0 });
 /* foot path. ph: 0 at landing. d: share of the time it is down. Results: T9[6] along the way, T9[7] height of the ankle, T9[8] pitch (toes down is positive) */
 const H0 = .092;
 function step(ph, d, A, run, lift, reachF) {
@@ -90,7 +90,7 @@ function step(ph, d, A, run, lift, reachF) {
   const w = (ph - d) / (1 - d); down(1); const y1 = T9[7], z1 = T9[6], p1 = T9[8]; down(0); const e = w * w * (3 - 2 * w), hump = S(Math.PI * Math.pow(w, mix(.80, .72, run)));
   T9[6] = mix(z1, T9[6], e); T9[7] = mix(y1, T9[7], e) + lift * hump; T9[8] = mix(p1, T9[8], sst(.35, 1, w)) + mix(.12, .55, run) * S(Math.PI * Math.min(1, w * 1.5)) * (1 - w);
 }
-const REACTS = { swing: 1, pick: 1, chop: 1, fish: 1, dash: 1, reel: 1, skid: 1 };
+const REACTS = { swing: 1, pick: 1, chop: 1, fish: 1, dash: 1, reel: 1, skid: 1, jump: 1, carry: 1, swim: 1 };
 /* o: { yaw, pitch, left, mouth, act, e, n, sit, slope, ga, gb } */
 /* piv: where the lantern hangs, if the thing in the hand has one */
 export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean, flash, o, hold, G, turned = 0, tails = 0) {
@@ -101,13 +101,13 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   if (cold || d > 1.6) { d = mx = mz = 0; dr = 0; if (cold) { st.y = y; st.v = stride > .5 ? 1.2 : 0; } st.y = y; }
   if (dt > 0) {
     let vm = d / dt; if (vm < .06 && stride > .35) { vm = 1.35 * stride * legs; st.lx += (0 - st.lx) * .2; st.lz += (1 - st.lz) * .2; d = vm * dt; } else if (vm > .12) { const c = K(ry), q = S(ry), a = (mx * c - mz * q) / d, b = (mx * q + mz * c) / d, f = 1 - Math.exp(-dt * 16); st.lx += (a - st.lx) * f; st.lz += (b - st.lz) * f; }
-    vm = Math.min(vm, 9); const was = st.v, k = 1 - Math.exp(-dt * 18); st.v += (vm - st.v) * k; const acc = clamp((st.v - was) / dt, -34, 34) * st.lz; st.ac += (acc - st.ac) * (1 - Math.exp(-dt * 11)); st.tu += (clamp(dr / dt, -9, 9) - st.tu) * (1 - Math.exp(-dt * 9));
+    vm = Math.min(vm, 9); const was = st.v, k = 1 - Math.exp(-dt * 18); st.v += (vm - st.v) * k; const acc = clamp((st.v - was) / dt, -34, 34) * st.lz; st.ac += (acc - st.ac) * (1 - Math.exp(-dt * 24)); /* the chest hangs behind the hips on a spring: it leans into a start, comes on past a stop, and settles */ st.sv += ((clamp(st.ac * .0125, -.30, .30) - st.sp) * 230 - st.sv * 13) * dt; st.sp = clamp(st.sp + st.sv * dt, -.42, .42); st.rv += ((clamp(st.tu * .035, -.24, .24) - st.rp) * 210 - st.rv * 11) * dt; st.rp = clamp(st.rp + st.rv * dt, -.4, .4); st.tu += (clamp(dr / dt, -9, 9) - st.tu) * (1 - Math.exp(-dt * 9));
     const f = st.v / Math.sqrt(legs), L = 1.10 * Math.pow(Math.max(.25, f), .575) * legs; st.ph = (st.ph + d / L + (Math.abs(st.tu) > .8 && st.v < .5 ? Math.abs(st.tu) * dt * .22 : 0)) % 1;
     const go = G.float ? 0 : Math.max(sst(.10, .75, st.v), st.v < .6 ? sst(.7, 2.6, Math.abs(st.tu)) * .7 : 0); st.m += (go - st.m) * (1 - Math.exp(-dt * (go > st.m ? 18 : 10)));
     /* cloth and hair trail behind, overshoot, and settle */
     const gx = -st.lx * st.v / 6 - st.tu * .045, gz = -st.lz * st.v / 6; st.wx += ((gx - st.tx) * 95 - st.wx * 9.5) * dt; st.wz += ((gz - st.tz) * 95 - st.wz * 9.5) * dt; st.tx = clamp(st.tx + st.wx * dt, -1.5, 1.5); st.tz = clamp(st.tz + st.wz * dt, -1.6, 1.2);
     st.qx += (-st.px * 46 - st.qx * 3.4 - st.ac * .22 + S(now * 2.1 + st.seed) * .5 * (.2 + st.m)) * dt; st.qz += (-st.pz * 46 - st.qz * 3.4 + st.tu * st.v * .16 + S(now * 1.7 + st.seed) * .35) * dt; st.px = clamp(st.px + st.qx * dt, -.9, .9); st.pz = clamp(st.pz + st.qz * dt, -.9, .9);
-    const a = o?.act || null; if (a) { st.act = a; st.live = true; st.e = o.e || 0; st.n = o.n || 0; st.k += (1 - st.k) * (1 - Math.exp(-dt * (a === 'fish' ? 14 : 42))); } else if (st.act) { if (st.live) { st.live = false; if (st.act === 'dash') st.land = 1; } st.e = Math.min(1, st.e + dt); st.k *= Math.exp(-dt * (st.act === 'dash' ? 16 : 10)); if (st.k < .02) { st.act = null; st.k = 0; } }
+    const a = o?.act || null; if (a) { st.act = a; st.live = true; st.e = o.e || 0; st.n = o.n || 0; st.k += (1 - st.k) * (1 - Math.exp(-dt * (a === 'fish' ? 14 : 42))); } else if (st.act) { if (st.live) { st.live = false; if (st.act === 'dash') st.land = 1; else if (st.act === 'jump') st.land = st.n; } st.e = Math.min(1, st.e + dt); st.k *= Math.exp(-dt * (st.act === 'dash' ? 16 : 10)); if (st.k < .02) { st.act = null; st.k = 0; } }
     st.land = Math.max(0, st.land - dt * 4.2); st.sit += ((o?.sit ? 1 : 0) - st.sit) * (1 - Math.exp(-dt * 12)); st.slope += ((o?.slope || 0) - st.slope) * (1 - Math.exp(-dt * 8)); st.la += ((o?.left || 0) - st.la) * (1 - Math.exp(-dt * 24)); st.ra += (right - st.ra) * (1 - Math.exp(-dt * 24)); st.le += (lean - st.le) * (1 - Math.exp(-dt * 20));
   } else if (cold) { st.la = o?.left || 0; st.ra = right; st.le = lean; st.sit = o?.sit ? 1 : 0; st.m = stride > .3 ? 1 : 0; if (o?.act) { st.act = o.act; st.k = 1; st.e = o.e || 0; st.n = o.n || 0; } }
   if (cold && stride > .3 && !dt) st.ph = phase / 6.2832 % 1; if (o?.ph !== undefined) { st.ph = o.ph; st.v = o.v || 0; st.m = o.v ? 1 : 0; st.lx = 0; st.lz = 1; }
@@ -117,9 +117,9 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   const ps = K(w2 * ph), pl = K(w2 * (ph - .045)), bob = K(2 * w2 * (ph - D / 2));
   /* standing about: weight from one leg to the other, breath, a look round */
   const still = (1 - m) * (1 - seat) * (1 - ak), sw = clamp(S(now * .31 + sd) * 2.6 + S(now * .13 + sd * 2) * .7, -1, 1) * still, br = S(now * 1.75 + sd * 3), drift = S(now * .73 + sd * 2) * .5 + S(now * .41 + sd) * .5;
-  let py = (-.012 + bob * .014 * G.bounce * (1 - run)) * m + (-.052 - bob * .034 * G.bounce) * run * m - .010 * (1 - m) - st.land * .10 * S(Math.min(1, st.land) * 3.14) - dash * .10 - up * up * .03, pxx = (-K(w2 * (ph - D / 2)) * mix(.017, .006, run) * G.sway) * m + sw * .044, pz = .012 * run * m;
+  let py = (-.012 + bob * .014 * G.bounce * (1 - run)) * m + (-.052 - bob * .034 * G.bounce) * run * m - .010 * (1 - m) - st.land * .21 * S(Math.min(1, st.land) * 3.14) - dash * .10 - up * up * .03, pxx = (-K(w2 * (ph - D / 2)) * mix(.017, .006, run) * G.sway) * m + sw * .044, pz = .012 * run * m;
   const tw = turned > 1 && C0?.d === pole.d ? .4 : 1; let pYaw = ps * mix(.09, .15, run) * m * tw * G.sway ** .3, pRoll = -K(w2 * (ph - D / 2)) * .040 * m * (1 - run * .6) * G.sway + sw * .085, pPit = mix(.03, .10, run) * m + G.stoop * .25;
-  let sPit = mix(.02, .075, run) * m + G.stoop * .75 + clamp(st.ac * .0115, -.30, .24) * (1 - seat) + br * .010 + up * .35 * m, sYaw = -ps * mix(.17, .34, run) * m * tw * mix(1, G.arm, .5) - pYaw * .4 + clamp(st.tu * .035, -.22, .22) * m, sRoll = -pRoll * 1.25 - sw * .03 - clamp(st.tu * v * .014, -.26, .26);
+  let sPit = mix(.02, .075, run) * m + G.stoop * .75 + st.sp * (1 - seat) + st.land * .16 * S(Math.min(1, st.land) * 3.14) + br * .010 + up * .35 * m, sYaw = -ps * mix(.17, .34, run) * m * tw * mix(1, G.arm, .5) - pYaw * .4 + st.rp * mix(.55, 1, m), sRoll = -pRoll * 1.25 - sw * .03 - clamp(st.tu * v * .014, -.26, .26);
   pRoll -= clamp(st.tu * v * .009, -.17, .17); let hPit = 0, hYaw = (o?.yaw || 0) * (turned ? -1 : 1), hRoll = drift * .03 * still; const hl = -(o?.pitch || 0); let le = st.le;
   /* leaning from the hips, not from the heels: a bow folds the body */
   const fold = Math.max(0, le - .18); pPit += Math.min(le, .18) * .5 + fold * .75; sPit += Math.min(le, .18) * .5 + fold * .45; pz -= fold * .13; py -= fold * .05;
@@ -153,7 +153,17 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
     } else if (act === 'reel') { sPit = mix(sPit, -.28, ak); fa = .20; fb = -.16; low = .10; ik = ak; ikx = .12; iky = 1.16; ikz = .24; il = ak; ilx = .02; ily = 1.0; ilz = .26; dy = .95; dz = .05; dk = ak; }
     else if (act === 'dash') { const g = ak; pPit = mix(pPit, .30, g); sPit = mix(sPit, .34, g); sYaw = mix(sYaw, -.30, g); hPit -= .42 * g; ax = mix(ax, -.06, g); ay = mix(ay, .30, g); az = mix(az, .30, g); ap = mix(ap, .15, g); bx = mix(bx, .06, g); by = mix(by, .22, g); bz = mix(bz, -.50, g); bp = mix(bp, 1.0, g); ik = g; ikx = .28; iky = .86; ikz = -.20; il = g * .9; ilx = -.17; ily = .98; ilz = .30; dx = .10; dy = .42; dz = -.90; dk = g; }
     else if (act === 'skid') { const g = ak; sPit = mix(sPit, sPit - cz * .30, g); sRoll += cx * .24 * g; py -= .10 * g; ax = mix(ax, -.10 + cx * .28, g); ay = mix(ay, H0 + .01, g); az = mix(az, cz * .32 + .03, g); ap = mix(ap, -cz * .16, g); bx = mix(bx, .11 + cx * .10, g); by = mix(by, H0, g); bz = mix(bz, -.12 + cz * .02, g); bp = mix(bp, .20, g); il = g * .85; ilx = -.36; ily = 1.0; ilz = .10; hPit += .10 * g * cz; }
-    py -= low * ak; if (plant > 0) { az = mix(az, fa, plant); bz = mix(bz, fb, plant); bw = mix(bw, .5, plant); aw = mix(aw, -.05, plant); }
+    else if (act === 'jump') { /* e: 0 leaving the ground, .5 at the top, 1 about to land */
+      const g = ak, r = 1 - sst(.05, .5, e), d = sst(.5, 1, e), t = 1 - r - d; sPit = mix(sPit, .16 * r + .10 * t + .05 * d + .10 * run, g); pPit = mix(pPit, .06, g); hPit -= .10 * t * g; sYaw = mix(sYaw, -.12 * r - .2 * t, g); py += .02 * r * g;
+      ax = mix(ax, -.075, g); ay = mix(ay, .30 * r + .34 * t + .12 * d, g); az = mix(az, .17 * r + .20 * t + .13 * d, g); ap = mix(ap, .25 * r + .10 * t - .12 * d, g); aw = mix(aw, -.06, g); bx = mix(bx, .08, g); by = mix(by, .13 * r + .27 * t + .11 * d, g); bz = mix(bz, -.24 * r - .20 * t - .02 * d, g); bp = mix(bp, 1.05 * r + .95 * t + .10 * d, g); bw = mix(bw, .08, g);
+      ik = g * .9; ikx = .25 + .10 * d; iky = .90 + .10 * t + .20 * d; ikz = -.12 * r + .02 * t + .10 * d; il = g * .9; ilx = -.24 - .13 * d; ily = 1.05 * r + 1.0 * t + 1.14 * d; ilz = .24 * r + .15 * t + .06 * d; dx = .12; dy = .62; dz = -.62; dk = g * .8;
+    } else if (act === 'carry') { /* both arms round something held against the chest. e: 1 drawn back to throw, below 0 let go of, n: size */
+      const w = .10 + st.n * .10, f = Math.max(0, -e); sPit = mix(sPit, sPit - .10 - .26 * Math.max(0, e) + .44 * f, ak); pPit = mix(pPit, pPit + .14 * f, ak); py -= .015 * ak; ik = ak; ikx = w; iky = .87 + .22 * e + .42 * f; ikz = .27 - .07 * e + .20 * f; il = ak; ilx = -w; ily = .84 + .22 * e + .42 * f; ilz = .28 - .07 * e + .20 * f; dx = .5; dy = .85; dz = -.1; dk = ak * .9; fa = .05 + .15 * f + .06 * Math.max(0, e); fb = -.05 - .12 * f - .06 * Math.max(0, e);
+    } else if (act === 'swim') { /* afloat, breast stroke. e: where in the stroke */
+      const u = S(e * 6.283), k = .5 - .5 * K(e * 6.283); sPit = mix(sPit, .34 + .10 * m, ak); pPit = mix(pPit, .30 + .20 * m, ak); hPit -= .52 * ak; ax = mix(ax, -.07 - .08 * k, ak); az = mix(az, -.16 - .16 * u, ak); ay = mix(ay, .14 + .10 * k, ak); ap = mix(ap, .9, ak); bx = mix(bx, .07 + .08 * k, ak); bz = mix(bz, -.16 + .16 * u, ak); by = mix(by, .14 + .10 * (1 - k), ak); bp = mix(bp, .9, ak);
+      const o2 = sst(.15, .8, k); ik = ak; ikx = .08 + .34 * o2; iky = 1.10 - .06 * o2; ikz = .42 - .30 * o2; il = ak; ilx = -ikx; ily = iky; ilz = ikz; dx = .3; dy = .4; dz = -.9; dk = ak;
+    }
+    py -= low * ak; if (plant > 0 && act !== 'jump' && act !== 'swim') { az = mix(az, fa, plant); bz = mix(bz, fb, plant); bw = mix(bw, .5, plant); aw = mix(aw, -.05, plant); }
   }
   if (seat > .01) { const g = seat; py = mix(py, -.695 + br * .003, g); pz = mix(pz, -.03, g); pxx *= 1 - g; pPit = mix(pPit, -.06, g); const kick = o?.kick ? S(now * 2.2 + sd) * .05 : 0; ax = mix(ax, -.085, g); bx = mix(bx, .088, g); const fl = clamp((o?.floor ?? .5) / s - H0 - .01, .02, .215), far = .37 + (.215 - fl) * .85; ay = mix(ay, -fl + kick, g); by = mix(by, -fl - kick, g); az = mix(az, far + kick, g); bz = mix(bz, far - .025 - kick, g); ap *= 1 - g; bp *= 1 - g;
     /* on a cushion on the floor: kneeling, sat back on the heels */
