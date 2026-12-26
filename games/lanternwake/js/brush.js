@@ -10,7 +10,7 @@ export const pair = (l, s) => [hex(l), hex(s)], mixp = (a, b, t) => [0, 1].map(k
 export const PAL = {
   grass: pair('#a69f45', '#33524f'), straw: pair('#cda650', '#535b4c'), deep: pair('#748d49', '#213f49'), path: pair('#e0b483', '#7c5b6b'), earth: pair('#ab7756', '#523c53'),
   plaster: pair('#f8e2bb', '#8f7788'), wood: pair('#b26d4c', '#4e3447'), dark: pair('#7d4a42', '#33253c'), thatch: pair('#e2b26c', '#6d525c'), thatch2: pair('#c58f58', '#553f54'), moss: pair('#99a24b', '#455c50'),
-  stone: pair('#d2bfa8', '#655f7c'), leafA: pair('#f59a4d', '#8d3f50'), leafB: pair('#fdc067', '#a9544d'), leafC: pair('#dc6640', '#6b2f4a'), bark: pair('#a8705c', '#3f2c44'),
+  stone: pair('#d2bfa8', '#655f7c'), leafA: pair('#f59a4d', '#8d3f50'), leafB: pair('#fdc067', '#a9544d'), leafC: pair('#dc6640', '#6b2f4a'), bark: pair('#b57a60', '#6a4642'),
   cloak: pair('#5673a6', '#2a315c'), trim: pair('#f1c46d', '#94634f'), hat: pair('#f6d795', '#94705f'), scarf: pair('#f4573a', '#942a43'), skin: pair('#f9c69c', '#b06f7c'), hair: pair('#7a4a40', '#2c2039'), boot: pair('#9d6044', '#46303f'), cloth: pair('#6a4a63', '#312747'),
   cream: pair('#fff0cf', '#a98e95'), lily: pair('#ff5b3d', '#a92b45'), plume: pair('#ffe9c0', '#b48b8c'), dog: pair('#b56a42', '#56303c'), tan: pair('#e9ab72', '#8f5a58'), ink: pair('#2a1f30', '#1c1628'),
 };

@@ -104,7 +104,7 @@ const sky = new Sky(world, S, audio);
 let inner = null;
 function resize() {
   const w = innerWidth, h = innerHeight;
-  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 52 : 37; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr); inner?.resize();
+  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 60 : 44; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr); inner?.resize();
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
@@ -572,7 +572,7 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 $('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
-let clock = performance.now() / 1000; const LENS = .62; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .07, d: 8, idle: 9, sy: .55, sp: .07, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
+let clock = performance.now() / 1000; const LENS = .514; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .045, d: 8, idle: 9, sy: .55, sp: .045, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
 const LOW = () => mode === 'cave' ? .62 : .03;
 function turnView(a, b) { if (mode === 'inside') return inner.look(a, b); view.idle = 0; view.yaw += a; view.pitch = Math.max(LOW(), Math.min(1.25, view.pitch + b)); }
 function lookAhead() { let d = player.ry + Math.PI - view.yaw; view.yaw += Math.atan2(Math.sin(d), Math.cos(d)); view.idle = 0; }
@@ -617,8 +617,8 @@ function camGoal(dt = 1) {
     /* on a soft spring: the hero sets off first, the view follows, settles a little ahead of where they are going, and draws back a touch at a run */
     const far = snap || hyp(player.x - view.x, player.z - view.z) > 8, w = 8.5, lead = 2 / w + .14;
     if (far) { view.x = player.x; view.z = player.z; view.vx = view.vz = 0; } else for (let h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; n > 0; n--) { view.vx += ((player.x + (player.vx || 0) * lead - view.x) * w * w - 2 * w * view.vx) * t; view.vz += ((player.z + (player.vz || 0) * lead - view.z) * w * w - 2 * w * view.vz) * t; view.x += view.vx * t; view.z += view.vz * t; }
-    view.run += (Math.min(1, hyp(player.vx || 0, player.vz || 0) / 6.3) - view.run) * glide(1.4); d *= 1.09 + view.run * .09; view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
-    tgt.set(view.x + Math.cos(yaw) * .37, view.y + 1.27, view.z - Math.sin(yaw) * .37);
+    view.run += (Math.min(1, hyp(player.vx || 0, player.vz || 0) / 6.3) - view.run) * glide(1.4); d *= 1.20 + view.run * .09; view.y = far ? player.y : view.y + (player.y - view.y) * glide(7);
+    tgt.set(view.x + Math.cos(yaw) * .45, view.y + 1.53, view.z - Math.sin(yaw) * .45);
     if (mode === 'cave') { pitch = Math.max(level.wild ? .40 : .66, pitch); d *= 1.25; }
     /* in a tight lane it rises a little to see over the roof, never sideways */
     else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
