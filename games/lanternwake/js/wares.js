@@ -13,7 +13,7 @@ export const WARES = {
 };
 export const sells = k => { const w = WARES[k], o = []; if (w.spirit) o.push(`${w.spirit} coins to a spirit at your stalls`); if (w.nori) o.push(`${w.nori} coins to Nori at the harbour`); return o.join(', ') || 'Nobody buys it raw'; };
 /* the tools: always with you, always the right one in your hand when you press E */
-export const TOOLS = [['staff', 'Lantern staff', 'Swing it with Space'], ['axe', 'Axe', 'For trees'], ['pick', 'Pickaxe', 'For rocks and crystals'], ['rod', 'Fishing rod', 'For the blue ripples']];
+export const TOOLS = [['staff', 'Lantern staff', 'Swing it with Space, 1 again or X for another'], ['axe', 'Axe', 'For trees'], ['pick', 'Pickaxe', 'For rocks and crystals'], ['rod', 'Fishing rod', 'For the blue ripples']];
 export const TOOL_OF = { wood: 'axe', stone: 'pick', fish: 'rod' };
 /* five things on the bar. Whatever an old world holds, it comes out as five known names */
 export const mendBar = a => { const all = Object.keys(WARES), o = (Array.isArray(a) ? a : []).filter((k, i, l) => all.includes(k) && l.indexOf(k) === i).slice(0, 5); for (const k of ['herb', 'rice', 'fish', 'wood', 'stone', 'lantern', 'ember']) if (o.length < 5 && !o.includes(k)) o.push(k); return o; };

@@ -38,6 +38,7 @@ export function wishesFor(n) {
 /* what the town does for you once you have done enough for it */
 export const GIFTS = [
   { at: 2, id: 'heart', i: 'heart', n: 'A bowl always waiting', d: '+10 max health' },
+  { at: 3, id: 'fan', i: 'fan', n: 'Something folded in paper', d: 'The Storm Fan, a weapon' },
   { at: 5, id: 'price', i: 'coin', n: 'A good name', d: 'Spirits pay a tenth more' },
   { at: 9, id: 'feet', i: 'dash', n: 'Someone taught you the alleys', d: 'Your dash comes back sooner' },
   { at: 14, id: 'heart2', i: 'heart', n: 'A second bowl', d: '+15 max health' },

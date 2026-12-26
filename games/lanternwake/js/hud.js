@@ -33,7 +33,7 @@ export function initHud(G) {
   tools.innerHTML = TOOLS.map(([k, n], i) => `<button class="slot" data-t="${k}" data-tip="${n}" aria-label="${n}">${I[k]}<kbd>${i + 1}</kbd></button>`).join('');
   const hold = k => { if (!k || S.tool === k && tools.querySelector('.sel')) return; S.tool = k; for (const b of tools.children) { const on = b.dataset.t === k; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } };
   hold(S.tool); tools.querySelector(`[data-t=${S.tool}]`).classList.add('sel');
-  tools.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (touch && b.dataset.t === S.tool) hold(TOOLS[(TOOLS.findIndex(t => t[0] === S.tool) + 1) % TOOLS.length][0]); else hold(b.dataset.t); };
+  tools.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (touch && b.dataset.t === S.tool) hold(TOOLS[(TOOLS.findIndex(t => t[0] === S.tool) + 1) % TOOLS.length][0]); else if (b.dataset.t === 'staff' && S.tool === 'staff') G.rearm(); else hold(b.dataset.t); };
   /* the kitchen shows its pantry here; everywhere else, five things from your bag */
   function bar() {
     const pan = G.mode === 'inside' && G.inner?.room.eat, src = pan ? G.inner.E.stock : S.inv, keys = pan ? [...Object.keys(src).filter(k => ITEMS[k]), ...Object.keys(S.inv).filter(k => 'pepper truffle honey'.includes(k) && S.inv[k])] : S.bar, n = k => (pan && k in src ? src : S.inv)[k] || 0, now = keys.map(k => k + n(k)).join() + pan;
@@ -93,7 +93,7 @@ export function initHud(G) {
   let talking = false, zoneT = 0;
   function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
   /* keys 1 to 4 take a tool in hand, 5 to 9 use a quick thing */
-  const key = n => { if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
+  const key = n => { if (n === 1 && S.tool === 'staff') G.rearm(); else if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
   const cycle = d => { const i = TOOLS.findIndex(t => t[0] === S.tool); hold(TOOLS[(i + d + TOOLS.length) % TOOLS.length][0]); sfx.tick(); };
   return { cycle, toast, banner, bar, update, key, quick, hold, again: () => { sig = ''; bar(); }, get tool() { return S.tool; }, get anchor() { return at; } };
 }

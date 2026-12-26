@@ -8,7 +8,9 @@ import * as W from './world.js';
 import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher } from './mb.js';
-import { freshLook, heroGeo, wardrobe } from './look.js';
+import { freshLook, wardrobe } from './look.js';
+import { armed, armN, mendArms } from './arms.js';
+import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
 import { ic, I } from './icons.js';
 import { initBuild, freshLand, homes } from './land.js';
@@ -59,7 +61,7 @@ const UP = {
   axe: { e: ic('axe'), n: 'Axe', d: 'More wood per chop', mat: 'wood' },
   pick: { e: ic('pick'), n: 'Pickaxe', d: 'More stone and ember', mat: 'stone' },
   rod: { e: ic('rod'), n: 'Fishing rod', d: 'Faster bites, longer window', mat: 'wood' },
-  staff: { e: ic('staff'), n: 'Lantern staff', d: 'Hits harder and wider', mat: 'ember' },
+  staff: { e: ic('staff'), n: 'Weapons', d: 'All of them hit harder and reach further', mat: 'ember' },
   light: { e: ic('lantern'), n: 'Lantern flame', d: 'See further in the Hollow', mat: 'ember' },
   boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
   heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
@@ -69,7 +71,7 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
-S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
+S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = Object.assign(freshLook(), S.look); S.eat = Object.assign(freshEat(), S.eat); S.vol = Object.assign({ music: .8, fx: .9 }, S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 const keep = keeper(S, {
   before: s => { if (mode === 'surface' && !travelling && started) s.where = [+player.x.toFixed(1), +player.z.toFixed(1)]; },
@@ -102,7 +104,7 @@ addEventListener('resize', resize); resize();
 
 /* ---------- player ---------- */
 const player = { x: W.SPAWN.x, z: W.SPAWN.z, y: 1, ry: Math.PI, face: Math.PI, swing: 0, cool: 0, dash: 0, dashCool: 0, inv: 0, step: 0, go: 0 };
-const hero = new Crowd(heroGeo(S.look), 1), HP = {};
+const hero = new Crowd(armed(S.look, S.arm), 1), HP = {};
 const decals = new Decals(), slash = decals.m;
 world.scene.add(hero.m, slash); hero.full = 26;
 
@@ -194,8 +196,8 @@ const trades = initTrades({ S, toast, banner, sfx, save });
 trades.on = (k, sub) => night?.did(sub || k);
 function openPanel(title, html, wire) { book.open(title, html, wire); }
 function closePanel() { book.close(); }
-const ui = initHud({ S, ITEMS, camera, world, player, sfx, W, SPOTS, spirits, maxHp, toastless: false, goal: () => quests.goal(), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), get mode() { return mode; }, get level() { return level; }, get inner() { return inner; }, get paused() { return paused; }, get people() { return people; }, get eggs() { return eggs; }, get dogs() { return dogs; }, get view() { return view; }, get scene() { return rest || build.on || eggs.show || fest.on; } });
-const pages = initPages({ S, keep, sfx, COIN, maxHp, open: openPanel, close: closePanel, hud: () => hud(), begin: () => $('start').click(), act: k => act(k), folk: () => people.page(S.track === 'who' && S.who), find: id => { S.who = id; quests.follow('who'); hud(); }, gestures: () => mode === 'surface' ? `<div class="gest">${EM.map((k, i) => `<button class="btn alt" data-e="${k}">${EMOTES[k]}</button>`).join('')}</div><p class="dim">Wave, and whoever is near will answer.${coarse ? '' : ' V does it without the book.'}</p>` : '', get started() { return started; } });
+const ui = initHud({ S, ITEMS, camera, world, player, sfx, W, SPOTS, spirits, maxHp, toastless: false, goal: () => quests.goal(), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), get mode() { return mode; }, get level() { return level; }, get inner() { return inner; }, rearm: () => armory.next(1), get paused() { return paused; }, get people() { return people; }, get eggs() { return eggs; }, get dogs() { return dogs; }, get view() { return view; }, get scene() { return rest || build.on || eggs.show || fest.on; } });
+const pages = initPages({ S, get arms() { return armory; }, keep, sfx, COIN, maxHp, open: openPanel, close: closePanel, hud: () => hud(), begin: () => $('start').click(), act: k => act(k), folk: () => people.page(S.track === 'who' && S.who), find: id => { S.who = id; quests.follow('who'); hud(); }, gestures: () => mode === 'surface' ? `<div class="gest">${EM.map((k, i) => `<button class="btn alt" data-e="${k}">${EMOTES[k]}</button>`).join('')}</div><p class="dim">Wave, and whoever is near will answer.${coarse ? '' : ' V does it without the book.'}</p>` : '', get started() { return started; } });
 const book = initBook({ sfx, get started() { return started; }, free: () => started && !paused && !people.cur && !build.on && !travelling && !inner.decor?.on, still: () => { paused = true; stick.x = stick.y = 0; keys.clear(); document.exitPointerLock?.(); }, closed: () => { paused = !started; eggs?.closed(); hud(); save(); }, drawMap: () => drawMap($('bigC'), true), pages: { bag: pages.bag, journal: () => journal(), people: pages.people, trades: () => openPanel('Skills', trades.html()), eggs: () => eggs.book(), pals: () => net.panel(), save: pages.worlds, set: () => settings(), look: () => dressUp(), help: () => helpPanel() } });
 const menu = () => book.menu();
 function settings() {
@@ -218,7 +220,8 @@ function smithPanel() {
     const lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [u.mat]: [4, 9, 16, 26][lv] };
     return `<div class="row"><div class="i">${u.e}</div><div class="m">${u.n} <span class="pips" aria-label="level ${lv} of 4">${[0, 1, 2, 3].map(i => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</span><small>${u.d}</small>${lv < 4 ? `<span class="cost">${costText(cost)}</span>` : ''}</div>${lv < 4 ? `<button data-k="${k}" ${has(cost) ? '' : 'disabled'}>Upgrade</button>` : '<b>Finished</b>'}</div>`;
   }).join('');
-  openPanel('The smithy', `<p class="purse">You have ${S.coins} ${COIN}</p>${rows}`, () => {
+  openPanel('The smithy', `<p class="purse">You have ${S.coins} ${COIN}</p>${armory.smith()}${rows}`, () => {
+    armory.smithWire($('panelBox'), smithPanel);
     $('panelBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
       const k = b.dataset.k, lv = S.up[k], cost = { coins: Math.round([40, 110, 260, 520][lv] * (S.flags.peace ? .8 : 1)), [UP[k].mat]: [4, 9, 16, 26][lv] };
       if (!has(cost)) return;
@@ -340,7 +343,7 @@ const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, s
   enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = build.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
   hop,
   lamp: (i, p) => { const q = U.uDynP.value[i]; if (!p) { q.w = 0; return; } q.set(p.x, p.y + 1.9, p.z, level ? 11 : 7.5); level ? U.uDynC.value[i].set(2.7, 1.62, .73, 0) : U.uDynC.value[i].set(.95, .52, .19, 0); },
-  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: 0, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0), held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
+  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: armN(S.arm) << 4, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0) | armN(S.arm) << 4, held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
 if (S.landAt) build.use(net.share.home(), net.share.split());
 
 /* ---------- actions ---------- */
@@ -360,7 +363,7 @@ let fishing = null;
 const near = (p, r) => Math.hypot(player.x - p.x, player.z - p.z) < r;
 function openChest() {
   level.chest.open = true; level.chest.m.scale.y = .6; sparks.burst(level.chest.x, 1, level.chest.z, 0xffc040, 40, 4, .9, .3);
-  const c = Math.round((20 + level.depth * 12) * (1 + trades.lv('hunt') * .1) * (perk('coral') ? 1.5 : 1)); trades.did('hunt', 2); S.coins += c; toast(`${COIN} +${c} coins`); sfx.coin(); give('ember', 1 + (level.depth / 3 | 0));
+  const c = Math.round((20 + level.depth * 12) * (1 + trades.lv('hunt') * .1) * (perk('coral') ? 1.5 : 1)); trades.did('hunt', 2); S.coins += c; toast(`${COIN} +${c} coins`); sfx.coin(); give('ember', 1 + (level.depth / 3 | 0)); armory.chest(level);
 }
 function interaction() {
   const thread = mode !== 'inside' && !rest && !fishing && !eggs.show && (tale.prompt() || witch.prompt()); if (thread) return thread;
@@ -396,7 +399,7 @@ function interaction() {
   if (pup) return pup;
   const who = people.prompt(player); if (who && !feel.nodeFirst(people.V, world.nodes) && !(/^Pet /.test(who[0]) && odd.prompt())) return who; const find = eggs.prompt() || odd.prompt(); if (find) return find;
   if (near(HALL, 2)) return [`${net.share.eatery().nights ? 'Step into' : 'Open up'} ${net.share.eatery().name}`, () => net.hall()]; const hd = homeDoor(); if (hd) return hd;
-  { const g = travel.prompt(); if (g) return g; }
+  { const g = travel.prompt() || armory.prompt(); if (g) return g; }
   const sp0 = SPOTS.find(s => near(s, s.r ? s.r - .2 : s.seat ? 3.4 : 2.7) || (s.seat && near({ x: s.seat[0], z: s.seat[1] }, 2.4))); if (sp0) return [sp0.act, () => useSpot(sp0)];
   if (near(W.RENT, 2.2)) { const r = Math.floor(build.land.rent || 0); return [r ? `Collect rent (+${r} ${COIN})` : `Rent box: ${build.rate()} ${COIN} a minute`, () => { if (!r) return toast(build.rate() ? 'Nothing in the box yet' : 'Build homes and residents will pay rent here'); S.coins += r; build.land.rent -= r; sfx.coin(); toast(`${COIN} +${r} rent`); hud(); save(); }]; }
   { const g = gloam.surface(); if (g) return g; }
@@ -481,7 +484,8 @@ fest = initFest({ S, world, player, sparks, decals, sfx, audio, camera, toast, b
 night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio, player, people, sky, COIN, maxHp, mode: () => mode, night: () => net.night, rest: () => rest, land: () => build.land.items.length, fest: () => fest, odd: () => odd, spots: SPOTS.length });
 const quests = initQuests({ S, W, world, player, spirits, tale, witch, get people() { return people; }, get eggs() { return eggs; }, get night() { return night; }, get fest() { return fest; }, get first() { return first; }, face: id => people.face(id), person: () => S.track === 'who' && people.by[S.who] });
 const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
-odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on), wear: () => hero.swap(heroGeo(S.look)), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
+odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on), wear: () => armory.dress(), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
+const armory = initArmory({ S, world, player, sparks, sfx, toast, banner, save, hud, COIN, hero, fight, has, pay, costText, get mode() { return mode; }, get live() { return started && !paused; } });
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
   if (fishing) return reel(); if (mode === 'cave') ui.hold('staff');
@@ -501,7 +505,7 @@ function kill(z, i) {
   const coins = Math.round((boss ? 200 : (z.type === 'brute' || z.type === 'warden' ? 14 : 5) * (z.t.elder ? 3 : 1) * (level.mod?.id === 'swift' ? 1.5 : 1)) * (1 + level.depth * .15) * (perk('gold') ? 1.1 : 1));
   S.coins += coins; toast(`${COIN} +${coins}`); trip.kill(z, coins); fight.gain(Math.round(z.t.xp * (1 + level.depth * .12)));
   if (Math.random() < .14 && S.hp < maxHp()) { const n = Math.min(Math.round(maxHp() * .08), Math.ceil(maxHp() - S.hp)); S.hp += n; fight.say(player.x, 2.3, player.z, '+' + n, 'heal'); }
-  if (king) { eggs.king(z.x, z.z, level); banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x40ffc0); }
+  if (king) { eggs.king(z.x, z.z, level); armory.king(); banner('The King falls'); sfx.shrine(); S.checkpoint = Math.max(S.checkpoint, level.depth + 1); give('ember', 6); level.stairGlow.material.color.set(0x40ffc0); }
   else if (boss) witch.won(z);
   else if (Math.random() < .3 || z.t.elder) give('ember', z.t.elder ? 2 : 1);
   night.did('kill');
@@ -527,7 +531,7 @@ addEventListener('keydown', e => {
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === ' ') attack(); if (k === 'e') useNow(); if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
+  if (k === ' ') attack(); if (k === 'x' && !paused) armory.next(1); if (k === 'e') useNow(); if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
   if (+k > 0 && !paused) { if ($('emotes').classList.contains('on') && EM[k - 1]) { act(EM[k - 1]); stopGestures(); } else if (mode === 'cave' && k < 5) fight.use(k - 1); else ui.key(+k); }
   { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is past the east gate. Build there.'); }
 });
@@ -557,7 +561,7 @@ const press = (id, fn) => $(id).addEventListener('pointerdown', e => { e.prevent
 press('atk', attack); press('dash', dash); press('use', () => { useNow(); feel.grab(); });
 addEventListener('contextmenu', e => e.preventDefault());
 
-$('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('atk').innerHTML = I.staff; $('dash').innerHTML = I.dash;
+$('bMenu').onclick = menu; $('quest').onkeydown = e => { if (e.key === 'Enter') { e.stopPropagation(); $('quest').click(); } }; $('quest').onclick = () => { questT = $('quest').classList.contains('open') ? 0 : performance.now() + 9000; hud(); }; $('dash').innerHTML = I.dash;
 /* The camera only turns when the player turns it. Drag, two-finger swipe, or Q and R to look; scroll or pinch to move closer; C looks where the hero faces. */
 let clock = performance.now() / 1000; const LENS = 1.5; let dist = S.cam.dist, orb = null; const view = { yaw: .55, pitch: .74, d: 15, idle: 9, sy: .55, sp: .74, vx: 0, vz: 0, run: 0, x: 0, y: 0, z: 0, up: 0, tie: 1, seek: 0 };
 const LOW = () => mode === 'cave' ? .78 : rest ? .03 : .16;
@@ -570,7 +574,7 @@ addEventListener('wheel', e => {
   if (t - swipe.at > 220) swipe.way = ''; swipe.at = t; if (!swipe.way && ax + ay > 3) swipe.way = ax > ay * 1.3 ? 'x' : 'y'; /* one swipe does one thing */
   if (swipe.way === 'x') turnView(e.deltaX * .0032 * S.cam.speed, 0); else zoomBy(1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022);
 }, { passive: false });
-function dressUp() { wardrobe({ S, gfx, openPanel, sfx, wear: () => { hero.swap(heroGeo(S.look)); save(); } }); }
+function dressUp() { wardrobe({ S, gfx, openPanel, sfx, form: (l, r) => armed(l, S.arm, r), wear: () => { armory.dress(); save(); } }); }
 const EM = Object.keys(EMOTES);
 function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
 $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
@@ -580,7 +584,7 @@ $('mini').onclick = () => book.toggle('map');
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
 $('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner('Lantern City'); hud(); pending?.(); };
 initTitle({ S, keep, fresh: !data, worlds: pages.worlds, settings: () => settings() });
-const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => ui.cycle(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
+const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => mode === 'cave' ? armory.next(d) : ui.cycle(d), arm: d => armory.next(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
 
 const drawMap = (c, full) => maps.draw(c, full);
 
@@ -707,7 +711,7 @@ function step(dt) {
   evening.update(paused ? 0 : dt, clock, !paused && !build.on);
   if (mode === 'surface') { dogs.friends(net.live()); dogs.tick(dt); dogs.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); }
   if (mode === 'cave') vault.update(paused ? 0 : dt); eggs.update(dt, clock, paused); motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
-  if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); odd.update(paused ? 0 : dt, clock, paused);
+  if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); armory.update(paused ? 0 : dt); odd.update(paused ? 0 : dt, clock, paused);
   /* at speed the body points along its path and only leans towards where you steer; slowly, it simply turns */
   let turn = player.ry - player.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); if (player.go > .3 && feel.v > 2.4 && player.dash <= 0 && !feel.skid && !rest) { let q = feel.way - player.face; q = Math.atan2(Math.sin(q), Math.cos(q)); if (Math.abs(q - turn) < 2.4) turn = q * .6 + turn * .4; } player.face += turn * (1 - Math.exp(-dt * (feel.skid ? 11 : 18)));
   const sw = player.swing > 0 ? player.swing / (player.swingD || .25) : 0;
@@ -761,7 +765,7 @@ if (Array.isArray(S.where) && canStand(+S.where[0], +S.where[1])) { player.x = +
 setInterval(() => started && save(), 8000);
 /* once per world: there is far more than the town */
 setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);
-window.__lw = {
+window.__lw = { armory, hero,
   panels: { smith: smithPanel, bench: benchPanel, shop: shopPanel, rest: restPanel, cave: cavePanel },
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
