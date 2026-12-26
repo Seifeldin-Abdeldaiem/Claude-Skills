@@ -1,5 +1,6 @@
 /* The small shops of the island, each one a place of its own. All of a shop is one model and one draw call.
    A shop looks along +z: the customer stands there. x to the right as seen from behind the counter. Metres, floor at nought. */
+import { lite } from './speed.js';
 import { kit, INK, PAL, pair, mixp, tone, nz, lerp, ss, hypot, min, max, sin, cos, abs, pow, PI, smin, cap, ell } from './shopkit.js';
 
 /* a wooden hull: for the boat at the pier, and for the one that ended up as a roof */
@@ -258,7 +259,7 @@ export const PITCHES = [
 
 /* a point of the shop in the world */
 export const spotOf = (s, x, z) => { const c = Math.cos(s.ry), q = Math.sin(s.ry); return [s.x + x * c + z * q, s.z - x * q + z * c]; };
-export function shopGeo(id) { const K = kit(id.length * 7 + id.charCodeAt(0)); MAKE[id](K); return K.geo(); }
+export function shopGeo(id) { const K = kit(id.length * 7 + id.charCodeAt(0)); MAKE[id](K); const g = K.geo(); /* the copy that throws the shadow must lie close to the big umbrella, or it tears its shade into teeth */ if (id === 'tea') g.userData.far = lite(g, .10, 1); return g; }
 
 /* Set the shops down. This comes last, so nothing that stood before has moved because of them; whatever grew on a pitch makes room. */
 export function openShops(E) {

@@ -379,6 +379,8 @@ export function buildWorld(gfx, extraLights) {
   const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2); for (let i = 0; i <= n; i++) if (!walkable(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
   const PATH = new Set([T.road, T.paving, T.wood, T.sand]);
   gather(npcs, [...FOLK, ...far.crowds], (x, z) => walkable(x, z) && PATH.has(get(x, z)) && !!reach[idx(x, z)], looks.length, DYES);
+  /* nobody begins the day on the line from the south gate to the stalls, where one stops to look: that company meets to one side of the square instead */
+  { const line = (x, z) => Math.abs(x) < 3 && z > 8.5 && z < 30; for (const n of npcs) { if (n.lead) continue; const l = n.band || [n]; if (!l.some(m => line(m.x, m.z))) continue; for (const [u, v] of [[-6, 0], [6, 0], [-7, -4], [7, -4], [-7, -8], [7, -8], [-6, -10], [6, -10], [-8, -12], [8, -12], [-5, -14], [5, -14], [-7, -17], [7, -17]]) if (l.every(m => walkable(m.x + u, m.z + v) && !line(m.x + u, m.z + v) && npcs.every(o => l.includes(o) || Math.hypot(o.x - m.x - u, o.z - m.z - v) > 1.8))) { for (const m of l) { m.x = m.tx += u; m.z = m.tz += v; } break; } } }
 
   /* ---- the player's buildings ---- */
   let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
