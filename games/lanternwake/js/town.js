@@ -53,6 +53,10 @@ export function openTown(K, bridge) {
   for (const [x, z] of [[19.8, 29], [22.8, 29.4], [21.2, 31.8]]) tree('sakura', x, z, .74); tree('maple', -8, 31.4, .75); andon(-4.4, 29.2);
   for (let i = 0; i < 3; i++) { const z = 13.7 + i * 1.5; floor(27.2, z - .5, 32.4, z + .5, T.grass, 5); for (let x = 27.6; x < 32.4; x += .62) put(['flower', 'flower', 'azalea', 'flower'][i % 2 ? 0 : R() * 4 | 0], x, z, .6 + R() * .3); }
 
+  /* something soft on the bare stones of the square: two round flower beds, and a mat where somebody has set out tea */
+  for (const [x, z, r] of [[2.5, 21.0, .85], [-3.2, 12.0, .8]]) { for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; B.add('rock0', x + Math.cos(a) * r, hAt(x, z) + .02, z + Math.sin(a) * r, [.2, .16, .2], a * 3); } floor(x - r, z - r, x + r, z + r, get(x, z), 5, (u, v) => Math.hypot(u - x, v - z) < r - .1); put('azalea', x, z, .62); for (let i = 0; i < 6; i++) put('flower', x + Math.cos(i * 1.05 + .4) * r * .62, z + Math.sin(i * 1.05 + .4) * r * .62, .62); block(x, z, 1, 1, r); }
+  if (B.kinds.picnic) B.add('picnic', -2.7, hAt(-2.7, 21.4), 21.4, .82, .5);
+
   /* one shape of each bush and tree is enough among the houses, turned and tinted: many shapes side by side cost far more than many plants */
   const same = { bush1: 'bush0', bush2: 'bush0', azalea1: 'azalea0', azalea2: 'azalea0', redbush1: 'redbush0', redbush2: 'redbush0', fern1: 'fern0', fern2: 'fern0', maple1: 'maple0', maple2: 'maple0', gold1: 'gold0', gold2: 'gold0', sakura2: 'sakura1', pine1: 'pine0', pine2: 'pine0', rock2: 'rock0', rock3: 'rock1', rock4: 'rock0', hv2: 'hv0', bamboo1: 'bamboo0', bamboo2: 'bamboo0', heap1: 'heap0' };
   const simple = () => { for (const l of B.items.values()) for (const h of l) if (same[h.name] && Math.hypot(h.m.elements[12] + 2, h.m.elements[14] - 2) < 66) h.name = same[h.name]; };
