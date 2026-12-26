@@ -26,6 +26,8 @@ export function models(low) {
   o.snowball = mk(7, m => m.ball(0, 0, 0, .11, .108, .11, C(0xf2f7ff), L.plain, { n: 6, seg: 9 })); return o;
 }
 
+/* what a thing sounds like, where that is not its own name */
+const VOICE = { apple: 'fruit', box: 'crate' };
 export function makeBodies({ scene, mat, W, player: P, sfx, litter, decals, D, dust, on = {} }) {
   const F = n => new Float32Array(MAX * n), kind = new Uint8Array(MAX), state = new Uint8Array(MAX) /* 0 empty, 1 there */, awake = new Uint8Array(MAX), quiet = F(1), px = F(1), py = F(1), pz = F(1), vx = F(1), vy = F(1), vz = F(1), ox = F(1), oy = F(1), oz = F(1), qx = F(1), qy = F(1), qz = F(1), qw = F(1), im = F(1), ii = F(1), rad = F(1), hx = F(1), hy = F(1), hz = F(1), hq = F(4), away = F(1), life = F(1), wet = F(1), ring = F(1), kick = F(1), gy = F(1), nx = F(1), ny = F(1), nz = F(1), hot = F(1), gh = F(1), gx = F(1), gz = F(1), fx = F(1), fz = F(1);
   const from = new Array(MAX).fill(null), spec = NAMES.map(k => KIT[k]), near = new Int16Array(NEAR); let nearN = 0, top = 0, acc = 0, look = 0, held = -1, awakeN = 0, dirty = true, clock = 0, sc = 0;
@@ -59,7 +61,7 @@ export function makeBodies({ scene, mat, W, player: P, sfx, litter, decals, D, d
     if (vn < -1.6 && a !== held) knock(a, -vn);
   }
   const arm = (r, j, a, b, c) => { const x = r[j + 1] * c - r[j + 2] * b, y = r[j + 2] * a - r[j] * c, z = r[j] * b - r[j + 1] * a; return x * x + y * y + z * z; };
-  function knock(i, v) { if (clock < hot[i]) return; hot[i] = clock + .09; const d = hyp(px[i] - P.x, pz[i] - P.z); if (NAMES[kind[i]] === 'snowball' && v > 2.2) { kick[i] = -1; return; } if (d < 18) sfx.bonk?.(NAMES[kind[i]], Math.min(1, v / 8) * (1 - d / 20), px[i], pz[i]); if (v > 3 && spec[kind[i]].m > 3) dust?.(px[i], py[i] - rad[i], pz[i], Math.min(1, v / 9)); }
+  function knock(i, v) { if (clock < hot[i]) return; hot[i] = clock + .09; const d = hyp(px[i] - P.x, pz[i] - P.z); if (NAMES[kind[i]] === 'snowball' && v > 2.2) { kick[i] = -1; return; } if (d < 18) sfx.bump?.(VOICE[NAMES[kind[i]]] || NAMES[kind[i]], Math.min(1, v / 8) * (1 - d / 20)); if (v > 3 && spec[kind[i]].m > 3) dust?.(px[i], py[i] - rad[i], pz[i], Math.min(1, v / 9)); }
 
   const T = new Float32Array(3); /* a corner turned into the world */
   function turn(i, x, y, z) { const a = qx[i], b = qy[i], c = qz[i], w = qw[i], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); T[0] = x + w * tx + b * tz - c * ty; T[1] = y + w * ty + c * tx - a * tz; T[2] = z + w * tz + a * ty - b * tx; }
@@ -88,7 +90,7 @@ export function makeBodies({ scene, mat, W, player: P, sfx, litter, decals, D, d
   function walker(i, s) {
     const dx = px[i] - P.x, dz = pz[i] - P.z, r = rad[i] + .27, d2 = dx * dx + dz * dz; if (d2 > r * r || py[i] - rad[i] > P.y + 1.5 || py[i] + rad[i] < P.y + .04) return; const d = Math.sqrt(d2) || 1e-3, a = dx / d, b = dz / d, vn = (P.vx || 0) * a + (P.vz || 0) * b, speed = hyp(P.vx || 0, P.vz || 0); if (!awake[i] && (speed < .1 || !wake(i))) return; if (speed > .1) quiet[i] = 0;
     const share = Math.min(.92, s.m / (s.m + 13)), p = r - d; px[i] += a * p * (1 - share); pz[i] += b * p * (1 - share); if (P.dash <= 0 && s.m > 2) { q.x = P.x; q.z = P.z; P.x -= a * p * share; P.z -= b * p * share; }
-    const rel = vn - (vx[i] * a + vz[i] * b); if (rel > 0) { const kicked = speed > 4.4 && s.m < 6 && clock > kick[i], v = kicked ? Math.min(11, speed * (s.m < 1 ? 1.55 : 1.15) + (P.dash > 0 ? 3 : 0)) : Math.max(0, vn) * (1 - share * .62), add1 = Math.max(0, v - (vx[i] * a + vz[i] * b)); vx[i] += a * add1; vz[i] += b * add1; if (kicked) { kick[i] = clock + .35; vy[i] = Math.max(vy[i], s.m < 1 ? 3.6 : 1.7); const w = v / rad[i] * .5; ox[i] += b * w; oz[i] -= a * w; sfx.bonk?.(NAMES[kind[i]], .8, px[i], pz[i]); on.kicked?.(i, NAMES[kind[i]]); } }
+    const rel = vn - (vx[i] * a + vz[i] * b); if (rel > 0) { const kicked = speed > 4.4 && s.m < 6 && clock > kick[i], v = kicked ? Math.min(11, speed * (s.m < 1 ? 1.55 : 1.15) + (P.dash > 0 ? 3 : 0)) : Math.max(0, vn) * (1 - share * .62), add1 = Math.max(0, v - (vx[i] * a + vz[i] * b)); vx[i] += a * add1; vz[i] += b * add1; if (kicked) { kick[i] = clock + .35; vy[i] = Math.max(vy[i], s.m < 1 ? 3.6 : 1.7); const w = v / rad[i] * .5; ox[i] += b * w; oz[i] -= a * w; sfx.kick?.(VOICE[NAMES[kind[i]]] || NAMES[kind[i]], .9); on.kicked?.(i, NAMES[kind[i]]); } }
   }
   function water(i, s, h) {
     const r = rad[i], under = Math.max(0, Math.min(1, (.0 - (py[i] - r)) / (2 * r))); if (under <= 0 || W.hAt(px[i], pz[i]) > -.05) { wet[i] = 0; return false; }

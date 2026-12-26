@@ -35,7 +35,7 @@ export function initToys({ W, player: P, mat, sfx, litter, decals, D, dust, act,
     /* a friend threw something */
     friend(k, x, z, a, w) { x /= 10; z /= 10; a /= 100; w = Math.max(0, Math.min(1, w / 100)); const n = NAMES[k]; if (!n || !(hyp(x - P.x, z - P.z) < 45)) return; const f = 5 + 8 * w; B.launch(n, x + Math.sin(a) * .6, world.groundY(x, z) + 1.15, z + Math.cos(a) * .6, Math.sin(a) * f, 3.4 + 2.2 * w, Math.cos(a) * f, 25); },
     /* the swing of a weapon or a tool */
-    strike(big) { const n = B.strike(P.x, P.z, P.ry, 1.55, .95, big ? 11 : 7.5); if (n) sfx.hit ? sfx.hit(big ? 1 : .6) : sfx.chop(); return n; },
+    strike(big) { const n = B.strike(P.x, P.z, P.ry, 1.55, .95, big ? 11 : 7.5); if (n) sfx.hit ? sfx.hit(big ? 1 : .6, false, '', 'bone') : sfx.chop(); return n; },
     /* 0 to 1 while the arm follows through */
     get after() { return gone > 0 ? 1 - gone / .30 : 0; },
     tick(dt, feet) {

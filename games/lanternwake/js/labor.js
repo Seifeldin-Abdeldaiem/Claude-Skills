@@ -25,7 +25,7 @@ export function makeLabor({ player: P, W, litter, decals, D, sparks, sfx, nudge,
   function start(n) { const l = hyp(n.x - P.x, n.z - P.z) || 1; dx = (n.x - P.x) / l; dz = (n.z - P.z) / l; if (l > .25) P.ry = Math.atan2(dx, dz); }
   function blow() {
     const n = job.n, wood = n.type === 'wood', clean = job.clean; job.clean = false; struck = true; job.left -= clean ? 2 : 1; const end = job.left <= 0, y = W().groundY(n.x, n.z), k = end ? 1.5 : clean ? 1.2 : 1, l = Math.max(.2, hyp(n.x - P.x, n.z - P.z) - .22), cx = P.x + dx * l, cz = P.z + dz * l, cy = y + (wood ? .85 : .55); job.at = 0;
-    stop = end ? .070 : clean ? .058 : .045; nudge.push(dx * .5 * k, -.55 * k, dz * .5 * k); wood ? sfx.chop() : sfx.mine(); if (clean) sfx.keen?.();
+    stop = end ? .070 : clean ? .058 : .045; nudge.push(dx * .5 * k, -.55 * k, dz * .5 * k); wood ? sfx.chop() : sfx.mine(); if (clean) sfx.clink?.(.7);
     /* it gives way from the side it was hit */
     K.set(n.x, n.z, 0, 0); shake = (wood ? .034 : .012) * k; shakeT = 0;
     /* out of the cut, back past the one who struck, to both sides */
@@ -48,7 +48,7 @@ export function makeLabor({ player: P, W, litter, decals, D, sparks, sfx, nudge,
     /* a knock against a trunk in front, from a weapon or a shoulder: it shivers and lets a few leaves go */
     rattle(a, reach, k) {
       if (job || tree || clock - lastT < .25) return false; const s = Math.sin(a), c = Math.cos(a); let b = null, bd = reach; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = woods.get(key(P.x + i * 8, P.z + j * 8)); if (l) for (const t of l) { const x = t.x - P.x, z = t.z - P.z, d = hyp(x, z); if (d < bd && (x * s + z * c) / d > .55) { bd = d; b = t; } } } if (!b) return false; const n = W().nodes.find(q => q.x === b.x && q.z === b.z); if (n?.until) return false;
-      lastT = clock; dx = s; dz = c; K.set(b.x, b.z, 0, 0); shake = .022 * k; shakeT = 0; const y = W().groundY(b.x, b.z), h = topOf(b), q = leavesOf(b.handles[0].name); litter.shed(4 + 5 * k | 0, b.x, y + h * .68, b.z, wide(b), q[0], q[1]); if (Math.random() < .3 * k) fruit?.(b, y + h * .55, wide(b), 1); sfx.bonk?.('barrel', .7 * k); nudge.push(s * .3 * k, -.25 * k, c * .3 * k); return true;
+      lastT = clock; dx = s; dz = c; K.set(b.x, b.z, 0, 0); shake = .022 * k; shakeT = 0; const y = W().groundY(b.x, b.z), h = topOf(b), q = leavesOf(b.handles[0].name); litter.shed(4 + 5 * k | 0, b.x, y + h * .68, b.z, wide(b), q[0], q[1]); if (Math.random() < .3 * k) fruit?.(b, y + h * .55, wide(b), 1); sfx.bump?.('log', .7 * k); nudge.push(s * .3 * k, -.25 * k, c * .3 * k); return true;
     },
     get on() { return !!job; }, get stopped() { return stop > 0; }, get falling() { return !!tree; },
     /* a press by hand, not one that comes of holding the key */

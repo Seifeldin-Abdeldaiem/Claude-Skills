@@ -3,6 +3,7 @@
 import { rng, noise, smooth, lerp } from './mb.js';
 import { T, H, N, LAND, BASE } from './ground.js';
 import { HN, pond } from './lands.js';
+import { rise } from './ground.js';
 
 const POND = { x: 87.4, z: -50.2, rx: 5.2, rz: 3.1 };
 /* The land is laid out like the first dusk picture: whoever stands at LOOK and faces the setting sun has the old maple and its swing on the left, a path that bends, and the house at the end of it on the right */
@@ -35,12 +36,12 @@ export function homestead(K) {
   for (let z = LAND.z + 2; z < LAND.z + LAND.d; z += 1.6 + R() * 2) put(R() < .5 ? 'flower' : 'azalea', LAND.x + LAND.w + 1.4, z, .7 + R() * .3);
   /* two big jars and low hedges make the gate a gate */
   for (const s of [-1, 1]) { B.add('pots', LAND.x - 1.0, hAt(LAND.x - 1, -29 + s * 3.5), -29 + s * 3.5, .85, s); put('azalea', LAND.x - 1.1, -29 + s * 4.8, .8); put('bush', LAND.x - 1.1, -29 + s * 6.0, .75); }
-  const grove = GROVE.map(([k, x, z, s]) => { shape(x, z, 0, 0, .28 * s); const n = { gone: false }; K.last().n = n; return { x, z, n, h: B.add(k, x, BASE, z, s, R() * 6, jit()) }; });
+  const grove = GROVE.map(([k, x, z, s]) => { shape(x, z, 0, 0, .28 * s); const n = { gone: false }; K.last().n = n; return { x, z, n, h: B.add(k, x, BASE + rise(x, z), z, s, R() * 6, jit()) }; });
   /* the picture itself */
-  const prop = (k, a, b, s = 1, ry = 0, foot = .1, dy = 0) => { const [x, z] = seat(a, b), n = { gone: false }; if (foot) { shape(x, z, 0, 0, foot); K.last().n = n; } const o = { x, z, n, h: B.add(k, x, BASE + dy, z, s, ry, [1, 1, 1]) }; grove.push(o); return o; }, YAW = LOOK.yaw;
-  prop('oldmaple0', -5.4, -3.8, 1, YAW, .52); { const [x, z] = seat(-5.4 + 2.45, -3.1); light(x, 3.2, z, [1, .62, .26], 1.9, 6.5, true); lights.at(-1).n = grove.at(-1).n; }
-  for (const [a, b, r] of [[-2.05, 1.35, 0], [3.35, -1.75, Math.PI]]) { const p = prop('lamp', a, b, .84, YAW + r, .12); const [x, z] = seat(a + (r ? -.55 : .55), b); light(x, 2.1, z, [1, .62, .26], 2.2, 7.5, true); lights.at(-1).n = p.n; }
-  for (const L of [[[-2.2, 9.6], [-2.4, 7.0], [-3.1, 4.9], [-3.5, 2.6]], [[2.5, 1.0], [3.7, -.9], [5.3, -2.0], [7.6, -2.2], [9.7, -3.1]]]) L.forEach((q, i) => { prop('ropepost0', ...q, .92 + (i * .37 % .2), YAW + i, .09); const w = L[i + 1]; if (!w) return; const [x0, z0] = seat(...q), [x1, z1] = seat(...w), l = Math.hypot(x1 - x0, z1 - z0); prop('rope0', ...q, [l, .94, 1], Math.atan2(z0 - z1, x1 - x0), 0); });
+  const prop = (k, a, b, s = 1, ry = 0, foot = .1, dy = 0, rz = 0) => { const [x, z] = seat(a, b), n = { gone: false }; if (foot) { shape(x, z, 0, 0, foot); K.last().n = n; } const o = { x, z, n, h: B.add(k, x, BASE + rise(x, z) + dy, z, s, ry, [1, 1, 1], 0, rz) }; grove.push(o); return o; }, YAW = LOOK.yaw;
+  prop('oldmaple0', -5.4, -3.8, 1, YAW, .52); { const [x, z] = seat(-5.4 + 2.45, -3.1); light(x, 3.2 + rise(x, z), z, [1, .62, .26], 1.9, 6.5, true); lights.at(-1).n = grove.at(-1).n; }
+  for (const [a, b, r] of [[-2.05, 1.35, 0], [3.35, -1.75, Math.PI]]) { const p = prop('lamp', a, b, .84, YAW + r, .12); const [x, z] = seat(a + (r ? -.55 : .55), b); light(x, 2.1 + rise(x, z), z, [1, .62, .26], 2.2, 7.5, true); lights.at(-1).n = p.n; }
+  for (const L of [[[-2.2, 9.6], [-2.4, 7.0], [-3.1, 4.9], [-3.5, 2.6]], [[2.5, 1.0], [3.7, -.9], [5.3, -2.0], [7.6, -2.2], [9.7, -3.1]]]) L.forEach((q, i) => { prop('ropepost0', ...q, .92 + (i * .37 % .2), YAW + i, .09); const w = L[i + 1]; if (!w) return; const [x0, z0] = seat(...q), [x1, z1] = seat(...w), l = Math.hypot(x1 - x0, z1 - z0); prop('rope0', ...q, [l, .94, 1], Math.atan2(z0 - z1, x1 - x0), 0, 0, Math.atan2(rise(x1, z1) - rise(x0, z0), l)); });
   for (const [a, b, s] of [[-2.8, 1.0, .62], [2.3, -.4, .36], [-7.8, -5.6, .85], [10.6, -5.4, .7]]) prop('heap' + (s * 10 | 0) % 2, a, b, s, a * 2, .5 * s, -.10 * s);
   for (const [a, b, s] of [[-2.0, 4.6, 1], [-1.7, 5.3, .8], [1.6, 2.0, 1], [2.0, 1.2, .8], [-3.4, -1.6, 1.1], [-2.6, -2.5, .9], [-6.6, -.9, 1.1]]) prop('flower2', a, b, s, a * 3, 0);
   for (const [a, b, s] of [[-3.3, 7.2, 1.1], [-4.2, 6.4, 1], [3.7, 6.0, 1.05], [-9.8, 1.6, 1.1], [8.8, 5.0, 1.1], [7.9, 4.2, 1], [11.5, -2.0, 1]]) prop('fern0', a, b, s, YAW + a, 0);
