@@ -80,11 +80,11 @@ export function surf(mode, o = {}) {
   const leaf = mode === 'leaf' || mode === 'grass';
   const m = new THREE.MeshStandardMaterial({ vertexColors: mode !== 'ground', roughness: .9, metalness: 0, side: leaf || o.double ? THREE.DoubleSide : THREE.FrontSide });
   if (mode === 'leaf') { m.map = leafMap; m.alphaTest = .42; m.alphaToCoverage = Q.msaa > 0; }
-  m.customProgramCacheKey = () => mode + (o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
+  m.customProgramCacheKey = () => mode + (o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer; ${EER} ${GUST} ${mode === 'crowd' ? CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand; uniform float uCave; ${leaf ? LEAFLIT : 'uniform float uSize;'}`)
+      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer; ${EER} ${GUST} ${mode === 'crowd' ? CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand; uniform float uCave; ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -113,6 +113,10 @@ export function surf(mode, o = {}) {
       #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;
       #endif
+      ${o.whole ? `/* a stone that stands before the hero goes as a whole; half a stone is no stone */ vHide=0.;
+      #ifdef USE_INSTANCING
+      { float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); }
+      #endif` : ''}
       vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
     s.fragmentShader = fragment(mode, o, COMMON, SHADES);
   };
