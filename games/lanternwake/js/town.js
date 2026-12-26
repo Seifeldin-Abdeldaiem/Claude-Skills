@@ -69,6 +69,8 @@ export function openTown(K, bridge) {
 
 /* places people stop at to look: what had seeded itself right on the spot, or between it and the thing one came to see, is taken out by hand. x, z, how wide, what */
 const WEEDS = [
+  /* lamps, posts and stones that stood in the lens where people stop: by the rice, the swing, the cottage, the long beach, the steps */
+  [68.8, 22.2, .4, /^toro/], [51.4, 16.9, .4, /^andon/], [111.3, -48.1, .4, /^lamp/], [104.1, -41.6, .4, /^lamp/], [69.6, 91.5, .4, /^ropepost/], [71.9, 91.1, .5, /^flower2/], [106.1, -159.6, .5, /^ledges/], [-31, -13, 8, /^redbush/],
   [-124.6, -108.2, 4, /^rope/], [13.5, 152.5, .3, /^ropepost/], [12.4, 152.1, 1.4, /^rope0/], [11.3, 151.7, .3, /^ropepost/], [10.1, 151.9, .6, /^fern0/], [10.1, 151.7, 1.4, /^rope0/], [71.6, 91.8, .3, /^ropepost/], [70.6, 91.6, 1.3, /^rope0/], [74.3, 92.3, .4, /^ropepost/], [109.6, -41, 2.6, /^toro/],
   [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
   [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/],
@@ -78,7 +80,7 @@ const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.
 export function weed(K) {
   /* the one stone by the tide pools that could be split fills the lower corner of the picture there */ { const n = K.nodes, i = n.findIndex(q => q.handles.some(h => /^bluff/.test(h.name) && Math.hypot(h.m.elements[12] - 206.4, h.m.elements[14] - 151.8) < 1)); if (i >= 0) n.splice(i, 1); }
   const { B, hAt, shapes, solid, own, idx, lights, nodes, block, ways } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), at = [];
-  for (const l of B.items.values()) for (const h of l) { const x = h.m.elements[12], z = h.m.elements[14]; if (!held.has(h) && WEEDS.some(([a, b, r, k]) => Math.hypot(a - x, b - z) < r && k.test(h.name))) { drop.add(h); at.push([x, z, /^toro/.test(h.name)]); } }
+  for (const l of B.items.values()) for (const h of l) { const x = h.m.elements[12], z = h.m.elements[14]; if (!held.has(h) && WEEDS.some(([a, b, r, k]) => Math.hypot(a - x, b - z) < r && k.test(h.name))) { drop.add(h); at.push([x, z, /^(toro|andon|lamp)/.test(h.name)]); } }
   for (const [k, l] of B.items) if (l.some(h => drop.has(h))) B.items.set(k, l.filter(h => !drop.has(h)));
   for (const [x, z, lit] of at) { for (const [k, l] of shapes) if (l.some(s => Math.hypot(s.x - x, s.z - z) < .1)) shapes.set(k, l.filter(s => Math.hypot(s.x - x, s.z - z) >= .1)); const i = idx(x, z); solid[i] = own[i]; if (lit) for (let j = lights.length - 1; j >= 0; j--) if (Math.hypot(lights[j].x - x, lights[j].z - z) < .1) lights.splice(j, 1); }
   for (const [x, z, u, v, w, d, r] of CARRY) {
@@ -101,7 +103,7 @@ export function weed(K) {
 const THERE = [
   ['skiff', 80.6, 99.7, .95, 2.2, 1.8], ['drift', 77.6, 98.7, .9, .4], ['shell', 76.6, 97.0, 1.2, 1], ['shell', 78.3, 96.6, 1, 4],
   ['snowman', 8.9, -183.5, 1, .9, .8], ['icelamp', 9.7, -184.5, .5, 0], ['brazier', 9.8, -189.8, .8, 0, .7], ['log', 10.3, -190.5, .6, .5],
-  ['snowman', -14.0, -198.7, 1, 1.2, .8], ['icelamp', -12.9, -198.4, .5, 0], ['logs', -17.4, -199.4, .9, .5, 1.6],
+  ['snowbank', 8.9, -183.5, .95, 1], ['snowbank', 9.8, -189.8, .8, 3], ['snowbank', 10.4, -190.7, .9, 5], ['icelamp', -16.4, -198.2, .5, 0], ['logs', -17.4, -199.4, .9, .5, 1.6],
   /* below the lighthouse, by the reed bridge, in the orchard, on the island, and on the dune under the beacon */
   ['nets', 36.2, 86.1, 1, 2.4, 1.2], ['flower0', 35.0, 86.6, 1, 0], ['flower1', 37.6, 85.6, 1, 2],
   ['cart', -153.8, 108.3, 1, 2.2, 1.5], ['flower0', -152.6, 109.3, 1.1, 0], ['flower1', -153.4, 109.9, .9, 1], ['azalea1', -155.4, 107.6, .7, 2], ['flower1', -150.4, 114.8, 1.1, 0], ['flower0', -151.2, 115.6, 1, 2],
