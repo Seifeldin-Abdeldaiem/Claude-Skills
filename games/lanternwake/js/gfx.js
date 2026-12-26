@@ -43,7 +43,8 @@ vec2 mapUV(vec2 xz){ return xz/uSize+.5; }
 void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.2,2.0,n)<.5+(ign(gl_FragCoord.xy)-.5)*.1) discard; } }
 /* whatever stands between the eye and the hero steps aside as a whole: roofs and boughs early, low things only when close */
 /* a lamp is small and lovely: it is never cut in half */
-void cutout(float lamp){ if(uCut<=0.) return; vec3 d=uHero+vec3(0.,.15,0.)-uCamP; float L=length(d),t=dot(vW-uCamP,d)/(L*L),n=length(vW-uCamP); float k=1.-smoothstep(.75,1.15,n); if(t>0.&&t<.93&&lamp<.05){ float r=length(vW-uCamP-d*t),R=mix(.34,1.0,t)*(1.-smoothstep(.86,.93,t)); /* no hole with an edge: it thins out like mist */ k=max(k,(1.-smoothstep(R*.45,R*1.45+.02,r))*step(uHero.y-.95,vW.y)); } if(k>.03&&k*1.06>ign(gl_FragCoord.xy)) discard; }
+void cutAt(float lamp,vec3 q,float th){ if(uCut<=0.) return; vec3 d=uHero+vec3(0.,.15,0.)-uCamP; float L=length(d),t=dot(q-uCamP,d)/(L*L),n=length(q-uCamP); float k=1.-smoothstep(.98,1.10,n); if(t>0.&&t<.93&&lamp<.05){ float r=length(q-uCamP-d*t),R=mix(.28,.66,t)*(1.-smoothstep(.86,.93,t)); /* no hole with an edge: it thins out like mist */ k=max(k,(1.-smoothstep(R*.45,R*1.45+.02,r))*step(uHero.y-.95,q.y)); } if(k>.03&&k*1.06>th) discard; }
+void cutout(float lamp){ cutAt(lamp,vW,ign(gl_FragCoord.xy)); }
 `;
 /* Characters are posed in the vertex shader. aAnim = walk phase, stride, right arm, flash. aPose = head yaw, head pitch, left arm, mouth.
    Parts: 1,2 feet · 3 left arm · 4 right arm · 5 head · 6 eyes · 7 ears · 8 tail · 9 loose cloth · 10 mouth */
@@ -81,7 +82,7 @@ export function surf(mode, o = {}) {
   const leaf = mode === 'leaf' || mode === 'grass';
   const m = new THREE.MeshStandardMaterial({ vertexColors: mode !== 'ground', roughness: .9, metalness: 0, side: leaf || o.double ? THREE.DoubleSide : THREE.FrontSide });
   if (mode === 'leaf') { m.map = leafMap; m.alphaTest = .42; m.alphaToCoverage = Q.msaa > 0; }
-  m.customProgramCacheKey = () => mode + (o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '');
+  m.customProgramCacheKey = () => mode + (o.slim ? 'l' + o.slim : o.whole ? 'w' : o.nocut ? 'n' : '') + (o.still ? 's' : '') + (o.far ? 'f' : '') + (o.cane ? 'b' : '');
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -126,9 +127,9 @@ export function surf(mode, o = {}) {
       #endif
       ${o.whole ? `/* a stone that stands before the hero goes as a whole; half a stone is no stone */ vHide=0.;
       #ifdef USE_INSTANCING
-      { float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); }
+      ${o.slim ? `/* a post right before the lens, or between it and the hero, is left out altogether */ vec2 ce=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz-uCamP.xz,ax=uHero.xz-uCamP.xz; float at=dot(ce,ax)/max(.01,dot(ax,ax)); float kw=${(+o.slim || 1).toFixed(2)}; vHide=1.-smoothstep(1.85+.65*kw,1.95+.75*kw,length(ce)); if(at>0.&&at<.94) vHide=max(vHide,1.-smoothstep(.56*kw,.70*kw,length(ce-ax*at)));` : `{ float rr=length(instanceMatrix[0].xyz)*.8; vec3 ce=(modelMatrix*instanceMatrix*vec4(0.,.4,0.,1.)).xyz-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=(1.-smoothstep(rr*1.0,rr*1.35,length(ce-ax*at)))*step(uHero.y-.5,ce.y+uCamP.y+rr*.5); /* nor does a boulder ever lean on the lens */ vHide=max(vHide,1.-smoothstep(rr*1.5+.5,rr*1.5+1.2,length(ce))); }`}
       #else
-      { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); vHide=max(vHide,1.-smoothstep(2.1,2.9,length(ce.xz))); }
+      { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); vHide=max(vHide,1.-smoothstep(3.0,3.5,length(ce.xz))); }
       #endif` : ''}
       vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
     s.fragmentShader = fragment(mode, o, COMMON, SHADES);

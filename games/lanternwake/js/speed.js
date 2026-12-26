@@ -44,17 +44,21 @@ export const LEVELS = [
   { n: 'Fast', mp: 1.05, dof: .4, near: .7, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .68, dof: .25, near: .55, grass: .38, every: 3, refl: .2 }];
 const KEY = 'lanternwake-speed';
 export function pacer(apply, first = 1) {
-  let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first;
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { pick = s.pick === 'auto' || LEVELS[s.pick] ? s.pick : 'auto'; if (LEVELS[s.lv]) lv = s.lv; } } catch { /* storage blocked */ }
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pick, lv })); } catch { /* storage blocked */ } }, now = () => pick === 'auto' ? lv : pick;
+  let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first, full = false, top = 0, calm = 0, trying = false, rest = false, seen = 0, worst = 0, W = 0, shown = 0;
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { pick = s.pick === 'auto' || LEVELS[s.pick] ? s.pick : 'auto'; if (LEVELS[s.lv]) lv = s.lv; full = s.full === true; if (LEVELS[s.top]) top = s.top; } } catch { /* storage blocked */ }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pick, lv, full, top })); } catch { /* storage blocked */ } }, now = () => pick === 'auto' ? lv : pick;
   return {
-    get level() { return LEVELS[now()]; }, get pick() { return pick; }, get fps() { return this.f || 0; },
-    set(p) { pick = p; held = false; wait = 1.5; sum = n = 0; keep(); apply(LEVELS[now()]); },
-    /* fast screens (120 Hz and up) are paced to every other refresh, which is steadier than a mix of short and long frames */
-    skip(t) { if (t - last < 10.4) return true; last = t; return false; },
+    get level() { return LEVELS[now()]; }, get pick() { return pick; }, get fps() { return seen; }, get slowest() { return shown; }, get full() { return full; }, set full(v) { full = v; held = false; wait = 1.5; sum = n = 0; keep(); },
+    /* a menu is open and nothing moves behind it: half the pictures will do, and the machine stays cool */ set rest(v) { if (rest !== v) { rest = v; wait = 1; sum = n = 0; } },
+    set(p) { pick = p; held = false; top = 0; calm = 0; trying = false; wait = 1.5; sum = n = 0; keep(); apply(LEVELS[now()]); },
+    /* fast screens (120 Hz and up) are paced to every other refresh, which is steadier than a mix of short and long frames, unless the player asks for all of them */
+    skip(t) { if (t - last < (rest ? 28 : full ? 5 : 10.4)) return true; last = t; return false; },
     tick(raw) {
-      if (raw > .4 || document.hidden) { sum = n = slow = 0; wait = 1; return; } if ((wait -= raw) > 0) return; sum += raw; n++; if (sum < 2) return;
-      const f = n / sum; this.f = f; sum = n = 0; if (pick !== 'auto' || held) return;
+      if (raw > .4 || document.hidden) { sum = n = slow = 0; wait = 1; return; } if (raw > worst) worst = raw; W += raw; if (W > 1) { shown = Math.round(worst * 1000); worst = W = 0; } if ((wait -= raw) > 0 || rest) return; sum += raw; n++; if (sum < 2) return;
+      const f = seen = n / sum; sum = n = 0; if (pick !== 'auto') return;
+      /* room to spare for a while: try the sharper picture once. If it does not hold, come back and remember that it did not */
+      if (trying) { trying = false; if (f < 57) { top = lv + 1; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } else keep(); return; }
+      if (f > 58.5 && lv > top && !before) { if (++calm >= 8) { calm = 0; held = false; lv--; trying = true; wait = 2; apply(LEVELS[lv]); return; } } else calm = 0; if (held) return;
       /* a screen may round slow frames up, so one step can seem to buy nothing. Two in a row mean the picture is not what is slow: go back and stay there. */
       if (before && f < before * 1.06) { if (++dud >= 2 || lv >= LEVELS.length - 1) { lv = from; before = 0; held = true; keep(); apply(LEVELS[lv]); return; } lv++; wait = 1.2; keep(); apply(LEVELS[lv]); return; }
       before = dud = 0; if (f < 53) { if (++slow >= 2 && lv < LEVELS.length - 1) { slow = 0; before = f; from = lv; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } } else slow = 0;

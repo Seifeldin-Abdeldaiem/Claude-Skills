@@ -63,7 +63,7 @@ export function makeGround() {
     h += rise(x, z);
     let calm = smooth(3.2, 6, rd) * smooth(5, 11, cs) * lo * smooth(6, 10, rv) * smooth(.93, .86, d) * fl * (x > 48 && x < 106 && z > -18 && z < 60 ? 0 : 1) * (z < -52 && Math.abs(x) < 46 ? 0 : 1);
     if (calm > 0) { calm *= smooth(24, 34, Math.hypot(x, z - 88)) * smooth(1.2, 1.7, pond(LAKE, x, z)) * smooth(8, 12, Math.hypot(x - CAVE.x, z - CAVE.z - 5)); for (const s of SHRINES) if (calm > 0) calm *= smooth(7, 11, Math.hypot(x - s.x, z - s.z)); }
-    if (calm > 0) { const p = noise(x * .046 + 3, z * .046) * .75 + noise(x * .1, z * .1 + 5) * .25; h += calm * (2.2 * smooth(.52, .565, p) + 2.0 * smooth(.66, .70, p)); const k = smooth(26, 10, Math.hypot(x - CAVE.x, z - CAVE.z + 9)); h += calm * k * 4.4 * smooth(-66, -76, z); }
+    if (calm > 0) { const p = noise(x * .046 + 3, z * .046) * .75 + noise(x * .1, z * .1 + 5) * .25; h += calm * (2.2 * smooth(.47, .62, p) + 2.0 * smooth(.63, .75, p)); const k = smooth(26, 10, Math.hypot(x - CAVE.x, z - CAVE.z + 9)); h += calm * k * 4.4 * smooth(-66, -76, z); }
     if (z < -50 && Math.abs(x) < 50) { const s = z + x * x / 62, near = Math.abs(x - hillX(z)) < 2.6; let k = 0; for (const f of FLIGHTS) k += clamp((f - s) / (near ? 3.2 : .9)); h += k * RISE * smooth(-122, -106, z) * smooth(50, 43, Math.abs(x)); }
     if (x > riverX(z) - 1) h = lerp(h, -1.15, smooth(2.55, 1.75, Math.abs(cs))); h = lerp(h, -1.6, smooth(4.3, 2.0, rv)); for (const p of PONDS) h = lerp(h, -1.2, smooth(1.22, .72, pond(p, x, z)));
     return h;

@@ -39,9 +39,9 @@ function trunk(mb, h, r, lean, R, col = 0x6b4a34, limbs = []) {
 }
 const S = {};
 export function makeFlora(wood, stone, block = stone) {
-  const leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true, low: true });
-  const out = {}, tree = (name, seed, f) => { const R = rng(seed), a = new MB(seed), b = new MB(seed); f(a, b, R); (out[name] ??= []).push([[(a.pen || a).geo(), wood], [b.geo(), leafM]]); };
-  const twig = surf('leaf', { nocut: true }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, leafM]]);
+  const cane = surf('solid', { cane: true }), leafM = surf('leaf'), grassM = surf('grass'), cover = surf('leaf', { nocut: true, low: true });
+  const out = {}, tree = (name, seed, f) => { const R = rng(seed), a = new MB(seed), b = new MB(seed); f(a, b, R); (out[name] ??= []).push([[(a.pen || a).geo(), name === 'bamboo' ? cane : wood], [b.geo(), leafM]]); };
+  const twig = surf('leaf', { nocut: true }), low = surf('leaf', { whole: true, slim: 1.35 }), put = (name, [a, b]) => (out[name] ??= []).push([[a, wood], [b, /^(bush|redbush|azalea)$/.test(name) ? low : leafM]]);
   for (let s = 0; s < 3; s++) {
     put('oak', bentTree(11 + s, 'oak', { hi: 1.12, sp: 1.05 })); put('maple', bentTree(31 + s, 'maple', { sp: 1.1 })); put('gold', bentTree(51 + s, 'gold', { hi: 1.1 })); put('sakura', bentTree(71 + s, 'sakura', { hi: .94, sp: 1.12 }));
     put('pine', pineTree(91 + s));
@@ -68,7 +68,7 @@ export function makeFlora(wood, stone, block = stone) {
   /* chiselled rocks */
   const rockM = block; out.rock = [];
   for (let s = 0; s < 5; s++) out.rock.push([[boulder(200 + s, s < 3 ? .8 : .3), rockM]]);
-  out.mats = { leafM, wood, grassM, rockM, herbM: stone, cover };
+  out.mats = { leafM, low, wood, grassM, rockM, herbM: stone, cover };
   return out;
 }
 export function rockGeo(seed, o = {}) {

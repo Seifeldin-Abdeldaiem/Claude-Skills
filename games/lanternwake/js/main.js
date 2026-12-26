@@ -218,7 +218,7 @@ const book = initBook({ sfx, get started() { return started; }, free: () => star
 const menu = () => book.menu();
 function settings() {
   const row = (n, c) => `<div class="row"><div class="m">${n}</div>${c}</div>`, sw = (id, on) => `<button id="${id}" class="sw2" aria-pressed="${on}">${on ? 'On' : 'Off'}</button>`, bar = (id, a, b, st, v, n) => `<input type="range" id="${id}" min="${a}" max="${b}" step="${st}" value="${v}" aria-label="${n}">`;
-  openPanel('Settings', `<h3>Picture</h3>${row(`Quality<small id="s_fps"></small>`, `<select id="s_q" aria-label="Picture quality"><option value="auto">Automatic</option>${LEVELS.map((l, i) => `<option value="${i}">${l.n}</option>`).join('')}</select>`)}
+  openPanel('Settings', `<h3>Picture</h3>${row(`Quality<small id="s_fps"></small>`, `<select id="s_q" aria-label="Picture quality"><option value="auto">Automatic</option>${LEVELS.map((l, i) => `<option value="${i}">${l.n}</option>`).join('')}</select>`)}${coarse ? '' : row('Full speed on fast screens<small>Up to 120 pictures a second. Uses more battery</small>', sw('s_full', pace.full))}${row('Show speed<small>Pictures a second, in the corner</small>', sw('s_meter', !!S.meter))}
 <h3>Camera</h3>${row('Look speed', bar('s_speed', .3, 2.5, .1, S.cam.speed, 'Look speed'))}${row('Distance', bar('s_dist', 6, 24, .5, dist, 'Camera distance'))}${row('Turn with me as I walk', sw('s_follow', S.cam.follow))}${row('Flip up and down', sw('s_flip', S.cam.flip))}
 <h3>Story</h3>${row('Spooky moments<small>Strange things that happen late at night</small>', sw('s_spook', S.spook))}
 <h3>Help</h3>${row('Marker to the next thing<small>Shows the way in the world and at the edge of the screen</small>', sw('s_mark', S.mark !== false))}${started ? row('How to play', '<button class="alt" id="s_help">Read</button>') + row('Wardrobe<small>How you look</small>', '<button class="alt" id="s_look">Open</button>') : ''}${started && mode === 'surface' ? row('The first steps, once more', '<button class="alt" id="s_first">Start</button>') : ''}
@@ -226,7 +226,7 @@ function settings() {
     const flip = (id, fn) => $(id).onclick = () => { const on = fn(); $(id).textContent = on ? 'On' : 'Off'; $(id).setAttribute('aria-pressed', on); save(); };
     $('s_q').value = String(pace.pick); $('s_q').onchange = e => { pace.set(e.target.value === 'auto' ? 'auto' : +e.target.value); label(); }; const label = () => $('s_fps').textContent = pace.pick === 'auto' ? ` now ${pace.level.n.toLowerCase()}` : ''; label();
     $('s_speed').oninput = e => { S.cam.speed = +e.target.value; }; $('s_dist').oninput = e => { S.cam.dist = dist = +e.target.value; }; flip('s_follow', () => S.cam.follow = !S.cam.follow); flip('s_flip', () => S.cam.flip = !S.cam.flip);
-    flip('s_spook', () => S.spook = !S.spook); flip('s_mark', () => S.mark = S.mark === false); if ($('s_help')) { $('s_help').onclick = helpPanel; $('s_look').onclick = dressUp; } if ($('s_first')) $('s_first').onclick = () => { first.again(); closePanel(); };
+    if ($('s_full')) flip('s_full', () => pace.full = !pace.full); flip('s_meter', () => { S.meter = !S.meter; meter(0); return S.meter; }); flip('s_spook', () => S.spook = !S.spook); flip('s_mark', () => S.mark = S.mark === false); if ($('s_help')) { $('s_help').onclick = helpPanel; $('s_look').onclick = dressUp; } if ($('s_first')) $('s_first').onclick = () => { first.again(); closePanel(); };
     flip('s_mute', () => { mute = !mute; setMuted(mute); return !mute; }); for (const k of ['music', 'air', 'fx']) $('s_' + k).oninput = e => { S.vol[k] = +e.target.value; audio.setVolume(S.vol); if (k === 'fx') sfx.tick(); };
   });
 }
@@ -653,6 +653,7 @@ const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), goal = new THRE
 /* pull the camera in when a wall or slope stands between it and the hero */
 function clearDist(x, y, z, dx, dy, dz, d) { if (level?.wild) return d; const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = .8; t < d + .3; t += .3) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.1, t - .55); return d; }
 const tgt = new THREE.Vector3(); let talkSide = 1;
+const LEAN = [[1.0, .2, .65], [1.9, .8, .56], [2.6, 1.8, .5], [1.5, 3.2, .7], [2.2, 4.6, .6]]; /* where a bank would crowd the picture: metres aside, metres ahead, how much below the lens it has to stay */
 function camGoal(dt = 1) {
   if (build.on && build.cam.frame) return build.cam.frame(look, goal, world.base);
   if (build.on) { const k = build.cam.zoom * .82; look.set(build.cam.x, world.base, build.cam.z); return goal.set(build.cam.x, world.base + 21 * k, build.cam.z + 16.5 * k); }
@@ -671,9 +672,12 @@ function camGoal(dt = 1) {
     tgt.set(view.x + Math.cos(yaw) * .45, view.y + 1.53, view.z - Math.sin(yaw) * .45);
     if (mode === 'cave') { pitch = Math.max(level.wild ? .16 : .24, pitch); d *= 1.12; }
     /* in a tight lane it rises a little to see over the roof, never sideways */
-    else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
+    else { if (snap || (view.seek -= dt) < 0) { view.seek = .2; view.lift = 0; for (const u of [0, .12, .24, .36]) { const pt = Math.min(1.2, pitch + u), q = Math.cos(pt); view.lift = pt - pitch; if (Math.min(clearDist(tgt.x, tgt.y + .3, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d), world.hill(tgt.x, tgt.y, tgt.z, Math.sin(yaw) * q, Math.sin(pt), Math.cos(yaw) * q, d)) >= d * .9) break; } } view.up += ((view.idle < .5 ? Math.min(view.up, view.lift) : view.lift) - view.up) * glide(1.6); pitch += view.up; } }
   const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, lim = mode === 'cave' || people.cur || rest || eggs?.show ? clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d) : Math.max(2.1, Math.min(clearDist(tgt.x, tgt.y, tgt.z, dx, dy, dz, d), world.hill(tgt.x, tgt.y, tgt.z, dx, dy, dz, d)));
-  if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); return goal;
+  if (snap) { view.d = lim; view.dv = 0; } else { const w = lim < view.d ? 8.5 : 5, h = Math.min(dt, .1), n = Math.ceil(h / .02), t = h / n; for (let i = 0; i < n; i++) { view.dv += ((lim - view.d) * w * w - 2 * w * view.dv) * t; view.d += view.dv * t; } } look.copy(tgt); goal.set(tgt.x + dx * view.d, tgt.y + dy * view.d, tgt.z + dz * view.d); if (mode !== 'cave') {
+    /* a bank beside the lens fills half the picture: the view leans away from it, and a little over it */
+    if (!homely.show && !rest) { const cx = Math.cos(yaw), sz = -Math.sin(yaw), side = s => { let h = 0; for (const [r, f, m] of LEAN) h = Math.max(h, (world.hAt(goal.x + cx * r * s - Math.sin(yaw) * f, goal.z + sz * r * s - Math.cos(yaw) * f) - goal.y + m) / 1.3); return Math.min(1, h); }, a = side(-1), b = side(1), w0 = (a - b) * 2.3; let k = w0; for (let n = 0; n < 5 && world.wall(goal.x + cx * k * 1.2, goal.z + sz * k * 1.2, goal.y); n++) k *= .6; goal.x += cx * k; goal.z += sz * k; goal.y += Math.max(a, b) * .35 + Math.min(a, b) * .7; }
+    goal.y = Math.max(goal.y, Math.max(0, world.hAt(goal.x, goal.z)) + .55); } return goal;
 }
 function snapCamera() { gfx.fresh = true; view.sy = view.yaw; view.sp = view.pitch; view.up = 0; view.tie = 1; camPos.copy(camGoal()); camAt.copy(look); U.uCamP.value.copy(camPos); }
 player.y = world.groundY(player.x, player.z); snapCamera();
@@ -807,9 +811,12 @@ function draw() {
   gfx.lod = cave ? caveLod : world.detail; if (!cave) world.detail.update(camera.position, build.on ? camAt : U.uHero.value, 1 / 60, gfx.fresh);
   gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur || fest.on || homely.show ? camAt : U.uHero.value), { water: !cave && world.seesWater(camera, clock) ? world.water : null, fog: src.fog, range: src.range });
 }
+/* the small number in the corner, for whoever wants it */
+let mEl = null, mAt = 0; function meter(raw) { if (!S.meter) { if (mEl) mEl.hidden = true; return; } if (!mEl) { mEl = document.createElement('div'); mEl.id = 'rate'; document.body.append(mEl); } mEl.hidden = false; if ((mAt += raw) < .5 && raw) return; mAt = 0; mEl.textContent = `${Math.round(pace.fps) || '…'} a second · slowest ${pace.slowest} ms · ${pace.level.n}`; }
 function loop(now) {
+  pace.rest = paused && started;
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);
-  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw);
+  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw); meter(raw);
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
 hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.classList.add('ready');

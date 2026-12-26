@@ -24,6 +24,8 @@ export const NEW_ROADS = [
   /* east: from the farms and the hamlet lane over the Copper Brook to Tansy Mill */
   [[90, 36], [106, 38], [122, 34], [142, 30], [156, 22], [172, 14], [196, 12], [212, 18]],
   [[106, -7], [118, -10], [140, -12], [156, -8], [170, -8]],
+  /* up the meadow to the windmill on its knoll */
+  [[170, -8], [184, -11], [196, -18, .7], [201, -21.5, 3.4], [206, -25, 5.8]],
   [[172, 14], [172, 44], [176, 70], [186, 98], [186, 128], [188, 150], [190, 168, 2], [193, 184, 5.6]],
   [[196, 12], [200, 34], [196, 58], [176, 70]],
   /* the coast road, back to the quay */
@@ -84,7 +86,7 @@ export const ISLES = [[0, 151, 23, 16], [51, 169, 20, 16], [-47, 175, 20, 21], [
 export const LAKE_ISLE = [-187, 6, 9.5, 8.5];
 /* ground made level: x, z, radius, metres above the plain */
 export const LEVEL = [
-  [172, 14, 27, 0], [196, 12, 13, 0], [-14, -206, 13, 16.6], [-28, -198, 7, 16.6], [193, 190, 10, 6.2], [-204, -34, 13, 0], [176, 70, 9, 0], [-126, 112, 8, 0], [-192, 118, 15, 0], [186, 128, 11, 0], [98, -150, 6, 6.6],
+  [172, 14, 27, 0], [196, 12, 13, 0], [-14, -206, 13, 16.6], [-28, -198, 7, 16.6], [193, 190, 10, 6.2], [-204, -34, 13, 0], [176, 70, 9, 0], [-126, 112, 8, 0], [-192, 118, 15, 0], [186, 128, 11, 0], [98, -150, 6, 6.6], [25, -161, 11, 9.1],
   [206, -108, 9, 6.6], [112, 92, 9, 0], [156, -60, 11, 0], [204, 92, 14, 0], [-110, -34, 8, 0], [-220, -72, 13, 0], [-187, 6, 6, .25], [-52, -166, 9, -.1], [-88, 128, 9, 0], [156, 132, 7, 0],
 ];
 /* round hills one can walk up: x, z, radius, height */
@@ -123,9 +125,9 @@ export const pond = (p, x, z) => { const a = (x - p.x) / p.rx, b = (z - p.z) / p
 /* where water falls: x, half width, z. No stone stands in front of it. */
 export const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]];
 /* where the snow never melts, 0 .. 1: a ragged edge with tongues reaching down, further north where the red ledges begin. Painted into a small picture for the shaders. */
-export const white = (x, z) => z > -128 ? 0 : smooth(-154, -176, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24);
+export const white = (x, z) => z > -128 ? 0 : smooth(-146, -165, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24);
 /* the colour of the ground from country to country (1 = as painted), and the colour of its water: open sea, cold, marsh */
-const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [1.10, 1.03, .80], reeds: [.95, .95, .78], oldroot: [.80, .94, .82] };
+const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [.98, 1.05, .84], reeds: [.91, .99, .84], oldroot: [.80, .94, .82] };
 export function paintCountry(sea) {
   const M = N / 2, a = new Uint8Array(M * M * 4), b = new Uint8Array(M * M * 4), s = new Float32Array(M * M * 3), o = [0, 0, 0];
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i * 2 - H + 1, z = j * 2 - H + 1, e = EARTH[country(x + (noise(x * .11, z * .11) - .5) * 7, z + (noise(x * .11 + 30, z * .11) - .5) * 7)]; for (let c = 0; c < 3; c++) s[(j * M + i) * 3 + c] = e[c]; }
@@ -182,7 +184,7 @@ export function survey(oldRoads) {
     if (x > 172 && z > 158) e += 6.2 * smooth(24, 15, Math.hypot((x - 193) * 1.1, z - 190) + (n2 - .5) * 6);
     for (let i = 0; i < KN.length; i += 4) { const a = x - KN[i], b = z - KN[i + 1], r = KN[i + 2], q = a * a + b * b; if (q < r * r) e += KN[i + 3] * smooth(r, r * .2, Math.sqrt(q)); }
     /* nobody walks off the edge: a wall of hills on three sides */
-    const rim = Math.min(x + H, H - x, z + H) + (n1 - .5) * 16; if (rim < 24) e += step(smooth(24, 3, rim) * (11 + 9 * n1) * smooth(4, 26, -sea(x, z)), 3.6, .6, .95);
+    const rim = Math.min(x + H, H - x, z + H) + (n1 - .5) * 16; if (rim < 24) e += step(smooth(24, 3, rim) * (7.5 + 17 * noise(x * .031 + 7, z * .031 + 3)) * smooth(4, 26, -sea(x, z)), 3.6, .6, .95);
     for (let i = 0; i < LV.length; i += 4) { const a = x - LV[i], b = z - LV[i + 1], r = LV[i + 2], q = a * a + b * b; if (q < (r + 5) * (r + 5)) e = lerp(LV[i + 3], e, smooth(r - 1, r + 5, Math.sqrt(q))); }
     const rd = roads.d[k]; /* through the high snow the way lies in an open trough, not in a slot: the walls stand back and lean away */ const hi = smooth(-140, -156, z), r0 = 2.5 + 1.3 * hi, r1 = Math.min(13.6, 7.5 + (3.5 + 5 * n1) * hi); if (rd < r1) e = lerp(roads.v[k], e, smooth(r0, r1, rd)); return e;
   }
