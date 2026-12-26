@@ -61,7 +61,7 @@ export function makeFlora(wood, stone) {
   out.reed = [[[tuft(3, 12, 1.5, .3, C(0x24351a), C(0x8f9c4c), .028), grassM]]];
   const rice = new MB(4), RR = rng(4); for (let i = 0; i < 26; i++) { const a = RR() * 6.28, d = Math.sqrt(RR()) * .42; blade(rice, Math.cos(a) * d, Math.sin(a) * d, a, .7 + RR() * .25, .026, .22, C(0x4a5a1c), C(0xe0bb4e)); }
   out.rice = [[[rice.geo(), grassM]]];
-  put('oldmaple', oldMaple()); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
+  put('oldmaple', oldMaple()); for (const k of ['gold', 'sakura', 'oak']) put('old' + k, oldMaple(k)); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
   /* red lilies stand in clumps; small stars, white and yellow, lie scattered between them */
   out.flower = [[[stars(7, [PAL.cream, PAL.cream, pair('#e9cdf0', '#8f78a8')]), cover]], [[stars(8, [pair('#ffd873', '#a87a5c'), PAL.cream, pair('#ffb58a', '#a8646c')]), cover]], [[lilies(3), cover]]];
   const lily = new MB(9), LR = rng(9); for (let i = 0; i < 6; i++) { const s = .5 + LR() * .5; card(lily, [(LR() - .5) * 2.6, .04 + i * .004, (LR() - .5) * 2.6], [0, 1, 0], [1, 0, 0], LR() * 6.28, s, s, CELL.lily, [0, 1, 0], mixc(C(0x2c5a34), C(0x5f8a3a), LR()), 0); }

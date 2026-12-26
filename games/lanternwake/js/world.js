@@ -17,7 +17,7 @@ import { Life } from './life.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, clearOf, bare } from './spots.js';
 import { WADE } from './ramble.js';
-import { Soul, bend, calm, dwell, compose } from './soul.js';
+import { Soul, bend, calm, dwell, compose, hearths, worn } from './soul.js';
 import { N, H, T, LAND, SHRINES, CAVE, BASE, DECK, FLIGHTS, RISE, ROADS, DOCKS, PONDS, LAKE, riverX, hillX, canalSd, inCanal, inTown, makeGround } from './ground.js';
 import { HN, BRIDGES, paintCountry, white, PATHS } from './lands.js';
 import { Meadow } from './meadow.js';
@@ -220,9 +220,9 @@ export function buildWorld(gfx, extraLights) {
   for (const [x, z, r] of [[60.4, -4.9, .3], [79.2, -4.6, 2.7], [81.0, -9.6, 5.2], [97.6, -4.8, .1]]) if (free2(x, z)) lamp(x, z, hAt(x, z), r); for (const [x, z] of [[70, 21.4], [84, 27.4], [91, 34]]) if (free2(x, z)) lamp(x, z);
 
   /* ---- your land: fenced, with its own gate on the cave road ---- */
-  { const { x, z, w, d } = LAND; for (let i = 1; i < w; i += 2) { for (const q of [z - .6, z + d + .6]) { const o = u => (noise(u * .16, q) - .5) * .9, zz = q + o(x + i); B.add('fence', x + i, hAt(x + i, zz), zz, [1.03, .9 + .25 * noise(i * .7, q), 1], -Math.atan2(o(x + i + 1) - o(x + i - 1), 2)); } } for (let i = 1; i < d; i += 2) { B.add('fence', x + w + .6, hAt(x + w + .6, z + i), z + i, 1, Math.PI / 2); if (Math.abs(z + i + 29) > 1.7) B.add('fence', x - .6, hAt(x - .6, z + i), z + i, 1, Math.PI / 2); }
+  { const { x, z, w, d } = LAND; for (let i = 1; i < w; i += 2) { for (const q of [z - .6, z + d + .6]) { const o = u => (noise(u * .16, q) - .5) * .9, zz = q + o(x + i); B.add('fence', x + i, hAt(x + i, zz), zz, [1.03, .9 + .25 * noise(i * .7, q), 1], -Math.atan2(o(x + i + 1) - o(x + i - 1), 2)); } } for (let i = 1; i < d; i += 2) for (const q of [x + w + .6, x - .6]) { if (q < x && Math.abs(z + i + 29) < 1.7) continue; const o = u => (noise(u * .16, q) - .5) * .9 * (q < x ? smooth(1.5, 6, Math.abs(u + 29)) : 1), xx = q + o(z + i); B.add('fence', xx, hAt(xx, z + i), z + i, [1.03, .9 + .25 * noise(i * .7, q), 1], Math.PI / 2 + Math.atan2(o(z + i + 1) - o(z + i - 1), 2)); }
     for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) if ((i === -1 || j === -1 || i === w || j === d) && !(i === -1 && Math.abs(z + j + .5 + 29) < 1.6)) solid[idx(x + i + .5, z + j + .5)] = own[idx(x + i + .5, z + j + .5)] = 1;
-    for (const s of [-1, 1]) { B.add('lamp', x - .9, hAt(x - 1, -29), -29 + s * 1.9, .9, s * .4); light(x - .4, 2.2, -29 + s * 1.9, A.WARM, 1.6, 6, true); } B.add('box', RENT.x, hAt(RENT.x, RENT.z), RENT.z, 1); }
+    { B.add('lamp', x - .95, hAt(x - 1, -29), -30.95, .92, -.5); light(x - .4, 2.2, -30.9, A.WARM, 2.0, 7, true); toro(x - 1.15, -26.9); } /* one lamp to find the gate by, and a stone lantern that was there first */ B.add('box', RENT.x, hAt(RENT.x, RENT.z), RENT.z, 1); }
 
   /* ---- harvest ---- */
   const nodes = [], node = (type, x, z, handles, r = 1.6) => nodes.push({ type, x, z, handles, r, until: 0 }) && (type === 'wood' || type === 'stone') && lastShape && lastShape.x === x && lastShape.z === z && (lastShape.n = nodes.at(-1));
@@ -273,12 +273,13 @@ export function buildWorld(gfx, extraLights) {
     if (R() < (fo ? .20 : .045) * (1 - .85 * calm(i - H, j - H))) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .32 * smooth(.56, .72, noise(i * .21, j * .21)) * (1 - .8 * calm(i - H, j - H)) && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
 
   /* the player's own meadow: its flowers make room for whatever is built or paved */
-  const wildLand = Array.from(paved, () => null); { const Z = rng(5230); for (let c = 0; c < paved.length; c++) { const x = LAND.x + c % LAND.w + Z(), z = LAND.z + Math.floor(c / LAND.w) + Z(), v = noise(x * .13, z * .13 + 9), q = Z(); if (q < (v > .56 ? .30 : .035)) wildLand[c] = B.add('flower' + (Z() * F.flower.length | 0), x, hAt(x, z), z, .8 + Z() * .6, Z() * 6, [.8 + Z() * .5, .8 + Z() * .5, .8 + Z() * .5]); else if (q > .985) wildLand[c] = B.add('fern' + (Z() * F.fern.length | 0), x, hAt(x, z), z, .6 + Z() * .4, Z() * 6); } }
+  const wildLand = Array.from(paved, () => null); { const Z = rng(5230); for (let c = 0; c < paved.length; c++) { const x = LAND.x + c % LAND.w + Z(), z = LAND.z + Math.floor(c / LAND.w) + Z(), v = noise(x * .13, z * .13 + 9), q = Z(); if (q < (v > .64 ? .34 : v > .58 ? .05 : .006)) wildLand[c] = B.add('flower' + (noise(x * .09 + 2, z * .09) > .55 ? 0 : 1 + (Z() < .3)), x, hAt(x, z), z, .8 + Z() * .6, Z() * 6, [.8 + Z() * .5, .8 + Z() * .5, .8 + Z() * .5]); else if (q > .985) wildLand[c] = B.add('fern' + (Z() * F.fern.length | 0), x, hAt(x, z), z, .6 + Z() * .4, Z() * 6); } }
 
   /* ---- the new country ---- */
   const far = settle({ scene, gfx, B, F, kind, plant, tree, rockAt, node, light, shade, block, shape, geoAt, lamp, toro, andon, string, lant, row, fits, free, free2, place, hAt, slope, get, tile, solid, idx, inside, roadDist, landAt, clearOf, solidM, noCut, canalSd, FARM, HOMES, KURA, HV, spots, G0 });
 
   const stood = compose({ B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, roads: [...ROADS, ...PATHS], free, roadDist, slope, light, shape, land: (x, z) => onLand(x, z, 5), far: (x, z) => SPOTS.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < ((s.r || 3) + 5) ** 2) || (x - 204) ** 2 + (z - 92) ** 2 < 240 });
+  stood.homes = hearths({ B, F, kind, house: A.house, place, light, lamp, hAt, idx, nodes, solid, own, shapes, shape, sa, sb, SN, H, roadDist, free, get, T, landAt });
   dwell({ B, kind, hAt, free, slope, roadDist, block, shut: (x, z) => SITES.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < 64) || PITCHES.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 49) || SPOTS.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < 25) });
   openTown({ B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes }, A.bridge); tidy({ B, hAt, shapes, solid, own, idx, lights, nodes, toro, block });
   const shops = openShops({ B, kind, hAt, HG, HN, H, SN, N, T, idx, get, tile, solid, own, shapes, shape, shade, light, lights, sa, sb, nodes, coat: surf('solid', { double: true }) });
@@ -317,7 +318,7 @@ export function buildWorld(gfx, extraLights) {
   const dry = new Float32Array(N * N).fill(99); { for (let i = 0; i < N * N; i++) if (tile[i] === T.water || (tile[i] === T.wood && HG[(i / N | 0) * 2 * HN + (i % N) * 2] < -.1)) dry[i] = 0; const go = (i, j, a, b, w) => { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < N && v < N) dry[j * N + i] = Math.min(dry[j * N + i], dry[v * N + u] + w); }; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { go(i, j, -1, 0, 1); go(i, j, 0, -1, 1); go(i, j, -1, -1, 1.41); go(i, j, 1, -1, 1.41); } for (let j = N - 1; j >= 0; j--) for (let i = N - 1; i >= 0; i--) { go(i, j, 1, 0, 1); go(i, j, 0, 1, 1); go(i, j, 1, 1, 1.41); go(i, j, -1, 1, 1.41); } }
   const shore = (x, z) => inside(x, z) ? dry[idx(x, z)] : 0; Crowd.wet = (x, z) => shore(x, z) < 7;
   /* ---- everything that stands still, in as few draw calls as possible ---- */
-  const plain = new Map([[solidM, farM], [noCut, farM], [F.mats.leafM, F.mats.cover]]), detail = new Stage(scene, gfx, moon, MOON, plain, shore), things = [], turf = new Turf(scene, detail.shade, HG, groundM), meadow = new Meadow(scene, B.kinds.grass0.meshes[0], thick, hue, hAt, (x, z) => bare(x, z) || shops.bare(x, z)); detail.parts.push(turf, meadow);
+  const plain = new Map([[solidM, farM], [noCut, farM], [F.mats.leafM, F.mats.cover]]), detail = new Stage(scene, gfx, moon, MOON, plain, shore), things = [], turf = new Turf(scene, detail.shade, HG, groundM), meadow = new Meadow(scene, B.kinds.grass0.meshes[0], thick, hue, hAt, (x, z) => bare(x, z) || worn(x, z) || shops.bare(x, z)); detail.parts.push(turf, meadow);
   for (const list of B.items.values()) for (const h of list) things.push(h);
   for (const k in B.kinds) { const s = k.replace(/\d+$/, ''), o = B.kinds[k].o ||= {}; o.far = FAR[s]; o.mirror = !DRY.has(s); }
   /* petals and dry leaves fly only near the trees that drop them, and never lie on snow */

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MB, L, C, rng, noise, smooth, clamp, hyp } from './mb.js';
 import { U, surf } from './gfx.js';
 import { TONE, EYE } from './paint.js';
-import { HUE, PAL, skin, pole, tone } from './houses.js';
+import { HUE, PAL, skin, pole, tone, turn, slab, stone, jar } from './houses.js';
 import { flock, BIRD, BIRDX } from './life.js';
 
 const { sin, cos, PI } = Math, WIND = [.856, .518];
@@ -20,12 +20,19 @@ function wash(k) {
   const cloth = [HUE.indigo, PAL.cream, HUE.madder, PAL.cream, HUE.ochre]; let t = .07; for (let i = 0; t < .86; i++) { const d = .10 + R() * .15, h = .45 + R() * .55, c = cloth[(i * 2 + k) % 5]; if (i !== 2) skin(m, 4, 5, (u, v) => { const p = at(t + d * u); return [p[0], p[1] - (1 - v) * h, p[2] + .02 + .04 * sin(u * 6 + i)]; }, (u, v) => tone(c, .90 + .14 * u), { k: (u, v) => (1 - v) * .62 + .003 }); t += d + .015 + R() * R() * .10; }
   return m.geo();
 }
+/* posts and rope along the points P; lazy: the last post has given up */
+function paling(K, Z, P, side, lazy, red) {
+  const { B, F, hAt, free, roadDist, shape } = K;
+  P.forEach(([a, b], j) => { const s = .86 + Z() * .26, end = j === P.length - 1 && lazy; end ? B.add('ropepost0', a, hAt(a, b) - .06, b, s, Z() * 6, null, .30, .12) : B.add('ropepost0', a, hAt(a, b), b, s, Z() * 6); shape(a, b, 0, 0, .09); const w = P[j + 1]; if (!w || j === P.length - 2 && lazy) return; const l = hyp(w[0] - a, w[1] - b), y0 = hAt(a, b), y1 = hAt(...w); B.add('rope0', a, y0, b, [hyp(l, y1 - y0), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(y1 - y0, l) || .001); });
+  /* red lilies come up along it, thick in the middle and thin at the ends; tall grass behind */
+    for (let q = 0; q < 26; q++) { const f = (Z() + Z() + Z()) / 3 * (P.length - 1), j = Math.min(P.length - 2, f | 0), e = f - j, w = .5 + Z() * Z() * 2.2, l = hyp(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1, a = P[j][0] + (P[j + 1][0] - P[j][0]) * e + (P[j + 1][1] - P[j][1]) / l * side * w, b = P[j][1] + (P[j + 1][1] - P[j][1]) * e - (P[j + 1][0] - P[j][0]) / l * side * w; if (!free(a, b, 0) || roadDist(a, b) < 1.9) continue; const s = .75 + Z() * .55; if (q > 19) B.add('reed' + (Z() * F.reed.length | 0), a, hAt(a, b), b, s * 1.25, Z() * 6.283); else if (red) B.add('flower2', a, hAt(a, b), b, s, Z() * 6.283); }
+}
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
    children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
 const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
 export function compose(K) {
-  const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, slope, light, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
+  const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
   const cellAt = (i, j) => [(i + .15 + .7 * noise(i * 7.3 + 2, j * 3.1)) * CELL, (j + .15 + .7 * noise(i * 2.9, j * 8.7 + 6)) * CELL];
   const standOf = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let b = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const [u, v] = cellAt(i + a, j + c), d = (u - x) ** 2 + (v - z) ** 2 + 160 * noise(x * .13 + a, z * .13 + c); if (d < bd) { bd = d; b = (i + a) + ',' + (j + c); } } return b; };
   for (const list of B.items.values()) for (const h of list) { const k = KIND.exec(h.name); if (!k) continue; const e = h.m.elements, x = e[12], z = e[14]; if (far(x, z) || land(x, z)) continue; const t = { h, k: k[1], x, z, s: hyp(hyp(e[4], e[6]), e[5]), q: noise(x * 5.3, z * 5.3), keep: held.has(h) }, id = standOf(x, z); (stands.get(id) || stands.set(id, []).get(id)).push(t); }
@@ -48,17 +55,68 @@ export function compose(K) {
   let runs = 0; const last = []; for (const r of roads) for (let i = 2; i < r.length - 3; i++) {
     const [x, z] = r[i], [px, pz] = r[i - 2], [nx, nz] = r[i + 2], ax = x - px, az = z - pz, bx = nx - x, bz = nz - z, la = hyp(ax, az) || 1, lb = hyp(bx, bz) || 1, turn = (ax * bz - az * bx) / la / lb; if (Math.abs(turn) < .16 || hyp(x, z) < 46 || land(x, z) || get(x, z) !== T.road || last.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 900)) continue;
     const side = (turn > 0 ? 1 : -1) * (Z() < .7 ? 1 : -1), P = []; let d = 0, k = i, n = 4 + (Z() * 3 | 0), off = 2.3 + Z() * .5; while (P.length < n && k < r.length - 1) { const [u, v] = r[k], [u1, v1] = r[k + 1], l = hyp(u1 - u, v1 - v) || 1; if (d < l) { const f = d / l, o = side * (off + .5 * sin(P.length * 1.3 + x)), a = u + (u1 - u) * f + (v1 - v) / l * o, b = v + (v1 - v) * f - (u1 - u) / l * o; if (!free(a, b, 0) || roadDist(a, b) < 1.85 || hAt(a, b) < .5) break; P.push([a, b]); d += 1.5 + Z() * 1.2; } else { d -= l; k++; } }
-    if (P.length < 3) continue; last.push([x, z]); runs++; const lazy = Z() < .5; P.forEach(([a, b], j) => { const s = .86 + Z() * .26, end = j === P.length - 1 && lazy; end ? B.add('ropepost0', a, hAt(a, b) - .06, b, s, Z() * 6, null, .30, .12) : B.add('ropepost0', a, hAt(a, b), b, s, Z() * 6); shape(a, b, 0, 0, .09); const w = P[j + 1]; if (!w || j === P.length - 2 && lazy) return; const l = hyp(w[0] - a, w[1] - b), y0 = hAt(a, b), y1 = hAt(...w); B.add('rope0', a, y0, b, [hyp(l, y1 - y0), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(y1 - y0, l) || .001); });
-    /* red lilies come up along it, thick in the middle and thin at the ends; tall grass behind */
-    const red = !/snow|copper|coast/.test(landAt(x, z)); for (let q = 0; q < 26; q++) { const f = (Z() + Z() + Z()) / 3 * (P.length - 1), j = Math.min(P.length - 2, f | 0), e = f - j, w = .5 + Z() * Z() * 2.2, l = hyp(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1, a = P[j][0] + (P[j + 1][0] - P[j][0]) * e + (P[j + 1][1] - P[j][1]) / l * side * w, b = P[j][1] + (P[j + 1][1] - P[j][1]) * e - (P[j + 1][0] - P[j][0]) / l * side * w; if (!free(a, b, 0) || roadDist(a, b) < 1.9) continue; const s = .75 + Z() * .55; if (q > 19) B.add('reed' + (Z() * F.reed.length | 0), a, hAt(a, b), b, s * 1.25, Z() * 6.283); else if (red) B.add('flower2', a, hAt(a, b), b, s, Z() * 6.283); }
+    if (P.length < 3) continue; last.push([x, z]); runs++; paling(K, Z, P, side, Z() < .5, !/snow|copper|coast/.test(landAt(x, z)));
   }
   return { felled: gone.size, stands: stands.size, runs };
 }
 
+/* ---- somebody's evening ----
+   A cottage by itself, a little way off the road, its door towards whoever comes. Each has an old tree, a worn way in, one or two lamps and what the people
+   of the house left lying when they went in to supper. [x, z] of the house, [x, z] of the road it is seen from, house, tree, which side the tree is on, what lies about */
+const HOMES = [
+  [86.1, 86.5, 82.6, 98.5, 1, 'oldgold', -1, ['shoes', 'rod', 'skiff']], /* the net mender, back from the quay with two pairs of sandals to put side by side */
+  [-59, 47.5, -52, 60, 0, 'oldmaple', 1, ['shoes', 'tea']], /* an old couple: two cups, one chair pulled closer */
+  [38, -54.5, 45, -42, 2, 'oldoak', -1, ['basket', 'ladder']], /* the picker, ladder still against the tree */
+  [114, -54, 107, -42, 0, 'oldsakura', 1, ['ladder', 'basket', 'hay']], /* first fruit of the year, and the ladder left where it stood */
+  [117.6, 107.8, 110.6, 119.8, 1, 'oldgold', 1, ['rod', 'basket']], /* gone in the moment the light went on */
+  [-92.6, 86.7, -89.1, 98.7, 2, 'oldmaple', 1, ['shoes', 'rod']], /* the reed cutter and a very small helper */
+  [-140.2, 145.5, -133.2, 156, 1, 'oldsakura', -1, ['tea', 'skiff']], /* a visitor is expected: the second cup is still upside down */
+  [-7.1, 145.5, -14.1, 156, 1, null, 1, ['shoes', 'rod', 'skiff']], /* the only house on the first island; the boat is in, so everybody is home */
+  [-68.5, -121.9, -68.5, -109.9, 2, 'oldmaple', -1, ['ladder', 'tea']], /* lamplight is all the sun this valley gets after four */
+  [-125.8, -116, -122.3, -104, 0, null, 1, ['basket', 'shoes']], /* someone small lives under very large trees and is not afraid */
+];
+function prop(k) {
+  const m = new MB(900 + k.length * 7 + k.charCodeAt(0)), R = m.R;
+  if (k === 'shoes') for (const [x, z, r, s, c] of [[-.16, 0, .1, 1, HUE.indigo], [.05, .03, -.05, 1, HUE.indigo], [.36, .10, .5, .62, HUE.madder], [.47, -.02, -.3, .62, HUE.madder]]) { m.push(x, .02, z, r, s); skin(m, 5, 6, (u, v) => { const a = (u * 2 - 1), w = .055 + .02 * sin(v * 5.5 + .4); return [a * w, .03 + .008 * sin(v * 9), (v - .5) * -.27]; }, (u, v) => tone(PAL.thatch, .9 + .2 * ((v * 9 | 0) % 2))); pole(m, [[-.05, .04, -.02, .008], [0, .075, .05, .009], [.05, .04, -.02, .008]], c, 4); m.pop(); }
+  else if (k === 'tea') { slab(m, 0, .30, 0, .92, .06, .52, HUE.honey, { ry: .05 }); for (const x of [-.36, .36]) slab(m, x, .14, 0, .07, .28, .42, HUE.wood); jar(m, -.18, .33, .04, .12, .17, HUE.iron); pole(m, [[-.28, .46, .04, .010], [-.18, .60, .04, .011], [-.08, .46, .04, .010]], HUE.dark, 4); for (const [x, z] of [[.12, .10], [.30, -.08]]) turn(m, x, .33, z, [[.025, 0], [.05, .02], [.056, .08], [.045, .075], [0, .02]], 8, PAL.cream); for (const [x, z, r] of [[-.75, .30, .4], [.72, .22, -.9]]) turn(m, x, 0, z, [[.17, 0], [.20, .10], [.19, .24], [.0, .27]], 9, (t, a) => t > .8 ? HUE.madder : tone(PAL.straw, .9 + .1 * sin(a * 9)), { ry: r }); }
+  else if (k === 'basket') { for (const [x, z, r, h, f] of [[0, 0, .27, .30, 1], [.52, .18, .21, .22, 0]]) { turn(m, x, 0, z, [[r * .74, 0], [r * .95, h * .5], [r, h], [r * 1.06, h * 1.02], [r * .92, h * 1.0], [r * .86, h * .8], [0, h * .78]], 12, (t, a) => tone(PAL.straw, .82 + .22 * ((t * 9 + a * 2.5 | 0) % 2))); if (f) for (let i = 0; i < 9; i++) { const a = i * 2.4, q = i ? r * .55 : 0; stone(m, x + cos(a) * q, h * (i > 5 ? 1.18 : 1.0), z + sin(a) * q, [.085, .08, .085], i, 0, tone(HUE.madder, .9 + R() * .25)); } } stone(m, .30, .05, .42, [.08, .075, .08], 2, 0, HUE.madder); }
+  else if (k === 'ladder') { for (const s of [-1, 1]) pole(m, [[s * .24, -.1, .62, .036], [s * .19, 1.5, .28, .032], [s * .12, 3.1, 0, .028]], HUE.wood, 6, { rough: .2 }); for (let i = 0; i < 7; i++) { const t = (i + .7) / 7.4, w = .27 - t * .13; pole(m, [[-w, t * 3.1, .60 - t * .58, .020], [w, t * 3.1 + (i % 3 - 1) * .02, .60 - t * .58, .020]], HUE.honey, 5); } }
+  else if (k === 'rod') { pole(m, [[0, 0, .3, .022], [.10, 1.5, .1, .016], [.42, 2.9, -.05, .007]], PAL.straw, 5); pole(m, [[.42, 2.9, -.05, .003], [.40, 1.6, .2, .003], [.10, .5, .3, .003]], PAL.cream, 3); turn(m, .42, 0, .34, [[.13, 0], [.17, .12], [.15, .26], [.11, .32], [.12, .34], [.0, .30]], 10, (t, a) => tone(PAL.straw, .85 + .2 * ((t * 8 + a * 2 | 0) % 2))); }
+  return m.geo();
+}
+/* the door of an evening: warm paper, straw, a little smoke */
+const COTS = [
+  [4.0, 3.0, { thatch: true, strand: .045, front: ['DR'], wall: HUE.plaster, cloth: HUE.indigo, lean: .10, ex: { chimney: [1.2, -.9], persimmon: [.35, 1.6, 5], pots: 1 } }],
+  [4.6, 3.2, { roof: HUE.slate, tw: .46, front: ['RD'], wall: HUE.white, low: HUE.board, lowH: .8, cloth: HUE.madder, lean: .08, ex: { chimney: [-1.4, -.9], barrel: 1, broom: -1 } }],
+  [4.2, 3.4, { thatch: true, strand: .06, turn: 1, front: ['DK'], sides: ['P', 'R'], wall: HUE.rose, low: HUE.honey, cloth: HUE.pine, lean: -.10, ex: { chimney: [1.0, -1.0], wood: 1, jar: -1 } }],
+];
+const WORN = new Set(), wk = (x, z) => Math.floor((x + 300) * 2) * 2000 + Math.floor((z + 300) * 2);
+export const worn = (x, z) => WORN.has(wk(x, z));
+export function hearths(K) {
+  const { B, F, kind, house, place, light, lamp, hAt, idx, nodes, solid, own, shapes, shape, sa, sb, SN, H, roadDist, free, get, T } = K, Z = rng(7703), held = new Set(nodes.flatMap(n => n.handles)), specs = COTS.map(([w, d, o], i) => { const h = house(720 + i, w, d, 1, o); kind('cot' + i, h.geo); return h; }), wood = surf('solid', { double: true }); for (const k of ['shoes', 'tea', 'basket', 'ladder', 'rod']) kind(k, prop(k), wood); let made = 0, moved = 0;
+  for (const [x, z, px, pz, k, tree, side, with_] of HOMES) {
+    const l = hyp(px - x, pz - z), fx = (px - x) / l, fz = (pz - z) / l, rx = fz, rz = -fx, ry = Math.atan2(fx, fz) - side * .22, at = (r, f) => [x + rx * r + fx * f, z + rz * r + fz * f], T0 = at(side * 6.4, 3.4);
+    for (let i = nodes.length - 1; i >= 0; i--) { const n = nodes[i]; if (hyp(n.x - x, n.z - z) < 4.6 || hyp(n.x - T0[0], n.z - T0[1]) < 1.6) { n.handles.forEach(h => held.delete(h)); nodes.splice(i, 1); moved++; } }
+    /* whatever had seeded itself where the house, the way in and the view of it are, makes room */
+    const inside = (a, b, r = 0) => { const u = (a - x) * rx + (b - z) * rz, f = (a - x) * fx + (b - z) * fz; return hyp(u, f) < 5.2 + r || f > 0 && f < l + 1 && Math.abs(u) < 2.4 + r || tree && hyp(a - T0[0], b - T0[1]) < 3.4 + r; }, SOWN = /^(oak|maple|gold|sakura|pine|palm|bush|azalea|redbush|flower|fern|reed|rock|heap|log|stump|shroom|herb|drift|shell)\d*$/, TALL = /^(oak|maple|gold|sakura|pine|palm)\d/;
+    for (const [key, list] of B.items) if (list.some(h => inside(h.m.elements[12], h.m.elements[14], TALL.test(h.name) ? 1.6 : 0))) B.items.set(key, list.filter(h => { const e = h.m.elements, big = TALL.test(h.name); if (held.has(h) || !SOWN.test(h.name) || !inside(e[12], e[14], big ? 1.6 : 0)) return true; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const s = shapes.get((Math.floor(e[12] / 4) + i) * 1000 + Math.floor(e[14] / 4) + j); if (s) for (let q = s.length - 1; q >= 0; q--) if (Math.abs(s[q].x - e[12]) < .02 && Math.abs(s[q].z - e[14]) < .02) s.splice(q, 1); } if (!own[idx(e[12], e[14])] && big) for (const a of [-.45, .45]) for (const b of [-.45, .45]) solid[idx(e[12] + a, e[14] + b)] = 0; return false; }));
+    place('cot' + k, specs[k], x, z, ry, .01); made++;
+    /* the way in: feet do not walk straight, and grass grows back at the edges */
+    const door = at(0, specs[k].d / 2 + .1), way = t => { const f = specs[k].d / 2 + (l + .6 - specs[k].d / 2) * t, r = side * (1.5 * sin(t * PI) + .5 * sin(t * 2 * PI)); return at(r, f); };
+    for (let t = 0; t <= 1; t += .02) { const [a, b] = way(t), w = .62 + .22 * sin(t * 9 + x); for (let u = -1.5; u <= 1.5; u += .25) for (let v = -1.5; v <= 1.5; v += .25) { const d = hyp(u, v) + (noise((a + u) * 1.3, (b + v) * 1.3) - .5) * .5, e = smooth(w + .5, w - .1, d); if (e < .05 || get(a + u, b + v) === T.road) continue; const q = (Math.floor((b + v + H) * 2) * SN + Math.floor((a + u + H) * 2)) * 4, n = 250 * e; if (sa[q + 3] >= n) continue; const g = sa[q] >= sa[q + 1] ? 0 : 1; sa[q] = sa[q + 1] = sa[q + 2] = 0; sb[q] = sb[q + 1] = sb[q + 2] = sb[q + 3] = 0; sa[q + g] = 250 - n; sa[q + 3] = n; if (e > .45) WORN.add(wk(a + u, b + v)); } }
+    for (let i = 0; i < 9; i++) { const t = .06 + i * .085 + Z() * .04, [a, b] = way(t), s = .20 + Z() * .16; if (get(a, b) === T.road) break; B.add('grit', a + (Z() - .5) * .5, hAt(a, b) - s * .30, b + (Z() - .5) * .5, [s * 1.5, s * .72, s], Z() * 6.28); }
+    if (tree) { B.add(tree + '0', T0[0], hAt(...T0) - .06, T0[1], .88 + Z() * .22, ry + side * 1.2 + (side < 0 ? PI : 0) + (Z() - .5) * .7, [1, 1, 1]); shape(T0[0], T0[1], 0, 0, .5); solid[idx(...T0)] = 1; }
+    { const [a, b] = way(.36), o = -side * 1.35; const X = a + rx * o, Y = b + rz * o; lamp(X, Y, hAt(X, Y), Math.atan2(-rz * o, rx * -o) + (Z() - .5) * .4); }
+    { const P = []; for (let i = 0; i < 5; i++) { const t = .55 + i * .13, [a, b] = way(Math.min(1, t)), o = -side * (1.7 + i * .34 + Z() * .3), q = [a + rx * o, b + rz * o]; if (!free(q[0], q[1], 0) || roadDist(...q) < 1.9) break; P.push(q); } if (P.length > 2) paling(K, Z, P, -side, true, !/snow|copper|coast/.test(K.landAt(x, z))); }
+    /* what they left outside */
+    const w = specs[k].w / 2, front = specs[k].d / 2; with_.forEach(n => { const [r, f, t, s] = n === 'shoes' ? [side * .35, front - .55, 0, 1] : n === 'tea' ? [-side * (w * .9), front + 1.2, .5, 1] : n === 'basket' ? [-side * (w * .62), front + .5, Z() * 6, 1] : n === 'rod' ? [-side * (w - .55), front - .35, 0, 1] : n === 'ladder' ? tree ? [side * 6.4 + (fx * .2), 4.25, 0, 1] : [side * (w - .3), front - .2, 0, 1] : n === 'skiff' ? [-side * (w + 1.9), .6, 1.2, .8] : [side * (w + 1.4), -.4, 1, 1], [a, b] = at(r, f); B.add(n, a, hAt(a, b) + (n === 'shoes' ? .28 : 0), b, s, ry + t); if (/skiff|hay/.test(n)) { shape(a, b, 0, 0, .9); solid[idx(a, b)] = 1; } else if (/tea|basket/.test(n)) shape(a, b, 0, 0, .35); });
+  }
+  return { made, moved };
+}
 /* round the houses outside the city: things put down by people who will be back */
 export function dwell(K) {
   const { B, kind, hAt, free, slope, roadDist, block, shut } = K, Z = rng(8117); for (let k = 0; k < 3; k++) kind('wash' + k, wash(k), surf('solid', { double: true })); let n = 0;
-  for (const [key, list] of B.items) { if (!/^(tv|mv|hv)\d\|/.test(key)) continue; for (const h of list.slice()) { const e = h.m.elements, x = e[12], z = e[14]; if (hyp(x, z) < 44 || Z() > .5) continue; const ry = Math.atan2(e[8], e[10]);
+  for (const [key, list] of B.items) { if (!/^(tv|mv|hv|cot)\d\|/.test(key)) continue; for (const h of list.slice()) { const e = h.m.elements, x = e[12], z = e[14]; if (hyp(x, z) < 44 || Z() > .5) continue; const ry = Math.atan2(e[8], e[10]);
     for (let q = 0; q < 14; q++) { const a = ry + 1.9 + Z() * 2.5, r = 4.6 + Z() * 2.6, u = x + sin(a) * r, v = z + cos(a) * r; if (!free(u, v, 2) || shut(u, v) || roadDist(u, v) < 2.6 || slope(u, v) > .25) continue; const t = Math.atan2(WIND[0], WIND[1]) + (Z() - .5) * .9, c = cos(t), s = sin(t); B.add('wash' + n % 3, u, hAt(u, v), v, 1, t); for (const g of [-1.6, 1.6]) block(u + c * g, v - s * g, .3, .3, .1); n++; break; } } }
 }
 
@@ -82,7 +140,7 @@ export class Soul {
   constructor(scene, things, kinds, wet) {
     this.wet = wet; this.t = 0; this.still = 0; this.rest = 40; this.on = null; this.night = -1; this.seen = new Set(); this.px = this.pz = 0; this.own = 0; const add = m => { scene.add(m); return m; }, R = rng(1717);
     /* chimneys: x, y, z and whose. The first two are kept for the house of whoever's land this is */
-    const top = Array.from({ length: OWN }, () => [0, -99, 0, 1]); for (const t of things) { const s = kinds[t.name]?.meshes?.[0]?.[0]?.userData?.smoke; if (!s) continue; const e = t.m.elements; top.push([e[0] * s[0] + e[4] * s[1] + e[8] * s[2] + e[12], e[1] * s[0] + e[5] * s[1] + e[9] * s[2] + e[13], e[2] * s[0] + e[6] * s[1] + e[10] * s[2] + e[14], noise(e[12] * .73, e[14] * .73)]); }
+    const top = Array.from({ length: OWN }, () => [0, -99, 0, 1]); for (const t of things) { const s = kinds[t.name]?.meshes?.[0]?.[0]?.userData?.smoke; if (!s) continue; const e = t.m.elements; top.push([e[0] * s[0] + e[4] * s[1] + e[8] * s[2] + e[12], e[1] * s[0] + e[5] * s[1] + e[9] * s[2] + e[13], e[2] * s[0] + e[6] * s[1] + e[10] * s[2] + e[14], /^cot/.test(t.name) ? .1 : noise(e[12] * .73, e[14] * .73)]); }
     this.top = top; const smoke = this.smoke = add(flock(top.length * PUFF, i => [top[i / PUFF | 0], [(i % PUFF + R() * .5) / PUFF, R(), R(), R()]], `uniform float uCook; varying vec2 r2; varying float k; varying float sunny; uniform vec3 p_sun; void main(){ q=vec2(b.y,b.z)*7.; r2=position.xz; float f=fract(uTime*(.050+.012*a.w)+b.x),w=.45+.55*min(uWind,2.6); vec3 p=a.xyz+vec3(.856,0.,.518)*(.35*f+2.3*f*f)*w+vec3(.16*sin(uTime*.45+f*5.+a.w*30.),f*(4.9-.8*w),.13*cos(uTime*.37+f*4.+b.y*6.)); float s=(.30+f*1.75)*(.8+.4*b.z); vec4 e=viewMatrix*vec4(p,1.); float far=length(e.xyz); k=smoothstep(0.,.07,f)*pow(1.-f,1.5)*smoothstep(150.,105.,far)*smoothstep(2.5,6.,far)*smoothstep(a.w-.03,a.w+.03,uCook)*uAmt*step(-50.,a.y); e.xy+=position.xz*s*2.*step(.004,k); vec3 r=normalize(p-cameraPosition); sunny=pow(max(dot(normalize(r.xz),normalize(p_sun.xz)),0.),1.6); v=vec4(glow(p.xz)*smoothstep(4.,0.,p.y-ground(p.xz)-2.),f); gl_Position=projectionMatrix*e; }`,
       `varying vec2 r2; varying float k; varying float sunny; ${TV} void main(){ float n=vt(q*1.3+r2*3.1-vec2(0.,uTime*.10))*.62+vt(q*3.+r2*7.3+vec2(uTime*.07,0.))*.38,d=length(r2)*2.; float s=smoothstep(.96,.28,d+(n-.5)*.85)*k*.50; if(s<.004) discard; vec3 c=mix(mix(p_cl0,p_low0,.35)*1.16,mix(p_cl1,p_low1,.25)*1.05,clamp(.18+.62*sunny+(n-.5)*1.1-r2.x*.35,0.,1.)); c+=v.rgb*.10; gl_FragColor=vec4(p_lin(min(c,vec3(.97)))*s,s); }`, { ...TINT, uCook: { value: 1 } }, { order: 4 }));
     this.A = smoke.geometry.attributes.a;

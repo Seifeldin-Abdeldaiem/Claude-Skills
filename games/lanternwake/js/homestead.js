@@ -32,10 +32,10 @@ export function homestead(K) {
   { const x = POND.x + 1.2, z = POND.z + 4.6; B.add('bench', x, hAt(x, z), z, 1, Math.PI); block(x, z, 1.2, .5); toro(x + 2.3, z + .1); light(POND.x, .8, POND.z, [1, .7, .4], .9, 7, true); }
   for (const [k, x, z, s] of [['sakura1', 81.0, -51.6, 1.35], ['oak2', 79.6, -46.6, 1.3], ['maple1', 92.6, -54.2, 1.2]]) if (!solid[idx(x, z)]) { B.add(k, x, hAt(x, z), z, s, R() * 6, jit()); block(x, z, .9, .9, .3 * s); shade(x, z, .9, .9, .5); }
   /* flowers and low bushes lean on the fence from outside */
-  for (let x = LAND.x + 1; x < LAND.x + LAND.w; x += 1.1 + R() * 1.5) { const z = LAND.z - 1.5 - R() * .7, q = R(); if (get(x, z) !== T.grass && get(x, z) !== T.forest) continue; put(q < .3 ? 'azalea' : q < .55 ? 'bush' : q < .9 ? 'flower' : 'fern', x, z, .75 + R() * .45); }
-  for (let z = LAND.z + 2; z < LAND.z + LAND.d; z += 1.6 + R() * 2) put(R() < .5 ? 'flower' : 'azalea', LAND.x + LAND.w + 1.4, z, .7 + R() * .3);
-  /* two big jars and low hedges make the gate a gate */
-  for (const s of [-1, 1]) { B.add('pots', LAND.x - 1.0, hAt(LAND.x - 1, -29 + s * 3.5), -29 + s * 3.5, .85, s); put('azalea', LAND.x - 1.1, -29 + s * 4.8, .8); put('bush', LAND.x - 1.1, -29 + s * 6.0, .75); }
+  for (let x = LAND.x + 1; x < LAND.x + LAND.w; x += .8 + R() * 1.0) { const z = LAND.z - 1.4 - R() * 1.5, c = noise(x * .13, 7), q = c * .8 + R() * .2; if (c < .44 && R() > .06) continue; if (get(x, z) !== T.grass && get(x, z) !== T.forest) continue; put(q < .47 ? 'fern' : q < .60 ? 'flower' : q < .70 ? 'bush' : 'azalea', x, z, .6 + R() * .7); }
+  for (let z = LAND.z + 2; z < LAND.z + LAND.d; z += 1.0 + R()) if (noise(z * .17, 3) > .54) put(R() < .75 ? 'flower' : 'azalea', LAND.x + LAND.w + 1.2 + R() * 1.4, z, .6 + R() * .5);
+  /* some jars nobody moved, and what grew up round them, make the gate a gate */
+  B.add('pots', LAND.x - 1.1, hAt(LAND.x - 1, -32.4), -32.4, .85, .7); for (const [k, z, o, s] of [['azalea', -33.6, 1.2, .95], ['bush', -34.3, .9, .7], ['azalea', -25.2, 1.3, .6], ['fern', -24.6, 1.0, .8]]) put(k, LAND.x - o, z, s);
   const grove = GROVE.map(([k, x, z, s]) => { shape(x, z, 0, 0, .28 * s); const n = { gone: false }; K.last().n = n; return { x, z, n, h: B.add(k, x, BASE + rise(x, z), z, s, R() * 6, jit()) }; });
   /* the picture itself */
   const prop = (k, a, b, s = 1, ry = 0, foot = .1, dy = 0, rz = 0) => { const [x, z] = seat(a, b), n = { gone: false }; if (foot) { shape(x, z, 0, 0, foot); K.last().n = n; } const o = { x, z, n, h: B.add(k, x, BASE + rise(x, z) + dy, z, s, ry, [1, 1, 1], 0, rz) }; grove.push(o); return o; }, YAW = LOOK.yaw;
