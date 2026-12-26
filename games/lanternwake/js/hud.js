@@ -32,7 +32,9 @@ export function initHud(G) {
   /* ---- the bar ---- */
   const tools = $('tools'), bag = $('bag'); let was = null, sig = '', ate = -9;
   tools.innerHTML = TOOLS.map(([k, n], i) => `<button class="slot" data-t="${k}" data-tip="${n}" aria-label="${n}">${I[k]}<kbd>${i + 1}</kbd></button>`).join('');
-  const hold = k => { if (!k || S.tool === k && tools.querySelector('.sel')) return; S.tool = k; for (const b of tools.children) { const on = b.dataset.t === k; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } };
+  const hold = k => { if (!k || S.tool === k && tools.querySelector('.sel')) return; S.tool = k; for (const b of tools.children) { const on = b.dataset.t === k; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } G.handed?.(); };
+  /* you asked for something this tool cannot do: the right one hops */
+  const nudge = k => { const b = tools.querySelector(`[data-t=${k}]`); wake(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); sfx.tick(); };
   hold(S.tool); tools.querySelector(`[data-t=${S.tool}]`).classList.add('sel');
   tools.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (touch && b.dataset.t === S.tool) hold(TOOLS[(TOOLS.findIndex(t => t[0] === S.tool) + 1) % TOOLS.length][0]); else if (b.dataset.t === 'staff' && S.tool === 'staff') G.rearm(); else hold(b.dataset.t); };
   /* the kitchen shows its pantry here; everywhere else, five things from your bag */
@@ -80,7 +82,7 @@ export function initHud(G) {
   /* the words, and a ring round the key that shows when the next one falls */
   function prompt(cur, ring, dt) {
     if (!cur) { if (label !== null) { label = null; use.style.display = 'none'; pip.style.display = 'none'; } return; }
-    const text = cur[0]; if (label !== text) { const show = label === null; label = text; use.innerHTML = `<kbd>E</kbd><span>${text}</span>${cur[2] && taught < 3 ? '<span class="hold">hold</span>' : ''}`; use.classList.toggle('ring', !!cur[2]); if (show) { use.style.display = 'flex'; show0 = true; } w0 = use.offsetWidth; h0 = use.offsetHeight; seekT = 0; }
+    const text = cur[0]; if (label !== text) { const show = label === null; label = text; use.innerHTML = `<kbd>${cur[3] || 'E'}</kbd><span>${text}</span>${cur[2] && taught < 3 ? '<span class="hold">hold</span>' : ''}`; use.classList.toggle('ring', !!cur[2]); if (show) { use.style.display = 'flex'; show0 = true; } w0 = use.offsetWidth; h0 = use.offsetHeight; seekT = 0; }
     if (cur[2]) { if (ring > 0 && !use.dataset.p) taught++; use.style.setProperty('--p', ring.toFixed(2)); use.dataset.p = ring > 0 ? 1 : ''; }
     const H = H0, WW = W0; if (G.mode === 'inside') { const q = G.inner.target; if (q && !body.contains('lean')) { v.set(q.x, q.y, q.z).project(camera); pip.style.display = v.z < 1 ? 'block' : 'none'; pip.style.transform = `translate(${((v.x * .5 + .5) * WW).toFixed(1)}px,${((.5 - v.y * .5) * H).toFixed(1)}px) rotate(45deg)`; } else pip.style.display = 'none'; use.style.transform = touch ? '' : `translate(${(WW - w0) / 2 | 0}px,${(body.contains('lean') ? H * .76 + 30 : H * .5 + 76) | 0}px)`; return; }
     if ((seekT -= dt) < 0) { seekT = .15; seek(text.replace(/^<i.*?<\/i>/s, '')); }
@@ -118,5 +120,5 @@ export function initHud(G) {
   /* keys 1 to 4 take a tool in hand, 5 to 9 use a quick thing */
   const key = n => { if (n === 1 && S.tool === 'staff') G.rearm(); else if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
   const cycle = d => { const i = TOOLS.findIndex(t => t[0] === S.tool); hold(TOOLS[(i + d + TOOLS.length) % TOOLS.length][0]); sfx.tick(); };
-  return { cycle, toast, banner, bar, update, key, quick, hold, again: () => { sig = ''; bar(); }, get tool() { return S.tool; }, get anchor() { return at; } };
+  return { nudge, set handed(f) { G.handed = f; }, cycle, toast, banner, bar, update, key, quick, hold, again: () => { sig = ''; bar(); }, get tool() { return S.tool; }, get anchor() { return at; } };
 }

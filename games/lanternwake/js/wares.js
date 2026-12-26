@@ -2,7 +2,7 @@
 import { RARE, RK } from './rare.js';
 
 export const WARES = {
-  wood: { n: 'Wood', d: 'Stalls, homes, lanterns and better tools.', get: 'Chop any tree', nori: 2 },
+  wood: { n: 'Wood', d: 'Stalls, homes, lanterns and better tools.', get: 'Chop any tree with the axe', nori: 2 },
   stone: { n: 'Stone', d: 'Homes, paths and a better pickaxe.', get: 'Mine grey rocks by the hills and the shore', nori: 3 },
   herb: { n: 'Herbs', d: 'Soup, lanterns and quicker boots. Eat some when you are hurt.', get: 'They glow in the forest and the meadows', spirit: 10, nori: 6, heal: 14 },
   rice: { n: 'Rice', d: 'Almost every dish starts with it. Eat some when you are hurt.', get: 'The paddies past the east gate', spirit: 9, nori: 5, heal: 10 },
