@@ -10,11 +10,14 @@ import { TYPES, STATES, hits, crawler, wisp, puff, warden, elder, NEXT, PACKS, m
 import { WOOD, HEART, woodKit, enjuFoe } from './wood.js';
 import { RARE } from './rare.js';
 import { teaGeo, fontGeo } from './curios.js';
+import { hollow, woods } from './under.js';
+/* one shaft of cool light from above, with real shadows. It goes from floor to floor with the player */
+let SUN = null; const sunlight = () => { if (SUN) return SUN; const s = SUN = new THREE.DirectionalLight(0xa4c4dc, 1.75); s.castShadow = true; s.shadow.mapSize.setScalar(1536); Object.assign(s.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 }); s.shadow.bias = -.0006; s.shadow.normalBias = .045; return s; };
 
 export const S = 44;
 const CS = 2, W = S * CS, toW = i => (i - S / 2 + .5) * CS;
 const THEMES = [
-  { name: 'Mossy Burrows', glow: 0x5affb0, floor: [0, .1, 0, 1, 0, 0, .3], amb: [.035, .060, .050], fog: [.006, .018, .014] },
+  { name: 'Mossy Burrows', glow: 0x5affb0, floor: [.30, .95, 0, .30, 0, 0, .10], amb: [.035, .060, .050], fog: [.006, .018, .014] },
   { name: 'Bone Catacombs', glow: 0xffa040, floor: [0, 0, 0, .3, 1, 0, 0], amb: [.055, .044, .040], fog: [.016, .010, .007] },
   { name: 'Drowned Grotto', glow: 0x48c8ff, floor: [0, 0, .7, .2, 0, 0, .5], amb: [.032, .056, .078], fog: [.004, .014, .024] },
   { name: 'Ember Depths', glow: 0xff5a20, floor: [0, 0, 0, .2, 0, .8, .5], amb: [.066, .038, .030], fog: [.022, .008, .004] },
@@ -25,16 +28,6 @@ function kit() {
   if (KIT) return KIT;
   const g = (seed, f) => { const m = new MB(seed); f(m, m.R); return m.geo(); };
   KIT = {
-    crystal: g(1, (m, R) => { for (let i = 0; i < 7; i++) { const a = R() * 6.28, d = R() * .5, h = .5 + R() * 1.3, r = .1 + R() * .12; m.lathe(Math.cos(a) * d, -.1, Math.sin(a) * d, [[r * .8, 0], [r, h * .72], [0, h]], 6, tint(C(0xffffff), .5 + R() * .5), L.plain, { e: 1.5, rx: Math.sin(a) * d * .9, rz: -Math.cos(a) * d * .9 }); } }),
-    mush: g(2, (m, R) => { for (let i = 0; i < 6; i++) { const a = R() * 6.28, d = R() * .55, h = .2 + R() * .55, r = .1 + R() * .17, x = Math.cos(a) * d, z = Math.sin(a) * d; m.tube([[x * .7, 0, z * .7], [x * .85, h * .6, z * .85], [x, h, z]], t => .045 - t * .015, C(0xd9cdb8), L.plain, 6); m.lathe(x, h - .04, z, [[r * .2, .0], [r, -.02], [r * .92, r * .35], [r * .5, r * .75], [0, r * .85]], 12, C(0xffffff), L.plain, { e: 1.1, cf: (q, c) => tint(c, .35 + (1 - q) * .8) }); } }),
-    torch: g(3, m => { m.box(0, .8, 0, .14, 1.7, .14, 0x4a3022); m.lathe(0, 1.55, 0, [[.05, 0], [.17, .16], [.19, .24], [0, .2]], 8, 0x3a3a40, L.plain); m.lathe(0, 1.72, 0, [[.13, 0], [.16, .1], [.09, .28], [0, .5]], 8, C(0xff8a30), L.plain, { e: 7 }); }),
-    mite: g(4, (m, R) => { for (let i = 0; i < 4; i++) { const a = R() * 6.28, d = i ? .35 + R() * .3 : 0, h = i ? .5 + R() * .6 : 1.7, r = i ? .2 : .42; m.lathe(Math.cos(a) * d, -.1, Math.sin(a) * d, [[r * 1.4, 0], [r, .15], [r * .75, h * .3], [r * .5, h * .55], [r * .28, h * .8], [0, h]], 9, 0x85868e, L.rock); } }),
-    bones: g(5, (m, R) => { const c = C(0xd9cfb0); m.ball(0, .16, 0, .17, .16, .19, c, L.plain); m.ball(-.07, .17, .16, .045, .05, .04, 0x14100c, L.plain); m.ball(.07, .17, .16, .045, .05, .04, 0x14100c, L.plain); m.box(0, .05, .13, .14, .06, .1, c, L.plain); for (let i = 0; i < 5; i++) { const a = R() * 6, x = .4 * Math.cos(a * 2), z = .4 * Math.sin(a * 2); m.tube([[x, .05, z], [x + Math.cos(a) * .45, .06, z + Math.sin(a) * .45]], .035, c, L.plain, 6); m.ball(x, .05, z, .055, .05, .055, c, L.plain, { n: 4, seg: 6 }); } }),
-    prop: g(6, m => { for (const x of [-1.5, 1.5]) m.box(x, 1.1, 0, .24, 2.3, .24, 0x4a3022); m.box(0, 2.25, 0, 3.5, .26, .3, 0x5a3a28); for (const s of [-1, 1]) m.box(s * 1.15, 1.85, 0, .9, .14, .16, 0x4a3022, L.wood, { rz: s * .8 }); A.chochin(m, 0, 2.12, 0, .2, 0xffc478, 5); }),
-    ember: g(7, m => { [[0, 0, .24, 1.35, 0], [.3, .1, .16, .85, -.45], [-.28, .08, .15, .8, .5], [.05, .3, .14, .6, .1], [-.1, -.28, .13, .7, 0]].forEach(([x, z, r, h, t], i) => m.lathe(x, -.05, z, [[r * .8, 0], [r, h * .7], [0, h]], 6, i % 2 ? 0xffb050 : 0xff6a20, L.plain, { e: 2.6, rz: t })); m.ball(0, 0, 0, .55, .16, .5, 0x5a4a44, L.rock); }),
-    chest: g(8, m => { m.box(0, .32, 0, 1.15, .62, .74, 0x7a4a2c); m.push(0, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.57, 0, [[.0, 0], [.37, 0], [.37, 1.14], [0, 1.14]], 16, 0x8a5632, L.wood); m.pop(); for (const x of [-.45, 0, .45]) { m.box(x, .34, .38, .1, .64, .04, 0xc9973f, L.plain); m.push(x, .63, 0, 0, 1, 0, Math.PI / 2); m.lathe(0, -.05, 0, [[.36, 0], [.395, 0], [.395, .1], [.36, .1]], 16, 0xc9973f, L.plain); m.pop(); } m.box(0, .62, .4, .22, .26, .07, 0xffd060, L.plain, { e: .5 }); }),
-    up: g(9, m => { for (let i = 0; i < 7; i++) m.box(0, .14 + i * .26, -.8 - i * .36, 2.2 - i * .06, .3, .44, 0x85868e, L.rock); for (const s of [-1, 1]) { m.box(s * 1.35, 1.5, -.7, .3, 3.2, .3, 0x6a4630); A.chochin(m, s * 1.35, 2.7, -.45, .2, 0xffcf86, 5); } m.box(0, 3.05, -.7, 3.4, .3, .4, 0x9c3a2c); }),
-    down: g(10, m => { m.box(0, .02, 0, 2.3, .05, 2.6, C(0x000000), L.plain); for (let i = 0; i < 5; i++) m.box(0, .08 - i * .01, 1.0 - i * .48, 2.1, .06, .36, tint(C(0x85868e), 1 - i * .19), L.rock); for (const s of [-1, 1]) { m.box(s * 1.32, .24, 0, .36, .55, 3.1, 0x85868e, L.rock); for (const z of [-1.4, 1.4]) { m.box(s * 1.32, .8, z, .4, .7, .4, 0x85868e, L.rock); m.ball(s * 1.32, 1.3, z, .16, .16, .16, C(0x60ffd0), L.plain, { e: 4 }); } } m.box(0, .24, -1.5, 3, .55, .36, 0x85868e, L.rock); }),
     tea: teaGeo(), font: fontGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
@@ -45,7 +38,7 @@ function kit() {
 
 /* wild: null for a floor of the Hollow, 'wood' for the Gloamwood, 'heart' for the clearing in the middle of it. greens: the island's own pines, ferns and bushes */
 export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random() * 1e6 | 0), wild = null, greens = null) {
-  const K = kit(), R = rng(seed), theme = wild === 'heart' ? HEART : wild ? WOOD : THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = !wild && depth % 5 === 0, mod = wild ? null : modOf(depth, seed), WK = wild ? woodKit() : null;
+  const K = kit(), R = rng(seed), theme = wild === 'heart' ? HEART : wild ? WOOD : THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = !wild && depth % 5 === 0, mod = wild ? null : modOf(depth, seed), WK = wild ? woodKit() : null, H = wild ? woods() : hollow(THEMES.indexOf(theme));
   let g, region;
   if (wild === 'heart') { /* a round clearing with one way in */
     g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0, a = Math.atan2(i - 21.5, j - 18), r = 7.6 + Math.sin(a * 3 + 1) * .7; return hyp(i - 21.5, j - 18) < r || (Math.abs(i - 21.5 - Math.sin(j * .5) * 1.1) < 1.7 && j > 18 && j < 38) ? 0 : 1; }); region = [...g.keys()].filter(k => !g[k]);
@@ -69,52 +62,63 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const scene = new THREE.Scene(), own = [], fog = new THREE.Color(...theme.fog); scene.background = fog;
   /* walls are one displaced surface, grown from the blurred cell mask */
   const mask = (x, z) => { const u = x / CS + S / 2 - .5, v = z / CS + S / 2 - .5, i = Math.floor(u), j = Math.floor(v), f = u - i, h = v - j, c = (a, b) => a < 0 || b < 0 || a >= S || b >= S ? 1 : g[b * S + a], s = t => t * t * (3 - 2 * t); return lerp(lerp(c(i, j), c(i + 1, j), s(f)), lerp(c(i, j + 1), c(i + 1, j + 1), s(f)), s(h)); };
+  /* the further from open ground, the higher the rock closes in; and the way that feet have worn from stair to stair */
+  const far0 = new Uint8Array(S * S).fill(9); { let ring = region.slice(); ring.forEach(k => far0[k] = 0); for (let d = 1; d < 5; d++) { const nx = []; for (const k of ring) for (const q of [1, -1, S, -S]) { const w = k + q; if (w >= 0 && w < S * S && far0[w] === 9) { far0[w] = d; nx.push(w); } } ring = nx; } }
+  const over = (f, x, z) => { const u = x / CS + S / 2 - .5, v = z / CS + S / 2 - .5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, c = (p, q) => p < 0 || q < 0 || p >= S || q >= S ? 0 : f[q * S + p]; return lerp(lerp(c(i, j), c(i + 1, j), a), lerp(c(i, j + 1), c(i + 1, j + 1), a), b); }, rise = (x, z) => Math.min(3, over(far0, x, z));
+  const trod = new Float32Array(S * S); { let k = exit; while (k !== start && k !== undefined) { trod[k] = 1; const h = k; k = [1, -1, S, -S].map(d => h + d).find(q => dist[q] === dist[h] - 1); } trod[start] = 1; }
   const RES = 3, n = W * RES + 1, HG = new Float32Array(n * n), p = new Float32Array(n * n * 3), nn = new Float32Array(n * n * 3), ix = [];
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / RES - W / 2, z = j / RES - W / 2, w = noise(x * .8, z * .8), m = mask(x + (w - .5) * .7, z + (noise(x * .8 + 30, z * .8) - .5) * .7); if (wild) { HG[j * n + i] = smooth(.40, .85, m) * (.45 + noise(x * .3, z * .3) * .75) + (noise(x * .9, z * .9) - .5) * .16 + smooth(.4, .6, m) * (noise(x * 2.1, z * 2.1) - .5) * .22; continue; } const south = mask(x, z - 2.2) < .4 ? .42 : 1; let h = smooth(.42, .78, m) * (2.6 + noise(x * .35, z * .35) * 1.6) * south; h += smooth(.42, .6, m) * (noise(x * 1.9, z * 1.9) - .5) * .8 * south; h += (noise(x * .7, z * .7) - .5) * .10; HG[j * n + i] = h; }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i / RES - W / 2, z = j / RES - W / 2, w = noise(x * .8, z * .8), m = mask(x + (w - .5) * .7, z + (noise(x * .8 + 30, z * .8) - .5) * .7); if (wild) { HG[j * n + i] = smooth(.40, .85, m) * (.45 + noise(x * .3, z * .3) * .75) + (noise(x * .9, z * .9) - .5) * .16 + smooth(.4, .6, m) * (noise(x * 2.1, z * 2.1) - .5) * .22; continue; } let h = smooth(.62, 1, m) * (2.2 + rise(x, z) * 1.7 + noise(x * .35, z * .35) * 1.4); h += smooth(.62, .8, m) * (noise(x * 1.9, z * 1.9) - .5) * .5; h += (noise(x * .7, z * .7) - .5) * .10; HG[j * n + i] = h; }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * n + i) * 3, h = (a, b) => HG[clamp(b, 0, n - 1) * n + clamp(a, 0, n - 1)]; p.set([i / RES - W / 2, h(i, j), j / RES - W / 2], k); const nx = h(i - 1, j) - h(i + 1, j), nz = h(i, j - 1) - h(i, j + 1), y = 2 / RES, l = Math.hypot(nx, y, nz); nn.set([nx / l, y / l, nz / l], k); if (i < n - 1 && j < n - 1) { const a = j * n + i; ix.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); } }
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(p, 3)); gg.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); gg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * n * 2), 2)); gg.setIndex(ix); own.push(gg);
-  const gm = new THREE.Mesh(gg, K.ground); gm.castShadow = gm.receiveShadow = true; scene.add(gm);
+  const gm = new THREE.Mesh(gg, K.ground); gm.receiveShadow = true; scene.add(gm); const sun = sunlight(); scene.add(sun, sun.target);
+  const shine = (x, z) => { const q = 17 / 768 * 8; x = Math.round(x / q) * q; z = Math.round(z / q) * q; if (sun.target.position.x === x && sun.target.position.z === z && sun.parent === scene) return; sun.target.position.set(x, 0, z); sun.position.set(x + 15, 26, z + 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); };
 
   const B = new Batcher(22), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
-  for (const k of ['crystal', 'mush', 'torch', 'mite', 'bones', 'prop']) B.kind(k, [[K[k], K.solid]]); K.rocks.forEach((r, i) => B.kind('rock' + i, [[r, K.solid]]));
+  const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log'].forEach(n => H[n] && one(n, H[n]));
+  const G = ['pine0', 'pine1', 'fern0', 'fern1', 'fern2', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), two = k => k + (R() * 2 | 0), green = [1, .25, .7, 0, .15][THEMES.indexOf(theme)] || 0;
   const far = (k, r) => dist[k] > r && k !== exit;
-  if (wild) plantWood(); else for (let k = 0; k < S * S; k++) {
-    const { x, z } = at(k); if (g[k]) { let nr = 0; for (const d of [1, -1, S, -S]) if (g[k + d] === 0) nr = d; if (nr && R() < .55) { const s = .5 + R() * .8; B.add('rock' + (R() * 4 | 0), x + (nr === 1 ? .8 : nr === -1 ? -.8 : 0), .1, z + (nr === S ? .8 : nr === -S ? -.8 : 0), [s, s * (nr === -S ? .6 : 1.1), s], R() * 6); } continue; }
-    const wall = [[1, .72, 0], [-1, -.72, 0], [S, 0, .72], [-S, 0, -.72]].filter(([d]) => g[k + d]);
-    if (wall.length) { const [, ox, oz] = wall[R() * wall.length | 0], r = R(), wx = x + ox, wz = z + oz;
-      if (r < .10) { B.add('crystal', wx, .05, wz, .8 + R() * .7, R() * 6, glow); light(wx - ox * .6, .7, wz - oz * .6, glow, 2.6, 8, true); }
-      else if (r < .22) { B.add('mush', wx, .02, wz, .8 + R() * .8, R() * 6, mixc(glow, [1, 1, 1], .25)); light(wx - ox * .5, .4, wz - oz * .5, glow, 1.0, 4.5, true); }
-      else if (r < .30) { B.add('torch', wx, 0, wz, 1, R()); light(wx - ox * .5, 1.8, wz - oz * .5, [1, .46, .14], 3.4, 9.5, true); }
-      else if (r < .42) B.add('mite', wx, 0, wz, .6 + R() * .6, R() * 6); else if (r < .47) B.add('bones', wx, 0, wz, 1, R() * 6); }
-    else if (far(k, 3) && R() < .018) { B.add('prop', x, 0, z, 1, 0); light(x, 1.9, z, A.WARM, 2.8, 9, true); } else if (R() < .03) B.add('bones', x + R() - .5, 0, z + R() - .5, 1, R() * 6); else if (R() < .06) { const s = .12 + R() * .18; B.add('rock' + (R() * 4 | 0), x + R() - .5, .02, z + R() - .5, s, R() * 6); }
+  if (wild) plantWood(); else for (const k of region) {
+    const { x, z } = at(k), W4 = [[1, 1, 0], [-1, -1, 0], [S, 0, 1], [-S, 0, -1]].filter(([d]) => g[k + d]);
+    for (const [, ox, oz] of W4) { const s = .94 + R() * .22; B.add('wall' + (R() * 4 | 0), x + ox * 1.24, -.08, z + oz * 1.24, [s, .86 + R() * .42, s], Math.atan2(-ox, -oz) + (R() - .5) * .22); }
+    if (W4.length) { const [, ox, oz] = W4[R() * W4.length | 0], r = R(), side = (R() - .5) * 1.1, wx = x + ox * .62 + oz * side, wz = z + oz * .62 + ox * side;
+      if (r < .09) { B.add(two('crystal'), wx, .02, wz, .9 + R() * .7, R() * 6); light(wx - ox * .6, .8, wz - oz * .6, glow, 2.4, 7.5, true); }
+      else if (r < .22) { B.add(two('mush'), wx, .02, wz, .8 + R() * .9, R() * 6); light(wx - ox * .5, .5, wz - oz * .5, glow, 1.2, 5, true); }
+      else if (r < .31) { B.add('lamp', wx, 0, wz, 1, Math.atan2(-ox, -oz) - Math.PI / 2); light(wx - ox * .45, 1.7, wz - oz * .45, [1, .52, .20], 3.0, 8, true); }
+      else if (r < .45) B.add(two('spike'), wx, 0, wz, .55 + R() * .55, R() * 6); else if (r < .50) B.add(two('bones'), x + ox * .35, .02, z + oz * .35, 1, R() * 6);
+      if (R() < .6) B.add(two('litter'), x + ox * .5 + (R() - .5), 0, z + oz * .5 + (R() - .5), .8 + R() * .6, R() * 6);
+      for (let i = 0; i < 2; i++) if (R() < green * .7 && has('fern2')) B.add(R() < .45 ? 'fern1' : 'fern2', x + ox * (.3 + R() * .4) + (R() - .5) * 1.2, 0, z + oz * (.3 + R() * .4) + (R() - .5) * 1.2, .5 + R() * .5, R() * 6); }
+    else if (far(k, 3) && R() < .022) { B.add('prop', x, 0, z, 1, R() < .5 ? 0 : Math.PI / 2); light(x, 1.9, z, A.WARM, 2.7, 8, true); } else if (R() < .025) B.add(two('bones'), x + R() - .5, .01, z + R() - .5, 1, R() * 6); else if (!trod[k] && R() < .34) B.add(two('litter'), x + R() - .5, 0, z + R() - .5, .6 + R() * .6, R() * 6); if (!trod[k] && R() < green * .35 && has('fern2')) B.add(R() < .3 ? 'fern1' : 'fern2', x + R() * 2 - 1, 0, z + R() * 2 - 1, .4 + R() * .45, R() * 6);
   }
   /* trees stand thick along the paths and thin out where nobody can see. Candles on stumps mark the way from the gate to the far end: somebody keeps lighting them */
   function plantWood() {
-    WK.trees.forEach((t, i) => B.kind('dead' + i, [[t, WOODM()]])); for (const k of ['grave', 'candle', 'log']) B.kind(k, [[WK[k], K.solid]]); const G = ['pine0', 'pine1', 'fern0', 'fern1', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), cold = [.30, .50, 1], dim = () => { const v = .34 + R() * .22; return [v * .8, v, v * 1.15]; };
+    H.bare.forEach((t, i) => B.kind('dead' + i, [[t, WOODM()]])); const crown = greens?.('pine0')?.[1]?.[1]; H.old.forEach(([t, l], i) => B.kind('old' + i, crown ? [[t, WOODM()], [l, crown]] : [[t, WOODM()]])); const cold = [.30, .50, 1];
     const near = (k, r) => { const i = k % S, j = k / S | 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < S && v < S && !g[v * S + u]) return true; } return false; }, way = new Set(); { let k = exit; while (k !== start) { way.add(k); k = [1, -1, S, -S].map(d => k + d).find(q => dist[q] === dist[k] - 1); } }
     let n = 0, steps = 0; for (const k of way) if (++steps % 6 === 3) { const d = [1, -1, S, -S].find(q => !way.has(k + q) && !g[k + q]), c = at(d ? k + d : k), x = c.x + (R() - .5) * .8, z = c.z + (R() - .5) * .8; if (hyp(x - at(exit).x, z - at(exit).z) < 3) continue; B.add('candle', x, .02, z, .8 + R() * .3, R() * 6); light(x, 1, z, [1, .50, .16], 1.9, 7.5, true); }
     for (let k = 0; k < S * S; k++) {
       const { x, z } = at(k), jx = x + (R() - .5) * .9, jz = z + (R() - .5) * .9, r = R(), y = smooth(.4, .85, mask(jx, jz)) * .7;
-      if (g[k]) { const e = near(k, 1), f = !e && near(k, 2); if (!e && !f && !near(k, 5)) continue; if (e && [1, -1, S, -S].every(d => !g[k + d])) { B.add('dead' + (n++ % 5 === 2 ? 3 : R() * 3 | 0), x, -.05, z, .95 + R() * .4, R() * 6.28, dim()); if (has('fern0')) for (let i = 0; i < 2; i++) B.add('fern0', x + (R() - .5) * 2, 0, z + (R() - .5) * 2, .5 + R() * .4, R() * 6, [.45, .58, .62]); continue; }
-        if (e ? r < .60 : f ? r < .42 : r < .10) B.add('dead' + (n++ % 9 === 4 ? 3 : R() * 3 | 0), jx, y - .15, jz, (e ? .78 : .95) + R() * .45, R() * 6.28, dim()); else if (has('pine0') && (e ? r < .74 : r < .80)) B.add('pine' + (R() * 2 | 0), jx, y - .1, jz, .62 + R() * .5, R() * 6, [.30, .42, .52]);
-        if (e) { if (R() < .55 && has('bush0')) B.add('bush0', x + (R() - .5) * 1.6, y * .8, z + (R() - .5) * 1.6, .8 + R() * .6, R() * 6, [.34, .42, .46]); if (R() < .35) { const s = .3 + R() * .45; B.add('rock' + (R() * 4 | 0), x + (R() - .5) * 1.7, y * .7 - s * .2, z + (R() - .5) * 1.7, s, R() * 6, [.26, .30, .34]); } if (R() < .10) { B.add('mush', jx, y * .8, jz, .9 + R() * .8, R() * 6, mixc(glow, [.4, 1, .9], R())); light(jx, .8, jz, [.22, .75, 1], 1.5, 6, true); } }
+      if (g[k]) { const e = near(k, 1), f = !e && near(k, 2); if (!e && !f && !near(k, 5)) continue; if (e && [1, -1, S, -S].every(d => !g[k + d])) { B.add('dead' + (n++ % 5 === 2 ? 3 : R() * 3 | 0), x, -.05, z, .95 + R() * .4, R() * 6.28); if (has('fern0')) for (let i = 0; i < 2; i++) B.add(two('fern'), x + (R() - .5) * 2, 0, z + (R() - .5) * 2, .5 + R() * .4, R() * 6); continue; }
+        if (e ? r < .34 : f ? r < .34 : r < .16) B.add('old' + (R() * 3 | 0), jx, y - .15, jz, .85 + R() * .45, R() * 6.28); else if (e ? r < .60 : f ? r < .46 : r < .20) B.add('dead' + (n++ % 9 === 4 ? 3 : R() * 3 | 0), jx, y - .15, jz, (e ? .78 : .95) + R() * .45, R() * 6.28); else if (has('pine0') && (e ? r < .74 : r < .80)) B.add('pine' + (R() * 2 | 0), jx, y - .1, jz, .62 + R() * .5, R() * 6);
+        if (e) { if (R() < .55 && has('bush0')) B.add('bush0', x + (R() - .5) * 1.6, y * .8, z + (R() - .5) * 1.6, .8 + R() * .6, R() * 6); if (R() < .35) { const s = .3 + R() * .45; B.add(two('litter'), x + (R() - .5) * 1.7, y * .7, z + (R() - .5) * 1.7, 1 + s, R() * 6); } if (R() < .10) { B.add(two('mush'), jx, y * .8, jz, .9 + R() * .8, R() * 6); light(jx, .8, jz, [.22, .75, 1], 1.5, 6, true); } }
         continue; }
-      if (r < .16 && has('fern0')) B.add('fern' + (R() * 2 | 0), jx, 0, jz, .55 + R() * .6, R() * 6, [.45, .58, .62]); else if (r < .19 && far(k, 3)) B.add('bones', jx, 0, jz, 1, R() * 6); else if (r < .215 && far(k, 4) && !way.has(k)) B.add('grave', jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add('mush', jx, .01, jz, .5 + R() * .5, R() * 6, mixc(glow, [.4, 1, .9], R()));
+      if (!trod[k] && has('fern2')) for (let i = 0; i < 3; i++) if (R() < .5) B.add('fern' + (R() < .2 ? 0 : R() < .4 ? 1 : 2), x + R() * 2 - 1, 0, z + R() * 2 - 1, .5 + R() * .55, R() * 6); if (r < .14 && !trod[k]) B.add(two('litter'), jx, 0, jz, .7 + R() * .5, R() * 6); else if (r < .19 && far(k, 3)) B.add(two('bones'), jx, 0, jz, 1, R() * 6); else if (r < .215 && far(k, 4) && !way.has(k)) B.add(two('grave'), jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add(two('mush'), jx, .01, jz, .5 + R() * .5, R() * 6);
       if (open(k) === 8 && R() < .06) light(x, 4.2, z, cold, 3.4, 11, true);
     }
   }
-  const mesh = (geo, x, z) => { const m = new THREE.Mesh(geo, K.solid); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  const mesh = (geo, x, z) => { const l = (Array.isArray(geo) ? geo : [geo]).map(q => { const m = new THREE.Mesh(q, K.solid); m.castShadow = m.receiveShadow = true; return m; }), m = l.length > 1 ? new THREE.Group().add(...l) : l[0]; m.position.set(x, 0, z); scene.add(m); return m; };
   const cells = region.filter(k => far(k, 4)), take = () => cells.splice(R() * cells.length | 0, 1)[0], crystals = [], forage = [];
-  if (wild) growRare(); else for (let i = 0; i < (5 + Math.min(6, depth)) * (mod?.id === 'veins' ? 2.2 : 1) && cells.length; i++) { const c = at(take()), m = mesh(K.ember, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
+  if (wild) growRare(); else for (let i = 0; i < (5 + Math.min(6, depth)) * (mod?.id === 'veins' ? 2.2 : 1) && cells.length; i++) { const c = at(take()), m = mesh(H.ember, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
   /* the closer to the far end, the better the pickings: peppers from the start, truffles from a third of the way, honey only in the last third */
   function growRare() {
     const last = Math.max(...region.map(k => dist[k])), put = (k, n, lo, hi) => { for (let i = 0; i < n; i++) { const c = cells.filter(q => open(q) >= 7 && dist[q] >= last * lo && dist[q] <= last * hi && !forage.some(f => hyp(f.x - at(q).x, f.z - at(q).z) < 7)); if (!c.length) return; const q = c[R() * c.length | 0]; cells.splice(cells.indexOf(q), 1); const p = at(q), m = mesh(WK.herb[k], p.x, p.z), col = C(RARE[k].c); m.rotation.y = R() * 6; m.scale.setScalar(1.25); light(p.x, 1, p.z, col, 2.2, 6.5, true); const shaft = new THREE.Mesh(SHAFT, new THREE.MeshBasicMaterial({ color: RARE[k].c, vertexColors: true, transparent: true, opacity: .055, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); shaft.position.set(p.x, 2.6, p.z); shaft.layers.set(1); own.push(shaft.material); scene.add(shaft); forage.push({ ...p, k, m, shaft, got: false }); } };
     if (wild === 'heart') return; put('honey', 2, .68, 1); put('truffle', 3, .34, .9); put('pepper', 4, .12, .7);
   }
-  let chest = null; if (cells.length && wild !== 'heart') { const c = at(take()); chest = { ...c, m: mesh(K.chest, c.x, c.z), open: false }; light(c.x, 1, c.z + .8, [1, .75, .3], 1.4, 4, true); }
-  const up = at(start), down = at(exit); mesh(WK?.up || K.up, up.x, up.z); mesh(WK?.down || K.down, down.x, down.z); light(up.x, 2.2, up.z, A.WARM, 3.4, 10, true); light(down.x, 1, down.z, boss ? [1, .1, .08] : [.25, 1, .75], 3.2, 9, true);
+  let chest = null; if (cells.length && wild !== 'heart') { const c = at(take()); chest = { ...c, m: mesh(H.chest, c.x, c.z), open: false }; light(c.x, 1, c.z + .8, [1, .75, .3], 1.4, 4, true); }
+  const up = at(start), down = at(exit); /* the way in faces the way on, so whoever arrives looks along the path with the gate behind them */
+  { const w = [start]; for (let k = 0; k < 4; k++) { const n = [1, -1, S, -S].map(d => w[k] + d).find(q => trod[q] && !w.includes(q)); if (n === undefined) break; w.push(n); } const b = at(w[Math.min(wild ? 2 : 4, w.length - 1)]), h = at(w[Math.min(2, w.length - 1)]); up.ry = Math.atan2(h.x - up.x, h.z - up.z); up.to = b; up.look = wild ? up.ry : Math.atan2(b.x - up.x, b.z - up.z); }
+  mesh(H.up, up.x, up.z).rotation.y = up.ry; mesh(H.down, down.x, down.z); shine(up.x, up.z); light(up.x, 2.2, up.z, A.WARM, 2.7, 8, true); light(down.x, 1, down.z, boss ? [1, .1, .08] : [.25, 1, .75], 3.2, 9, true);
   const stairGlow = new THREE.Mesh(new THREE.CylinderGeometry(1.1, .9, 5, 24, 1, true), new THREE.MeshBasicMaterial({ color: boss ? 0xff2020 : 0x40ffc0, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); stairGlow.position.set(down.x, 2.4, down.z); stairGlow.layers.set(1); own.push(stairGlow.geometry, stairGlow.material); scene.add(stairGlow);
-  B.build(scene);
+  /* only what was laid out here may be thrown away afterwards: the hero, the sparks and the dead travel on from floor to floor */
+  const before = new Set(scene.children); B.build(scene); const made = scene.children.filter(o => !before.has(o) && o.isInstancedMesh);
 
   /* zombies */
   const zombies = [], hpMul = wild === 'heart' ? 1 + (depth - 1) * .20 : 1 + (depth - 1) * .16, dmgMul = (1 + (depth - 1) * .09) * (mod?.id === 'glass' ? 1.5 : 1); for (const c of Object.values(K.crowds)) scene.add(c.m);
@@ -139,7 +143,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
 
   /* light field and splats for this floor */
   const SN = W * 2, occ = new Uint8Array(SN * SN), hh = new Float32Array(SN * SN), sa = new Uint8Array(SN * SN * 4), sb = new Uint8Array(SN * SN * 4);
-  for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const x = (i + .5) / 2 - W / 2, z = (j + .5) / 2 - W / 2, m = mask(x, z), k = j * SN + i, rk = wild ? 0 : smooth(.3, .55, m), v = noise(x * .5, z * .5); occ[k] = smooth(.5, .72, m) * (wild ? 70 : 255); hh[k] = 0; const f = theme.floor.map((a, b) => a * (1 - rk) * (.6 + (b % 2 ? v : 1 - v) * .8)); f[6] += rk * 1.2; for (let c = 0; c < 4; c++) { sa[k * 4 + c] = Math.min(255, f[c] * 200); sb[k * 4 + c] = Math.min(255, (f[4 + c] || 0) * 200); } }
+  for (let j = 0; j < SN; j++) for (let i = 0; i < SN; i++) { const x = (i + .5) / 2 - W / 2, z = (j + .5) / 2 - W / 2, m = mask(x, z), k = j * SN + i, rk = wild ? 0 : smooth(.3, .55, m), v = noise(x * .5, z * .5); occ[k] = smooth(.5, .72, m) * (wild ? 70 : 255); hh[k] = 0; const f = theme.floor.map((a, b) => a * (1 - rk) * (.6 + (b % 2 ? v : 1 - v) * .8)), tr = smooth(.30, .62, over(trod, x + (v - .5) * 1.6, z + (noise(x * .5 + 40, z * .5) - .5) * 1.6)) * (1 - rk); for (let c = 0; c < 8; c++) f[c] = lerp(f[c] || 0, c === 3 ? 1.25 : 0, tr * .92); f[6] += rk * 1.2; for (let c = 0; c < 4; c++) { sa[k * 4 + c] = Math.min(255, f[c] * 200); sb[k * 4 + c] = Math.min(255, (f[4 + c] || 0) * 200); } }
   const tx = [dataTex(occ, SN, SN, THREE.RedFormat, THREE.UnsignedByteType), dataTex(toHalf(hh), SN, SN, THREE.RedFormat, THREE.HalfFloatType), dataTex(sa, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType), dataTex(sb, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType)], rt = gfx.bake(lights, W, W * Q.lf * 1.5, tx[0]);
   const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = tx[0]; U.uHgt.value = tx[1]; U.uSplA.value = tx[2]; U.uSplB.value = tx[3]; U.uSize.value = W; U.uCave.value = wild ? .59 : 1; U.uAmb.value.setRGB(...theme.amb); U.uDynP.value.forEach(v => v.w = 0); };
   scene.add(new THREE.HemisphereLight(theme.glow, 0x201814, .16));
@@ -148,14 +152,14 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const map = document.createElement('canvas'); map.width = map.height = S * 4; const mg = map.getContext('2d'), im = mg.createImageData(S * 4, S * 4); for (let j = 0; j < S * 4; j++) for (let i = 0; i < S * 4; i++) { const m = mask((i + .5) / 2 - W / 2, (j + .5) / 2 - W / 2), v = m < .5 ? 118 - m * 60 : m < .64 ? wild ? 60 : 172 : 20; im.data.set(wild ? [v * .72, v * .98, v * .86, 255] : [v, v * .9, v * .8, 255], (j * S * 4 + i) * 4); } mg.putImageData(im, 0, 0);
   for (const [k, c] of [[start, '#ffd080'], [exit, '#50ffd0']]) { mg.fillStyle = c; mg.beginPath(); mg.arc((k % S + .5) * 4, ((k / S | 0) + .5) * 4, 5, 0, 7); mg.fill(); }
 
-  function dispose() { own.forEach(o => o.dispose()); tx.forEach(t => t.dispose()); rt.dispose(); scene.traverse(o => { if (o.isInstancedMesh && !Object.values(K.crowds).some(c => c.m === o)) o.dispose(); }); }
+  function dispose() { own.forEach(o => o.dispose()); tx.forEach(t => t.dispose()); rt.dispose(); made.forEach(o => o.dispose()); sun.removeFromParent(); }
   const shots = [];
   /* pl: this player. others: friends on the floor. When a friend's game leads (L.slave), the dead are only moved to where that game says.
      Each game checks blows against its own player, using the shape painted on the ground. */
   function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { shots.push({ x: z.x + Math.sin(z.ry) * .7, z: z.z + Math.cos(z.ry) * .7, vx: Math.sin(z.ry) * 8.5, vz: Math.cos(z.ry) * 8.5, life: 2.2, dmg: z.dmg }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
   const wake = mod?.id === 'sleep' ? 3.6 : 11, pace = mod?.id === 'swift' ? 1.22 : 1;
   function update(dt, t, pl, onHit, others = [], struck) {
-    let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
+    shine(pl.x, pl.z); let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
     const cr = K.crowds; for (const k in cr) cr[k].begin();
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; if ((s.life -= dt) <= 0 || !walkable(s.x, s.z)) shots.splice(i, 1); else if (!s.mine && hyp(s.x - pl.x, s.z - pl.z) < .55) { shots.splice(i, 1); onHit(s.dmg); } }
     for (const z of zombies) {
