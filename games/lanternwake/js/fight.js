@@ -1,4 +1,5 @@
 /* Fighting in the Hollow: a three-swing chain, four abilities, target lock, dodging, levels, and everything that shows it on screen. */
+import { on } from './shops.js';
 import { U } from './gfx.js';
 import { D } from './decals.js';
 import { hits, rain } from './foes.js';
@@ -20,7 +21,7 @@ export function initFight(G) {
   const { S, player, decals, sparks, sfx, camera } = G, $ = id => document.getElementById(id), cds = [0, 0, 0, 0], bolts = [], wells = [], stars = [], later = [], fuses = [];
   let combo = 0, comboT = 0, want = null, target = null, locked = false, edge = 0, stop = 0, glow = 0, glowC = [1, .5, .2], barHtml = '', lastFoe = null, foeT = 0;
   S.xp ??= Math.min(2600, (S.kills || 0) * 5); S.lv ??= 1; while (S.lv < MAXLV && S.xp >= need(S.lv)) { S.xp -= need(S.lv); S.lv++; }
-  const L = () => G.level, power = () => (13 + S.up.staff * 7 + (S.flags.trained ? 6 : 0)) * (1 + (S.lv - 1) * .055) * (G.level?.mod?.id === 'glass' ? 1.5 : 1), later_ = (t, f) => later.push({ t, f, l: L() });
+  const L = () => G.level, power = () => (13 + S.up.staff * 7 + (S.flags.trained ? 6 : 0)) * (1 + (S.lv - 1) * .055) * (G.level?.mod?.id === 'glass' ? 1.5 : 1) * (on(S, 'fire') ? 1.2 : 1), later_ = (t, f) => later.push({ t, f, l: L() });
   const near = (o, r) => hyp(o.x - player.x, o.z - player.z) < r;
 
   /* ---- numbers and bars over heads ---- */
