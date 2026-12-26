@@ -6,6 +6,7 @@ import { guide } from './guide.js';
 import { caveLod, pacer, steady, detailK, LEVELS, inOrder } from './speed.js';
 import { Gfx, U, Q } from './gfx.js';
 import * as W from './world.js';
+import { LOOK } from './homestead.js';
 import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
@@ -71,7 +72,7 @@ const UP = {
   boots: { e: ic('boots'), n: 'Boots', d: 'Walk faster', mat: 'herb' },
   heart: { e: ic('heart'), n: 'Spirit heart', d: '+25 max health', mat: 'rice' },
 };
-const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 0, land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, home: freshHome(), eggs: freshEggs(), trade: {}, ...freshPlay(), ...freshFolk() });
+const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 424, /* everybody arrives at dusk */ land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, home: freshHome(), eggs: freshEggs(), trade: {}, ...freshPlay(), ...freshFolk() });
 
 const data = await openSave();
 const S = Object.assign(fresh(), data || {});
@@ -432,7 +433,8 @@ function interaction() {
   const spot = world.fishing.find(f => near(f, 2.6));
   if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1), bite: 0, t: 0 }; feel.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
-  const node = nearest(nodesBy(), player.x, player.z, 0, grown);
+  /* trees only give wood to somebody with the axe in hand; without it, whatever else is close comes first */
+  const axe = S.tool === 'axe', node = nearest(nodesBy(), player.x, player.z, 0, axe ? grown : n => n.type !== 'wood' && grown(n)), tree = !axe && !node && nearest(nodesBy(), player.x, player.z, 0, n => n.type === 'wood' && grown(n));
   if (node) {
     const label = { wood: ic('axe') + 'Chop wood', stone: ic('pick') + 'Mine stone', herb: ic('herb') + 'Pick herbs', rice: ic('rice') + 'Harvest rice' }[node.type];
     return [label, () => {
@@ -444,6 +446,7 @@ function interaction() {
     }, true];
   }
   const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
+  if (tree) return [document.body.classList.contains('touch') ? ic('axe') + 'Chop wood: tap the axe first' : ic('axe') + 'Take the axe to chop wood', () => ui.nudge('axe'), false, document.body.classList.contains('touch') ? '' : '2'];
   if (atHome) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
@@ -490,6 +493,7 @@ const quests = initQuests({ S, W, world, player, spirits, tale, witch, homely, g
 const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on || homely.show), wear: () => armory.dress(), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 const armory = initArmory({ S, world, player, sparks, sfx, toast, banner, save, hud, COIN, hero, fight, has, pay, costText, get mode() { return mode; }, get live() { return started && !paused; } });
+ui.handed = () => armory.dress(); if (S.tool === 'axe' || S.tool === 'pick') armory.dress();
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
   if (fishing) return reel(); if (mode === 'cave') ui.hold('staff');
@@ -587,7 +591,8 @@ $('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { ac
 let mute = false;
 $('mini').onclick = () => book.toggle('map');
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
-$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
+let stage = null; function curtain() { sky.stage = undefined; if (stage?.x !== undefined) { player.x = stage.x; player.z = stage.z; player.y = world.groundY(stage.x, stage.z); view.yaw = stage.yaw; snapCamera(); } stage = null; }
+$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; curtain(); save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
 initTitle({ S, keep, fresh: !data, worlds: pages.worlds, settings: () => settings() });
 const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => mode === 'cave' ? armory.next(d) : ui.cycle(d), arm: d => armory.next(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
 
@@ -772,6 +777,8 @@ hud(); step(.016); gfx.warm(world.scene, world.detail); draw(); document.body.cl
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && world.open(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 else if (homely.at.on && !S.landAt) { homely.stand(2.2); snapCamera(); }
+/* the title is the picture: dusk on your own land. A new world simply begins there; an old one goes back to where it was left */
+if (world.open(LOOK.x, LOOK.z)) { stage = data ? { x: player.x, z: player.z, yaw: view.yaw } : { }; player.x = LOOK.x; player.z = LOOK.z; player.y = world.groundY(LOOK.x, LOOK.z); player.ry = player.face = LOOK.yaw + Math.PI; view.yaw = LOOK.yaw; view.pitch = .045; sky.stage = 5.75; snapCamera(); }
 setInterval(() => started && save(), 8000);
 /* once per world: there is far more than the town */
 setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !== 'surface' || people.cur || rest || build.on) return; S.roads = 1; banner('The roads are open'); toast(coarse ? 'Tap the map to see how far they go' : 'Press M to see how far they go'); }, 6000);

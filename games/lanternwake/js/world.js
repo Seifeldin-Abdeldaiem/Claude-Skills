@@ -1,4 +1,5 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
+import { quay } from './nature.js';
 import { sleepingLamp } from './beasts.js';
 import * as THREE from 'three';
 import { MB, C, L, rng, noise, Batcher, clamp, lerp, tint, smooth } from './mb.js';
@@ -94,6 +95,7 @@ export function buildWorld(gfx, extraLights) {
   /* what the player bumps into: the true outline of each thing, held in 4 m squares. The coarse grid above stays for planting and for finding routes. */
   const own = new Uint8Array(N * N), shapes = new Map(); let lastShape = null;
   const shape = (x, z, hw, hd, r = 0) => { const s = lastShape = { x, z, hw, hd, r, n: null }, ex = r || hw, ez = r || hd; for (let a = Math.floor((x - ex - 1) / 4); a <= Math.floor((x + ex + 1) / 4); a++) for (let b = Math.floor((z - ez - 1) / 4); b <= Math.floor((z + ez + 1) / 4); b++) { const k = a * 1000 + b; let l = shapes.get(k); if (!l) shapes.set(k, l = []); l.push(s); } };
+  const BARS = []; /* market stalls: low, but the camera must not stand behind one */
   const block = (x, z, w, d, r = 0, sw = w, sd = d) => { shape(x, z, sw / 2, sd / 2, r); for (let a = Math.floor(x - w / 2); a < x + w / 2; a++) for (let b = Math.floor(z - d / 2); b < z + d / 2; b++) if (inside(a, b)) solid[idx(a + .5, b + .5)] = 1; };
   const free = (x, z, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (!inside(x + a, z + b)) return false; const i = idx(x + a, z + b), t = tile[i]; if (solid[i] || t === T.water || t === T.road || t === T.paving || t === T.wood) return false; } return true; };
   const pick = (n, k) => k + (R() * F[k].length | 0), jit = () => { const v = .8 + R() * .4, w = (R() - .5) * .22; return [v * (1 + w), v, v * (1 - w)]; };
@@ -103,7 +105,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
-  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', A.kerb()); kind('bed', A.bed()); kind('box', A.letterBox());
+  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', A.bed()); kind('box', A.letterBox());
   kind('toro', A.toro()); kind('andon', A.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', A.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
   for (let i = 0; i < 5; i++) kind('stall' + i, A.stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
@@ -160,7 +162,7 @@ export function buildWorld(gfx, extraLights) {
   for (const [x, z, k] of [[-12.3, 21.2, 'gold'], [12.3, 21.2, 'maple'], [-12.6, -2.3, 'maple'], [12.6, -2.3, 'gold'], [-6.6, 20.9, 'sakura'], [6.6, 20.9, 'gold']]) { if (x === 6.6) { R(); plant('azalea', x, z, .8); block(x, z, .9, .9, .4); } else tree(k, x, z, .62 + R() * .12); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; rockAt(x + Math.cos(a) * 1.15, z + Math.sin(a) * 1.15, .22 + R() * .1, .8, 0); if (i % 2) plant(R() < .6 ? 'azalea' : 'redbush', x + Math.cos(a) * .72, z + Math.sin(a) * .72, .42 + R() * .15); } }
   for (const s of [-1, 1]) { string(s * 12.6, -2.9, 0, 5.4, 5, false); string(s * 12.6, 9.5, 0, 5.4, 5, false); } string(-12.6, 16.4, 12.6, 16.4, 5.6, false);
   for (const [x, z] of [[-11.8, 0.6], [11.8, .6], [-11.8, 7], [11.8, 7], [-11.8, 13.4], [11.8, 13.4]]) lamp(x, z);
-  [[-11, 3.8, 0, 1], [-11, 10.2, 2, 1], [-11, 16.4, 3, 1], [11, 16.4, 0, -1]].forEach(([x, z, k, f]) => { B.add('stall' + k, x, hAt(x, z), z, .92, f * Math.PI / 2); block(x - f * .8, z, .9, 2.6); light(x + f * .6, 2, z, A.WARM, 1.9, 7, true); });
+  [[-11, 3.8, 0, 1], [-11, 10.2, 2, 1], [-11, 16.4, 3, 1], [11, 16.4, 0, -1]].forEach(([x, z, k, f]) => { B.add('stall' + k, x, hAt(x, z), z, .92, f * Math.PI / 2); block(x - f * .8, z, .9, 2.6); BARS.push([x, z, 1.5, 1.9]); light(x + f * .6, 2, z, A.WARM, 1.9, 7, true); });
   [[-4.3, 15.2, 0], [8, 14.6, 1], [-4.4, 6.6, 2], [4.4, 6.6, 0]].forEach(([x, z, k]) => { B.add('para' + k, x, hAt(x, z), z, 1, R() * 1.2 - .6); block(x, z + .5, 1.2, 1.2); light(x + .6, 1.7, z + .6, A.WARM, 1.1, 5, true); });
   /* street furniture at an even spacing, like a town would lay it */
   const along = (ax, az, bx, bz, gap, off, f) => { const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len; for (let d = gap / 2, n = 0; d < len; d += gap, n++) for (const s of [-1, 1]) { const x = ax + dx * d - dz * off * s, z = az + dz * d + dx * off * s; if (free2(x, z) && get(x, z) === T.paving) f(x, z, n, s); } };
@@ -168,7 +170,7 @@ export function buildWorld(gfx, extraLights) {
   for (const [a, b] of [[-29, -14], [15, 36]]) { along(a, 0, b, 0, 7.2, 2.3, (x, z, n, s) => { if (z < 0 && (Math.abs(x - SMITH.x) < 2.4 || Math.abs(x - BENCH.x) < 2.4)) return; lamp(x, z); }); for (let x = a + 6; x < b - 1; x += 14.4) string(x, -2.6, x, 2.6, 4.2); }
   along(-15, -19, 35, -19, 8, 1.3, (x, z, n, s) => (n % 2 === (s > 0 ? 1 : 0)) && andon(x, z)); along(-26, 19.8, 35, 19.8, 8, 1.2, (x, z, n, s) => Math.abs(x) > 14 && (n % 2 === (s > 0 ? 1 : 0)) && andon(x, z));
   /* canal banks: stone kerb, willows' place taken by cherries and gold, lamps and benches on the promenade */
-  for (let x = -46; x < 48; x += .5) for (let z = -42; z < 46; z += .5) { const sd = canalSd(x, z); if (x < riverX(z) + 4.4 || Math.abs(Math.abs(sd) - 2.75) > .26) continue; const e = .4, gx = canalSd(x + e, z) - canalSd(x - e, z), gz = canalSd(x, z + e) - canalSd(x, z - e), l = Math.hypot(gx, gz) || 1, ry = Math.atan2(gx, gz), tan = x * gz / l - z * gx / l; if (Math.abs(((tan % 2) + 2) % 2) >= .5 || roadDist(x, z) < 3) continue; B.add('kerb', x, hAt(x + gx / l * (sd > 0 ? .6 : -.6), z + gz / l * (sd > 0 ? .6 : -.6)) - .08, z, 1, ry); const m = Math.round(tan / 2); if (sd > 0 ? m % 3 === 0 : m % 7 === 0) { const k = sd > 0 ? 1.5 : -.75, px = x + gx / l * k, pz = z + gz / l * k; if (sd > 0) { if (free(px, pz, 0) && roadDist(px, pz) > 4.5) tree(m % 2 ? 'sakura' : 'gold', px, pz, .7 + R() * .2); } else if (free2(px, pz)) (m % 14 === 0 ? (B.add('bench', px, hAt(px, pz), pz, 1, ry + Math.PI), block(px, pz, .6, .6)) : andon(px, pz)); } }
+  for (let x = -46; x < 48; x += .5) for (let z = -42; z < 46; z += .5) { const sd = canalSd(x, z); if (x < riverX(z) + 4.4 || Math.abs(Math.abs(sd) - 2.75) > .26) continue; const e = .4, gx = canalSd(x + e, z) - canalSd(x - e, z), gz = canalSd(x, z + e) - canalSd(x, z - e), l = Math.hypot(gx, gz) || 1, ry = Math.atan2(gx, gz), tan = x * gz / l - z * gx / l; if (Math.abs(((tan % 2) + 2) % 2) >= .5 || roadDist(x, z) < 3) continue; B.add(x * 2 + z * 2 & 2 ? 'kerb' : 'kerbB', x, hAt(x + gx / l * (sd > 0 ? .6 : -.6), z + gz / l * (sd > 0 ? .6 : -.6)) - .08, z, 1, ry); const m = Math.round(tan / 2); if (sd > 0 ? m % 3 === 0 : m % 7 === 0) { const k = sd > 0 ? 1.5 : -.75, px = x + gx / l * k, pz = z + gz / l * k; if (sd > 0) { if (free(px, pz, 0) && roadDist(px, pz) > 4.5) tree(m % 2 ? 'sakura' : 'gold', px, pz, .7 + R() * .2); } else if (free2(px, pz)) (m % 14 === 0 ? (B.add('bench', px, hAt(px, pz), pz, 1, ry + Math.PI), block(px, pz, .6, .6)) : andon(px, pz)); } }
   /* back gardens */
   for (let i = 0; i < 2600; i++) { const x = -40 + R() * 80, z = -32 + R() * 70; if (!inTown(x, z) || get(x, z) !== T.grass || !free(x, z, 0)) continue; const r = R(); if (r < .25 && fits(x, z, 1.7, 1.7)) tree(x < -19 && z < 0 ? ['maple', 'sakura', 'pine'][R() * 3 | 0] : ['maple', 'gold', 'sakura', 'gold', 'maple', 'pine'][R() * 6 | 0], x, z, .55 + R() * .3); else plant(['bush', 'azalea', 'redbush', 'fern', 'flower'][R() * 5 | 0], x, z, .55 + R() * .5); }
   for (let i = 0; i < 500; i++) { const x = -34 + R() * 72, z = -28 + R() * 62; if (get(x, z) !== T.grass || !inTown(x, z) || solid[idx(x, z)]) continue; if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => get(x + a, z + b) === T.paving)) continue; if (R() < .5) { B.add(R() < .6 ? 'barrel' : 'crate', x, hAt(x, z), z, .95, R() * 6); block(x, z, .6, .6); } }
@@ -192,7 +194,7 @@ export function buildWorld(gfx, extraLights) {
   /* ---- harbor ---- */
   /* warehouses line the quay, fishermen's houses line the avenue behind */
   row('S', -28, -2.6, 84.8, KURA); row('S', 2.6, 33, 84.8, KURA); row('E', 69, 78.8, -2.5, HOMES); row('W', 50, 78.8, 2.5, HOMES); row('E', 46, 58, -2.5, HOMES);
-  [[-6, 90, 2], [6.5, 90.4, 4], [13, 89, 1], [-13, 90, 3]].forEach(([x, z, k]) => { if (get(x, z) === T.water) return; B.add('stall' + k, x, hAt(x, z), z, 1); block(x, z - .8, 2.6, .9); light(x, 2, z + .6, A.WARM, 2.2, 7.5, true); });
+  [[-6, 90, 2], [6.5, 90.4, 4], [13, 89, 1], [-13, 90, 3]].forEach(([x, z, k]) => { if (get(x, z) === T.water) return; B.add('stall' + k, x, hAt(x, z), z, 1); block(x, z - .8, 2.6, .9); BARS.push([x, z, 1.9, 1.5]); light(x, 2, z + .6, A.WARM, 2.2, 7.5, true); });
   string(-12, 86.5, -2.6, 86.5, 3.8); string(2.6, 86.5, 13, 86.5, 3.8);
   for (let i = 0; i < 26; i++) { const x = (R() - .5) * 40, z = 86 + R() * 9; if (get(x, z) === T.sand || get(x, z) === T.grass) if (!solid[idx(x, z)] && Math.abs(x) > 3) { B.add(R() < .5 ? 'barrel' : 'crate', x, hAt(x, z), z, 1, R() * 6); block(x, z, .6, .6); } }
   { geoAt(A.lighthouse(), 42, hAt(42, 86), 86); light(42, 5, 88.6, A.AMBER, 6, 18, true); block(42, 86, 4, 4); shade(42, 86, 4, 4); }
@@ -234,7 +236,9 @@ export function buildWorld(gfx, extraLights) {
   const wild = (x, z) => canalSd(x, z) > 5 && clearOf(x, z) && !onLand(x, z, 2) && Math.hypot(x - CAVE.x, z - CAVE.z) > 20 && !SHRINES.some(s => Math.hypot(x - s.x, z - s.z) < 7.5);
   for (let k = 0; k < 17000; k++) {
     const x = (R() - .5) * N0 * .96, z = (R() - .5) * N0 * .96; if (landAt(x, z) !== 'old' || !free(x, z, 1) || !wild(x, z) || roadDist(x, z) < 3.5) continue; const t = get(x, z); if (t !== T.grass && t !== T.forest) continue;
-    const bamboo = Math.hypot(x + 66, z + 70) < 30, forest = t === T.forest, maple = Math.hypot(x + 68, z - 66) < 34, patch = noise(x * .07 + 9, z * .07); if (!forest && !bamboo && !maple && (patch < .5 || R() < .5)) { if (R() < .16) plant(['bush', 'azalea', 'bush'][R() * 3 | 0], x, z, .8 + R() * .7); continue; } if (R() < .25) continue;
+    const bamboo = Math.hypot(x + 66, z + 70) < 30, forest = t === T.forest, maple = Math.hypot(x + 68, z - 66) < 34, patch = noise(x * .07 + 9, z * .07); const glade = noise(x * .042 + 60, z * .042), home = Math.hypot(Math.max(0, Math.abs(x - LAND.x - LAND.w / 2) - LAND.w / 2), Math.max(0, Math.abs(z - LAND.z - LAND.d / 2) - LAND.d / 2)); /* groves with open ground between them: from most places one sees out to the hills */
+    if (!bamboo && (glade < (forest ? .42 : .47) || home < 15 || roadDist(x, z) < 6.5 && R() < .55)) { if (R() < .05) plant(['bush', 'azalea', 'fern'][R() * 3 | 0], x, z, .7 + R() * .6); continue; }
+    if (!forest && !bamboo && !maple && (patch < .54 || R() < .6)) { if (R() < .16) plant(['bush', 'azalea', 'bush'][R() * 3 | 0], x, z, .8 + R() * .7); continue; } if (R() < .25) continue;
     const kd = bamboo ? (R() < .85 ? 'bamboo' : 'maple') : maple ? (R() < .68 ? 'maple' : R() < .7 ? 'gold' : 'pine') : forest ? (R() < .5 ? 'oak' : R() < .75 ? 'pine' : 'gold') : ['oak', 'pine', 'maple', 'gold', 'oak'][R() * 5 | 0];
     const h = tree(kd, x, z, .8 + R() * .5); if (k % 5 === 0) node('wood', x, z, [h], 2.0);
   }
@@ -247,7 +251,7 @@ export function buildWorld(gfx, extraLights) {
   /* which squares of the player's land are bare: paved, or under something */
   const paved = new Uint8Array(LAND.w * LAND.d), landCell = (x, z) => { const i = Math.floor(x - LAND.x), j = Math.floor(z - LAND.z); return i < 0 || j < 0 || i >= LAND.w || j >= LAND.d ? -1 : j * LAND.w + i; };
   const LUSH = { old: 1, plain: 1.12, vale: 1.05, reeds: 1.1, coast: .7, isles: .9, oldroot: 1, giants: 1, copper: .55, snow: .16 }, HUE = { plain: [1.32, 1.08, .70], vale: [.94, 1.06, 1], reeds: [1.26, 1.03, .78], coast: [1.42, 1.04, .78], isles: [1.28, 1.08, .74], oldroot: [.80, .98, .92], giants: [.76, .96, .98], copper: [2.6, .94, .42], snow: [.9, 1, 1.1] };
-  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) !== 'old') { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0 && trail(x, z) > .45) return dens * .12; return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
+  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) !== 'old') { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0) { const w = trail(x, z); if (w > .62) return 0; if (w > .3) return dens * .16; } return (t === T.sand ? .12 : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
   const hue = (x, z, o) => { const h = HUE[landAt(x, z)]; if (h) { o[0] = h[0]; o[1] = h[1]; o[2] = h[2]; } };
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest; if (landAt(i - H + .5, j - H + .5) !== 'old' || onLand(i - H + .5, j - H + .5, 0)) continue;
     if (R() < (fo ? .20 : .045)) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .07 && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
@@ -260,7 +264,7 @@ export function buildWorld(gfx, extraLights) {
 
   openTown({ B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes }, A.bridge); tidy({ B, hAt, shapes, solid, own, idx, lights, nodes, toro, block });
   const shops = openShops({ B, kind, hAt, HG, HN, H, SN, N, T, idx, get, tile, solid, own, shapes, shape, shade, light, lights, sa, sb, nodes, coat: surf('solid', { double: true }) });
-  const yard = homestead({ B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, get, solid, last: () => lastShape });
+  const yard = homestead({ B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, lights, get, solid, last: () => lastShape });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
   /* ---- water life ---- */
@@ -282,7 +286,7 @@ export function buildWorld(gfx, extraLights) {
   const occT = dataTex(occ, SN, SN, THREE.RedFormat, THREE.UnsignedByteType), hgtT = dataTex(toHalf(h16), SN, SN, THREE.RedFormat, THREE.HalfFloatType), sA = dataTex(sa, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType), sB = dataTex(sb, SN, SN, THREE.RGBAFormat, THREE.UnsignedByteType);
   const cty = paintCountry(G0.sea), landT = dataTex(cty.land, cty.size, cty.size, THREE.RGBAFormat, THREE.UnsignedByteType), seaT = dataTex(cty.sea, cty.size, cty.size, THREE.RGBAFormat, THREE.UnsignedByteType);
   let landLights = [];
-  let rt = null; const relight = () => { rt?.dispose(); rt = gfx.bake([...lights, ...landLights, ...extraLights()], N, N * Q.lf / 2, occT); enter(); };
+  let rt = null; const relight = () => { rt?.dispose(); rt = gfx.bake([...lights.filter(l => !l.n?.gone), ...landLights, ...extraLights()], N, N * Q.lf / 2, occT); enter(); };
   const amb = new THREE.Color(.040, .078, .092);
   const enter = () => { U.uLFA.value = rt.textures[0]; U.uLFB.value = rt.textures[1]; U.uOcc.value = occT; U.uHgt.value = hgtT; U.uSplA.value = sA; U.uSplB.value = sB; U.uLand.value = landT; U.uSea.value = seaT; U.uSize.value = N; U.uCave.value = 0; U.uAmb.value.copy(amb); };
 
@@ -394,14 +398,14 @@ export function buildWorld(gfx, extraLights) {
     return null;
   }
   /* true where a building would block the camera */
-  const wall = (x, z, y) => { if (!inside(x, z)) return false; const h = hAt(x, z), o = occ[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)]; return y < h - .6 || (o > 216 && y < h + (o > 242 ? 6.2 : 2)); };
+  const wall = (x, z, y) => { if (!inside(x, z)) return false; const h = hAt(x, z), o = occ[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)]; if (y < h + 3.1) for (const q of BARS) if (Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[3]) return true; return y < h - .6 || (o > 216 && y < h + (o > 242 ? 6.2 : 2)); };
 
   /* ---- map picture ---- */
   const map = document.createElement('canvas'); map.width = map.height = N * 2; const mg = map.getContext('2d'), img = mg.createImageData(N * 2, N * 2), MC = [[22, 62, 74], [186, 162, 116], [74, 108, 62], [42, 82, 50], [186, 148, 98], [152, 140, 134], [142, 100, 66], [150, 100, 64], [84, 118, 74]], ROOF = [150, 72, 56], TREE = [36, 66, 40], SNOW = [206, 216, 226];
   { const o = img.data, W2 = N * 2; for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const q = j * W2 + i, c = (j >> 1) * N + (i >> 1), t = tile[c], x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, a = HG[Math.max(0, j - 1) * HN + Math.max(0, i - 1)], b = HG[Math.min(HN - 1, j + 2) * HN + Math.min(HN - 1, i + 2)], h = h16[q], w = occ[q], sn = far.white(x, z) * (t === T.water ? 0 : .8); let k = 1 + clamp((a - b) * .26, -.38, .38) + (noise(x * .7, z * .7) - .5) * .12 + Math.min(.25, Math.max(0, h - 1) * .018), C3 = w > 242 ? ROOF : w > 102 ? TREE : MC[t]; if (t === T.water) { C3 = MC[0]; k *= 1.15 + clamp(h, -2, 0) * .3; } for (let e = 0; e < 3; e++) { const v = C3[e]; o[q * 4 + e] = (v + (SNOW[e] - v) * sn) * k; } o[q * 4 + 3] = 255; } } mg.putImageData(img, 0, 0);
 
   const plotG = A.plotMark();
-  const stallMeshes = STALLS.map((s, n) => { const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
+  const stallMeshes = STALLS.map((s, n) => { BARS.push([s.x, s.z, 1.9, 1.6]); const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
   /* how far the camera may stand back before a hillside comes between it and the hero */
