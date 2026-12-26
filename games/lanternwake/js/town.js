@@ -9,7 +9,7 @@ const GONE = [[6.8, 24.4], [5.8, 30.7], [12, 30.4], [-6.8, 30.7], [16, 6], [16.2
 export const gone = (x, z) => GONE.some(([a, b]) => Math.abs(a - x) < .3 && Math.abs(b - z) < .3);
 /* what each garden takes: x0, z0, x1, z1 */
 const PLOTS = [[3, 21.4, 15.4, 33], [-10, 27.6, -3.1, 33], [13.4, 2.9, 19.8, 18], [2.8, -27, 11, -20.8], [24.8, -27, 33, -20.8], [-16, -26.4, -9.4, -20.8], [25.4, -17.6, 32.4, -11.6], [18.4, 27.6, 24.4, 33], [26.4, 12.2, 33.6, 18]];
-const POOL = { x: 9.5, z: 27.6, rx: 5.4, rz: 3.1 }, SPAN = 8.2, KEEP = /^(sign|well|hall|tea|smith|work|toro|lamp|andon|lant|nobori|hv|fence|kerb|para|stall)/;
+const POOL = { x: 10.5, z: 27.6, rx: 4.4, rz: 3.1 }, SPAN = 8.2, KEEP = /^(sign|well|hall|tea|smith|work|toro|lamp|andon|lant|nobori|hv|fence|kerb|para|stall)/;
 
 export function openTown(K, bridge) {
   const { B, F, hAt, tile, idx, HG, sa, sb, SN, shape, shapes, solid, own, occ, shade, block, toro, andon, light, lights, get, geoAt, decks, nodes } = K, R = rng(8841), jit = () => { const v = .84 + R() * .36, w = (R() - .5) * .16; return [v * (1 + w), v, v * (1 - w)]; }, held = new Set(nodes.flatMap(n => n.handles));
@@ -31,14 +31,14 @@ export function openTown(K, bridge) {
 
   /* ---- the pond garden south of the square ---- */
   for (let j = (POOL.z - 5 + H) * 2 | 0; j < (POOL.z + 5 + H) * 2; j++) for (let i = (POOL.x - 7 + H) * 2 | 0; i < (POOL.x + 7 + H) * 2; i++) { const x = i / 2 - H, z = j / 2 - H, p = pond(POOL, x, z) + (noise(x * .7, z * .7) - .5) * .14; HG[j * HN + i] = lerp(HG[j * HN + i], -.95, smooth(1.22, .76, p)); }
-  path([[9.5, 21], [9.5, 24.4]], .95); path([[9.5, 31], [9.5, 33.4]], .95);
+  path([[10.5, 21], [10.5, 24.4]], .95); path([[10.5, 31], [10.5, 33.4]], .95);
   floor(3, 23, 16, 32, T.water, 2, (x, z) => hAt(x, z) < .12);
-  { const g = bridge(SPAN, 2.3, .85); geoAt(g.geo, POOL.x, BASE, POOL.z, 0); decks.push({ cx: POOL.x, cz: POOL.z, dx: 0, dz: 1, len: SPAN, Y: g.Y, y: BASE, w: 3 }); for (const x of [8.5, 9.5, 10.5]) for (let z = 23.5; z < 32; z++) if (get(x, z) === T.water || Math.abs(z - POOL.z) < SPAN / 2 - .6) tile[idx(x, z)] = x === 9.5 ? T.wood : T.water; for (const s of [-1, 1]) for (let z = -SPAN / 2; z < SPAN / 2; z += .4) shape(POOL.x + s * 1.2, POOL.z + z, .16, .22); }
+  { const g = bridge(SPAN, 2.3, .85); geoAt(g.geo, POOL.x, BASE, POOL.z, 0); decks.push({ cx: POOL.x, cz: POOL.z, dx: 0, dz: 1, len: SPAN, Y: g.Y, y: BASE, w: 3 }); for (const x of [9.5, 10.5, 11.5]) for (let z = 23.5; z < 32; z++) if (get(x, z) === T.water || Math.abs(z - POOL.z) < SPAN / 2 - .6) tile[idx(x, z)] = x === 10.5 ? T.wood : T.water; for (const s of [-1, 1]) for (let z = -SPAN / 2; z < SPAN / 2; z += .4) shape(POOL.x + s * 1.2, POOL.z + z, .16, .22); }
   for (let i = 0; i < 44; i++) { const a = i / 44 * 6.283 + R() * .1, k = 1.06 + R() * .2, x = POOL.x + Math.cos(a) * POOL.rx * k, z = POOL.z + Math.sin(a) * POOL.rz * k, r = R(); if (Math.abs(x - POOL.x) < 1.7) continue; if (r < .42) B.add('heap' + (R() * 2 | 0), x, hAt(x, z) - .08, z, .26 + R() * .3, R() * 6, [1, 1.02, .98]); else put(['reed', 'azalea', 'fern', 'flower', 'azalea'][R() * 5 | 0], x, z, .6 + R() * .4); }
   for (const [a, b, s] of [[-2.9, .5, .8], [-2.0, -1.0, .6], [2.6, .9, .8], [3.2, -.5, .6]]) B.add('lily0', POOL.x + a, 0, POOL.z + b, s, R() * 6);
-  tree('sakura', 14.5, 22.9, .66);
-  toro(7.4, 23.3); toro(11.6, 32.3); light(POOL.x, 1, POOL.z, [1, .66, .36], 1.4, 8, true);
-  for (const [x, z, r] of [[3.6, 27.4, Math.PI / 2], [15.2, 27.6, -Math.PI / 2]]) { B.add('bench', x, hAt(x, z), z, 1, r); block(x, z, .6, 1.2); }
+  tree('sakura', 14.9, 22.6, .62);
+  toro(8.6, 23.2); toro(12.6, 32.3); light(POOL.x, 1, POOL.z, [1, .66, .36], 1.4, 8, true);
+  for (const [x, z, r] of [[3.6, 27.4, Math.PI / 2], [13.6, 23.5, Math.PI]]) { B.add('bench', x, hAt(x, z), z, 1, r); block(x, z, .6, 1.2); }
 
   /* ---- the cherry walk east of the square ---- */
   path([[16.6, 2.4], [16.4, 7], [16.9, 11], [16.5, 18.2]], .85); for (const z of [5.0, 10.4, 15.6]) path([[13, z], [16.6, z]], .7);
