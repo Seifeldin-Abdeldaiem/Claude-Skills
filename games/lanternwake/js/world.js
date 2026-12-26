@@ -1,4 +1,5 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
+import { stall } from './stallwares.js';
 import { quay } from './nature.js';
 import { sleepingLamp } from './beasts.js';
 import * as THREE from 'three';
@@ -112,7 +113,7 @@ export function buildWorld(gfx, extraLights) {
   HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', A.bed()); kind('box', A.letterBox());
   kind('toro', A.toro()); kind('andon', A.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', A.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
-  for (let i = 0; i < 5; i++) kind('stall' + i, A.stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
+  for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
   { kind('barrel', barrel()); const c = new MB(9); A.crate(c, .62); c.push(.1, .62, 0, .4); A.crate(c, .46); c.pop(); kind('crate', c.geo()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
   kind('stairs', A.stairs(RISE)); kind('fence', A.fence());
 
@@ -416,7 +417,7 @@ export function buildWorld(gfx, extraLights) {
   { const o = img.data, W2 = N * 2; for (let j = 0; j < W2; j++) for (let i = 0; i < W2; i++) { const q = j * W2 + i, c = (j >> 1) * N + (i >> 1), t = tile[c], x = (i + .5) / 2 - H, z = (j + .5) / 2 - H, a = HG[Math.max(0, j - 1) * HN + Math.max(0, i - 1)], b = HG[Math.min(HN - 1, j + 2) * HN + Math.min(HN - 1, i + 2)], h = h16[q], w = occ[q], sn = far.white(x, z) * (t === T.water ? 0 : .8); let k = 1 + clamp((a - b) * .26, -.38, .38) + (noise(x * .7, z * .7) - .5) * .12 + Math.min(.25, Math.max(0, h - 1) * .018), C3 = w > 242 ? ROOF : w > 102 ? TREE : MC[t]; if (t === T.water) { C3 = MC[0]; k *= 1.15 + clamp(h, -2, 0) * .3; } for (let e = 0; e < 3; e++) { const v = C3[e]; o[q * 4 + e] = (v + (SNOW[e] - v) * sn) * k; } o[q * 4 + 3] = 255; } } mg.putImageData(img, 0, 0);
 
   const plotG = A.plotMark();
-  const stallMeshes = STALLS.map((s, n) => { BARS.push([s.x, s.z, 1.9, 1.6]); const y = hAt(s.x, s.z), a = geoAt(A.stall(n), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
+  const stallMeshes = STALLS.map((s, n) => { BARS.push([s.x, s.z, 1.9, 1.6]); const y = hAt(s.x, s.z), a = geoAt(stall(n, n % 2), s.x, y, s.z), b = geoAt(plotG, s.x, y, s.z); return { a, b }; });
   stallMeshes.forEach(s => { detail.still(s.a); detail.still(s.b); }); const setStalls = n => stallMeshes.forEach((s, i) => { detail.show(s.a, i < n); detail.show(s.b, i >= n); });
 
   /* how far the camera may stand back before a hillside comes between it and the hero */
