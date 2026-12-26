@@ -13,6 +13,7 @@ import { ic } from './icons.js';
 import { NIGHT, WEATHER } from './sky.js';
 import { KINDS } from './critters.js';
 import { initShare, unpacked } from './share.js';
+import { hyp } from './mb.js';
 
 const HUES = ['#ffb050', '#7fd6ff', '#ff8fb4', '#a6e86a', '#c9a2ff', '#ffe066', '#6ff0c8', '#ff8a5c'], EM = Object.keys(EMOTES), KIND = Object.keys(WEATHER), STALE = 4;
 const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d, clean = (s, n) => String(s ?? '').replace(/[<>&"'`\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, n);
@@ -36,7 +37,7 @@ export function initNet(G) {
   const onLand = (x, z) => x > LAND.x - .5 && x < LAND.x + LAND.w + .5 && z > LAND.z - .5 && z < LAND.z + LAND.d + .5;
   const near = (p, w = place()) => p.w[0] === w[0] && (w[0] === 'o' ? p.g === landNow() || !onLand(p.tx, p.tz) : p.w[1] === w[1] && p.w[2] === w[2]);
   const mates = () => { const w = place(); return live().filter(p => near(p, w)); };
-  const where = p => p.w[0] === 'c' ? levelName(p.w[1]) : p.w[0] === 'i' ? share.byId(p.w[1]) ? `In ${share.byId(p.w[1]).kind === 'eat' ? share.label(share.byId(p.w[1])) : 'the home you share'}` : p.w[2] === 'eat' ? (p.w[1] === p.tag ? 'In their kitchen' : p.w[1] === tag ? 'In your kitchen' : `In ${pals.get(p.w[1])?.name || 'someone'}'s kitchen`) : p.w[1] === tag ? 'In your home' : 'Indoors' : onLand(p.tx, p.tz) ? (share.byId(p.g) ? 'On the land you share' : p.g === tag ? 'On your land' : p.g === p.l[0] ? 'On their land' : 'Visiting land') : PLACES.find(q => Math.hypot(q.x - p.tx, q.z - p.tz) < q.r)?.name || 'Out in the countryside';
+  const where = p => p.w[0] === 'c' ? levelName(p.w[1]) : p.w[0] === 'i' ? share.byId(p.w[1]) ? `In ${share.byId(p.w[1]).kind === 'eat' ? share.label(share.byId(p.w[1])) : 'the home you share'}` : p.w[2] === 'eat' ? (p.w[1] === p.tag ? 'In their kitchen' : p.w[1] === tag ? 'In your kitchen' : `In ${pals.get(p.w[1])?.name || 'someone'}'s kitchen`) : p.w[1] === tag ? 'In your home' : 'Indoors' : onLand(p.tx, p.tz) ? (share.byId(p.g) ? 'On the land you share' : p.g === tag ? 'On your land' : p.g === p.l[0] ? 'On their land' : 'Visiting land') : PLACES.find(q => hyp(q.x - p.tx, q.z - p.tz) < q.r)?.name || 'Out in the countryside';
 
   /* ---- hearing from friends ---- */
   function hear(q) {
@@ -119,7 +120,7 @@ export function initNet(G) {
     for (const p of pals.values()) {
       const on = !S.solo && now - p.at < STALE && near(p, w); if (!on || ins) G.pets.friend(p, dt, clock, scene, false); if (!on) { if (p.crowd) p.crowd.m.visible = false; if (p.dish) p.dish.visible = false; if (p.el) p.el.style.display = 'none'; if (p.say) p.say.style.display = 'none'; p.off = true; continue; }
       if (p.dirty && (!p.worn || now > (p.madeAt || 0) + 1.5)) { p.madeAt = now; for (const g of Object.values(p.geo)) g.dispose(); p.geo = {}; p.worn = null; p.dirty = false; } if (p.rearm && !ins && now > (p.armAt || 0) + .6) { p.rearm = false; p.armAt = now; p.geo.out?.dispose(); delete p.geo.out; } const kind = ins ? 'bare' : 'out'; if (!p.geo[kind]) { if (made) continue; made = true; p.geo[kind] = ins ? heroGeo(p.look, .03, true) : armed(p.look, armAt(p.arm), .03); } if (!p.crowd) p.crowd = new Crowd(p.geo[kind], 1); else if (p.worn !== p.geo[kind]) p.crowd.swap(p.geo[kind]); p.worn = p.geo[kind]; if (p.crowd.m.parent !== scene) scene.add(p.crowd.m);
-      const dx = p.tx - p.x, dz = p.tz - p.z, far = p.off || Math.hypot(dx, dz) > 7, k = far ? 1 : 1 - Math.exp(-dt * 11); p.off = false; p.x += dx * k; p.z += dz * k; p.y += (p.ty - p.y) * k; const mv = far ? 0 : Math.hypot(dx, dz) * k; p.step += mv * 2.1; p.go += (Math.min(1, mv / Math.max(dt, .001) / 4) - p.go) * Math.min(1, dt * 9); let a = p.try - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); p.ry += a * (far ? 1 : Math.min(1, dt * 12)); p.swing = Math.max(0, p.swing - dt);
+      const dx = p.tx - p.x, dz = p.tz - p.z, far = p.off || hyp(dx, dz) > 7, k = far ? 1 : 1 - Math.exp(-dt * 11); p.off = false; p.x += dx * k; p.z += dz * k; p.y += (p.ty - p.y) * k; const mv = far ? 0 : hyp(dx, dz) * k; p.step += mv * 2.1; p.go += (Math.min(1, mv / Math.max(dt, .001) / 4) - p.go) * Math.min(1, dt * 9); let a = p.try - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); p.ry += a * (far ? 1 : Math.min(1, dt * 12)); p.swing = Math.max(0, p.swing - dt);
       let em = null; if (p.emT > 0) { p.emT -= dt; if (p.go > .5) p.emT = 0; else em = emote(p.em, p.emD - p.emT); } const sw = p.swing > 0 ? p.swing / (p.swingD || .25) : 0, dash = p.flag & 1, sit = p.flag & 2, fish = p.flag & 4, up = p.held ? 1.2 : 0, base = up || 0;
       Crowd.act = busy(p.swing, p.swingD, p.swingK, dash, fish ? 1 : 0);
       p.crowd.begin(); p.crowd.put(p.x, p.y + (em?.[3] || 0), p.z, p.ry + (em?.[4] || 0) + (sw > 0 ? swingTurn(p.swingK || 0, 1 - sw) : 0), ins ? 1 : 1.12, p.step, p.go, em ? em[0] : base, p.flag & 8 ? .8 : 0, em?.[2] || 0, { sit: !!sit, yaw: (em?.[5] || 0), pitch: em?.[6] || 0, mouth: em && p.em !== 'bow' ? .6 : p.sayT > 0 ? Math.abs(Math.sin(clock * 11)) * .5 : 0, left: em ? em[1] : up || 0 }); p.crowd.end();
@@ -182,7 +183,7 @@ export function initNet(G) {
     openPanel('Whose kitchen?', L.map((o, i) => `<button class="big" data-k="${i}">${o.n}<small> ${o.t}</small></button>`).join(''), () => $('panelBox').querySelectorAll('[data-k]').forEach(b => b.onclick = () => { closePanel(); pick(L[+b.dataset.k]); }));
   }
   function gift(p) { const its = Object.entries(S.inv).filter(([, n]) => n > 0); openPanel(`A gift for ${p.name}`, its.length ? its.map(([k, n]) => `<div class="row"><div class="i">${ITEMS[k]}</div><div class="m">${nameOf(k)}<small>You have ${n}</small></div><button data-g="${k}" data-c="1">Give 1</button><button data-g="${k}" data-c="5" ${n >= 5 ? '' : 'disabled'}>Give 5</button></div>`).join('') : '<p>Your bag is empty.</p>', () => $('panelBox').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const k = b.dataset.g, n = +b.dataset.c; if (S.inv[k] < n || !pals.has(p.tag)) return; S.inv[k] -= n; act('g', p.tag, Object.keys(ITEMS).indexOf(k), n); toast(`You give ${p.name} ${n} ${ITEMS[k]}`); sfx.get(); save(); hud(); gift(p); })); }
-  const prompt = (x, z) => { if (G.mode !== 'surface') return null; const p = mates().find(q => Math.hypot(q.x - x, q.z - z) < 1.9 && q.go < .3); return p ? [`Give ${p.name} something`, () => gift(p)] : null; };
+  const prompt = (x, z) => { if (G.mode !== 'surface') return null; const p = mates().find(q => hyp(q.x - x, q.z - z) < 1.9 && q.go < .3); return p ? [`Give ${p.name} something`, () => gift(p)] : null; };
 
   const share = initShare(G, { tag, act, live, ask, unask, get on() { return !!room && !S.solo; } });
 

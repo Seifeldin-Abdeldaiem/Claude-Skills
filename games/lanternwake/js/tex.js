@@ -33,8 +33,9 @@ void main(){
   else if(uL==3){ c=mix(vec3(.018,.052,.018),vec3(.050,.115,.026),n); h=.1; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.010,17.+fk*6.,1.10,.105,fk*41.,2.6); vec3 g=mix(vec3(.030,.090,.022),mix(vec3(.105,.255,.040),vec3(.205,.300,.045),s.z),s.x); g*=.72+.42*s.y; c=mix(c,g,s.w); h=mix(h,.25+.2*fk+.25*s.x,s.w); } c*=.80+.40*n; }
   else if(uL==4){ c=mix(vec3(.030,.052,.018),vec3(.070,.110,.030),n)*(.7+.6*f); h=n*.2; for(int k=0;k<3;k++){ float fk=float(k); vec4 s=strokes(u+w*.02,11.+fk*5.,.72-.08*fk,.17,fk*57.+7.,6.28); bool dry=s.z>.80-.10*fk; vec3 g=dry?mix(vec3(.105,.050,.018),vec3(.30,.150,.045),s.x):mix(vec3(.022,.080,.032),mix(vec3(.080,.235,.055),vec3(.165,.275,.045),s.z),s.x); g*=.70+.45*s.y; c=mix(c,g,s.w*step(.28,s.y)); h=mix(h,.2+.2*fk+.2*s.x,s.w); } c*=.72+.5*n; }
   else if(uL==5){ float r=sin((u.y*22.+w.x*3.2+w.y*1.4)*6.2832)*.5+.5; vec4 v=voro(u*26.,vec2(26.)); float sh=step(.965,v.z)*smoothstep(.34,.2,v.x); h=r*.22+f*.2+n*.2+sh*.4; c=mix(vec3(.52,.315,.135),vec3(.80,.545,.275),r*.30+n*.62)*(.86+.22*f); c=mix(c,mix(vec3(.80,.70,.58),vec3(.62,.36,.26),v.w),sh); }
-  else if(uL==6){ vec4 a=voro(u*4.+w*1.4,vec2(4.)),b=voro(u*11.+w*2.,vec2(11.)); float cr=smoothstep(.0,.10,a.y)*smoothstep(-.03,.05,b.y+a.z*.12);
-    h=a.z*.45+b.z*.2+f*.25; h*=.4+.6*cr; c=mix(vec3(.55,.56,.60),vec3(.80,.77,.72),a.z)*(.62+.55*f)*(.45+.55*cr)*(.8+.35*b.z); }
+  else if(uL==6){ /* broken stone: a few big faces with soft worn edges, chips and brush marks, only here and there a real crack */
+    vec4 a=voro(u*3.+w*1.1,vec2(3.)),b=voro(u*9.+w*1.6,vec2(9.)); float cr=mix(1.,smoothstep(-.02,.22,a.y),smoothstep(.46,.66,n)*.8),c2=mix(1.,smoothstep(.0,.16,b.y),smoothstep(.50,.72,f)*.6); float br=fbm(vec2(u.x*5.+w.x*2.,u.y*22.+w.y*4.),vec2(5.,22.));
+    h=(1.-a.x)*.42+a.z*.22+b.z*.10*c2+f*.16+br*.16; h*=.75+.25*cr; c=mix(vec3(.60,.60,.63),vec3(.76,.73,.69),a.z*.6+b.w*.4)*(.62+.30*f+.36*br)*(.72+.28*cr)*(.85+.15*c2)*(1.06-.24*a.x); }
   else if(uL==7){ float g=fbm(vec2(u.x*5.+w.x*.8,u.y*46.+w.x*5.),vec2(5.,46.)); float k=fbm(vec2(u.x*3.,u.y*120.),vec2(3.,120.)); h=g*.55+k*.3; c=vec3(1.,.95,.88)*(.42+.55*g+.28*k); c*=1.-.45*smoothstep(.62,.75,k); }
   else if(uL==8){ h=n*.25+f*.2; c=vec3(1.,.97,.92)*(.72+.18*n+.18*f); c*=1.-.22*smoothstep(.55,.8,fbm(u*vec2(12.,3.),vec2(12.,3.))); }
   else if(uL==9){ vec2 q=u*vec2(10.,10.); float col=floor(q.x); float row=fract(q.y); vec2 id=mod(floor(q),10.); float r1=h1(id+5.); float arch=1.-abs(fract(q.x)-.5)*2.;
@@ -71,7 +72,12 @@ export function noiseTex() {
   const t = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.UnsignedByteType); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 export function buildLayers(renderer, size = 512) {
-  const S = size, n = 23, A = new Uint8Array(S * S * 4 * n), B = new Uint8Array(S * S * 4 * n);
+  /* drawn and copied inside the graphics card. Reading the pictures back to send them up again cost three seconds of waiting */
+  const S = size, n = 23, gl = renderer.getContext(), props = renderer.properties, out = [0, 1].map(() => {
+    const t = new THREE.DataArrayTexture(null, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); return t;
+  });
+  const keep = (t, i) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 0, 0, S, S); };
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
   const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';
@@ -82,16 +88,12 @@ export function buildLayers(renderer, size = 512) {
   for (let i = 0; i < n; i++) {
     ma.uniforms.uL.value = mb.uniforms.uL.value = i;
     q.material = ma; renderer.setRenderTarget(ra); renderer.render(sc, cam);
-    renderer.readRenderTargetPixels(ra, 0, 0, S, S, A.subarray(i * S * S * 4, (i + 1) * S * S * 4));
+    keep(out[0], i);
     q.material = mb; renderer.setRenderTarget(rb); renderer.render(sc, cam);
-    renderer.readRenderTargetPixels(rb, 0, 0, S, S, B.subarray(i * S * S * 4, (i + 1) * S * S * 4));
+    keep(out[1], i);
   }
   renderer.setRenderTarget(null); ra.dispose(); rb.dispose(); ma.dispose(); mb.dispose();
-  return [A, B].map(d => {
-    const t = new THREE.DataArrayTexture(d, S, S, n);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-    t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
-  });
+  for (const t of out) { renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } renderer.state.unbindTexture(); return out;
 }
 
 /* Leaf atlas, 4x3 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily / one large leaf, one flower head, ivy, flower spike */

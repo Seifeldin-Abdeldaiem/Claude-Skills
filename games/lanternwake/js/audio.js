@@ -1,4 +1,5 @@
 /* All sound is made here, in code: a small band, tunes for each kind of place, the air around you, and effects built from several layers. */
+import { hyp } from './mb.js';
 let ac = null, E = null, muted = false, vols = { music: .8, fx: .9 }, P = null, ear = { x: 0, z: 0, yaw: 0 };
 const MG = 1.7, FG = 2.3, rnd = (a, b) => a + Math.random() * (b - a), N = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 const hz = n => { const m = /^([A-G]#?)(\d)$/.exec(n); return 440 * Math.pow(2, (N[m[1]] - 9 + (m[2] - 4) * 12) / 12); };
@@ -128,7 +129,7 @@ function daySong(a, dt) {
 }
 export const hear = (x, z, yaw) => { ear.x = x; ear.z = z; ear.yaw = yaw; };
 /* run f with its sounds placed at x, z in the world */
-export function from(x, z, f, reach = 16) { const dx = x - ear.x, dz = z - ear.z, d = Math.hypot(dx, dz); if (d > reach * 1.6) return; P = { v: 1 / (1 + Math.pow(d / reach * 1.8, 2)), pan: d < .5 ? 0 : (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d * Math.min(.8, d / 6) }; try { f(); } finally { P = null; } }
+export function from(x, z, f, reach = 16) { const dx = x - ear.x, dz = z - ear.z, d = hyp(dx, dz); if (d > reach * 1.6) return; P = { v: 1 / (1 + Math.pow(d / reach * 1.8, 2)), pan: d < .5 ? 0 : (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / d * Math.min(.8, d / 6) }; try { f(); } finally { P = null; } }
 
 /* pieces of sound that are worked out once and then only played back */
 function clip(key, secs, f) { const k = 'c:' + key; let b = E.strings.get(k); if (!b) { const sr = 22050, n = sr * secs | 0; b = E.c.createBuffer(1, n, sr); f(b.getChannelData(0), sr, n); E.strings.set(k, b); } return b; }
@@ -158,7 +159,7 @@ for (const [k, q] of Object.entries({ frog: 1.7, knock: 2.6, tip: 1.3, creak: 2.
 let talkK = 0, dreadK = 0;
 export function mix({ talk = 0, uneasy = 0, hour = 0, day = 0, done = false }, dt) { late = hour > 8.4; sunny = day; whole = done; if (!live()) return; if (talk !== talkK || Math.abs(uneasy - dreadK) > .01) { talkK = talk; dreadK = uneasy; E.duckM.gain.setTargetAtTime((talk ? .55 : 1) * (1 - uneasy * .92), now(), uneasy ? 1.4 : .5); E.duckA.gain.setTargetAtTime((talk ? .6 : 1) * (1 - uneasy * .35), now(), .8); } lev('dread', uneasy * .8, 1.6); void dt; }
 /* water close by, on the side it lies */
-export const lap = (v, dx = 0, dz = 0) => { if (live()) lev('lap', v * .055, .6, (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (Math.hypot(dx, dz) || 1) * .6); };
+export const lap = (v, dx = 0, dz = 0) => { if (live()) lev('lap', v * .055, .6, (dx * Math.cos(ear.yaw) - dz * Math.sin(ear.yaw)) / (hyp(dx, dz) || 1) * .6); };
 /* the band goes out of tune for a moment and finds its way back */
 export function wrong(secs = 6) { const t0 = Date.now(), f = () => { const k = (Date.now() - t0) / 1000 / secs; if (k >= 1) { sour = 0; return; } sour = -46 * Math.sin(Math.PI * k); setTimeout(f, 220); }; f(); }
 /* no music for a while, and then a fresh start */

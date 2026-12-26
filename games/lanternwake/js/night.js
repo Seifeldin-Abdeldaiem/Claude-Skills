@@ -1,6 +1,6 @@
 /* Tonight: every night the town would love two or three small things. The list follows from the number of the night,
    so friends on one island see the same one. A finished list earns a stamp, and stamps add up to lasting kindnesses. */
-import { rng } from './mb.js';
+import { rng, hyp } from './mb.js';
 import { ic } from './icons.js';
 import { festOf } from './fest.js';
 
@@ -83,7 +83,7 @@ export function initNight(G) {
     if (G.mode() !== 'cave') trip = 0;
     /* things the rest of the game does not need to report: noticed by looking */
     const cur = people.cur; if (cur !== wasCur) { if (cur) { const r = rec(); if (!r.who.includes(cur.id)) { r.who.push(cur.id); did('talk'); } } wasCur = cur; }
-    const em = player.emT > 0 ? player.em : null; if (em !== wasEm) { wasEm = em; if (em === 'dance' && G.mode() === 'surface' && [...people.V, ...world.npcs].some(q => !q.hidden && Math.hypot(q.x - player.x, q.z - player.z) < 9)) did('dance'); }
+    const em = player.emT > 0 ? player.em : null; if (em !== wasEm) { wasEm = em; if (em === 'dance' && G.mode() === 'surface' && [...people.V, ...world.npcs].some(q => !q.hidden && hyp(q.x - player.x, q.z - player.z) < 9)) did('dance'); }
     const rest = G.rest(); if (rest && rest !== wasRest && rest.t > 3) { wasRest = rest; did('sit'); }
     if (list.some(w => w.id === 'cat')) people.beasts.forEach((b, i) => { if (b.pet > 0 && b.k.startsWith('cat') && !cats.has(i)) { cats.add(i); did('cat'); } });
     if (list.some(w => w.id === 'build')) { const l = G.land(); if (land >= 0 && l > land) did('build', l - land); land = l; }

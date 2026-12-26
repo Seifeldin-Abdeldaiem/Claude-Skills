@@ -120,8 +120,22 @@ const step = (v, s, a = .74, b = .95) => { const k = Math.floor(v / s); return s
 /* 0 where a ledge can be walked up, 1 where it is a cliff */
 const ramp = (x, z) => smooth(.36, .5, noise(x * .036, z * .036 + 70));
 export const pond = (p, x, z) => { const a = (x - p.x) / p.rx, b = (z - p.z) / p.rz, q = Math.sqrt(a * a + b * b); return q > 1.6 ? q : q + (noise(x * .35, z * .35) - .5) * (p.rx > 20 ? .07 : .22); };
-/* where the snow never melts, 0 .. 1. The ground shader uses the same line. */
-export const white = (x, z) => smooth(-150, -178, z + (noise(x * .05, z * .05) - .5) * 14);
+/* where water falls: x, half width, z. No stone stands in front of it. */
+export const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]];
+/* where the snow never melts, 0 .. 1: a ragged edge with tongues reaching down, further north where the red ledges begin. Painted into a small picture for the shaders. */
+export const white = (x, z) => z > -128 ? 0 : smooth(-154, -176, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24);
+/* the colour of the ground from country to country (1 = as painted), and the colour of its water: open sea, cold, marsh */
+const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [1.10, 1.03, .80], reeds: [.95, .95, .78], oldroot: [.80, .94, .82] };
+export function paintCountry(sea) {
+  const M = N / 2, a = new Uint8Array(M * M * 4), b = new Uint8Array(M * M * 4), s = new Float32Array(M * M * 3), o = [0, 0, 0];
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i * 2 - H + 1, z = j * 2 - H + 1, e = EARTH[country(x + (noise(x * .11, z * .11) - .5) * 7, z + (noise(x * .11 + 30, z * .11) - .5) * 7)]; for (let c = 0; c < 3; c++) s[(j * M + i) * 3 + c] = e[c]; }
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+    const x = i * 2 - H + 1, z = j * 2 - H + 1, q = (j * M + i) * 4; o.fill(0); let n = 0; for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const p = j + v, k = i + u; if (p < 0 || k < 0 || p >= M || k >= M || u * u + v * v > 10) continue; n++; for (let c = 0; c < 3; c++) o[c] += s[(p * M + k) * 3 + c]; }
+    for (let c = 0; c < 3; c++) a[q + c] = Math.min(255, o[c] / n * 127.5); a[q + 3] = white(x, z) * 255;
+    b[q] = smooth(-4, 9, sea(x, z)) * 255; b[q + 1] = Math.max(smooth(-116, -160, z), smooth(-70, -120, z) * .5) * 255; b[q + 2] = Math.max(smooth(84, 104, z) * smooth(-108, -128, x), smooth(24, 10, Math.hypot(x + 104, z + 62)) * .6) * smooth(4, -6, sea(x, z)) * 255; b[q + 3] = 255;
+  }
+  return { land: a, sea: b, size: M };
+}
 
 /* what kind of country this is */
 export function country(x, z) {
