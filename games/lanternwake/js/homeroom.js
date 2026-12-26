@@ -4,6 +4,8 @@ import { STAGES, OWN, furnish } from './homes.js';
 
 const layer = id => FURN[id].wall ? 'w' : FURN[id].hang ? 'h' : FURN[id].flat ? 'f' : 's';
 const lap = (a, b) => a[0] < b[0] + b[2] - .01 && b[0] < a[0] + a[2] - .01 && a[1] < b[1] + b[3] - .01 && b[1] < a[1] + a[3] - .01;
+/* nobody sets a lamp or a pot down square to the wall: loose things stand a little turned, always the same way in the same place */
+export const askew = (it, F) => { if (F.wall || F.hang) return 0; const k = F.t === 'Green' ? .34 : F.t === 'Lights' ? .22 : F.flat ? .10 : it[0] === 'duo' ? .07 : 0, h = Math.sin(it[1] * 12.9 + it[2] * 78.2) * 43758.5; return k * ((h - Math.floor(h)) * 2 - 1); };
 /* the free place nearest to where the piece would like to stand, out of the way of the door */
 export function put(items, [id, x0, z0, r], W, D) {
   const [w, d] = size(id, r), L = layer(id), rest = items.filter(i => FURN[i[0]] && layer(i[0]) === L).map(i => [i[1], i[2], ...size(i[0], i[3])]); if (L === 's') rest.push([W / 2 - .75, D - 1.5, 1.5, 1.5]);
