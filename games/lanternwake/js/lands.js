@@ -120,17 +120,31 @@ const step = (v, s, a = .74, b = .95) => { const k = Math.floor(v / s); return s
 /* 0 where a ledge can be walked up, 1 where it is a cliff */
 const ramp = (x, z) => smooth(.36, .5, noise(x * .036, z * .036 + 70));
 export const pond = (p, x, z) => { const a = (x - p.x) / p.rx, b = (z - p.z) / p.rz, q = Math.sqrt(a * a + b * b); return q > 1.6 ? q : q + (noise(x * .35, z * .35) - .5) * (p.rx > 20 ? .07 : .22); };
-/* where the snow never melts, 0 .. 1. The ground shader uses the same line. */
-export const white = (x, z) => smooth(-150, -178, z + (noise(x * .05, z * .05) - .5) * 14);
+/* where water falls: x, half width, z. No stone stands in front of it. */
+export const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]];
+/* where the snow never melts, 0 .. 1: a ragged edge with tongues reaching down, further north where the red ledges begin. Painted into a small picture for the shaders. */
+export const white = (x, z) => z > -128 ? 0 : smooth(-154, -176, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24);
+/* the colour of the ground from country to country (1 = as painted), and the colour of its water: open sea, cold, marsh */
+const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [1.10, 1.03, .80], reeds: [.95, .95, .78], oldroot: [.80, .94, .82] };
+export function paintCountry(sea) {
+  const M = N / 2, a = new Uint8Array(M * M * 4), b = new Uint8Array(M * M * 4), s = new Float32Array(M * M * 3), o = [0, 0, 0];
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i * 2 - H + 1, z = j * 2 - H + 1, e = EARTH[country(x + (noise(x * .11, z * .11) - .5) * 7, z + (noise(x * .11 + 30, z * .11) - .5) * 7)]; for (let c = 0; c < 3; c++) s[(j * M + i) * 3 + c] = e[c]; }
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+    const x = i * 2 - H + 1, z = j * 2 - H + 1, q = (j * M + i) * 4; o.fill(0); let n = 0; for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const p = j + v, k = i + u; if (p < 0 || k < 0 || p >= M || k >= M || u * u + v * v > 10) continue; n++; for (let c = 0; c < 3; c++) o[c] += s[(p * M + k) * 3 + c]; }
+    for (let c = 0; c < 3; c++) a[q + c] = Math.min(255, o[c] / n * 127.5); a[q + 3] = white(x, z) * 255;
+    b[q] = smooth(-4, 9, sea(x, z)) * 255; b[q + 1] = Math.max(smooth(-116, -160, z), smooth(-70, -120, z) * .5) * 255; b[q + 2] = Math.max(smooth(84, 104, z) * smooth(-108, -128, x), smooth(24, 10, Math.hypot(x + 104, z + 62)) * .6) * smooth(4, -6, sea(x, z)) * 255; b[q + 3] = 255;
+  }
+  return { land: a, sea: b, size: M };
+}
 
 /* what kind of country this is */
 export function country(x, z) {
   if (old4(x, z) < .7807) return 'old';
   if (z > 128 && x > -110 && x < 100 && isle(x, z) < 1.4) return 'isles'; const w = (noise(x * .03 + 20, z * .03) - .5) * 24;
-  if (z < -118 + w && x < 92 + w) return z < -158 + w * .5 ? 'snow' : x < -92 ? 'giants' : 'vale';
+  if (z < -118 + w && x < 92 + w) return z < -158 + w * .5 + (noise(x * .11, z * .11 + 8) - .5) * 9 ? 'snow' : x < -92 + (noise(z * .045, 31) - .5) * 26 ? 'giants' : 'vale';
   if (x > 84 + w * .4 && z < -76 + w * .5) return z < -190 + w * .4 ? 'snow' : 'copper';
-  if (x > 60) return z > 116 + w * .6 ? 'coast' : 'plain';
-  if (x < -60) return z > 82 + w ? 'reeds' : 'oldroot';
+  const v = (noise(z * .045 + 7, 12) - .5) * 20; if (x > 60 + v) return z > 116 + w * .6 ? 'coast' : 'plain';
+  if (x < -60 + v) return z > 82 + w ? 'reeds' : 'oldroot';
   return 'vale';
 }
 
@@ -143,7 +157,10 @@ function bend(l, n = 5, keep = null) {
 }
 /* where bridges stand, tiles are wood */
 const span = (x, z, more = 0) => { for (let i = 0; i < BRIDGES.length; i++) { const B = BRIDGES[i], ax = B.a[0], az = B.a[1], dx = B.b[0] - ax, dz = B.b[1] - az; if (Math.abs(x - ax - dx / 2) > Math.abs(dx) / 2 + 4 + more || Math.abs(z - az - dz / 2) > Math.abs(dz) / 2 + 4 + more) continue; const l = Math.hypot(dx, dz), t = ((x - ax) * dx + (z - az) * dz) / l, s = Math.abs((x - ax) * dz - (z - az) * dx) / l; if (t > -more && t < l + more && s < B.w + .75 + more) return B; } return null; };
-export const PATHS = NEW_ROADS.map(r => bend(r, 4, (x, z) => span(x, z, 1))), RIVERS = BROOKS.map(r => bend(r, 6));
+/* Feet made these roads, not a plan: every bend drifts a little to one side or the other. Two roads that meet drift together, and what is built stays where it was built. */
+const PINS = [...LEVEL.map(([x, z, r]) => [x, z, r - 2]), ...BRIDGES.flatMap(({ a, b }) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); return Array.from({ length: n + 3 }, (_, i) => [a[0] + (b[0] - a[0]) * (i - 1) / n, a[1] + (b[1] - a[1]) * (i - 1) / n, 3]); }), [111, -2.6, 5], [-134.6, 104, 5], [180.4, 131.6, 5], [-32.6, -155, 5], [-121.2, 116, 4], [187, 84.4, 5], [-24, -206, 4], [212, 18, 6], [27.6, -167.3, 5], [93.4, -146.7, 5]];
+const drift = r => r.map(([x, z, ...y]) => { let a = smooth(.62, .86, old4(x, z)) * 8.5; for (const [u, v, q] of PINS) a *= smooth(q, q + 6, Math.hypot(x - u, z - v)); return [x + (noise(x * .062 + 13, z * .062 + 3) + .34 * noise(x * .17 + 5, z * .17) - .67) * a, z + (noise(x * .062 + 57, z * .062 + 41) + .34 * noise(x * .17, z * .17 + 9) - .67) * a, ...y]; });
+export const PATHS = NEW_ROADS.map(r => drift(bend(r, 4, (x, z) => span(x, z, 1)))), RIVERS = BROOKS.map(r => bend(r, 6));
 
 /* the whole surface. old: how the old island was shaped, as a function of place and what the arrays already know. */
 export function survey(oldRoads) {

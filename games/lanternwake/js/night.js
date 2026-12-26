@@ -1,6 +1,6 @@
 /* Tonight: every night the town would love two or three small things. The list follows from the number of the night,
    so friends on one island see the same one. A finished list earns a stamp, and stamps add up to lasting kindnesses. */
-import { rng } from './mb.js';
+import { rng, hyp } from './mb.js';
 import { ic } from './icons.js';
 import { festOf } from './fest.js';
 
@@ -38,6 +38,7 @@ export function wishesFor(n) {
 /* what the town does for you once you have done enough for it */
 export const GIFTS = [
   { at: 2, id: 'heart', i: 'heart', n: 'A bowl always waiting', d: '+10 max health' },
+  { at: 3, id: 'fan', i: 'fan', n: 'Something folded in paper', d: 'The Storm Fan, a weapon' },
   { at: 5, id: 'price', i: 'coin', n: 'A good name', d: 'Spirits pay a tenth more' },
   { at: 9, id: 'feet', i: 'dash', n: 'Someone taught you the alleys', d: 'Your dash comes back sooner' },
   { at: 14, id: 'heart2', i: 'heart', n: 'A second bowl', d: '+15 max health' },
@@ -82,7 +83,7 @@ export function initNight(G) {
     if (G.mode() !== 'cave') trip = 0;
     /* things the rest of the game does not need to report: noticed by looking */
     const cur = people.cur; if (cur !== wasCur) { if (cur) { const r = rec(); if (!r.who.includes(cur.id)) { r.who.push(cur.id); did('talk'); } } wasCur = cur; }
-    const em = player.emT > 0 ? player.em : null; if (em !== wasEm) { wasEm = em; if (em === 'dance' && G.mode() === 'surface' && [...people.V, ...world.npcs].some(q => !q.hidden && Math.hypot(q.x - player.x, q.z - player.z) < 9)) did('dance'); }
+    const em = player.emT > 0 ? player.em : null; if (em !== wasEm) { wasEm = em; if (em === 'dance' && G.mode() === 'surface' && [...people.V, ...world.npcs].some(q => !q.hidden && hyp(q.x - player.x, q.z - player.z) < 9)) did('dance'); }
     const rest = G.rest(); if (rest && rest !== wasRest && rest.t > 3) { wasRest = rest; did('sit'); }
     if (list.some(w => w.id === 'cat')) people.beasts.forEach((b, i) => { if (b.pet > 0 && b.k.startsWith('cat') && !cats.has(i)) { cats.add(i); did('cat'); } });
     if (list.some(w => w.id === 'build')) { const l = G.land(); if (land >= 0 && l > land) did('build', l - land); land = l; }

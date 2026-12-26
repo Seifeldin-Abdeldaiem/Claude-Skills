@@ -4,6 +4,7 @@ import { U } from './gfx.js';
 import { LAND } from './world.js';
 import { ic, I } from './icons.js';
 import { sfx } from './audio.js';
+import { HOME_CAT, freshHouse, settle, mendSite } from './homes.js';
 
 const W = [1, .5, .17], AM = [1, .62, .27], R = [1, .3, .13], lamp = (x, y, z, c, i, r) => [{ x, y, z, c, i, r }];
 /* m: model, w/d: footprint in metres, folk: residents, rent: coins a minute, core/pad: solid only in the middle */
@@ -39,9 +40,10 @@ export const CAT = {
   barrel: { n: 'Barrel', t: 'Decor', m: 'barrel', w: 1, d: 1, cost: { wood: 2 } },
   crate: { n: 'Crates', t: 'Decor', m: 'crate', w: 1, d: 1, cost: { wood: 2 } },
   g0: { n: 'Grass', t: 'Ground', g: 0, cost: {} }, g1: { n: 'Gravel path', t: 'Ground', g: 1, cost: {} }, g2: { n: 'Cobbles', t: 'Ground', g: 2, cost: {} }, g3: { n: 'Sand', t: 'Ground', g: 3, cost: {} }, g4: { n: 'Tilled soil', t: 'Ground', g: 4, cost: {} },
+  ...HOME_CAT,
 };
 const TABS = ['Homes', 'Garden', 'Lights', 'Decor', 'Ground'], SW = ['#6f8a3a', '#b08c66', '#a8a096', '#d8b684', '#6a452e'];
-export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0]], g: '0'.repeat(LAND.w * LAND.d), rent: 0 });
+export const freshLand = () => ({ items: [['andon', 1, 9, 0], ['andon', 1, 12, 0], freshHouse()], g: '0'.repeat(LAND.w * LAND.d), rent: 0 });
 /* The plot used to be 22 x 22 from the same corner. Its ground is one long row of digits, so an old row has to be laid out again on the wider plot. */
 export function fitGround(g) {
   const n = LAND.w * LAND.d; g = String(g ?? ''); if (!/^[0-4]*$/.test(g)) return '0'.repeat(n); if (g.length === n) return g; if (g.length !== 484) return g.padEnd(n, '0').slice(0, n);
@@ -50,8 +52,8 @@ export function fitGround(g) {
 /* shared land names each painted square; the old names counted along the old rows */
 export const fitKey = k => /^g\d+$/.test(k) && +k.slice(1) < 484 ? `g${k.slice(1) % 22},${Math.floor(k.slice(1) / 22)}` : k;
 export function mendLand(S) {
-  if (!S.land || typeof S.land !== 'object') S.land = freshLand(); if (!Array.isArray(S.land.items)) S.land.items = []; S.land.g = fitGround(S.land.g);
-  for (const s of Array.isArray(S.shares) ? S.shares : []) { if (s?.kind !== 'land') continue; if (s.doc?.land) s.doc.land.g = fitGround(s.doc.land.g); for (const k of Object.keys(s.M || {})) { const q = fitKey(k); if (q !== k) { if (!(q in s.M)) s.M[q] = s.M[k]; delete s.M[k]; } } s.dig = null; }
+  if (!S.land || typeof S.land !== 'object') S.land = freshLand(); if (!Array.isArray(S.land.items)) S.land.items = []; S.land.g = fitGround(S.land.g); settle(S.land, CAT); mendSite(S.land);
+  for (const s of Array.isArray(S.shares) ? S.shares : []) { if (s?.kind !== 'land') continue; if (s.doc?.land) { s.doc.land.g = fitGround(s.doc.land.g); if (s.got && Array.isArray(s.doc.land.items)) { settle(s.doc.land, CAT); mendSite(s.doc.land); } } for (const k of Object.keys(s.M || {})) { const q = fitKey(k); if (q !== k) { if (!(q in s.M)) s.M[q] = s.M[k]; delete s.M[k]; } } s.dig = null; }
 }
 export const homes = land => land.items.filter(i => CAT[i[0]]?.folk).length;
 
@@ -65,20 +67,23 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
   const under = (x, z) => land.items.findIndex(i => { const q = rect(i); return x >= q[0] && z >= q[1] && x < q[0] + q[2] && z < q[1] + q[3]; });
 
   /* grid plane with footprint highlight, and a glowing ghost of the chosen piece */
-  const gu = { f: { value: new THREE.Vector4(-9, -9, 0, 0) }, k: { value: new THREE.Color() }, s: { value: new THREE.Vector2(LW, LD) } };
-  const grid = new THREE.Mesh(new THREE.PlaneGeometry(LW, LD).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: gu, vertexShader: 'varying vec2 p; uniform vec2 s; void main(){ p=vec2(uv.x,1.-uv.y)*s; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec2 p; uniform vec4 f; uniform vec3 k; void main(){ vec2 g=abs(fract(p-.5)-.5)/fwidth(p); float l=1.-min(min(g.x,g.y),1.); vec2 a=step(f.xy,p)*step(p,f.xy+f.zw); float h=a.x*a.y; gl_FragColor=vec4(mix(vec3(1.,.8,.5)*.55,k,h),max(l*.32,h*.45)); }' }));
+  const gu = { f: { value: new THREE.Vector4(-9, -9, 0, 0) }, k: { value: new THREE.Color() }, s: { value: new THREE.Vector2(LW, LD) }, uDay: U.uDay };
+  const ground = new THREE.PlaneGeometry(LW, LD, LW, LD).rotateX(-Math.PI / 2); { const p = ground.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, world.hAt(LAND.x + LW / 2 + p.getX(i), LAND.z + LD / 2 + p.getZ(i)) - world.base); }
+  const grid = new THREE.Mesh(ground, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: gu, vertexShader: 'varying vec2 p; uniform vec2 s; void main(){ p=vec2(uv.x,1.-uv.y)*s; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec2 p; uniform vec4 f; uniform vec3 k; uniform vec2 s; uniform float uDay; void main(){ vec2 g=abs(fract(p-.5)-.5)/fwidth(p); float l=1.-min(min(g.x,g.y),1.); vec2 a=step(f.xy,p)*step(p,f.xy+f.zw); float h=a.x*a.y; vec2 G=abs(fract(p/5.-.5)-.5)/fwidth(p/5.); float five=1.-min(min(G.x,G.y)*.55,1.),chk=mod(floor(p.x)+floor(p.y),2.),e=1.-smoothstep(.0,.35,min(min(p.x,s.x-p.x),min(p.y,s.y-p.y))); vec2 o=abs(p-f.xy-f.zw*.5)-f.zw*.5; float edge=1.-smoothstep(.0,.10,abs(max(o.x,o.y))); if(f.z<.5) edge=0.; vec3 c=mix(vec3(1.,.8,.5)*.55,vec3(1.,.96,.80)*.95,uDay); float a0=max(l*mix(.34,.52,uDay),five*mix(.5,.80,uDay))+chk*.07*uDay; a0=max(a0,e*.8); gl_FragColor=vec4(mix(mix(c,k,h),k*1.25,edge),max(max(a0,h*.40),edge*.95)); }' }));
   grid.position.set(cam.x, world.base + .07, cam.z); grid.layers.set(1); grid.renderOrder = 3; grid.visible = false; scene.add(grid);
-  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { k: gu.k, uTime: U.uTime }, vertexShader: 'varying vec3 n,v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*p; }', fragmentShader: 'uniform vec3 k; uniform float uTime; varying vec3 n,v; void main(){ float d=abs(dot(normalize(n),normalize(v))); gl_FragColor=vec4(k*(.22+.5*d+pow(1.-d,2.)*1.4)*(.92+.08*sin(uTime*5.)),.62); }' });
-  const ghost = new THREE.Group(); ghost.visible = false; scene.add(ghost);
-  const setGhost = () => { ghost.clear(); if (sel && CAT[sel].m) for (const [g] of world.models(CAT[sel].m)) { const m = new THREE.Mesh(g, gm); m.layers.set(1); ghost.add(m); } };
+  const gm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { k: gu.k, uTime: U.uTime }, vertexShader: 'varying vec3 n,v; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); n=normalize(normalMatrix*normal); gl_Position=projectionMatrix*p; }', fragmentShader: 'uniform vec3 k; uniform float uTime; varying vec3 n,v; void main(){ float d=abs(dot(normalize(n),normalize(v))); float rim=pow(1.-d,2.); gl_FragColor=vec4(k*(.5+.9*rim),(.10+.62*rim)*(.85+.15*sin(uTime*5.))); }' });
+  const ID = new THREE.Matrix4(), look = new THREE.Color(), ghost = new THREE.Group(); ghost.visible = false; scene.add(ghost);
+  const setGhost = () => { ghost.clear(); if (sel && CAT[sel].m) for (const [g, mat] of world.models(CAT[sel].m)) { const r = new THREE.InstancedMesh(g, mat, 1); r.setMatrixAt(0, ID); r.setColorAt(0, look.set(1, 1, 1)); r.frustumCulled = false; r.layers.set(1); r.receiveShadow = true; ghost.add(r); if (!(mat.alphaTest > 0)) { const m = new THREE.Mesh(g, gm); m.layers.set(1); m.renderOrder = 4; ghost.add(m); } } };
+  /* the piece itself stands there before it is bought: washed with green where it fits and with red where it does not */
+  const stain = good => { for (const m of ghost.children) if (m.isInstancedMesh) { m.setColorAt(0, good ? look.set(.86, 1.16, .84) : look.set(1.5, .42, .36)); m.instanceColor.needsUpdate = true; } };
 
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -world.base), hit = new THREE.Vector3(), nd = new THREE.Vector2();
-  function aim(e) { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(nd, camera); if (ray.ray.intersectPlane(plane, hit)) cell = { x: hit.x - LAND.x, z: hit.z - LAND.z }; }
+  function aim(e) { nd.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(nd, camera); let y = world.base; for (let i = 0; i < 4; i++) { plane.constant = -y; if (!ray.ray.intersectPlane(plane, hit)) return; y = world.hAt(hit.x, hit.z); } cell = { x: hit.x - LAND.x, z: hit.z - LAND.z }; }
   const origin = () => { const [w, d] = sel ? size(sel, rot) : [1, 1]; return [Math.round(cell.x - w / 2), Math.round(cell.z - d / 2)]; };
   function refresh() {
     const live = on && cell && !guest; ghost.visible = false; gu.f.value.set(-9, -9, 0, 0); if (!live) return;
-    if (sel) { const [x, z] = origin(), [w, d] = size(sel, rot), c = CAT[sel]; ok = (c.g !== undefined ? x >= 0 && z >= 0 && x < LW && z < LD : fits(sel, x, z, rot)) && (moving || has(c.cost)); gu.k.value.set(ok ? 0x6fd86a : 0xff4a38); gu.f.value.set(x, z, w, d); if (c.m) { ghost.visible = true; ghost.position.set(LAND.x + x + w / 2, world.base, LAND.z + z + d / 2); ghost.rotation.y = rot * Math.PI / 2; ghost.scale.setScalar(c.s || 1); } }
+    if (sel) { const [x, z] = origin(), [w, d] = size(sel, rot), c = CAT[sel]; ok = (c.g !== undefined ? x >= 0 && z >= 0 && x < LW && z < LD : fits(sel, x, z, rot)) && (moving || has(c.cost)); gu.k.value.set(ok ? 0x6fd86a : 0xff4a38); gu.f.value.set(x, z, w, d); if (c.m) { stain(ok); ghost.visible = true; ghost.position.set(LAND.x + x + w / 2, world.hAt(LAND.x + x + w / 2, LAND.z + z + d / 2), LAND.z + z + d / 2); ghost.rotation.y = rot * Math.PI / 2; ghost.scale.setScalar(c.s || 1); } }
     else { const i = under(cell.x, cell.z); if (i >= 0) { const q = rect(land.items[i]); gu.k.value.set(tool === 'clear' ? 0xff4a38 : 0xffc862); gu.f.value.set(...q); } }
   }
   function place() {
@@ -88,25 +93,34 @@ export function initBuild({ S, world, gfx, camera, canvas, has, pay, costText, t
     if (!moving) pay(c.cost); land.items.push(moving?.[4] ? [sel, x, z, rot, moving[4]] : [sel, x, z, rot]); sfx.chop(); const [w, d] = size(sel, rot); for (let i = 0; i < Math.min(8, w * d); i++) sparks.burst(LAND.x + x + Math.random() * w, world.base + .3, LAND.z + z + Math.random() * d, 0xffc060, 5, 2, .6, .22, 3);
     if (moving) { moving = null; pick(null); } apply(); save(); hud(); draw();
   }
-  function remove(i) { const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete home.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
+  function remove(i) { if (CAT[land.items[i][0]].home) return toast('This is your house. It can move, but it stays'); const it = land.items.splice(i, 1)[0], id = it[0], back = {}; if (it[4]) delete home.rooms[it[4]]; for (const [k, v] of Object.entries(CAT[id].cost)) { const n = Math.ceil(v / 2); back[k] = n; k === 'coins' ? S.coins += n : S.inv[k] += n; } toast(`Returned ${costText(back)}`); sfx.chop(); apply(); save(); hud(); draw(); }
   const pick = id => { if (moving) { land.items.push(moving); moving = null; apply(); } sel = id; tool = null; setGhost(); draw(); refresh(); };
   const turn = () => { rot = (rot + 1) % 4; refresh(); };
   function lift(i) { const it = land.items.splice(i, 1)[0]; apply(); sel = it[0]; rot = it[3]; moving = it; tool = null; setGhost(); draw(); refresh(); }
 
+  /* what is chosen, and how the place is doing: fills the wide panel on a desk, hidden on small screens */
+  const WORTH = [['Homes', i => CAT[i[0]]?.folk], ['Garden', i => CAT[i[0]]?.t === 'Garden'], ['Lights', i => CAT[i[0]]?.t === 'Lights'], ['Decor', i => CAT[i[0]]?.t === 'Decor']];
+  function side() {
+    const c = sel && CAT[sel], [w, d] = sel ? size(sel, rot) : [0, 0];
+    return `<div class="side">${c ? `<b>${c.n}</b><span>${c.g !== undefined ? 'Ground, one square at a time' : `Takes ${w} by ${d} squares`}</span><span>${c.rent ? `Earns ${c.rent} ${ic('coin')} a minute` : c.crop ? 'Grows back after each harvest' : c.folk ? 'Somebody moves in' : 'Free to move at any time'}</span>` : `<b>Your Land</b><span>${WORTH.map(([n, f]) => `${land.items.filter(f).length} ${n.toLowerCase()}`).join(', ')}</span><span>Earns ${+rate().toFixed(1)} ${ic('coin')} a minute</span><span>${land.items.length ? 'Pick a piece on the land to move it' : 'Start with a cottage'}</span>`}</div>`;
+  }
+  /* the part of the screen above the panel is what one looks at: slide the view so that its middle is the middle of the land */
+  let hide = 0, hidden = 0; const watch = new ResizeObserver(() => { hidden = on ? Math.min(.62, $('build').offsetHeight / innerHeight) : 0; }); watch.observe($('build'));
+  cam.frame = (look, goal, y) => { hide += (hidden - hide) * .2; const k = cam.zoom * .82, D = 26.7 * k, dz = hide * Math.tan(camera.fov * Math.PI / 360) * D / .786 * .96; look.set(cam.x, y, cam.z + dz); return goal.set(cam.x, y + 21 * k, cam.z + dz + 16.5 * k); };
   function draw() {
     if (!on) return;
     thumbs ??= Object.fromEntries(Object.entries(CAT).filter(([, c]) => c.m).map(([id, c]) => [id, gfx.thumb([...world.models(c.m), ...(c.crop ? world.models(c.crop + '0') : [])], 144).toDataURL()]));
     const pc = tab === 'Ground', el = $('build');
     el.innerHTML = `<div class="tabs" role="tablist">${TABS.map(t => `<button role="tab" aria-selected="${t === tab}" data-t="${t}">${t}</button>`).join('')}<span class="sp"></span><button data-a="turn" ${sel && !pc ? '' : 'disabled'}>Rotate <kbd>R</kbd></button><button data-a="clear" aria-pressed="${tool === 'clear'}">Remove <kbd>X</kbd></button><button data-a="put" class="put" ${sel ? '' : 'disabled'}>Place</button><button data-a="done" class="go">Done</button></div>
-      <div class="cards">${Object.entries(CAT).filter(([, c]) => c.t === tab).map(([id, c]) => `<button class="card ${sel === id ? 'sel' : ''} ${has(c.cost) ? '' : 'poor'}" data-id="${id}">${c.m ? `<img alt="" src="${thumbs[id]}">` : `<b class="sw" style="background:${SW[c.g]}"></b>`}<span>${c.n}</span><small>${costText(c.cost) || 'Free'}</small></button>`).join('')}</div>
-      <p class="tip">${moving ? tap('Click to set it down. Esc puts it back.') : sel ? (pc ? 'Drag to paint the ground.' : CAT[sel].rent ? `Earns ${CAT[sel].rent} ${ic('coin')} a minute, collected at the box by your gate.` : CAT[sel].crop ? 'Grows back after each harvest.' : tap('Click your land to place it.')) : tool === 'clear' ? tap('Click a piece to remove it. Half its cost comes back.') : 'Choose a piece, or pick one on your land to move it.'}</p>`;
+      <div class="cards">${Object.entries(CAT).filter(([, c]) => c.t === tab).map(([id, c]) => `<button class="card ${sel === id ? 'sel' : ''} ${has(c.cost) ? '' : 'poor'}" data-id="${id}">${c.m ? `<img alt="" src="${thumbs[id]}">` : `<b class="sw" style="background:${SW[c.g]}"></b>`}<span>${c.n}</span><small>${costText(c.cost) || 'Free'}</small></button>`).join('')}</div>${side()}
+      <p class="tip">${moving ? tap('Click to set it down. Esc puts it back.') : sel ? (pc ? 'Drag to paint the ground.' : CAT[sel].rent ? `Earns ${CAT[sel].rent} ${ic('coin')} a minute, collected at the box by your gate.` : CAT[sel].crop ? 'Grows back after each harvest.' : tap('Click your land to place it.')) : tool === 'clear' ? tap('Click a piece to remove it. Half its cost comes back.') : 'Choose a piece, or pick one on your land to move it.'}</p>`; hidden = Math.min(.62, el.offsetHeight / innerHeight);
   }
   $('build').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const { t, id, a } = b.dataset; if (t) { tab = t; pick(null); } else if (id) { if (sel === id) pick(null); else { rot = 0; pick(id); } } else if (a === 'turn') turn(); else if (a === 'clear') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); } else if (a === 'put') place(); else if (a === 'done') toggle(false); const c = $('build').querySelector('.card.sel'); c?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   canvas.addEventListener('pointermove', e => { if (!on) return; if (e.pointerType === 'mouse' || down) aim(e); if (down && sel && CAT[sel].g !== undefined) place(); refresh(); });
   canvas.addEventListener('pointerdown', e => { if (!on) return; e.stopImmediatePropagation(); aim(e); refresh(); if (e.button === 2) return pick(null); if (sel) { if (CAT[sel].g !== undefined) { place(); down = true; } else if (e.pointerType === 'mouse') place(); else down = true; } else { const i = under(cell.x, cell.z); if (i >= 0) tool === 'clear' ? remove(i) : lift(i); } }, true);
   addEventListener('pointerup', () => { if (down && sel && CAT[sel].g !== undefined) save(); down = false; });
   addEventListener('wheel', e => { if (on) cam.zoom = Math.max(.75, Math.min(2.5, cam.zoom + Math.sign(e.deltaY) * .12)); }, { passive: true });
-  function toggle(v = !on) { if (v === on) return; if (!v) pick(null); on = v; grid.visible = v; document.body.classList.toggle('building', v); cell = null; U.uCut.value = v ? 0 : 1; if (v) { const p = at?.(); cam.x = p ? Math.max(LAND.x + 9, Math.min(LAND.x + LW - 9, p.x)) : LAND.x + LW / 2; cam.z = p ? Math.max(LAND.z + 7, Math.min(LAND.z + LD - 3, p.z)) : LAND.z + LD / 2 + 3; draw(); } else { refresh(); save(); hud(); } }
+  function toggle(v = !on) { if (v === on) return; if (!v) pick(null); on = v; grid.visible = v; document.body.classList.toggle('building', v); cell = null; U.uCut.value = v ? 0 : 1; if (v) { const p = at?.(); cam.x = p ? Math.max(LAND.x + 9, Math.min(LAND.x + LW - 9, p.x)) : LAND.x + LW / 2; cam.z = p ? Math.max(LAND.z + 7, Math.min(LAND.z + LD - 3, p.z)) : LAND.z + LD / 2 + 3; draw(); hide = hidden; } else { refresh(); save(); hud(); } }
   function key(k) { if (k === 'escape') { sel || tool ? pick(null) : toggle(false); return true; } if (k === 'b') toggle(false); if (k === 'r') turn(); if (k === 'x') { const n = tool === 'clear' ? null : 'clear'; pick(null); tool = n; draw(); refresh(); } return true; }
   const rate = () => land.items.reduce((a, i) => a + (CAT[i[0]]?.rent || 0), 0) / share, use = (h, n = 1) => { if (h !== home && on) toggle(false); home = h; land = h.land; share = n; if (!guest) apply(); if (on) { draw(); refresh(); } };
   apply();

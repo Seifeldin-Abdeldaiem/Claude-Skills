@@ -1,17 +1,16 @@
 /* Close-up food and cookware. Everything is sculpted, and glossy parts carry animation tag 20, which the shader reads as wet. */
-import { MB, L, C, tint, mixc, noise } from './mb.js';
+import { MB, L, C, tint, mixc, noise, hyp, clamp } from './mb.js';
 import { cakeGeo } from './syrup.js';
 import { ell, un, cone, cut, blob, smax } from './sculpt.js';
+import { PLATES } from './plates.js';
 
 const WET = 20, WOOD = 0x9a6a40, INDIGO = 0x35587a;
 const plate = (m, c = 0xe4ded0, r = .125, rim = INDIGO) => { m.lathe(0, 0, 0, [[0, 0], [r * .62, 0], [r * .66, .008], [r * .98, .018], [r, .024]], 36, C(c), L.plain, { k: WET }); m.lathe(0, 0, 0, [[r, .024], [r * .985, .028], [r * .90, .021]], 36, C(rim), L.plain, { k: WET }); m.lathe(0, 0, 0, [[r * .90, .021], [r * .6, .013], [0, .012]], 36, C(c), L.plain, { k: WET }); };
 const bowl = (m, c = 0x2c2a34, r = .085, h = .075) => m.lathe(0, 0, 0, [[0, 0], [r * .5, 0], [r * .52, .010], [r * .88, h * .45], [r, h], [r * .95, h + .003], [r * .82, h * .5], [r * .4, .018], [0, .016]], 32, C(c), L.plain, { k: WET });
 const butter = (m, y, melt = 0) => { m.push(.004, 0, -.003, .3); blob(m, (x, Y, z) => { const q = [Math.abs(x) - .013, Math.abs(Y - y - .007 + melt * .003) - .005 + melt * .003, Math.abs(z) - .013]; return Math.hypot(...q.map(v => Math.max(v, 0))) + Math.min(Math.max(...q), 0) - .0035; }, { lo: [-.03, y - .005, -.03], hi: [.03, y + .024, .03], res: .0038, c: 0xffdc82, l: L.plain, k: WET }); m.pop(); };
-export const DISHES = {
-  onigiri: { n: 'Onigiri', price: 8, uses: { rice: 1 }, d: 'Shape it three times' }, tea: { n: 'Green tea', price: 6, uses: { herb: 1 }, d: 'Pour when it whistles' }, soup: { n: 'Mushroom soup', price: 12, uses: { herb: 2, rice: 1 }, d: 'One pot fills four bowls' }, fish: { n: 'Grilled fish', price: 15, uses: { fish: 1 }, d: 'Turn it once, then lift it' }, cake: { n: 'Hotcakes', price: 18, uses: { rice: 2 }, d: 'Pour, flip, stack and drizzle' },
-};
+export { DISHES } from './cookery.js';
 export function rice(m, s = 1, nori = true) {            // the rounded triangle, grains and all
-  const tri = (x, y) => Math.max(-y * 1 - .035, y * .5 + Math.abs(x) * .866 - .035); const f = (x, y, z) => { const d = Math.max(tri(x, y), Math.abs(z) - .016), k = Math.hypot(Math.max(tri(x, y) + .012, 0), Math.max(Math.abs(z) - .008, 0)) - .016; return Math.min(k, 9) + Math.max(0, d) * 0 - noise(x * 210 + 9, y * 210 + z * 190) * .0026; };
+  const tri = (x, y) => Math.max(-y * 1 - .035, y * .5 + Math.abs(x) * .866 - .035); const f = (x, y, z) => { const d = Math.max(tri(x, y), Math.abs(z) - .016), k = hyp(Math.max(tri(x, y) + .012, 0), Math.max(Math.abs(z) - .008, 0)) - .016; return Math.min(k, 9) + Math.max(0, d) * 0 - noise(x * 210 + 9, y * 210 + z * 190) * .0026; };
   m.push(0, .052 * s, 0, 0, s, -.18); blob(m, f, { lo: [-.07, -.06, -.04], hi: [.07, .085, .04], res: .0062, c: (x, y, z) => tint(C(0xfffaf0), .88 + .16 * noise(x * 210 + 9, y * 210 + z * 190)), l: L.plain });
   if (nori) blob(m, (x, y, z) => Math.max(f(x, y, z) - .0028, Math.abs(x) - .019, y - .012), { lo: [-.03, -.062, -.05], hi: [.03, .02, .05], res: .006, c: 0x16241c, l: L.cloth }); m.pop();
 }
@@ -23,7 +22,7 @@ export const dish = (id, stage = 1) => make(id + stage, m => {
   if (id === 'tea') { m.lathe(0, 0, 0, [[0, 0], [.05, 0], [.058, .008], [.05, .011], [0, .010]], 26, WOOD, L.wood); m.lathe(0, .010, 0, [[0, 0], [.028, 0], [.030, .006], [.041, .03], [.043, .075], [.040, .077], [.037, .034], [.02, .012], [0, .012]], 30, C(0x7a9a8a), L.plain, { k: WET, cf: (q, c) => mixc(c, C(0xe8e2cc), Math.max(0, q * 1.6 - .5) * .5) }); m.lathe(0, .072, 0, [[.039, 0], [0, .0005]], 26, C(0x9aa83c), L.plain, { k: WET }); m.tube([[.004, .0735, .004], [.016, .0738, .010]], .0014, 0x5a4a20, L.plain, 4); }
   if (id === 'soup') { bowl(m, 0x8a2a22, .092, .078); m.lathe(0, .062, 0, [[.082, 0], [0, .0005]], 32, C(0xc08a48), L.plain, { k: WET, cf: (q, c, t) => tint(c, .8 + .35 * noise(Math.cos(t || 0) * q * 9, Math.sin(t || 0) * q * 9)) }); for (const [x, z, s, a] of [[-.03, .02, 1, 0], [.03, .03, .85, 1], [.005, -.035, .9, 2]]) { m.push(x, .066, z, a, s, .25); m.lathe(0, 0, 0, [[.009, -.008], [.010, .004], [.025, .006], [.024, .014], [.014, .022], [0, .025]], 18, 0x9a6238, L.plain, { k: WET }); m.pop(); } for (const [x, z] of [[-.045, -.022], [.052, -.012], [-.008, .055]]) { m.push(x, .066, z, x * 40); m.box(0, .004, 0, .024, .016, .024, C(0xfff4dc), L.plain, { k: WET }); m.pop(); } for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .012 + (i % 5) * .013; m.lathe(Math.cos(a) * r, .066, Math.sin(a) * r, [[.0035, 0], [.0065, .001], [.0062, .004], [.003, .004]], 8, 0x6fae3c, L.plain); } }
   if (id === 'fish') { plate(m, 0x4a5a6a, .15, 0x2c3a48); m.push(0, .016, 0, .35); fishBody(m, stage); m.pop(); m.lathe(.06, .02, .07, [[0, 0], [.024, 0], [.022, .009], [.006, .013], [0, .013]], 18, 0xf6f0dc, L.plain); m.push(-.055, .026, .078, .6, 1, .5); m.lathe(0, 0, 0, [[0, 0], [.022, 0], [.024, .004], [.022, .007], [0, .007]], 20, 0xf2d040, L.plain, { k: WET }); m.pop(); m.ball(.075, .03, .068, .006, .004, .005, 0x3a5a2a, L.grass); }
-if (id === 'cake') { plate(m, 0xcfc8b6, .135); if (stage > 0) butter(m, .0795, 0); }
+  if (id === 'cake') { plate(m, 0xcfc8b6, .135); if (stage > 0) butter(m, .0795, 0); } PLATES[id]?.(m);
 });
 export const fishRaw = c => make('fr' + c, m => fishBody(m, c));
 export const cakes = [0, 1, 2].map(i => () => (GEO['ck' + i] ??= cakeGeo({ seed: i * 2, top: [0xb47a40, 0xbd8446, 0xae7238][i] })));
@@ -59,14 +58,17 @@ export const kettle = () => make('kettle', m => { m.lathe(0, 0, 0, [[0, 0], [.13
 export const potSoup = () => make('potsoup', m => { m.lathe(0, 0, 0, [[.222, 0], [0, .002]], 30, C(0xb8803e), L.plain, { k: WET }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .05 + (i % 4) * .035; m.lathe(Math.cos(a) * r, .0, Math.sin(a) * r, [[.028, 0], [.026, .008], [.014, .015], [0, .017]], 14, i % 3 ? 0x9a6238 : 0xf4e8c8, L.plain, { k: WET }); } });
 export const tray = () => make('tray', m => { m.lathe(0, 0, 0, [[0, 0], [.17, 0], [.19, .012], [.195, .032], [.185, .032], [.178, .014], [0, .012]], 36, 0x7a2a22, L.wood, { k: 0 }); });
 /* first-person hands in the player's own sleeves */
+/* lamplight bleaches pale skin so close to the eye, so the hands start a little rosier */
+const warmer = c => mixc(c, C(0xc4604e), .44);
 export function hands(l) {
-  const m = new MB(44), sk = C(l.kind === 'person' ? l.skin : l.fur || { fox: 0xe07a30, cat: 0xf2e8dc, bunny: 0xefe7da, tanuki: 0x8d6a4a, frog: 0x7fae4a, bear: 0x6a4a3a, mouse: 0x8f8a90 }[l.kind] || 0xefe7da), pat = L[l.pat] ?? L.cloth, fur = l.kind === 'person' ? L.plain : L.fur;
+  const m = new MB(44), sk = warmer(C(l.kind === 'person' ? l.skin : l.fur || { fox: 0xe07a30, cat: 0xf2e8dc, bunny: 0xefe7da, tanuki: 0x8d6a4a, frog: 0x7fae4a, bear: 0x6a4a3a, mouse: 0x8f8a90 }[l.kind] || 0xefe7da)), pat = L[l.pat] ?? L.cloth, fur = l.kind === 'person' ? L.plain : L.fur;
   for (const s of [-1, 1]) {
-    /* a palm under the tray, four fingers side by side and a thumb over the rim */
-    const palm = un(.016, ell(s * .182, -.014, -.002, .024, .020, .042), cone(s * .184, -.018, .03, s * .20, -.055, .13, .025, .031)), fing = [0, 1, 2, 3].map(i => un(.006, cone(s * .180, -.020, -.040 + i * .021, s * .146, -.027, -.046 + i * .021, .0125, .0115), cone(s * .146, -.027, -.046 + i * .021, s * .118, -.022, -.044 + i * .020, .0115, .0095)));
-    blob(m, un(.005, un(.012, palm, cone(s * .196, -.004, .022, s * .190, .022, -.002, .0135, .0118), cone(s * .190, .022, -.002, s * .170, .028, -.014, .0118, .0100)), ...fing), { lo: [s > 0 ? .10 : -.25, -.10, -.075], hi: [s > 0 ? .25 : -.10, .045, .16], res: .0078, c: sk, l: fur });
+    /* a palm under the tray, a thumb over the rim, and four fingers that lie apart, the far one highest so that each shows above the one before it */
+    const palm = un(.016, ell(s * .184, -.022, -.012, .023, .019, .046), cone(s * .186, -.022, .03, s * .20, -.055, .13, .025, .031)), LEN = [.121, .110, .114, .128], fing = [0, 1, 2, 3].map(i => { const z = -.056 + i * .0262, y = -.021 - i * .0085, e = LEN[i]; return un(.003, cone(s * .180, y - .001, z + .004, s * (e + .034), y - .005, z - .002, .0115, .0106), cone(s * (e + .034), y - .005, z - .002, s * (e + .013), y - .002, z - .003, .0104, .0095), cone(s * (e + .013), y - .002, z - .003, s * e, y + .003, z - .003, .0094, .0084)); });
+    const thumb = un(.005, cone(s * .196, -.008, .020, s * .191, .021, -.004, .0135, .0116), cone(s * .191, .021, -.004, s * .172, .030, -.018, .0114, .0096)), tip = l.kind === 'person' ? mixc(sk, C(0xe08a70), .38) : sk, all = un(.0022, ...fing);
+    blob(m, un(.006, un(.010, palm, thumb), all), { lo: [s > 0 ? .095 : -.25, -.10, -.080], hi: [s > 0 ? .25 : -.095, .048, .16], res: .0046, c: (x, y, z) => mixc(sk, tip, clamp((.150 - Math.abs(x)) * 22)), l: fur, occ: .016 });
     const sl = cone(s * .20, -.055, .115, s * .27, -.16, .36, .062, .10); blob(m, (x, y, z) => Math.max(sl(x, y, z) + Math.sin(Math.atan2(x - s * .22, y + .09) * 5 + z * 20) * .004, .10 - z), { lo: [s > 0 ? .10 : -.40, -.30, .08], hi: [s > 0 ? .40 : -.10, .05, .44], res: .017, c: C(l.robe), l: pat, ur: 3, vr: 3 });
-    blob(m, (x, y, z) => Math.hypot(sl(x, y, z), z - .108) - .012, { lo: [s > 0 ? .10 : -.32, -.15, .08], hi: [s > 0 ? .32 : -.10, .04, .14], res: .009, c: C(l.trim || 0xf3e6cd), l: L.cloth });
+    blob(m, (x, y, z) => hyp(sl(x, y, z), z - .108) - .012, { lo: [s > 0 ? .10 : -.32, -.15, .08], hi: [s > 0 ? .32 : -.10, .04, .14], res: .009, c: C(l.trim || 0xf3e6cd), l: L.cloth });
   }
   return m.geo();
 }

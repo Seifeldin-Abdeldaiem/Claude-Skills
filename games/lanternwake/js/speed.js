@@ -29,11 +29,12 @@ export function lite(geo, cell, keep = .82) {
 
 /* [near, middle, far, shadow] */
 const cache = new WeakMap();
-export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = lite(geo, small ? .035 : .075), b = lite(a, small ? .075 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
+export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = geo.userData.mid || lite(geo, small ? .035 : .075), b = geo.userData.far || lite(a, small ? .075 : a.index.count > 8000 ? .42 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
 
 /* every crowd, so that shadows can use their light copies */
 export const CROWDS = new Set();
-export const detailK = { v: 1, grass: 1 };
+/* lens: how much smaller things look through this lens than through the one the distances were measured with */
+export const detailK = { v: 1, grass: 1, lens: 1, far: 1 };
 /* underground only the crowds need light copies */
 export const caveLod = { light() { for (const c of CROWDS) if (c.m.visible && c.m.parent && c.n) c.light(); }, back() { for (const c of CROWDS) c.back(); } };
 
@@ -62,3 +63,8 @@ export function pacer(apply, first = 1) {
 }
 /* even out small wobbles in frame time so that movement and camera glide at one speed */
 export function steady() { let a = 1 / 60; return raw => { raw = Math.min(.05, raw); if (Math.abs(raw - a) > a * .6) a += (raw - a) * .5; else a += (raw - a) * .12; return a; }; }
+
+/* The order things are drawn in: by material as always, and within one material the instanced, the dyed and the plain ones each together.
+   Each change between those three kinds makes the renderer look its program up anew, which used to happen fifteen times a frame. */
+const sort3 = o => (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0);
+export const inOrder = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || sort3(a.object) - sort3(b.object) || a.z - b.z || a.id - b.id;
