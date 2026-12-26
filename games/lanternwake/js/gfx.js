@@ -93,7 +93,7 @@ export function surf(mode, o = {}) {
       #else
         vec3 io=vec3(0.);
       #endif
-      ${mode === 'grass' ? `
+      ${mode === 'grass' || (leaf && o.low) ? `
 #ifdef USE_INSTANCING
  { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); transformed.y*=mix(.12,1.,smoothstep(1.2,4.2,nr)); }
 #endif

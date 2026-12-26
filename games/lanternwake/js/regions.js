@@ -20,7 +20,7 @@ export const FAR_PLACES = [
 ];
 /* stones that remember who touched them */
 export const WAYS = [
-  ['city', 'Lantern City', 4.6, 24], ['harbor', 'Moonwater Harbor', 5, 82], ['shrine', 'Great Shrine Hill', -5, -46], ['land', 'Your Land', 47.8, -18], ['farms', 'Rice Village', 80, 28], ['hollow', 'The Hollow', 68, -61], ['forest', 'Whispering Forest', -75, -8], ['maple', 'Maple Lake', -55, 57], ['bamboo', 'Bamboo Deep', -62, -78],
+  ['city', 'Lantern City', 4.6, 24], ['harbor', 'Moonwater Harbor', 5, 82], ['shrine', 'Great Shrine Hill', -5, -46], ['land', 'Your Land', 47.8, -36], ['farms', 'Rice Village', 80, 28], ['hollow', 'The Hollow', 68, -61], ['forest', 'Whispering Forest', -75, -8], ['maple', 'Maple Lake', -55, 57], ['bamboo', 'Bamboo Deep', -62, -78],
   ['vale', 'Meltwater Vale', -28, -151], ['hut', 'Snowbell Heights', -9, -201], ['copper', 'Copper Steps', 162, -150], ['mill', 'Tansy Mill', 163, 10], ['coast', 'Saltglass Coast', 162, 136], ['point', 'Lamp Point', 186, 176], ['isles', 'Pearl String Isles', 5, 146], ['reeds', 'Reedwater', -186, 112], ['mere', 'Stillmere', -144, 56], ['oldroot', 'Oldroot Forest', -139, -31], ['elders', 'The Elder Grove', -208, -45],
 ];
 /* where the boards of the signposts lead to: the end of your lane and the foot of the long stairs, not the waystones beside them */
