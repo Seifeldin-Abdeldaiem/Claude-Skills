@@ -23,13 +23,13 @@ export function initToys({ W, player: P, mat, sfx, litter, decals, D, dust, act,
     B, get held() { return B.held >= 0; }, get aiming() { return aiming; }, get power() { return aim; }, get size() { return Math.min(1.2, B.heldSize / .24); },
     /* what E would do here, or nothing */
     prompt() {
-      if (B.held >= 0) return [told < 3 ? 'Put down (Space throws)' : 'Put down', () => T.down()];
+      if (B.held >= 0) return [told < 3 ? 'Put down (hold click to throw)' : 'Put down', () => T.down()];
       const i = B.reach(); if (i >= 0) return ['Pick up ' + B.name(i), () => { B.lift(i); lift = 0; aim = 0; sfx.grab(); }];
       if (feel.calm && !weight.air && world.snowy(P.x, P.z) > .55 && !world.onRoad(P.x, P.z)) return ['Make a snowball', () => { const i2 = B.launch('snowball', P.x + Math.sin(P.ry) * .4, P.y + .3, P.z + Math.cos(P.ry) * .4, 0, 0, 0, 60); if (i2 >= 0) { B.lift(i2); lift = 0; sfx.grab(); sfx.step('snow', 1.2); } }];
       return null;
     },
     down() { if (B.held < 0) return; sfx.put(); const s = Math.sin(P.ry), c = Math.cos(P.ry); aiming = false; aim = 0; B.letGo(s * .8 + (P.vx || 0) * .6, .4, c * .8 + (P.vz || 0) * .6); },
-    /* Space goes down: draw back. Space comes up: throw */
+    /* the mouse button goes down: draw back. It comes up: throw */
     draw() { if (B.held < 0) return false; aiming = true; aim = 0; return true; },
     loose(k) { if (B.held < 0 || (!aiming && k === undefined)) return false; const p = k ?? Math.max(.12, aim), q = speed(p), kind = NAMES.indexOf(B.heldName); P.face = P.ry; B.carry(hx(), hy() + .25, hz(), P.face); B.letGo(q.x, q.y, q.z, 7); act('to', kind, Math.round(P.x * 10), Math.round(P.z * 10), Math.round(P.ry * 100), Math.round(p * 100)); aiming = false; aim = 0; gone = .30; told++; sfx.toss(.6 + p * .4); return true; },
     /* a friend threw something */

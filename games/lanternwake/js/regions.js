@@ -138,6 +138,11 @@ export function settle(K) {
     if (hit('bush', thickets * wood || .4, () => plant('bush', x, z, .7 + R() * .7))) continue; if (hit('azalea', 1, () => plant('azalea', x, z, .7 + R() * .6))) continue; if (hit('redbush', 1, () => plant('redbush', x, z, .7 + R() * .6))) continue; if (hit('shroom', thickets, () => put('shroom' + (R() < .3 ? 1 : 0), x, z, .8 + R() * .9))) continue;
   }
 
+  /* set by hand, where a long bank of snow had nothing on it: a big stone, a tall fir, a small one leaning on them */
+  for (const [x, z, a, b] of [[18.3, -166.9, .95, .8], [18.6, -166.1, .6, .9], [10.9, -180.9, 1.0, 1.1], [9.6, -181.7, .7, .9], [8.1, -182.6, .95, 1.0], [-55.6, -181.6, 1.9, 1.3], [-57.8, -180.2, 1.1, .9], [-35.0, -182.2, 2.0, 1.4], [-32.6, -180.8, 1.1, .9], [-37.4, -181.4, .8, .8]]) rock(x, z, a, b, a > .9 ? 1 : 0);
+  for (const [x, z, a] of [[20.6, -165.4, .8], [19.6, -168.6, .55], [6.4, -179.6, .8], [-58.6, -183.4, 1.1]]) tree('pine', x, z, a);
+  for (const [x, z, a] of [[18.9, -167.4, .8], [16.6, -167.4, .45], [10.0, -180.2, .8], [6.8, -181.9, .7], [-54.0, -180.2, .8], [-36.4, -180.0, .8]]) plant('bush', x, z, a);
+
   dress({ ...K, kind: (n, g, ...r) => K.kind(n, WAY[n] ? wayGeo(n) : g, ...r) }, { big, white });
 
   /* ---- waterfalls ---- */

@@ -9,9 +9,9 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 
 | Where | Keys |
 |---|---|
-| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), Space swing, Shift dash, F jump (hold for higher), E pick up and Space throw, B build on your land, 1 to 4 tools, 5 to 9 the five quick things, V gestures, Tab the book, Enter chat |
+| Outside | WASD move, drag or Q/R look, C face forward, scroll or pinch zoom, E use (hold to go on gathering), click swing, Space jump (hold for higher), Shift dash, E pick up, hold click and let go to throw, B build on your land, 1 to 4 tools, 5 to 9 the five quick things, V gestures, Tab the book, Enter chat |
 | The book | I bag, J journal, M map, N people, T skills, G companions, P friends, L worlds, K settings, O wardrobe, H how to play; the same key or Esc shuts it, arrows move |
-| The Hollow | Space or click swing (three-hit chain), 1 to 4 abilities, 5 to 9 quick things, Shift dash, Tab next target, Esc the book |
+| The Hollow | click swing (three-hit chain), Space jump, 1 to 4 abilities, 5 to 9 quick things, Shift dash, Tab next target, Esc the book |
 | Indoors (first person) | WASD move, click for free look (Esc releases the mouse) or drag, E use, F open the doors, B decorate |
 | Hotcakes | E pour, E flip each one, E stack, hold E to pour syrup |
 | Touch | left thumb moves, right thumb looks, buttons for the rest; tap the tool to change it |
