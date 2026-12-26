@@ -224,7 +224,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- shrine hill ---- */
   for (const f of FLIGHTS) B.add('stairs', hillX(f - 1.6), hAt(hillX(f), f + .4), f, 1);
-  for (const z of [-44, -50, -57, -64.6 - .8, -72.6, -79.8]) { const x = hillX(z); B.add('torii', x, hAt(x, z), z, .92); const one = z === -44 ? 0 : noise(z * 1.7, 4) > .5 ? 1 : -1; /* each of these was given by somebody. Some were never followed by a second */ for (const s of [-1, 1]) { block(x + s * 2.05, z, .6, .6); if (!one || one === s) toro(x + s * (3.4 + noise(z, s) * 1.0), z + 1.0 + noise(z, s + 5) * 1.4); } light(x, 2.6, z, A.RED, 1.3, 7, true); }
+  for (const z of [-44, -50, -60.2, -64.6 - .8, -72.6, -79.8]) { const x = hillX(z); B.add('torii', x, hAt(x, z), z, .92); const one = z === -44 ? 0 : noise(z * 1.7, 4) > .5 ? 1 : -1; /* each of these was given by somebody. Some were never followed by a second */ for (const s of [-1, 1]) { block(x + s * 2.05, z, .6, .6); if (!one || one === s) toro(x + s * (3.4 + noise(z, s) * 1.0), z + 1.0 + noise(z, s + 5) * 1.4); } light(x, 2.6, z, A.RED, 1.3, 7, true); }
   place('shrine', SP.shrine, 0, -101.4);
   for (let i = 0; i < 420; i++) { const x = (R() - .5) * 74, z = -56 - R() * 46; if (free(x, z, 1) && clearOf(x, z) && Math.abs(x - hillX(z)) > 5.4 && Math.hypot(x, z + 94) > 7 && R() < .5) tree(R() < .72 ? 'sakura' : R() < .5 ? 'maple' : 'pine', x, z, .75 + R() * .4); }
 
