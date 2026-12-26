@@ -812,7 +812,7 @@ function draw() {
   gfx.render(src.scene, camera.position.distanceTo(build.on || people.cur || fest.on || homely.show ? camAt : U.uHero.value), { water: !cave && world.seesWater(camera, clock) ? world.water : null, fog: src.fog, range: src.range });
 }
 /* the small number in the corner, for whoever wants it */
-let mEl = null, mAt = 0; function meter(raw) { if (!S.meter) { if (mEl) mEl.hidden = true; return; } if (!mEl) { mEl = document.createElement('div'); mEl.id = 'meter'; document.body.append(mEl); } mEl.hidden = false; if ((mAt += raw) < .5 && raw) return; mAt = 0; mEl.textContent = `${Math.round(pace.fps) || '…'} a second · slowest ${pace.slowest} ms · ${pace.level.n}`; }
+let mEl = null, mAt = 0; function meter(raw) { if (!S.meter) { if (mEl) mEl.hidden = true; return; } if (!mEl) { mEl = document.createElement('div'); mEl.id = 'rate'; document.body.append(mEl); } mEl.hidden = false; if ((mAt += raw) < .5 && raw) return; mAt = 0; mEl.textContent = `${Math.round(pace.fps) || '…'} a second · slowest ${pace.slowest} ms · ${pace.level.n}`; }
 function loop(now) {
   pace.rest = paused && started;
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);

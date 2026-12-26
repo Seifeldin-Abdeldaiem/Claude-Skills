@@ -125,7 +125,7 @@ export const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]];
 /* where the snow never melts, 0 .. 1: a ragged edge with tongues reaching down, further north where the red ledges begin. Painted into a small picture for the shaders. */
 export const white = (x, z) => z > -128 ? 0 : smooth(-154, -176, z + (noise(x * .045, z * .045) - .5) * 26 + (noise(x * .16 + 9, z * .16) - .5) * 11 + smooth(74, 112, x) * 24);
 /* the colour of the ground from country to country (1 = as painted), and the colour of its water: open sea, cold, marsh */
-const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [1.10, 1.03, .80], reeds: [.95, .95, .78], oldroot: [.80, .94, .82] };
+const EARTH = { old: [1, 1, 1], isles: [1.10, 1.03, .92], snow: [.86, .96, 1.10], vale: [.98, 1.05, .92], giants: [.74, .92, .84], copper: [1.02, .54, .36], coast: [1.08, 1.0, .92], plain: [.98, 1.05, .84], reeds: [.91, .99, .84], oldroot: [.80, .94, .82] };
 export function paintCountry(sea) {
   const M = N / 2, a = new Uint8Array(M * M * 4), b = new Uint8Array(M * M * 4), s = new Float32Array(M * M * 3), o = [0, 0, 0];
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const x = i * 2 - H + 1, z = j * 2 - H + 1, e = EARTH[country(x + (noise(x * .11, z * .11) - .5) * 7, z + (noise(x * .11 + 30, z * .11) - .5) * 7)]; for (let c = 0; c < 3; c++) s[(j * M + i) * 3 + c] = e[c]; }
