@@ -2,6 +2,7 @@
 import { D } from './decals.js';
 import { ARMS, armN } from './arms.js';
 import { code } from './moves.js';
+import { hyp } from './mb.js';
 
 export const SLOW = 1, FREEZE = 2;
 const S6 = Math.sin, C6 = Math.cos;
@@ -51,20 +52,20 @@ export function initBrawl(F) {
   function strike(id, k) {
     const a = ARMS[id], l = F.level, big = k === 2, R = reach(a, k), n = big && a.cuts || 1, gap = id === 'flail' ? .27 : .09, at = (t, f) => F.later(Math.max(.001, t), f);
     player.cool = a.cool[k]; player.swing = player.swingD = a.d[k]; player.swingK = code(armN(id), k); sfx.arm(id, k); F.act('s', k);
-    if (l) { F.pick(); const t = F.target; if (t) { F.face(t); const d = Math.hypot(t.x - player.x, t.z - player.z), r = a.close + t.t.scale * .4; if (a.leap && d > r && d < a.leap) { player.lunge = .11; player.lungeV = Math.min(17, (d - r) / .11); } } }
+    if (l) { F.pick(); const t = F.target; if (t) { F.face(t); const d = hyp(t.x - player.x, t.z - player.z), r = a.close + t.t.scale * .4; if (a.leap && d > r && d < a.leap) { player.lunge = .11; player.lungeV = Math.min(17, (d - r) / .11); } } }
     show(id, player, k, a.c, at); if (a.shot) return at(a.hit[k], () => loose(a, k, R)); if (id === 'fan' && big) return at(a.hit[2], () => { const [x, z] = ahead(player, 1.2); fly.push({ k: 'whirl', x, y: player.y, z, a: player.ry, v: 8.4, t: 0, d: .92, c: a.c, mine: true, got: new Set(), m: a.m[2], push: a.push[2] }); if (!F.level) F.thump(o => test(a, o, R, o.r || .4, k), true); });
     let done = false; for (let i = 0; i < n; i++) at(a.hit[k] + i * gap, () => { const c = land(id, a, k, R, i, n); if (c && big && !done) { done = true; F.refund(c); } });
   }
   /* is somebody inside the swing? */
   function test(a, o, R, pad, k) {
     let x = player.x, z = player.z; if (a.heavy && k === 2) { x += S6(player.ry) * 1.5; z += C6(player.ry) * 1.5; }
-    const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), f = dx * S6(player.ry) + dz * C6(player.ry); if (a.line) return f > -.3 && f < R + pad && Math.abs(dx * C6(player.ry) - dz * S6(player.ry)) < a.line + pad;
+    const dx = o.x - x, dz = o.z - z, d = hyp(dx, dz), f = dx * S6(player.ry) + dz * C6(player.ry); if (a.line) return f > -.3 && f < R + pad && Math.abs(dx * C6(player.ry) - dz * S6(player.ry)) < a.line + pad;
     return d < R + pad && (k === 2 && a.cos < .1 || d < 1.1 || f / d > a.cos);
   }
   function land(id, a, k, R, i, n) {
     const l = F.level, big = k === 2, last = i === n - 1; if (!l) { if (!i) F.thump(o => test(a, o, R, o.r || .4, k), big); return 0; }
     const heavy = !!a.heavy || big && id !== 'twins' && last; let c = 0;
-    for (const z of [...l.zombies]) { if (!test(a, z, R, z.t.scale * .35, k)) continue; c++; const d = Math.hypot(z.x - player.x, z.z - player.z) || 1, p = last ? a.push[k] : 1.5, f = p < 0 ? -Math.min(-p, Math.max(0, d - 1.3) * 6) : p; F.hit(z, a.m[k], (z.x - player.x) / d * f, (z.z - player.z) / d * f, heavy, a.c, id === 'chime' ? big ? FREEZE : SLOW : 0); }
+    for (const z of [...l.zombies]) { if (!test(a, z, R, z.t.scale * .35, k)) continue; c++; const d = hyp(z.x - player.x, z.z - player.z) || 1, p = last ? a.push[k] : 1.5, f = p < 0 ? -Math.min(-p, Math.max(0, d - 1.3) * 6) : p; F.hit(z, a.m[k], (z.x - player.x) / d * f, (z.z - player.z) / d * f, heavy, a.c, id === 'chime' ? big ? FREEZE : SLOW : 0); }
     for (const s of l.shots) if (!s.mine && test(a, s, R, .8, k)) F.back(s); F.chip(o => test(a, o, R, .3, k)); F.flush();
     if (id === 'hammer' && big) F.shake(.24); if (id === 'scythe' && big && c) { F.heal(Math.min(4, c) * .016); F.later(.14, () => fly.push({ k: 'cut', x: player.x, y: player.y, z: player.z, a: player.ry, v: 10.5, t: 0, d: .46, mine: true, got: new Set(), m: .8, push: 6, c: a.c })); }
     return c;
@@ -83,9 +84,9 @@ export function initBrawl(F) {
       else if (f.k === 'arrow') { decals.hold(D.orb, f.x, f.y, f.z, .22, 0xfff0b0); for (let j = 1; j < 5; j++) decals.hold(D.orb, f.x - S6(f.a) * j * .17, f.y, f.z - C6(f.a) * j * .17, .19 - j * .03, f.c, 0, 0, 0, .8 - j * .14); if ((f.tr = (f.tr || 0) - dt) < 0) { f.tr = .03; puff(f.x, f.y, f.z, 0xff8a30, .15); } if (l && !l.walkable(f.x, f.z)) gone = true; }
       if (l && f.mine) {
         /* the whirlwind carries the light ones along with it */
-        if (f.k === 'whirl' && !l.slave) for (const z of f.got) if (z.hp > 0 && z.t.scale < 1.3 && Math.hypot(z.x - f.x, z.z - f.z) < 1.5) { z.kx = S6(f.a) * 10; z.kz = C6(f.a) * 10; }
-        for (const z of [...l.zombies]) { const w = f.k === 'arrow' ? .32 : f.k === 'cut' ? 1.35 : 1.15, d = Math.hypot(z.x - f.x, z.z - f.z); if (d > w + z.t.scale * .38 || f.got?.has(z)) continue; f.got?.add(z); const p = f.push; F.hit(z, f.m, S6(f.a) * p, C6(f.a) * p, f.big || f.k === 'whirl', f.c, 0); if (f.k === 'arrow') { gone = true; if (f.big) for (const q of [...l.zombies]) if (q !== z && Math.hypot(q.x - f.x, q.z - f.z) < 1.4) F.hit(q, .35, S6(f.a) * 3, C6(f.a) * 3, false, f.c, 0); break; } }
-        if (f.k !== 'arrow') for (const s of l.shots) if (!s.mine && Math.hypot(s.x - f.x, s.z - f.z) < 1.4) F.back(s); F.chip(o => !f.got?.has(o) && Math.hypot(o.x - f.x, o.z - f.z) < (f.k === 'arrow' ? .75 : 1.2) && (f.got ? f.got.add(o) : gone = true, true)); F.flush();
+        if (f.k === 'whirl' && !l.slave) for (const z of f.got) if (z.hp > 0 && z.t.scale < 1.3 && hyp(z.x - f.x, z.z - f.z) < 1.5) { z.kx = S6(f.a) * 10; z.kz = C6(f.a) * 10; }
+        for (const z of [...l.zombies]) { const w = f.k === 'arrow' ? .32 : f.k === 'cut' ? 1.35 : 1.15, d = hyp(z.x - f.x, z.z - f.z); if (d > w + z.t.scale * .38 || f.got?.has(z)) continue; f.got?.add(z); const p = f.push; F.hit(z, f.m, S6(f.a) * p, C6(f.a) * p, f.big || f.k === 'whirl', f.c, 0); if (f.k === 'arrow') { gone = true; if (f.big) for (const q of [...l.zombies]) if (q !== z && hyp(q.x - f.x, q.z - f.z) < 1.4) F.hit(q, .35, S6(f.a) * 3, C6(f.a) * 3, false, f.c, 0); break; } }
+        if (f.k !== 'arrow') for (const s of l.shots) if (!s.mine && hyp(s.x - f.x, s.z - f.z) < 1.4) F.back(s); F.chip(o => !f.got?.has(o) && hyp(o.x - f.x, o.z - f.z) < (f.k === 'arrow' ? .75 : 1.2) && (f.got ? f.got.add(o) : gone = true, true)); F.flush();
       }
       if (gone) { fly.splice(i, 1); if (f.k === 'arrow') { decals.play(D.star, f.x, f.y, f.z, f.big ? 1.0 : .7, 0xffe0a0, .16, .4); sparks.burst(f.x, f.y, f.z, f.c, f.big ? 12 : 7, 3, .4, .11, 6); if (f.big) decals.play(D.ring, f.x, f.y - .98, f.z, 1.5, f.c, .3); } }
     }
