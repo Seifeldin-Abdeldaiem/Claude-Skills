@@ -97,7 +97,7 @@ export function surf(mode, o = {}) {
       #endif
       ${mode === 'grass' || (leaf && o.low) ? `
 #ifdef USE_INSTANCING
- { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); transformed.y*=mix(.12,1.,smoothstep(1.2,4.2,nr)); }
+ { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); transformed.y*=mix(.25,1.,smoothstep(1.2,3.4,nr)); }
 #endif
 ` : ''} ${leaf && !o.still ? `{ float k=aux.z*mix(1.,uWind,.8); float g=gust(io.xz+position.xz); vec2 ph=(io.xz+position.xz)*.8; vec2 bo=k*vec2(sin(uTime*1.7+ph.x)*(.05+.03*g)+g*.24+sin(uTime*8.+ph.x*5.)*.035*g,cos(uTime*1.4+ph.y)*.05+g*.10); /* a blade bends, it does not grow */ float bl=length(bo),bh=max(position.y,.02); bo*=bh/(bh+bl*.8); transformed.xz+=bo; transformed.y+=k*(sin(uTime*3.1+ph.x*3.)*.015-g*.05)*min(1.,bh)-min(bh*.5,dot(bo,bo)/(bh*2.+.1)); vColor.rgb*=1.+${mode === 'grass' ? '.55*min(k,.8)' : '.10'}*g;
         #ifdef USE_INSTANCING
