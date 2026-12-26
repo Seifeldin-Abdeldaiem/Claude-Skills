@@ -4,10 +4,10 @@ import { smooth } from './mb.js';
 /* ways to look and walk along: from, to, half the width, 1: the grass may stand. What had seeded itself there goes, and the grass stays low */
 const WAYS = [
   /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 1], [70.5, -56, 70.5, -57, 3.6, 1], /* between the elders */ [-211, -62, -225, -78, 2.8], [-208, -60, -214, -66, 2.2], [-209.6, -66, -209, -66.5, 1],
-  /* the way round Stillmere */ [-207.4, 84, -206, 69, 2.6], [-206, 69, -200, 60, 2.6], /* to the outflow bridge */ [-143, 60, -159, 61.5, 2.4], [-150, 63, -156, 65, 2.2], [-150, 65, -153, 73, 3.4], /* down to the lake */ [-128, 24.6, -153, 16.4, 3.4], /* the foot of the path to the house under the giants */ [-117, -108.6, -122, -109, 1.7, 1], /* to the shining pool */ [-94, -47, -101.5, -58, 2.7],
+  /* the way round Stillmere */ [-207.4, 84, -206, 69, 2.6], [-206, 69, -200, 60, 2.6], /* under the giants */ [-142, -87, -140.6, -99, 2.4], /* to the outflow bridge */ [-143, 60, -159, 61.5, 2.4], [-150, 63, -156, 65, 2.2], [-150, 65, -153, 73, 3.4], /* down to the lake */ [-128, 24.6, -153, 16.4, 3.4], /* the foot of the path to the house under the giants */ [-117, -108.6, -122, -109, 1.7, 1], /* to the shining pool */ [-94, -47, -101.5, -58, 2.7],
 ];
 /* ground that stood between the eye and the water, taken down to a lawn: from, to, half the width, how high it may be at each end */
-const DUG = [[-150, 65, -153, 73, 4.2, .95, .85], [-163.5, 65, -162.5, 74, 4.5, .9, .95], [-134, 22.6, -152, 16.6, 4.6, 1.0, .75]];
+const DUG = [[-150, 65, -153, 73, 4.2, .95, .85], [-166, 66, -165, 77, 7.5, .9, .95], [-152, 63.4, -159, 63.4, 2.6, .92, .9], [-134, 22.6, -152, 16.6, 4.6, 1.0, .75]];
 const SOWN = /^(rib|sakura|maple|gold|oak|pine|bamboo|bush|azalea|redbush|flower|fern|reed|rock|bluff|heap|face|log|stump|shroom|herb|hay|wall|sleeper|pillar|crag|ledges)/, BIG = /^(rib|sakura|maple|gold|oak|pine|bluff|heap|face|log|stump|sleeper|pillar|wall|crag|ledges)/;
 const off = ([a, b, c, d], x, z) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - u * t, z - b - v * t); };
 export const low = (x, z) => { for (const w of WAYS) if (!w[5] && off(w, x, z) < w[4] - .5 + .5 * Math.sin(x * 1.3 + z * .9)) return true; return false; };
