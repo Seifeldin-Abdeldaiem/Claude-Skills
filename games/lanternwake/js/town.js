@@ -67,6 +67,18 @@ export function openTown(K, bridge) {
   simple();
 }
 
+/* places people stop at to look: what had seeded itself right on the spot, or between it and the thing one came to see, is taken out by hand. x, z, how wide, what */
+const WEEDS = [
+  [115.4, 129.9, 1.4, /^(palm|azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [192.5, 182.9, 2.6, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
+  [-47.3, 181.8, 2.6, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [12.3, 151.5, 2.6, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/],
+];
+export function weed(K) {
+  const { B, shapes, solid, own, idx, lights, nodes } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), at = [];
+  for (const l of B.items.values()) for (const h of l) { const x = h.m.elements[12], z = h.m.elements[14]; if (!held.has(h) && WEEDS.some(([a, b, r, k]) => Math.hypot(a - x, b - z) < r && k.test(h.name))) { drop.add(h); at.push([x, z, /^toro/.test(h.name)]); } }
+  for (const [k, l] of B.items) if (l.some(h => drop.has(h))) B.items.set(k, l.filter(h => !drop.has(h)));
+  for (const [x, z, lit] of at) { for (const [k, l] of shapes) if (l.some(s => Math.hypot(s.x - x, s.z - z) < .1)) shapes.set(k, l.filter(s => Math.hypot(s.x - x, s.z - z) >= .1)); const i = idx(x, z); solid[i] = own[i]; if (lit) for (let j = lights.length - 1; j >= 0; j--) if (Math.hypot(lights[j].x - x, lights[j].z - z) < .1) lights.splice(j, 1); }
+}
+
 /* two street lamps side by side where two roads meet: one is enough. And the lane at the far end of the eastern village leads to something. */
 export function tidy(K) {
   const { B, hAt, shapes, solid, own, idx, lights, nodes, toro, block } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), kept = [];
