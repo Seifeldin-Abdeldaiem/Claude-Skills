@@ -1,5 +1,5 @@
 /* Wild animals carved in the hand of the dusk scene. Parts as in chars.js: 1 and 2 are the two pairs of legs. */
-import { Pen, PAL, pair, tone, mixp, carve, ell, cap, smin, smax } from './brush.js';
+import { Pen, PAL, pair, tone, mixp, nz, ss, carve, ell, cap, smin, smax } from './brush.js';
 
 const COAT = { deer: pair('#d08c56', '#6e4038'), doe: pair('#dba06a', '#7a4c44') }, CREAM = pair('#ffeacb', '#a08088'), HOOF = pair('#5a4038', '#2c2030'), HORN = pair('#e6c9a0', '#8a6a62'), PINK = pair('#f0b49a', '#96606a');
 /* drawn at 1/1.75 of its size: long thin legs, a deep chest, a neck that rises, a small head */
@@ -23,7 +23,7 @@ export function deer(o = {}) {
 /* the lamp of a shrine while it sleeps: a pale globe held in thin bronze */
 export function sleepingLamp(r = .5) {
   const P = new Pen(), milk = pair('#c9d8cf', '#6b7396'), rib = pair('#c08a55', '#5d3c4a'), TAU = 6.28318; P.fx = [0, 0, 1.2, .4];
-  P.sheet(28, 16, (u, v) => { const a = -u * TAU, b = v * 3.14159; return [Math.cos(a) * Math.sin(b) * r, Math.cos(b) * r, Math.sin(a) * Math.sin(b) * r]; }, (u, v) => tone(milk, 1.06 - v * .30), { flip: true });
+  P.sheet(60, 24, (u, v) => { const a = -u * TAU, b = v * 3.14159; return [Math.cos(a) * Math.sin(b) * r, Math.cos(b) * r, Math.sin(a) * Math.sin(b) * r]; }, (u, v) => { const k = u * 6 - Math.floor(u * 6) - .5, e = Math.sin(v * 3.14159), leaf = e - Math.abs(k) * 2.15, w = nz(Math.cos(u * TAU) * 3 + 9, Math.sin(u * TAU) * 3 + v * 7); return tone(mixp(milk, pair('#8fa3b4', '#4f5580'), .55 * ss(.30, .02, leaf) + .30 * ss(.55, .8, w)), 1.08 - v * .28); }, { flip: true });
   P.fx = [0, 0, .6, .3]; for (let i = 0; i < 6; i++) { const L = [], a = i / 6 * TAU; for (let k = 0; k <= 8; k++) { const b = k / 8 * 3.14159; L.push([Math.cos(a) * Math.sin(b) * r * 1.02, Math.cos(b) * r * 1.02, Math.sin(a) * Math.sin(b) * r * 1.02, .016]); } P.tube(L, rib, { nu: 5, nv: 18 }); }
   for (const s of [-1, 1]) P.tube([[0, s * r * .97, 0, .13], [0, s * (r + .05), 0, .09], [0, s * (r + .12), 0, .02]], rib, { nu: 10, nv: 5 }); return P.geo();
 }
