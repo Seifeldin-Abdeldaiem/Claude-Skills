@@ -103,9 +103,18 @@ export function initHud(G) {
   }
 
   /* ---- once a frame ---- */
-  let keyFor = 'surface';
+  let keyFor = 'surface', calm = false, still = 0, sum = '';
+  /* on a walk with nothing to do the menus step back and leave the island to itself. Anything done with a tool, the bag or the pointer brings them back */
+  const wake = () => { still = 0; if (calm) { calm = false; body.remove('calm'); } };
+  addEventListener('keydown', e => { if (!/^(Key[WASDQR]|Arrow|Shift|Space)/.test(e.code)) wake(); }, true); addEventListener('pointerdown', e => { if (e.target.closest?.('.hud,#dock')) wake(); }, true); addEventListener('wheel', () => { still = Math.min(still, 3); }, { passive: true, capture: true });
+  addEventListener('pointermove', e => { if (calm && e.clientY > H0 - 110 && !e.buttons && !document.pointerLockElement) wake(); });
+  function rest(dt) {
+    const s = S.coins + '|' + S.hp + '|' + S.tool + '|' + $('qt')?.textContent; if (s !== sum) { sum = s; wake(); }
+    if (touch || G.mode !== 'surface' || G.paused || body.contains('fight') || body.contains('building') || S.hp < G.maxHp() * .6) return wake();
+    still += dt; if (!calm && still > (S.tool === 'staff' ? 7 : 14)) { calm = true; body.add('calm'); body.toggle('newcomer', !/Day ([2-9]|\d\d)/.test($('dayn').textContent)); }
+  }
   let talking = false, zoneT = 0;
-  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
+  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } rest(dt); prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
   /* keys 1 to 4 take a tool in hand, 5 to 9 use a quick thing */
   const key = n => { if (n === 1 && S.tool === 'staff') G.rearm(); else if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
   const cycle = d => { const i = TOOLS.findIndex(t => t[0] === S.tool); hold(TOOLS[(i + d + TOOLS.length) % TOOLS.length][0]); sfx.tick(); };

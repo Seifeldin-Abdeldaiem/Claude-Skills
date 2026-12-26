@@ -29,7 +29,7 @@ vec3 skyBase(vec3 d){ float s=max(dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize
   vec3 c=mix(mix(p_hor0,p_hor1,s),mix(p_low0,p_low1,s),smoothstep(.0,.13,h)); c=mix(c,mix(p_mid0,p_mid1,s*.9),smoothstep(.08,.34,h)); return mix(c,p_top,smoothstep(.24,.80,h)); }`;
 /* everything is mixed as the eye sees it and handed on as light */
 /* what distance does to a colour: everything far away turns into one more of those hills */
-export const FAR = `vec3 farCol(vec3 r){ vec3 b=skyBase(vec3(r.x,max(r.y*.5,.0),r.z)); return mix(b,mix(p_mid0,p_top,.30)*vec3(1.06,.96,1.02),.40); }`;
+export const FAR = `vec3 farCol(vec3 r){ vec3 b=skyBase(vec3(r.x,max(r.y*.5,.0),r.z)); return mix(b,mix(p_mid0,p_top,.38)*vec3(1.02,.98,1.12),.50); }`;
 export const EYE = 'vec3 p_lin(vec3 c){ return -log(1.-min(pow(max(c,0.),vec3(2.2)),vec3(.93)))/1.5; } vec3 p_eye(vec3 c){ return pow(1.-exp(-1.5*max(c,0.)),vec3(1./2.2)); } vec3 p_rt(vec3 c){ return sqrt(max(c,0.)); }';
 
 export const DECL = /* glsl */`uniform vec3 p_key,p_shS,p_shA,p_back,p_sun; uniform float p_pool,p_out,p_dir; ${EYE}
@@ -66,13 +66,13 @@ const GROUND = /* glsl */`
   float w[8]; w[0]=a.r;w[1]=a.g;w[2]=a.b;w[3]=a.a;w[4]=b.r;w[5]=b.g;w[6]=b.b+steep*2.5*(1.-bank*.94);w[7]=b.a; w[3]+=bank*smoothstep(.97,.80,N.y+rag*.5)*1.7*(1.-step(.99,uCave));
   /* each kind of ground is a wash of its own; where two meet the edge is torn like paper */
   w[0]+=r2*.55+r1*.25; w[1]+=r1*.5-r2*.2; w[2]-=r1*.4; w[3]-=r2*.5; w[4]+=.10; w[5]-=r2*.3; vec3 P[8]; P[0]=meadowCol(vW.xz,cty.rgb); P[1]=mix(vec3(.43,.46,.27),vec3(.52,.42,.27),smoothstep(.45,.7,vt(vW.xz*.31+50.)))*mix(vec3(1.),sqrt(cty.rgb*2.),.8); vec3 ck=mix(vec3(1.),sqrt(cty.rgb*2.),.55);
-  P[2]=vec3(.93,.80,.60)*ck; P[3]=mix(vec3(.80,.72,.64),vec3(.74,.64,.55),smoothstep(.45,.62,r3))*ck; P[4]=vec3(.715,.675,.645); P[5]=vec3(.55,.40,.325)*ck; P[6]=mix(vec3(.665,.605,.585),vec3(.575,.525,.545),smoothstep(.4,.6,vt(vec2(vW.y*1.7,dot(vW.xz,vec2(.21,.17))))))*ck; P[7]=vec3(.68,.53,.42)*ck;
+  P[2]=vec3(.865,.765,.655)*mix(vec3(1.),ck,.6); P[3]=mix(vec3(.80,.72,.64),vec3(.74,.64,.55),smoothstep(.45,.62,r3))*ck; P[4]=vec3(.715,.675,.645); P[5]=vec3(.55,.40,.325)*ck; P[6]=mix(vec3(.665,.605,.585),vec3(.575,.525,.545),smoothstep(.4,.6,vt(vec2(vW.y*1.7,dot(vW.xz,vec2(.21,.17))))))*ck; P[7]=vec3(.68,.53,.42)*ck;
   float sum=0.; d=vec3(0.); for(int i=0;i<8;i++){ float k=max(w[i],0.); k*=k; k*=k; k*=k; d+=P[i]*k; sum+=k; if(i<2) gr+=k; } d/=max(sum,1e-5); gr/=max(sum,1e-5);
   float pv=max(w[4],0.); if(pv>.55&&uCave<.5&&N.y>.8){ /* paving: big worn slabs, drawn by hand */ float row=floor(vW.z*1.05+.10*r1),off=fract(row*.37)*1.3; vec2 st=vec2((vW.x+off)*.78+.10*r2,vW.z*1.05+.10*r1),id=floor(st),f=abs(fract(st)-.5); float jn=smoothstep(.40+.05*r2,.475,max(f.x,f.y)),hh=ign(id*7.+1.5); d*=.93+.14*hh; d=mix(d,d*vec3(1.06,1.,.93),step(.6,fract(hh*7.)));  d=mix(d,mix(d*vec3(.66,.64,.70),vec3(.45,.49,.29),smoothstep(.55,.8,vt(vW.xz*.45+40.))),jn*.75);
     vec2 sq=vW.xz-vec2(0.,3.4); float r=length(sq); if(r<7.2){ float an=atan(sq.y,sq.x)/6.28318,qq=r+r3*.05; float edge=smoothstep(.07,.0,abs(qq-2.9))+smoothstep(.07,.0,abs(qq-4.2))+smoothstep(.07,.0,abs(qq-6.9))+smoothstep(.06,.0,abs(qq-5.)),pet=smoothstep(.1,.0,abs(abs(qq-5.95)-.80*abs(sin(an*37.699)))-.05),band=smoothstep(2.9,3.,qq)*smoothstep(7.,6.8,qq); vec3 mo=mix(vec3(1.06,1.03,.98),vec3(.72,.68,.72),pet); mo=mix(mo,vec3(.62,.80,.90),step(4.2,qq)*step(qq,5.)*step(.5,fract(an*36.))); mo*=1.-.35*clamp(edge,0.,1.); d=mix(d,vec3(.76,.69,.64)*mo,band*.9); } }
   d*=.96+.08*r3; if(uCave>.5) d*=mix(1.,.30,smoothstep(1.7,3.6,vW.y))*vec3(.86,.90,.96); d*=mix(1.,.72,smoothstep(.45,.0,vW.y)*(1.-uCave)); float cd=distance(vW,uCamP);
   if(uCave<.5&&cd<46.&&N.y>.9&&vW.y>.4){ /* leaves that have come down */ float dens=smoothstep(.48,.72,vt(vW.xz*.13+70.)); if(dens>.02) for(int k=0;k<2;k++){ vec2 lp=vW.xz*(k==0?2.3:3.1)+float(k)*17.3,lc=floor(lp),lh=vec2(ign(lc*3.+.5),ign(lc.yx*7.+2.5)); if(lh.x>dens*.5) continue; vec2 lf=fract(lp)-.5-(vec2(ign(lc*5.+1.5),ign(lc*11.+4.5))-.5)*.55; float la=lh.y*6.283; lf=mat2(cos(la),-sin(la),sin(la),cos(la))*lf; float ld=length(lf*vec2(1.,1.9))+abs(lf.y)*.35; d=mix(d,lh.y<.34?vec3(.90,.58,.27):lh.y<.62?vec3(.80,.38,.25):vec3(.90,.64,.62),smoothstep(.115,.085,ld)*.9); } }
-  p_S=mix(d*vec3(.66,.53,.63),vec3(d.r*.42-.03,d.g*.52+.02,.255+.10*(d.g-.5)),gr); nl+=.06; E=lamps(vW,N);`;
+  p_S=mix(d*vec3(.665,.545,.575),vec3(d.r*.42-.03,d.g*.52+.02,.255+.10*(d.g-.5)),gr); nl+=.06; E=lamps(vW,N);`;
 
 export function fragment(mode, o, COMMON, SHADES) {
   const leaf = mode === 'leaf' || mode === 'grass', solid = mode === 'solid', crowd = mode === 'crowd', ground = mode === 'ground';
