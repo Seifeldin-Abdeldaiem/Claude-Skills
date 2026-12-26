@@ -46,7 +46,7 @@ export function makeBridge(style, len, w, down = [0, 0]) {
     return { geo: P.geo(1), li, Y };
   }
   /* planks on posts: 'plank' over a river, 'pier' out at sea. Old round posts, rails of thin poles tied on, a lamp here and there */
-  const pier = style === 'pier', Y = t => pier ? -.40 * (down[0] * smooth(2.4 / len, 0, t) + down[1] * smooth(1 - 2.4 / len, 1, t)) : sin(clamp(t) * PI) * .22, k = max(3, Math.round(len / 2.4)); deck(P, R, len, w, Y, pier ? GREY : HUE.oak); const free = down.map(d => pier && d ? min(2, k >> 1) : 0);
+  const pier = style === 'pier', Y = t => pier ? -.40 * (down[0] * smooth(2.4 / len, 0, t) + down[1] * smooth(1 - 2.4 / len, 1, t)) : sin(clamp(t) * PI) * .22, k = max(3, Math.round(len / 2.4)); deck(P, R, len, w, Y, pier ? GREY : HUE.oak); const open = down.map(d => pier && d ? min(2, k >> 1) : 0), free = open.map(n => n && min(n + 1, k >> 1));
   const G = pair('#d3a47c', '#7d5a62'); for (const s of [-1, 1]) {
     { const z0 = -len / 2 + down[0] * 2.7, z1 = len / 2 - down[1] * 2.7, q = max(3, len / 3 | 0); P.tube(Array.from({ length: q }, (_, i) => { const z = lerp(z0, z1, i / (q - 1)); return [s * (w - .25), Y(z / len + .5) - .19, z, .10]; }), HUE.wood, { nu: 6, nv: max(4, len / 2 | 0), rough: .1 }); }
     const P2 = []; for (let i = 0; i <= k; i++) { const t = i / k, z = (t - .5) * len, lit = pier ? i % 4 === (s > 0 ? 0 : 2) : i === 0 || i === k, h = lit ? 1.50 : (i < free[0] || i > k - free[1] ? .40 : 1.02) + R() * .10, lx = (R() - .5) * .05, lz = (R() - .5) * .07, x = s * (w + .06), T = Y(t); P2.push([x + lx * .6, T, z + lz * .6]);
@@ -56,5 +56,5 @@ export function makeBridge(style, len, w, down = [0, 0]) {
       if (pier && i % 4 === (s > 0 ? 2 : 0) && i && i < k) for (let j = 0; j < 3; j++) P.tube(Array.from({ length: 9 }, (_, q) => [x + cos(q * .785) * .115, T + .30 + j * .05 + .008 * sin(q + j), z + sin(q * .785) * .115, .024]), HUE.straw, { nu: 4, nv: 10, cap: false }); if (i % 2 && !lit) P.tube([[x, T - .15, z, .05], [s * (w - .62), -1.15, z, .045]], HUE.wood, { nu: 5, nv: 1, cap: false }); }
     /* where a pier comes ashore there is no rail: one steps off to either side. A rail runs from post to post and stops at a post */
     for (const [h, r] of [[.90, .046], [.50, .032]]) for (let i = 0; i < k; i++) { if (i < free[0] || i >= k - free[1]) { R(); R(); R(); continue; } const a = P2[i], b = P2[i + 1], g = tone(G, .92 + R() * .2); P.tube([[a[0] - s * .10, a[1] + h + (R() - .5) * .03, a[2] - .14, r * .92], [(a[0] + b[0]) / 2 - s * .10, (a[1] + b[1]) / 2 + h - .012, (a[2] + b[2]) / 2, r * 1.04], [b[0] - s * .10, b[1] + h + (R() - .5) * .03, b[2] + .14, r * .88]], (u, v) => tone(g, .92 + .16 * nz(u * 4, v * 5 + i)), { nu: 6, nv: 3, end: HUE.cut, rough: .1 }); if (h > .6) P.tube(Array.from({ length: 6 }, (_, q) => { const e = q * 1.2566; return [a[0] - s * .035 + cos(e) * .13, a[1] + h + .05 * sin(e * 2), a[2] + sin(e) * .115, .017]; }), HUE.straw, { nu: 3, nv: 9, cap: false }); } }
-  return { geo: P.geo(1), li, Y, open: free.map(n => n * len / k) };
+  return { geo: P.geo(1), li, Y, open: open.map(n => n * len / k) };
 }
