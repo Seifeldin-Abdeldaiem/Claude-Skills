@@ -1,4 +1,5 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
+import { lite } from './speed.js';
 import { stall } from './stallwares.js';
 import { boat, floatLantern } from './waterwares.js';
 import * as SW from './streetwares.js';
@@ -112,7 +113,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
-  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', SW.well()); kind('planter', SW.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', SW.bed()); kind('box', SW.letterBox());
+  HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', SW.well()); kind('planter', SW.planter()); for (const [k, i] of [['kerb', 0], ['kerbB', 1]]) { const g = quay(i); g.userData.far = lite(g, .4, 1); kind(k, g); } kind('bed', SW.bed()); kind('box', SW.letterBox());
   kind('toro', SW.stoneLamp()); kind('andon', SW.andon()); kind('lamp', SW.lampPost(), solidM, { tinted: true }); kind('torii', SW.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
   for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', SW.signBoard()); kind('anvil', SW.anvil()); kind('workbench', SW.workbench());
