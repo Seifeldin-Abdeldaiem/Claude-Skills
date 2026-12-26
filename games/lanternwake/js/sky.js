@@ -16,8 +16,8 @@ const DAY = { top: [.10, .30, .74], hor: [.50, .72, .90], sun: [1, .90, .74], li
 const PHASE = [
   [0, { ...DAY, top: [.13, .32, .70], hor: [.70, .72, .70], sun: [1, .80, .54], li: 4.5, amb: [.18, .21, .27], hemi: 1.05 }],
   [.9, DAY], [4.2, DAY],
-  [5.2, { ...DAY, top: [.14, .26, .60], hor: [.95, .58, .30], sun: [1, .60, .24], li: 7.4, amb: [.140, .170, .285], sky: [.50, .60, 1.0], gnd: [.44, .34, .24], hemi: 1.05 }],
-  [5.8, { ...DAY, top: [.13, .15, .38], hor: [.92, .36, .16], sun: [1, .42, .16], li: 6.0, amb: [.14, .125, .18], sky: [.72, .56, .74], gnd: [.36, .24, .16], hemi: .85, star: .04, day: .72, lit: .22 }],
+  [5.2, { ...DAY, top: [.14, .26, .60], hor: [.95, .58, .30], sun: [1, .60, .24], li: 7.4, amb: [.140, .170, .285], sky: [.50, .60, 1.0], gnd: [.44, .34, .24], hemi: 1.05, lit: .42 }],
+  [5.8, { ...DAY, top: [.13, .15, .38], hor: [.92, .36, .16], sun: [1, .42, .16], li: 6.0, amb: [.14, .125, .18], sky: [.72, .56, .74], gnd: [.36, .24, .16], hemi: .85, star: .04, day: .72, lit: .86 }],
   [6.4, { ...DARK, top: [.045, .06, .17], hor: [.24, .10, .13], sun: [1, .46, .34], li: .5, amb: [.060, .064, .092], hemi: .74, star: .4, day: .10, lit: .94 }],
   [6.5, { ...DARK, top: [.036, .05, .15], hor: [.17, .085, .115], sun: [.80, .58, .66], li: .04, amb: [.050, .060, .084], hemi: .66, star: .5, day: .05, lit: 1 }],
   [7, DARK], [10.7, DARK],
@@ -31,7 +31,7 @@ const tmpV = new THREE.Vector3();
 const SUNRISE = 11, SUNSET = 6.5, UP = new THREE.Vector3(0, 1, 0);
 function lightDir(h, out) {
   if (h > SUNSET && h < SUNRISE) { const a = 3.46 + (h - 8.75) * .10; return out.set(Math.cos(a) * .775, .632, Math.sin(a) * .775); }
-  const u = ((h >= SUNRISE ? h - 12 : h) + 1) / 7.5, t = .40 + u * 2.30, a = -.42, s = Math.sin(t), c = Math.cos(t), low = h < SUNSET ? smooth(3.7, 5.5, h) * .76 : 0; /* towards evening it sinks fast, and shadows reach across the road */ return out.set(Math.cos(a) * c + .22 * s, .90 * s * (1 - low), Math.sin(a) * c + .38 * s).normalize();
+  const u = ((h >= SUNRISE ? h - 12 : h) + 1) / 7.5, t = .40 + u * 2.30, a = -.42 + .97 * smooth(1.2, 5.2, h < SUNRISE ? h : 0), /* it goes down over the open country, not over the roofs of the town */ s = Math.sin(t), c = Math.cos(t), low = h < SUNSET ? smooth(3.7, 5.5, h) * .82 : 0; /* towards evening it sinks fast, and shadows reach across the road */ return out.set(Math.cos(a) * c + .22 * s, .90 * s * (1 - low), Math.sin(a) * c + .38 * s).normalize();
 }
 /* materials that read the lantern field by themselves follow the lanterns as well */
 function dimmable(m) { const u = m.uniforms; if (!u?.uLFA || u.uLit) return; let hit = false; for (const k of ['vertexShader', 'fragmentShader']) { const s = m[k].replace(/texture2D\(uLFA,([^()]*)\)\.rgb/g, '(texture2D(uLFA,$1).rgb*uLit)'); if (s !== m[k]) { hit = true; m[k] = (/^\s*precision/.test(s) ? s.replace(';', '; uniform float uLit;') : 'uniform float uLit; ' + s); } } if (hit) { u.uLit = U.uLit; m.needsUpdate = true; } }
@@ -91,7 +91,7 @@ export class Sky {
     if ((this.left -= dt) < 0) { const o = NEXT[this.kind]; this.set(o[Math.random() * o.length | 0]); this.changed = true; }
     const W = WEATHER[this.kind], p = this.p, k = 1 - Math.exp(-dt * .28); for (const q in p) if (typeof p[q] === 'number') p[q] += (W[q] - p[q]) * k;
     this.wet += ((this.wetNow ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * (this.wetNow ? .16 : .035))); this.snow += ((this.kind === 'snow' ? 1 : 0) - this.snow) * (1 - Math.exp(-dt * (this.kind === 'snow' ? .07 : .06)));
-    { const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)); this.day = lerp(a.day, b.day, t); this.lit = lerp(a.lit, b.lit, t); if (h > 4.9 && h < 7) this.lit = Math.max(this.lit, smooth(4.95, 5.3, h) * .66 + smooth(5.3, 5.9, h) * .24); }
+    { const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)); this.day = lerp(a.day, b.day, t); this.lit = lerp(a.lit, b.lit, t); }
     if (!surface) { within(U.uCave.value > .5 && U.uCave.value < .6 ? 'wood' : U.uCave.value > .5 && U.uCave.value < .9 ? 'room' : 'cave'); U.uDay.value = 0; U.uLit.value = 1; U.uCld.value = 0; return; } const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)), mix = (x, y) => x.map((v, j) => lerp(v, y[j], t)), L = p.li;
     if (this.kind === 'storm' && p.rain > .6 && (this.boltT -= dt) < 0) { this.boltT = 5 + Math.random() * 9; this.flash = 1; const d = .5 + Math.random() * 2; if (surface) { this.audio.thunder(d); onThunder?.(d); } }
     this.flash = Math.max(0, this.flash - dt * 2.4); const fl = this.flash > 0 ? this.flash * (.55 + .45 * Math.sin(this.flash * 40)) : 0;

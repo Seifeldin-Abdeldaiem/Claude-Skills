@@ -149,13 +149,16 @@ export class MB {
 
 /* Instanced props, split into map chunks so off-screen ones are culled. */
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+/* One wind has blown over the island for years: what stands outdoors leans with it, more in some places than in others, and never by quite the same amount */
+const LEAN = { lamp: .055, toro: .03, fence: .06, ropepost: .10, reed: .16, fern: .12, flower: .12, bush: .07, azalea: .07, sakura: .075, maple: .075, oak: .06, gold: .07, pine: .035, bamboo: .10, mile: .06 }, WIND = [.856, .518], AX = new THREE.Vector3(WIND[1], 0, -WIND[0]), TILT = new THREE.Quaternion();
+const lean = (name, x, z, q) => { const l = LEAN[name.replace(/\d+$/, '')]; if (l) q.premultiply(TILT.setFromAxisAngle(AX, l * (.2 + 1.5 * noise(x * .05, z * .05) + 1.7 * (noise(x * 3.7, z * 3.7) - .5)))); return q; };
 export class Batcher {
   constructor(chunk = 24) { this.chunk = chunk; this.kinds = {}; this.items = new Map(); }
   kind(name, meshes, o = {}) { this.kinds[name] = { meshes, o }; }
   add(name, x, y, z, s = 1, ry = 0, color = null, rx = 0, rz = 0) {
     const key = `${name}|${Math.floor(x / this.chunk)}|${Math.floor(z / this.chunk)}`;
     let list = this.items.get(key); if (!list) this.items.set(key, list = []);
-    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')),
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), rx || rz ? new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')) : lean(name, x, z, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0))),
       typeof s === 'number' ? new THREE.Vector3(s, s, s) : new THREE.Vector3(...s));
     const h = { name, m, color, meshes: null, i: list.length }; list.push(h); return h;
   }
