@@ -14,16 +14,17 @@ const off = ([a, b, c, d], x, z) => { const u = c - a, v = d - b, t = Math.max(0
 export const low = (x, z) => { for (const w of WAYS) if (!w[5] && off(w, x, z) < w[4] - .5 + .5 * Math.sin(x * 1.3 + z * .9)) return true; return false; };
 
 /* kind, x, z, size, turn, how far it is sunk, how high for its size */
-const STONES = [
+const DRY = [.80, .86, 1.06], WET = [.60, .68, .92], STONES = [
   /* the elders' way ends at a lamp between two stones */ ['bluff1', -227.4, -77.2, 1.5, .4, 0, 1], ['bluff2', -223.2, -81.6, 1.2, 2, 0, .9],
-  /* the Long White Fall comes down between buttresses, over stones, not down a wall */ ['rib0', -54.0, -181.6, 1.35, .15, -.6, 1.15], ['rib1', -36.6, -181.4, 1.4, -.2, -.6, 1.2], ['rib2', -47.95, -182.0, .50, .05, -.4, 1.7], ['rib0', -42.95, -182.0, .52, -.1, -.4, 1.5], ['rib1', -53.2, -184.6, 1.1, 0, -3, 1.2], ['rib2', -38.2, -184.6, 1.1, .1, -3, 1.2], ['rib2', -29.6, -181.8, 1.1, -.1, -.6, 1.0], ['rib0', -31.4, -184.8, 1.0, .1, -3, 1.2],
-  ['bluff0', -47.9, -178.4, 1.7, .6, .75, .9], ['bluff1', -43.0, -178.6, 1.5, 2.2, .75, 1], ['bluff2', -51.4, -177.2, 1.9, 1.1, .6, .8], ['bluff0', -39.6, -177.6, 1.8, 3, .4, .9], ['bluff2', -45.0, -175.6, .9, .3, 1.0, .8],
-  /* the edge of the terrace beside the long stairs */ ['bluff0', 17.3, -167.4, 1.7, .8, -.5, .85], ['rock0', 16.6, -168.7, .7, 2, .1, .9], ['bluff2', 17.7, -165.5, 1.35, 1.4, -.1, 1],
+  /* the Long White Fall comes down between buttresses that stand on the ground and climb the wall; near the water the stone is dark and wet */ ['rib0', -54.6, -181.9, 1.55, .28, -.8, 1.55, DRY], ['rib1', -36.4, -182.0, 1.25, -.34, -.8, 1.35, DRY], ['rib2', -47.95, -182.3, .58, .05, -.6, 2.5, WET], ['rib0', -42.9, -182.4, .46, -.2, -.5, 1.8, WET], ['rib2', -29.2, -181.7, .85, .3, -.6, .9, DRY], ['rib1', -51.6, -181.6, .62, -.4, -.5, 1.0, WET],
+  ['bluff0', -47.9, -178.4, 1.7, .6, .75, .9], ['bluff1', -43.0, -178.6, 1.2, 2.2, .75, 1], ['bluff2', -51.4, -177.2, 2.0, 1.1, .6, .8], ['bluff0', -39.4, -177.4, 1.4, 3, .4, .9], ['bluff2', -45.0, -175.6, .9, .3, 1.0, .8],
+  /* one great stone bedded in the terrace beside the long stairs, a small one at its foot */ ['bluff1', 18.3, -166.0, 2.1, .5, -.55, .8], ['bluff2', 16.9, -167.4, .75, 1.4, -.55, .8],
+  /* trees climb the wall behind the elders */ ['pine0', -229.4, -83.2, 1.6, .3, -.5, 1.1], ['pine1', -232.2, -79.4, 1.4, 1.4, -.6, 1.2], ['oak0', -233.0, -75.4, 1.3, 2.2, -.8, 1], ['pine0', -226.6, -86.4, 1.5, 2.9, -.9, 1.1], ['oak1', -230.4, -86.0, 1.4, .9, -1, 1], ['pine1', -235.0, -78.6, 1.7, 4, -1, 1.1], ['oak2', -222.6, -87.4, 1.3, 5, -.8, 1], ['bush0', -228.2, -80.8, 1.6, 0, -.2, 1], ['bush1', -230.8, -77.2, 1.7, 2, -.3, 1], ['bush2', -225.8, -83.6, 1.6, 4, -.2, 1], ['fern0', -227.0, -79.4, 1.5, 1, 0, 1], ['fern1', -224.6, -82.2, 1.5, 3, 0, 1],
   /* firs before the white wall behind the hut */ ['pine0', -29.6, -203.8, 1.25, .4, -.1, 1], ['pine1', -27.6, -206.6, .8, 2, -.1, 1], ['pine0', -31.6, -205.6, 1.4, 4, -.3, 1.05],
 ];
-const LAMPS = [[-224.6, -79.4], [-202.8, 60.8]];
+const LAMPS = [[-224.6, -79.4], [-202.8, 60.8], [17.9, -169.2]];
 
-export function glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H }) {
+export function glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights }) {
   const lie = (x, z) => { let y = 99; for (const w of DUG) { const d = off(w, x, z); if (d > w[4] + 5) continue; const u = w[2] - w[0], v = w[3] - w[1], t = Math.max(0, Math.min(1, ((x - w[0]) * u + (z - w[1]) * v) / (u * u + v * v))); y = Math.min(y, w[5] + (w[6] - w[5]) * t + 7 * smooth(w[4], w[4] + 5, d)); } return y; };
   for (const list of B.items.values()) for (const h of list) { const e = h.m.elements, y = lie(e[12], e[14]); if (y < 90) { const g = hAt(e[12], e[14]); if (g > y) e[13] += y - g; } }
   for (const w of DUG) for (let j = Math.floor((Math.min(w[1], w[3]) - 11 + H) * 2); j <= (Math.max(w[1], w[3]) + 11 + H) * 2; j++) for (let i = Math.floor((Math.min(w[0], w[2]) - 11 + H) * 2); i <= (Math.max(w[0], w[2]) + 11 + H) * 2; i++) { const x = i / 2 - H, z = j / 2 - H, t = get(x, z), q = j * HN + i; if (t !== T.wood && HG[q] > (t === T.water || t === T.road ? 1.15 : .55)) HG[q] = Math.min(HG[q], lie(x, z)); }
@@ -33,6 +34,8 @@ export function glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, s
   for (const list of B.items.values()) for (let i = list.length - 1; i >= 0; i--) { const h = list[i], e = h.m.elements, x = e[12], z = e[14], spare = chip.has(h) && !held.has(h); if (!spare && !SOWN.test(h.name)) continue; const big = BIG.test(h.name), r = big ? /^(rib|bluff|heap|face|wall|sleeper|ledges|crag)/.test(h.name) ? Math.hypot(e[0], e[2]) * .6 : .9 : .2; if (!spare && !WAYS.some(w => off(w, x, z) < w[4] + r)) continue; list.splice(i, 1);
     for (let k = nodes.length - 1; k >= 0; k--) if (nodes[k].handles.includes(h)) nodes.splice(k, 1);
     if (big || spare) { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const s = shapes.get((Math.floor(x / 4) + a) * 1000 + Math.floor(z / 4) + b); if (s) for (let q = s.length - 1; q >= 0; q--) if (Math.abs(s[q].x - x) < .1 && Math.abs(s[q].z - z) < .1) s.splice(q, 1); solid[idx(x + a, z + b)] = own[idx(x + a, z + b)]; } } }
-  for (const [k, x, z, s, ry, dy, sy] of STONES) { B.add(k, x, hAt(x, z) + dy, z, [s, s * sy, s], ry, k.startsWith('rib') ? [.90, 1, 1.12] : null); if (s > .8 && z > -180 && dy < .3) { block(x, z, s, s, s * .6); shade(x, z, s * 1.2, s, .8); } }
+  for (const [k, x, z, s, ry, dy, sy, c] of STONES) { B.add(k, x, hAt(x, z) + dy, z, [s, s * sy, s], ry, c || null); if (s > .8 && z > -180 && dy < .3) { block(x, z, s, s, s * .6); shade(x, z, s * 1.2, s, .8); } }
+  /* a stone lantern stood right before the lens where the road to the Hollow leaves the fields: it goes further along, and its light with it */
+  for (const h of B.items.get('toro') || []) { const e = h.m.elements; if (Math.hypot(e[12] - 110, e[14] + 28.3) > .8) continue; const [x, z] = [108.4, -39.6], ox = e[12], oz = e[14]; for (const l of lights) if (Math.hypot(l.x - ox, l.z - oz) < .2) { l.x = x; l.z = z; } for (const l of shapes.values()) for (let q = l.length - 1; q >= 0; q--) if (Math.hypot(l[q].x - ox, l[q].z - oz) < .1) l.splice(q, 1); solid[idx(ox, oz)] = own[idx(ox, oz)]; e[12] = x; e[13] = hAt(x, z); e[14] = z; block(x, z, .7, .7); }
   for (const [x, z] of LAMPS) if (get(x, z) !== T.water) toro(x, z);
 }
