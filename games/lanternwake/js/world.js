@@ -11,6 +11,7 @@ import { Throng, gather, FOLK } from './throng.js';
 import { makeWater, beam } from './fx.js';
 import { Stage } from './herd.js';
 import { Mood } from './mood.js';
+import { stone as cobble } from './houses.js';
 import { Life } from './life.js';
 import { easeCells } from './step.js';
 import { buildSpots, SPOTS, clearOf, bare } from './spots.js';
@@ -85,7 +86,7 @@ export function buildWorld(gfx, extraLights) {
   /* ---- scatter helpers ---- */
   const B = new Batcher(24), solidM = surf('solid'), noCut = surf('solid', { nocut: true }), F = makeFlora(solidM, noCut), farM = surf('solid', { far: true });
   /* how far off a thing is still drawn, by kind */
-  const FAR = { flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100, vine: 60, face: 128, heap: 80, pots: 70, picnic: 70, mile: 60, pinwheels: 80 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
+  const FAR = { grit: 26, flower: 52, fern: 50, herb: 60, rice: 74, lily: 60, reed: 60, barrel: 70, crate: 70, kerb: 90, lant: 96, bush: 88, azalea: 88, redbush: 88, fence: 100, vine: 60, face: 128, heap: 80, pots: 70, picnic: 70, mile: 60, pinwheels: 80 }, DRY = new Set(['flower', 'fern', 'herb', 'rice', 'barrel', 'crate', 'fence', 'box', 'anvil', 'workbench', 'grave', 'bed', 'planter', 'sign', 'lily', 'hearth']), VARY = { oak: 1, maple: 1, gold: 1, sakura: 1, pine: 1, bamboo: 1, rock: 2 };
   const LOWS = new Set(['fern', 'flower', 'grass', 'reed', 'lily', 'rice', 'herb', 'vine']);
   for (const [k, vars] of Object.entries(F)) if (Array.isArray(vars)) vars.forEach((m, i) => B.kind(k + i, m, { cast: !LOWS.has(k), shuffle: k === 'grass', layer: k === 'grass' ? 1 : 0, vary: VARY[k], tinted: k !== 'rock' }));
   const kind = (n, geo, m = solidM, o) => B.kind(n, [[geo, m]], o);
@@ -249,6 +250,9 @@ export function buildWorld(gfx, extraLights) {
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const x = i - H + .5, z = j - H + .5; if (landAt(x, z) !== 'old') continue; const sl = slope(x, z), t = tile[j * N + i]; if (sl > .8 && clearOf(x, z) && t !== T.road && t !== T.wood && t !== T.paving && hAt(x, z) > .6 && R() < .34) rockAt(x + R() - .5, z + R() - .5, .55 + R() * .75, .9 + R() * .5, 0); else if (t === T.water && hAt(x, z) > -.7 && R() < .10) rockAt(x, z, .35 + R() * .5, .9, 0); else if (t === T.sand && R() < .03) rockAt(x, z, .25 + R() * .6, .8, 0); else if ((t === T.grass || t === T.forest) && hAt(x, z) < .8 && Math.abs(x - riverX(z)) < 6 && R() < .5) plant('reed', x, z, .7 + R() * .5); }
   for (let k = 0; k < 2600; k++) { const x = (R() - .5) * N0 * .9, z = (R() - .5) * N0 * .9; if (landAt(x, z) !== 'old' || !free(x, z, 0) || !wild(x, z)) continue; const fo = get(x, z) === T.forest; if (k % 2 && (fo || R() < .3)) node('herb', x, z, [B.add('herb0', x, hAt(x, z), z, 1 + R() * .4, R() * 6)], 1.5); }
   for (let i = 0; i < 90; i++) { const x = (R() - .5) * 190, z = (R() - .5) * 180; if (landAt(x, z) === 'old' && free(x, z, 1) && wild(x, z) && roadDist(x, z) > 3) node('stone', x, z, [rockAt(x, z, .8 + R() * .5, .9)], 2.2); }
+  /* small stones that feet have pushed to the edge of the road: a few together, then none */
+  { const Z = rng(4417), m = new MB(77); cobble(m, 0, 0, 0, [1, .62, .9], 3, 0, undefined, 0); B.kind('grit', [[m.geo(), solidM]], { cast: false, tinted: true });
+    for (let i = 0; i < 26000; i++) { const x = (Z() - .5) * N * .94, z = (Z() - .5) * N * .94, r = roadDist(x, z); if (r > 2 || r < .5) continue; if (noise(x * .45 + 70, z * .45) < .54 || solid[idx(x, z)] || get(x, z) === T.water || get(x, z) === T.wood || get(x, z) === T.paving) continue; for (let k = 0; k < 3; k++) { const s = .03 + Z() * Z() * .085, a = x + (Z() - .5) * .7, b = z + (Z() - .5) * .7, c = .85 + Z() * .3; B.add('grit', a, hAt(a, b) + s * .15, b, s, Z() * 6.28, [c, c, c]); } } }
   block(WOOD.x + .7, WOOD.z, 1.3, 4.2); block(CART.x, CART.z, 2.1, .9);
 
   /* ---- ground cover ---- */
