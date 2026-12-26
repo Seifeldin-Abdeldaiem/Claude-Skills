@@ -447,7 +447,7 @@ function interaction() {
   }
   const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
   if (tree) return [document.body.classList.contains('touch') ? ic('axe') + 'Chop wood: tap the axe first' : ic('axe') + 'Take the axe to chop wood', () => ui.nudge('axe'), false, document.body.classList.contains('touch') ? '' : '2'];
-  if (atHome) return ['Build on your land', () => build.toggle(true)];
+  if (atHome && S.intro > 2) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
 }

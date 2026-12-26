@@ -45,12 +45,13 @@ function panes(w, d) {
   const side = (w - 1.7) / 2; for (const s of [-1, 1]) { at(s * (.85 + side / 2), d / 2, Math.PI); wall(side, () => true); } at(0, d / 2, Math.PI); quad(0, 1.05, -.34, 3.4, 2.7);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
+const mid = (x, y, t) => x + (y - x) * t;
 export function initOutlook(sky) {
   const L = Array.from({ length: 10 }, () => new THREE.Vector4()), u = { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uK: { value: new THREE.Vector4() }, uTime: U.uTime, uRain: { value: 0 }, uL: { value: L } };
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS })); mesh.frustumCulled = false; let key = '';
   return {
     mesh, u,
     set(w, d) { const k = w + ',' + d; if (k === key) return; key = k; mesh.geometry.dispose(); mesh.geometry = panes(w, d); const z = d / 2; [[-1.9, z + 3], [2.1, z + 6.5], [-1.6, z + 11], [2.6, z + 17], [-1.5, z + 25], [-w / 2 - 6, -2.5], [w / 2 + 6.5, 1.5], [-2.5, -z - 6], [3.8, -z - 9], [w / 2 + 11, -5]].forEach(([x, q], i) => L[i].set(x, 1.95 + (i % 3) * .12, q, 0)); },
-    tick() { const h = sky.hour; let i = 0; while (i < KEYS.length - 2 && h > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1]; let t = (h - a[0]) / (b[0] - a[0]); t = t < 0 ? 0 : t > 1 ? 1 : t; const f = (x, y) => x + (y - x) * t; u.uTop.value.setRGB(f(a[1][0], b[1][0]), f(a[1][1], b[1][1]), f(a[1][2], b[1][2])); u.uHor.value.setRGB(f(a[2][0], b[2][0]), f(a[2][1], b[2][1]), f(a[2][2], b[2][2])); u.uK.value.set(f(a[3], b[3]), f(a[4], b[4]), f(a[5], b[5]), 0); u.uRain.value += ((sky.kind === 'rain' || sky.kind === 'storm' ? 1 : 0) - u.uRain.value) * .1; },
+    tick() { const h = sky.hour; let i = 0; while (i < KEYS.length - 2 && h > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1]; let t = (h - a[0]) / (b[0] - a[0]); t = t < 0 ? 0 : t > 1 ? 1 : t; u.uTop.value.setRGB(mid(a[1][0], b[1][0], t), mid(a[1][1], b[1][1], t), mid(a[1][2], b[1][2], t)); u.uHor.value.setRGB(mid(a[2][0], b[2][0], t), mid(a[2][1], b[2][1], t), mid(a[2][2], b[2][2], t)); u.uK.value.set(mid(a[3], b[3], t), mid(a[4], b[4], t), mid(a[5], b[5], t), 0); u.uRain.value += ((sky.kind === 'rain' || sky.kind === 'storm' ? 1 : 0) - u.uRain.value) * .1; },
   };
 }
