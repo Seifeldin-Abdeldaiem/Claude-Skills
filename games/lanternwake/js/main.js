@@ -642,9 +642,10 @@ function stepInside(dt, ix, iz) {
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
 /* the height the body walks at: steps and kerbs become a slope, and a narrow gap (the edge of a bridge) is stepped over. The feet still find the real ground */
+const span = (g, x, z, dx, dz) => Math.min(Math.max(g(x + dx, z + dz), g(x + dx * 2, z + dz * 2)), Math.max(g(x - dx, z - dz), g(x - dx * 2, z - dz * 2)));
 function tread() {
-  const g = world.groundY, x = player.x, z = player.z, a = g(x, z); if (player.go < .05) return a; const sx = Math.sin(feel.way) * .35, sz = Math.cos(feel.way) * .35, f = g(x + sx, z + sz), F = g(x + sx * 2, z + sz * 2), b = g(x - sx, z - sz), B = g(x - sx * 2, z - sz * 2);
-  const c = Math.max(a, Math.min(Math.max(f, F), Math.max(b, B))), e = Math.max(f, Math.min(F, Math.max(a, b))), h = Math.max(b, Math.min(B, Math.max(a, f))); return a + ((c * 2 + e + h) / 4 - a) * player.go;
+  const g = world.groundY, x = player.x, z = player.z, sx = Math.sin(feel.way) * .35, sz = Math.cos(feel.way) * .35, a = Math.max(g(x, z), span(g, x, z, sx, sz), span(g, x, z, .35, 0), span(g, x, z, 0, .35)); if (player.go < .05) return a;
+  const f = Math.max(g(x + sx, z + sz), Math.min(a, g(x + sx * 2, z + sz * 2))), b = Math.max(g(x - sx, z - sz), Math.min(a, g(x - sx * 2, z - sz * 2))); return a + ((a * 2 + f + b) / 4 - a) * player.go;
 }
 const sole = (x, z) => { if (mode === 'cave') return 0; const y = world.groundY(x, z); return y < player.y - .30 ? player.y : y; };
 function step(dt) {
