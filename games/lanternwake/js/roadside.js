@@ -57,7 +57,7 @@ export function dress(K, { big, white }) {
   const put = (k, x, z, s = 1, ry = R() * 6.283, c = null, dy = 0) => B.add(name(k), x, hAt(x, z) + dy, z, s, ry, F[k] && !c ? jit() : c), snowy = (x, z) => z < -128 && white(x, z) > .4;
 
   /* ---- cliffs ---- blocks set in level courses along every steep face, highest where the face is highest */
-  const HUES = { old: [.96, 1, 1.02], oldroot: [.88, .98, .90], giants: [.82, .96, .92], vale: [.98, 1, 1], snow: [.92, 1.0, 1.14], copper: [1.72, .86, .54], coast: [1.16, 1.06, .92], plain: [1.10, 1.02, .90], reeds: [.92, .98, .88], isles: [1.12, 1.04, .94] };
+  const HUES = { old: [.92, 1, .92], oldroot: [.86, .98, .86], giants: [.82, .96, .92], vale: [.98, 1, 1], snow: [.92, 1.0, 1.14], copper: [1.72, .86, .54], coast: [1.16, 1.06, .92], plain: [1.10, 1.02, .90], reeds: [.92, .98, .88], isles: [1.12, 1.04, .94] };
   const cells = []; for (let j = 5; j < N - 5; j++) for (let i = 5; i < N - 5; i++) { const x = i - H + .5, z = j - H + .5; if (Math.abs(x + 2) < 56 && Math.abs(z) < 50) continue; if (slope(x, z) > .92) cells.push(j * N + i); }
   for (let i = cells.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0, t = cells[i]; cells[i] = cells[j]; cells[j] = t; }
   const g0 = (x, z) => noise(x * .16 + 5, z * .16) > .5, grid = new Map(), G = 4, gk = (x, z) => Math.floor(x / G) * 4096 + Math.floor(z / G);
