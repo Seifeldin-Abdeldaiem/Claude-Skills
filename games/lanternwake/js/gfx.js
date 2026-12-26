@@ -42,7 +42,8 @@ float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 vec2 mapUV(vec2 xz){ return xz/uSize+.5; }
 void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.2,2.0,n)<.5+(ign(gl_FragCoord.xy)-.5)*.1) discard; } }
 /* whatever stands between the eye and the hero steps aside as a whole: roofs and boughs early, low things only when close */
-void cutout(){ if(uCut<=0.) return; vec3 d=uHero+vec3(0.,.15,0.)-uCamP; float L=length(d),t=dot(vW-uCamP,d)/(L*L),n=length(vW-uCamP); float k=1.-smoothstep(.75,1.15,n); if(t>0.&&t<.93){ float r=length(vW-uCamP-d*t),R=mix(.30,.92,t)*(1.-smoothstep(.86,.93,t)); k=max(k,(1.-smoothstep(R*.72,R+.02,r))*step(uHero.y-.95,vW.y)); } if(k>.5+(vt(vW.xz*2.3+vW.y*1.9)-.5)*.30+(ign(gl_FragCoord.xy)-.5)*.08) discard; }
+/* a lamp is small and lovely: it is never cut in half */
+void cutout(float lamp){ if(uCut<=0.) return; vec3 d=uHero+vec3(0.,.15,0.)-uCamP; float L=length(d),t=dot(vW-uCamP,d)/(L*L),n=length(vW-uCamP); float k=1.-smoothstep(.75,1.15,n); if(t>0.&&t<.93&&lamp<.05){ float r=length(vW-uCamP-d*t),R=mix(.30,.92,t)*(1.-smoothstep(.86,.93,t)); k=max(k,(1.-smoothstep(R*.72,R+.02,r))*step(uHero.y-.95,vW.y)); } if(k>.5+(vt(vW.xz*2.3+vW.y*1.9)-.5)*.30+(ign(gl_FragCoord.xy)-.5)*.08) discard; }
 `;
 /* Characters are posed in the vertex shader. aAnim = walk phase, stride, right arm, flash. aPose = head yaw, head pitch, left arm, mouth.
    Parts: 1,2 feet · 3 left arm · 4 right arm · 5 head · 6 eyes · 7 ears · 8 tail · 9 loose cloth · 10 mouth */
