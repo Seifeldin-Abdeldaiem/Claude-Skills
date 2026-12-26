@@ -659,7 +659,7 @@ const drawMap = (c, full) => maps.draw(c, full);
 /* ---------- loop ---------- */
 const camPos = new THREE.Vector3(), camAt = new THREE.Vector3(), goal = new THREE.Vector3(), look = new THREE.Vector3();
 /* pull the camera in when a wall or slope stands between it and the hero */
-function clearDist(x, y, z, dx, dy, dz, d) { if (level?.woody) return d; const W0 = mode === 'cave' ? (a, b, h) => h < 3.4 && !level.walkable(a, b) : world.wall; for (let t = .8; t < d + .3; t += .3) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.1, t - .55); return d; }
+function clearDist(x, y, z, dx, dy, dz, d) { if (level?.woody && level.lair) { /* a hall with trees for walls: the lens may stand between the first trunks, not in the crowns behind them */ let q = 0; for (let t = .8; t < d; t += .3) if (!level.walkable(x + dx * t, z + dz * t)) { if ((q += .3) > 1.1) return Math.max(3.2, t - .9); } else q = 0; return d; } if (level?.woody) return d; const top = level?.lair ? 4.6 : 3.4, W0 = mode === 'cave' ? (a, b, h) => h < top && !level.walkable(a, b) : world.wall; for (let t = .8; t < d + .3; t += .3) if (W0(x + dx * t, z + dz * t, y + dy * t)) return Math.max(2.1, t - .55); return d; }
 const tgt = new THREE.Vector3(); let talkSide = 1;
 const LEAN = [[1.0, .2, .65], [1.9, .8, .56], [2.6, 1.8, .5], [1.5, 3.2, .7], [2.2, 4.6, .6]]; /* where a bank would crowd the picture: metres aside, metres ahead, how much below the lens it has to stay */
 /* towers and mills: where, and how high above their foot they end */
