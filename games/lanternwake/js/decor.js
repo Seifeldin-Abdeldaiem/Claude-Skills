@@ -56,19 +56,4 @@ export function cosiness(r) { const n = {}; let s = WALLS[r.wall].cosy + FLOORS[
 export const cosyStars = s => Math.min(5, Math.floor(s / 14));
 
 /* the shell: floor, walls with shoji windows, beams and ceiling. Front and ceiling are separate so the decorating view can hide them */
-export function shell(o) {
-  const { w, d, h = 3.3, door = 0 } = o, WL = WALLS[o.wall], FL = FLOORS[o.floor], fl = new MB(1), back = new MB(2), front = new MB(3), top = new MB(4), R = fl.R, wd = C(WL.w);
-  if (FL.k === 'plank') { const pw = .24; for (let x = -w / 2 + pw / 2; x < w / 2; x += pw) for (let z = -d / 2 - R() * 1.6; z < d / 2;) { const l = 1.8 + R() * 1.6, a = Math.max(z, -d / 2), b = Math.min(z + l, d / 2); if (b > a) fl.box(x, -.05, (a + b) / 2, pw - .008, .1, b - a - .008, FL.c); z += l; } }
-  else if (FL.k === 'tatami') { for (let i = 0, x = -w / 2; x < w / 2 - .01; x += 2, i++) for (let j = 0, z = -d / 2; z < d / 2 - .01; z += 1, j++) { const o2 = i % 2 ? 0 : 0, tw = Math.min(2, w / 2 - x), td = Math.min(1, d / 2 - z); void o2; fl.box(x + tw / 2, -.05, z + td / 2, tw - .01, .1, td - .01, tint(C(FL.c), .86 + ((i + j) % 2) * .14 + R() * .08), L.knit); for (const s of [-1, 1]) fl.box(x + tw / 2, .001, z + td / 2 + s * (td / 2 - .035), tw - .01, .01, .06, 0x2f4a3a, L.star); } }
-  else for (let z = -d / 2, j = 0; z < d / 2 - .01; z += .8, j++) for (let x = -w / 2 - (j % 2) * .5; x < w / 2 - .01; x += 1) { const a = Math.max(x, -w / 2), b = Math.min(x + 1, w / 2), td = Math.min(.8, d / 2 - z); if (b - a > .05) fl.box((a + b) / 2, -.05, z + td / 2, b - a - .02, .1, td - .02, tint(C(FL.c), .75 + R() * .4), L.rock); }
-  const wall = (m, W, win) => {                       // local: x along the wall, +z into the room
-    m.box(0, h / 2, -.06, W, h, .1, C(WL.c), WL.l, { ao: .8 }); m.box(0, .45, .01, W, .9, .06, tint(wd, 1.1)); for (let x = -W / 2 + .16; x < W / 2; x += .32) m.box(x, .45, .045, .025, .86, .02, tint(wd, .6));
-    m.box(0, .92, .04, W, .09, .12, wd); m.box(0, .06, .04, W, .12, .1, tint(wd, .7)); m.box(0, h - .12, .05, W, .22, .16, wd); const n = Math.max(2, Math.round(W / 2.3)); for (let i = 0; i <= n; i++) m.box(-W / 2 + i * W / n, h / 2, .05, .16, h, .18, wd);
-    for (let i = 0; i < n; i++) if (win(i, n)) { const x = -W / 2 + (i + .5) * W / n, ww = Math.min(1.5, W / n - .4); m.box(x, 1.72, .0, ww + .14, 1.24, .08, wd); m.grid(2, 2, (u, v) => [x + (u - .5) * ww, 1.72 + (v - .5) * 1.1, .05, u, v, .75 + .3 * v], C(0x3c74a6), L.plain, { e: .62 }); for (let k = 0; k <= 4; k++) m.box(x + (k / 4 - .5) * ww, 1.72, .065, .026, 1.1, .03, tint(wd, .8)); for (let k = 0; k <= 4; k++) m.box(x, 1.72 + (k / 4 - .5) * 1.1, .065, ww, .026, .03, tint(wd, .8)); }
-  };
-  back.push(0, 0, -d / 2); wall(back, w, o.windows || ((i, n) => i !== n >> 1)); back.pop(); back.push(-w / 2, 0, 0, Math.PI / 2); wall(back, d, i => i % 2 === 0); back.pop(); back.push(w / 2, 0, 0, -Math.PI / 2); wall(back, d, i => i % 2 === 1); back.pop();
-  /* entrance: split curtain over a lit doorway */
-  const dw = 1.7, side = (w - dw) / 2; for (const s of [-1, 1]) { front.push(s * (dw / 2 + side / 2) + 0, 0, d / 2, Math.PI); wall(front, side, () => true); front.pop(); } front.push(door, 0, d / 2, Math.PI); front.box(0, h - .45, .02, dw + .2, .9, .16, C(WL.c), WL.l); front.box(0, h - .92, .05, dw + .2, .12, .2, wd); front.grid(2, 2, (u, v) => [(u - .5) * dw, v * (h - .9), -.35, u, v, .4 + v * .4], C(0x2f5f94), L.plain, { e: .5 }); for (let k = 0; k < 4; k++) front.grid(5, 7, (u, v) => [(k - 1.5 + (u - .5) * .94) * dw / 4, h - 1.0 - v * .85, .09 + Math.sin(u * 6 + k) * .02 + v * .03, u * .5 + k * .5, v, 1 - v * .12], C(o.noren || 0x9c2f28), L.wave, { flip: true }); front.box(0, .03, .25, dw, .06, .5, tint(wd, .8)); front.pop();
-  for (let x = -w / 2 + .3; x < w / 2; x += .6) top.box(x, h + .05, 0, .58, .06, d, tint(wd, .55)); for (let z = -d / 2 + 1; z < d / 2; z += 1.8) top.box(0, h - .06, z, w, .24, .22, tint(wd, .9)); top.box(0, h - .28, 0, .26, .26, d, tint(wd, .8));
-  return { fl: fl.geo(), back: back.geo(), front: front.geo(), top: top.geo() };
-}
+export { shellOf as shell } from './roomwares.js';
