@@ -119,7 +119,7 @@ export function surf(mode, o = {}) {
  if(abs(uKick.z)+abs(uKick.w)>.0002&&distance(io.xz,uKick.xy)<.12){ mat3 im=mat3(instanceMatrix); vec3 kp=im*transformed; float ka=length(uKick.zw)*(1.+${leaf ? '.35*aux.z' : '0.'}); vec2 kd=normalize(uKick.zw); float kh=dot(kp.xz,kd); vec3 kq=kp; kq.xz+=kd*(kh*(cos(ka)-1.)+kp.y*sin(ka)); kq.y=kp.y*cos(ka)-kh*sin(ka); transformed+=(kq-kp)*im/dot(im[0],im[0]); }
 #endif
 ` : ''}
-      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<2.05) transformed*=0.;\n#endif\n' : ''}`)
+      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<2.75) transformed*=0.;\n#endif\n' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp=vec4(transformed,1.);
       #ifdef USE_INSTANCING
