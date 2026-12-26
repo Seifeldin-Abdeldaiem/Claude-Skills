@@ -114,7 +114,7 @@ export function buildWorld(gfx, extraLights) {
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
   HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', SW.well()); kind('planter', SW.planter()); for (const [k, i] of [['kerb', 0], ['kerbB', 1]]) { const g = quay(i); g.userData.far = lite(g, .4, 1); kind(k, g); } kind('bed', SW.bed()); kind('box', SW.letterBox());
-  kind('toro', SW.stoneLamp()); kind('andon', SW.andon()); kind('lamp', SW.lampPost(), solidM, { tinted: true }); kind('torii', SW.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
+  kind('toro', SW.stoneLamp(), noCut); kind('andon', SW.andon(), noCut); kind('lamp', SW.lampPost(), noCut, { tinted: true }); kind('torii', SW.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
   for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', SW.signBoard()); kind('anvil', SW.anvil()); kind('workbench', SW.workbench());
   { kind('barrel', barrel()); kind('crate', SW.crates()); kind('lant', SW.lant(), noCut, { cast: false }); }

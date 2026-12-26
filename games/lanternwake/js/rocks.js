@@ -36,10 +36,14 @@ export const bluff = k => layered(d => pen(1540 + k, (p, R) => { const hue = mix
 export const heap = k => pen(1520 + k, (p, R) => { const J = q => (R() - .5) * q; p.rock(0, .30, 0, [.86, .66, .72], 31 + k, PAL.stone, .85, .58, 3); p.rock(.95, .10, .28, [.42, .36, .46], 41 + k, PAL.stone, .5, .56, 2); p.rock(-.78, .08, .52 + J(.2), [.34, .28, .32], 51 + k, PAL.stone, .4, .54, 2); });
 /* a copper outcrop: one leaning mass that the wind has cut into bands, with what fell off lying round it */
 const COPPER = [pair('#cf8053', '#6d3a4b'), pair('#e2a873', '#875063'), pair('#b86543', '#5c3047'), pair('#d9925f', '#7a4557')];
-export const ledges = k => layered(d => pen(850 + k, (p, R) => { const J = q => (R() - .5) * q, lean = (k ? 1 : -1) * .16, H = 1.5 + k * .35, n = 5 + k; let y = -.1;
-  p.rock(lean * .5, H * .42, 0, [.70, H * .52, .56], 700 + k, COPPER[0], .10, .60, d);
-  for (let i = 0; i < n; i++) { const f = i / (n - 1), h = H / n * (.8 + R() * .5), r = .80 - .38 * f + J(.12), m = i % 2 ? 4 : 3, c = COPPER[(i + k) % 4], g = R() * 6.283; for (let q = 0; q < m; q++) { const a = g + q / m * 6.283 + J(.7), s = r * (.52 + R() * .16); p.rock(lean * (i + 1) * .5 + Math.cos(a) * r * .46, y + h * .5 + J(.06), Math.sin(a) * r * .38, [s, h * (.60 + R() * .16), s * .84], 710 + k * 40 + i * 5 + q, tone(c, .92 + R() * .16), i === n - 1 ? .5 : .06, .54, d); } y += h * .86; }
-  for (let i = 0; i < 4; i++) { const a = i * 1.7 + k + J(.6), l = .95 + R() * .45, s = .12 + R() * .16; p.rock(Math.cos(a) * l, s * .25, Math.sin(a) * l * .9, [s, s * .75, s * .9], 760 + k * 9 + i, COPPER[i % 4], .2, .54, Math.min(d, 1)); } }));
+export const ledges = k => layered(d => pen(850 + k, (p, R) => { const J = q => (R() - .5) * q, lean = (k ? 1 : -1) * .15, H = 1.55 + k * .35; let y = -.12;
+  p.rock(lean * .4, H * .36, 0, [.42, H * .46, .36], 700 + k, tone(COPPER[2], .8), .10, .50, d);
+  /* wide shelf, narrow waist, wide shelf again: soft bands worn back, hard ones left standing out */
+  const bands = k ? [[4, .40, .86, 0], [3, .30, .62, 2], [4, .36, .82, 1], [3, .28, .52, 0], [3, .34, .66, 3], [2, .30, .40, 1]] : [[4, .42, .90, 2], [4, .30, .66, 0], [3, .40, .84, 3], [3, .28, .54, 2], [2, .36, .56, 1]];
+  bands.forEach(([m, h, r, c], i) => { const g = R() * 6.283, top = i === bands.length - 1; for (let q = 0; q < m; q++) { const a = g + q / m * 6.283 + J(.5), s = r * (.56 + R() * .20), t = .90 + R() * .20; p.rock(lean * (i + 1) * .5 + Math.cos(a) * r * .46, y + h * .5 + J(.07), Math.sin(a) * r * .40, [s, h * (.66 + R() * .16), s * (.74 + R() * .2)], 710 + k * 40 + i * 5 + q, tone(R() < .3 ? mixp(COPPER[c], COPPER[(c + 1) % 4], .5) : COPPER[c], t), top ? .7 : r > .75 ? .35 : .06, .46, d); } y += h * .88; });
+  /* a slab that has slipped and leans on the rest */
+  p.rock((k ? -1 : 1) * .82, .34, .34, [.30, .46, .22], 745 + k, tone(COPPER[1], .96), .3, .46, d);
+  for (let i = 0; i < 6; i++) { const a = i * 1.15 + k + J(.6), l = .98 + R() * .5, s = .10 + R() * .17; p.rock(Math.cos(a) * l, s * .25, Math.sin(a) * l * .9, [s, s * .72, s * .9], 760 + k * 9 + i, COPPER[i % 4], .2, .48, Math.min(d, 1)); } }));
 
 /* a rib of the mountain, about 5 m wide and 8 m high: great stones that climb and lean back with the slope, a broken top, smaller ones that have slid down at its sides */
 export const rib = k => layered(d => pen(2900 + k, (p, R) => { const hue = mixp(PAL.stone, PAL.earth, .05 + R() * .12), lean = (k % 2 ? 1 : -1) * (.10 + R() * .08); let y = -.6; const rows = [[3, 2.1], [3, 2.0], [2, 2.1], [2, 1.7], [1, 1.9]];

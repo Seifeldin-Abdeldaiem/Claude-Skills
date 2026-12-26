@@ -18,7 +18,7 @@ export function initBrawl(F) {
   const ringAt = (o, r, c, life, a = 1, y = .13) => decals.play(D.ring, o.x, o.y + y, o.z, r, c, life, 0, 0, a);
   const SHOW = {
     twins(o, k, a, c, R, at) {
-      if (k < 2) return at(a.hit[k] - .04, () => slash(o, R - .15, c, .17, k ? -1 : 1, k ? .95 : 1.05, .7));
+      if (k < 2) return at(a.hit[k] - .04, () => slash(o, R - .15, c, .17, k ? 1 : -1, k ? .95 : 1.05, .7));
       at(.07, () => { slash(o, R - .1, c, .2, 1, 1.15, .7); slash(o, R - .3, c, .2, -1, .7, .7); }); at(.19, () => slash(o, R, 0xffb890, .22, 1, .95, .7, .3)); at(.27, () => { slash(o, R + .1, c, .24, -1, .85, .7, -.3); const [x, z] = ahead(o, 1.2); decals.play(D.star, x, o.y + 1, z, 1.1, 0xfff2e4, .18, .785); });
     },
     harpoon(o, k, a, c, R, at) {
@@ -26,20 +26,20 @@ export function initBrawl(F) {
       if (k === 2) at(a.hit[2] + .16, () => { for (let i = 0; i < 5; i++) { const [x, z] = ahead(o, R - i * .75); decals.play(D.orb, x, o.y + 1.02, z, .30 - i * .03, c, .16 + i * .02, 0, 0, .6, -.8); } });
     },
     hammer(o, k, a, c, R, at) {
-      if (k < 2) { at(a.hit[k] - .06, () => slash(o, R + .25, c, .30, k ? -1 : 1, .95)); return at(a.hit[k], () => { const [x, z] = ahead(o, 1.45); decals.play(D.star, x, o.y + .95, z, 1.35, 0xffe9b0, .2, .4); decals.play(D.ring, x, o.y + .13, z, 1.9, c, .34); }); }
+      if (k < 2) { at(a.hit[k] - .06, () => slash(o, R + .25, c, .30, k ? 1 : -1, .95)); return at(a.hit[k], () => { const [x, z] = ahead(o, 1.45); decals.play(D.star, x, o.y + .95, z, 1.35, 0xffe9b0, .2, .4); decals.play(D.ring, x, o.y + .13, z, 1.9, c, .34); }); }
       at(a.hit[2], () => { const [x, z] = ahead(o, 1.5); decals.play(D.ring, x, o.y + .14, z, R * 1.42, c, .55); decals.play(D.ring, x, o.y + .15, z, R * .9, 0xfff4d8, .36); decals.play(D.star, x, o.y + .5, z, 2.1, 0xfff0c0, .22, .4); for (let i = 0; i < 7; i++) { const q = i * .898; decals.play(D.puff, x + S6(q) * 1.1, o.y + .25, z + C6(q) * 1.1, .75, 0xc8b490, .55 + i * .03, i, i * 3, .6, 1); } sparks.burst(x, o.y + .3, z, 0xffd890, 26, 6.5, .5, .16, 9); }); at(a.hit[2] + .14, () => { const [x, z] = ahead(o, 1.5); decals.play(D.ring, x, o.y + .14, z, R * 1.75, c, .6, 0, 0, .55); });
     },
     fan(o, k, a, c, R, at) {
-      if (k < 2) return at(a.hit[k] - .02, () => { slash(o, 1.5, c, .22, k ? -1 : 1, 1.0, .8); for (const q of [-.42, 0, .42]) fly.push({ k: 'gust', x: o.x, y: o.y + .8 + Math.abs(q) * .3, z: o.z, a: o.ry + q, v: 9.5, t: 0, d: (R - 1.0) / 9.5, c, r0: .7, r1: 1.7 }); });
+      if (k < 2) return at(a.hit[k] - .02, () => { slash(o, 1.5, c, .22, k ? 1 : -1, 1.0, .8); for (const q of [-.42, 0, .42]) fly.push({ k: 'gust', x: o.x, y: o.y + .8 + Math.abs(q) * .3, z: o.z, a: o.ry + q, v: 9.5, t: 0, d: (R - 1.0) / 9.5, c, r0: .7, r1: 1.7 }); });
       at(a.hit[2], () => { slash(o, 2.0, c, .26, 1, 1.0); ringAt(o, 1.8, c, .3, .7); });
     },
     bow(o, k, a, c, R, at) { at(a.hit[k], () => { const [x, z] = ahead(o, .85); decals.play(D.star, x, o.y + 1.2, z, k === 2 ? 1.1 : .7, 0xffe6a0, .14, .785); }); },
     flail(o, k, a, c, R, at) {
-      if (k < 2) return at(a.hit[k] - .06, () => { slash(o, R + .2, c, .34, k ? -1 : 1, 1.0); slash(o, 1.7, 0xffd890, .30, k ? -1 : 1, 1.0, .7); });
+      if (k < 2) return at(a.hit[k] - .06, () => { slash(o, R + .2, c, .34, k ? 1 : -1, 1.0); slash(o, 1.7, 0xffd890, .30, k ? 1 : -1, 1.0, .7); });
       at(.13, () => { slash(o, R + .1, c, .36, 3, 1.15); ringAt(o, R, c, .36, .6); }); at(.40, () => { slash(o, R + .35, 0xffc878, .40, 3, .75, 1, 2.4); ringAt(o, R + .45, 0xffb060, .42); });
     },
     scythe(o, k, a, c, R, at) {
-      if (k < 2) return at(a.hit[k] - .06, () => { slash(o, R + .25, c, .36, k ? -1 : 1, .75); slash(o, R - .30, 0xdffff6, .28, k ? -1 : 1, .70, .55); });
+      if (k < 2) return at(a.hit[k] - .06, () => { slash(o, R + .25, c, .36, k ? 1 : -1, .75); slash(o, R - .30, 0xdffff6, .28, k ? 1 : -1, .70, .55); });
       at(a.hit[2] - .08, () => { slash(o, R + .3, c, .44, 3, .7); ringAt(o, R + .3, c, .4, .8); }); at(a.hit[2] + .14, () => fly.push({ k: 'tide', x: o.x, y: o.y, z: o.z, a: o.ry, v: 10.5, t: 0, d: .46, c, r0: 1.5, r1: 2.7 }));
     },
     chime(o, k, a, c, R, at) {

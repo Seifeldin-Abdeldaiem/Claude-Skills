@@ -2,6 +2,8 @@
 import { MB, L, C, tint } from './mb.js';
 import { HOMEWARE } from './homeware.js';
 import { FIT, wayOf } from './fittings.js';
+import { WALLFIT, WALLWARE } from './homewalls.js';
+Object.assign(FIT, WALLFIT);
 
 const WARM = [1, .52, .19], AM = [1, .64, .30], RED = [1, .34, .14];
 
@@ -39,6 +41,7 @@ export const FURN = {
   drums: { n: 'Taiko drum', t: 'Decor', w: 1, d: 1, cost: 85, cosy: 5, act: 'drum' },
   casks: { n: 'Pickle barrel', t: 'Decor', w: 1, d: 1, cost: 12, cosy: 2, sol: [0, 0, .7, .7] },
   ...HOMEWARE,
+  ...WALLWARE,
 };
 export const TABS = ['Seating', 'Lights', 'Green', 'Comfort', 'Decor', 'Walls', 'Floor'];
 export const WALLS = [

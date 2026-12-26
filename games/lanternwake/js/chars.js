@@ -4,7 +4,8 @@ import { lods, lite, CROWDS, detailK } from './speed.js';
 import { C, L, tint } from './mb.js';
 import { surf, crowdShade, U } from './gfx.js';
 import { front } from './sculpt.js';
-import { figure, farFigure, FUR, PATS } from './body.js';
+import { FUR, PATS } from './body.js';
+import { figure, farFigure } from './cast.js';
 import { GAIT, body, pose, row, owns, kept, SPIN } from './rig.js';
 import { whittle } from './whittle.js';
 
@@ -50,18 +51,18 @@ export function emote(k, t) {
 /* the whole body only turns for the big swings (k 2 a full turn, 3 two turns; e runs 0 to 1). The small ones come from hips, shoulders and arms: rig.js */
 export const busy = (swing, d, k, dash, fish) => { if (swing > 0) { DO.act = 'swing'; DO.e = 1 - swing / (d || .25); DO.n = k || 0; } else if (dash) { DO.act = 'dash'; DO.e = .5; } else if (fish) { DO.act = 'fish'; DO.e = fish; DO.n = 0; } else return null; return DO; };
 const DO = { act: '', e: 0, n: 0 };
-export const swingTurn = (k, e) => { if (k > 7) return SPIN[k]?.(e) || 0; if (k < 2) return 0; const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? q * 6.283 : q * 12.566; };
+export const swingTurn = (k, e) => { if (k > 7) return -(SPIN[k]?.(e) || 0); if (k < 2) return 0; const q = 1 - Math.pow(1 - e, 2.4); return k === 2 ? -q * 6.283 : -q * 12.566; };
 /* Instanced actors: one draw call per look, each instance with its own pose and dye. A model with a skeleton (userData.rig) keeps a body per person, so that
    everyone walks at their own rhythm; the rest are posed by the four plain numbers of aAnim and aPose. */
 /* people are sculpted again more coarsely for the usual distance; from that, and for the dead, a mesh is thinned for shadows and far-off crowds. Those
    keep twice the detail in the face and the hands: they are blown up before the mesh is thinned, and set back afterwards */
-const FINE = { 25: 1.28, 26: 1.28, 27: 1.28, 30: 1.28, 33: 1.28, 37: .63, 38: .63 };
+const FINE = { 25: 1.28, 26: 1.28, 27: 1.28, 30: 1.28, 33: 1.28, 36: 1.28, 44: 1.2, 37: .63, 38: .63 };
 function small(geo, cell) {
   const scale = (g, k) => { const P = g.attributes.position.array, X = g.attributes.aux.array; for (let i = 0, n = P.length / 3; i < n; i++) { const c = FINE[X[i * 4 + 2]]; if (c) { P[i * 3] *= k; P[i * 3 + 1] = c + (P[i * 3 + 1] - c) * k; P[i * 3 + 2] *= k; } } };
   scale(geo, 2.1); const g = lite(geo, cell); scale(geo, 1 / 2.1); if (g !== geo) scale(g, 1 / 2.1); return g;
 }
 /* the smallest copy, for people more than a stone's throw away. Head, face, ears and hands are kept longest, since they are what one looks at */
-const DEAR = { 25: 5, 26: 14, 27: 5, 30: 9, 33: 2.5, 37: 2, 38: 2, 31: 1.6, 32: 2, 28: 1.6 };
+const DEAR = { 25: 5, 26: 14, 27: 5, 30: 9, 33: 2.5, 44: 2.5, 42: 2, 43: 2, 37: 2, 38: 2, 31: 1.6, 32: 2, 28: 1.6 };
 export const tiny = (geo, n = 1200) => whittle(geo, [n], DEAR)[0];
 /* the plain bodies whose shadows everybody shares, and who takes which: a short robe, a long one, a wide hat, a parasol, a balloon */
 export const shadeBodies = () => { const bare = o => ({ ...o, hold: null, hat: null, bag: null }), G = [bare(TOWN[1]), bare(TOWN[0]), TOWN[9], TOWN[6], TOWN[5]].map(o => whittle(farFigure(o), [520])[0]); return { G, of: TOWN.map(o => o.hold === 'parasol' ? 3 : o.hold === 'balloon' ? 4 : o.hat === 'cone' || o.hat === 'straw' ? 2 : o.long ? 1 : 0) }; };
@@ -98,7 +99,7 @@ export class Crowd {
       /* far off, a pose is worked out every second or third frame, in turn; nobody can tell */
       const now = U.uTime.value, nth = dq > 1600 ? 4 : dq > 720 ? 3 : dq > 260 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
       if (nth > 1 && b.t >= 0 && now - b.t < .1 && now >= b.t && (turnN + r) % nth) kept(r); else {
-      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = y === SEAT ? STOOL : o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); }
+      P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = y === SEAT ? STOOL : o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G, u.right, u.tails); }
       if (y === SEAT) y = STOOL;
     }
     D.position.set(x, y, z); D.rotation.set(pitch, ry, o?.roll || 0, 'YXZ'); D.scale.setScalar(s); D.updateMatrix(); if (!this.wet && Crowd.wet(x, z)) this.wet = true; const e = D.matrix.elements; for (let j = 0; j < 16; j++) v[k + j] = e[j]; v[k + 16] = phase; v[k + 17] = stride; v[k + 18] = swing; v[k + 19] = flash;
