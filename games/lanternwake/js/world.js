@@ -305,7 +305,7 @@ export function buildWorld(gfx, extraLights) {
   const under = (x, z) => ['water', 'sand', 'grass', 'grass', 'stone', 'stone', 'grass', 'wood', 'water'][get(x, z)] || 'grass';
   const walkable = (x, z) => inside(x, z) && !solid[idx(x, z)] && tile[idx(x, z)] !== T.water;
   /* ease a round body out of whatever it touches, so it slides along instead of stopping. Returns how deep it still is. */
-  const hard = (x, z) => !inside(x, z) || own[idx(x, z)] || tile[idx(x, z)] === T.water && hAt(x, z) < WADE;
+  const RIM = H - 3, hard = (x, z) => x < -RIM || x > RIM || z < -RIM || z > RIM || own[idx(x, z)] || tile[idx(x, z)] === T.water && hAt(x, z) < WADE;
   const slide = (p, r) => {
     let deep = 0; for (let it = 0; it < 4; it++) {
       deep = easeCells(p, r, hard, 1);
