@@ -9,7 +9,7 @@ import { KITS, graveGeo, candleGeo, logGeo } from './deepwares.js';
 import { FLOOR } from './deepfloor.js';
 let BO = null, CH = null; const remains = () => { const b = BO ??= FLOOR.bones(); return [b, b]; }, trunk = () => CH ??= KITS.chest();
 
-const PI2 = Math.PI, pen = (seed, f, o = {}) => { const p = new Pen(); p.fx = [0, 0, o.thin ?? .7, .3]; f(p, rng(seed)); return p.geo(o.wind || 0); };
+const PI2 = Math.PI, pen = (seed, f, o = {}) => { const p = new Pen(); p.fx = [0, 0, o.thin ?? .7, .3]; p.hewn = o.hewn ?? (seed >= 2100 && seed < 2700); f(p, rng(seed)); return p.geo(o.wind || 0); };
 const glow = k => [0, k, 1, 0], bark = (k, moss = .7) => (u, v) => mixp(tone(k, .80 + .42 * nz(sin(u * 6.283) * 4 + 9, v * 5 + cos(u * 6.283) * 4)), PAL.moss, ss(.42, .05, v) * ss(.35, .75, nz(u * 6, v * 9)) * moss);
 /* a turned shape: [radius, height] from the foot up */
 const turn = (p, x, y, z, prof, nu, col, o = {}) => { const n = prof.length - 1, at = v => { const k = v * n, i = min(n - 1, Math.floor(k)), f = k - i; return [lerp(prof[i][0], prof[i + 1][0], f), lerp(prof[i][1], prof[i + 1][1], f)]; }; return p.sheet(nu, n * (o.k || 2), (u, v) => { const [r, h] = at(v), a = u * 6.28318, w = 1 + (o.wob || 0) * (nz(sin(a) * 2 + h * 3 + x, cos(a) * 2 + z) - .5); return [x + sin(a) * r * w, y + h, z + cos(a) * r * w]; }, col, o); };
