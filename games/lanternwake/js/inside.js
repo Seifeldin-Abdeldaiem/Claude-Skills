@@ -6,6 +6,7 @@ import { Crowd } from './chars.js';
 import { MB, C, L, hyp } from './mb.js';
 import { chochin } from './build.js';
 import { ic, I } from './icons.js';
+import { initOutlook } from './outlook.js';
 import { FURN, TABS, WALLS, FLOORS, size, model, cosiness, cosyStars, shell } from './decor.js';
 import { DISHES, ST, dish, cakes, batter, cakeRaw, cakeBurnt, butterGeo, CAKE_Y, fishRaw, riceStage, kitchen, kettle, potSoup, tray, hands } from './food.js';
 import { Syrup, finished, thread } from './syrup.js';
@@ -27,7 +28,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
   let E = S.eat, own = null, boss = null, at_ = null, pkey = 'eat'; const fol = () => own || boss;
   const $ = id => document.getElementById(id), scene = new THREE.Scene(), mat = surf('solid', { nocut: true, double: true }), v = new THREE.Vector3(), v2 = new THREE.Vector3(), fog = new THREE.Color(.012, .008, .006); scene.background = fog;
   const sun = new THREE.DirectionalLight(0xffe2c0, 1.0); sun.castShadow = true; sun.position.set(2.2, 9, 3.4); sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 1, far: 18 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 5; scene.add(sun, sun.target, new THREE.HemisphereLight(0xffd9a8, 0x50301c, .30));
-  const P = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, go: 0, eye: 1.5 }, room = { on: false }, g0 = new THREE.Group(), furn = new THREE.Group(), kit = new THREE.Group(), props = new THREE.Group(); scene.add(g0, furn, kit, props);
+  const P = { x: 0, z: 0, yaw: 0, pitch: 0, bob: 0, go: 0, eye: 1.5 }, room = { on: false }, outlook = initOutlook(sky), g0 = new THREE.Group(), furn = new THREE.Group(), kit = new THREE.Group(), props = new THREE.Group(); scene.add(g0, furn, kit, props, outlook.mesh);
   const dayIn = new RoomDay(scene, sun);
   const mesh = (geo, x = 0, y = 0, z = 0, cast = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; return m; };
 
@@ -36,11 +37,11 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
   const xz = ([id, x, z, r]) => { const [w, d] = size(id, r); return [x + w / 2 - room.w / 2, z + d / 2 - room.d / 2]; };
   const spin = (x, z, r) => { const c = Math.cos(r * Math.PI / 2), s = Math.sin(r * Math.PI / 2); return [x * c + z * s, z * c - x * s]; };
   const sigOf = () => JSON.stringify([room.data.items, room.data.wall, room.data.floor]);
-  function buildShell() { g0.traverse(o => o.geometry?.dispose()); g0.clear(); const s = shell({ w: room.w, d: room.d, wall: room.data.wall, floor: room.data.floor, noren: room.eat ? 0x9c2f28 : 0x2f5d7a, windows: room.eat ? () => false : undefined }); room.sig = sigOf(); room.parts = Object.fromEntries(Object.entries(s).map(([k, geo]) => { const m = mesh(geo, 0, 0, 0, k === 'back' || k === 'front'); if (k === 'back' || k === 'front') m.castShadow = false; g0.add(m); return [k, m]; })); }
+  function buildShell() { outlook.mesh.visible = !room.eat; if (!room.eat) { outlook.set(room.w, room.d); outlook.tick(); } g0.traverse(o => o.geometry?.dispose()); g0.clear(); const s = shell({ w: room.w, d: room.d, wall: room.data.wall, floor: room.data.floor, noren: room.eat ? 0x9c2f28 : 0x2f5d7a, windows: room.eat ? () => false : undefined }); room.sig = sigOf(); room.parts = Object.fromEntries(Object.entries(s).map(([k, geo]) => { const m = mesh(geo, 0, 0, 0, k === 'back' || k === 'front'); if (k === 'back' || k === 'front') m.castShadow = false; g0.add(m); return [k, m]; })); }
   function buildFurniture() {
     room.sig = sigOf(); furn.clear(); const D = room.data; solids = room.eat ? [[-5.25, -5.5, 5.25, -4.55], [-6.6, -5.5, -5.25, -4.75], [5.6, -5.5, 6.2, -4.65], [-4.55, -2.75, 4.55, -1.85]] : []; seats = []; acts = [];
     lights = room.eat ? [[-2.8, 2.35, -3.3], [0, 2.35, -3.3], [2.8, 2.35, -3.3]].map(([x, y, z]) => ({ x, y, z, c: [1, .72, .44], i: 2.0, r: 7.5, free: true })).concat({ x: 2.05, y: 1.2, z: -4.8, c: [1, .36, .10], i: 1.1, r: 3, free: true }) : [{ x: 0, y: 2.4, z: 0, c: [1, .68, .38], i: 2.4, r: 8, free: true }];
-    lights.push({ x: 0, y: 1.6, z: room.d / 2 - .6, c: [.45, .62, .8], i: .7, r: 4, free: true });
+    { const q = outlook.u.uHor.value; lights.push({ x: 0, y: 1.6, z: room.d / 2 - .6, c: room.eat ? [.45, .62, .8] : [q.r + .1, q.g + .1, q.b + .12], i: room.eat ? .7 : 1, r: 4, free: true }); }
     D.items.forEach((it, k) => { const F = FURN[it[0]]; if (!F) return; const [cx, cz] = xz(it), r = it[3], m = mesh(model(it[0]), cx, 0, cz); m.rotation.y = r * Math.PI / 2; m.userData.k = k; if (F.hang) m.castShadow = false; furn.add(m);
       for (const [x, y, z, c, i, R] of F.li || []) { const [a, b] = spin(x, z, r); lights.push({ x: cx + a, y, z: cz + b, c: [c[0], c[1] * 1.12 + .02, c[2] * 1.3 + .05], i: i * 1.1, r: R, free: true }); }
       if (F.sol !== false) { const s = F.sol || [0, 0, F.w - .1, F.d - .1], [a, b] = spin(s[0], s[1], r), [w, d] = r % 2 ? [s[3], s[2]] : [s[2], s[3]]; solids.push([cx + a - w / 2, cz + b - d / 2, cx + a + w / 2, cz + b + d / 2]); }
@@ -285,7 +286,7 @@ export function initInside({ trades, S, world, gfx, camera, canvas, sparks, ITEM
   function step(dt, ix, iz, t, paused) {
     if (hop && !paused) { const dx = hop.x - P.x, dz = hop.z - P.z, d = hyp(dx, dz), m = Math.min(d, dt * 7.5); if (d < .03) hop = null; else { P.x += dx / d * m; P.z += dz / d * m; } P.bob += dt * 6; tScan = 0; }
     if (abed) { const k = 1 - Math.exp(-dt * 7); P.x += (abed.x - P.x) * k; P.z += (abed.z - P.z) * k; P.eye += (abed.y - P.eye) * k; P.go = 0; }
-    if (P.fresh > 0 && !paused) P.fresh -= dt;
+    if (P.fresh > 0 && !paused) P.fresh -= dt; if (!room.eat) { outlook.tick(); outlook.mesh.visible = !decor.on; }
     if (!paused && !decor.on && !hop && !abed) {
       const syr0 = room.eat && K.grid.st === 'syrup' && !away(); lean += ((syr0 && hyp(P.x - 1.07, P.z + 5) < 1.9 ? 1 : 0) - lean) * Math.min(1, dt * 3.4); if (lean < .5) { aimS.x = aimS.z = 0; if (pouring) stopPour(); }
       const sp = 2.9 * (1 + S.up.boots * .06) * (1 - lean), c = Math.cos(P.yaw), s = Math.sin(P.yaw), mx = (ix * c + iz * s) * sp * dt, mz = (-ix * s + iz * c) * sp * dt, ox = P.x, oz = P.z; if (free(P.x + mx, P.z) || !free(P.x, P.z)) P.x += mx; if (free(P.x, P.z + mz) || !free(P.x, P.z)) P.z += mz;
