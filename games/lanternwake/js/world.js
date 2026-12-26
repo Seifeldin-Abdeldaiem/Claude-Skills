@@ -304,7 +304,7 @@ export function buildWorld(gfx, extraLights) {
   glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp, roads: G0.roads, landAt, WOOD, occ });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
-  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); move({ B, hAt, shapes, solid, own, idx, lights, nodes });
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); move({ B, hAt, shapes, solid, own, idx, lights, nodes, occ });
  verge({ B, nodes }); reshape(G0, { B, statics, hAt, tile, solid, own, T });
   for (const l of LAIRS) { block(l.dx, l.dz, 2.9, 2.9, 1.45); shade(l.dx, l.dz, 1.9, 1.7, .8); const c = [l.c >> 16 & 255, l.c >> 8 & 255, l.c & 255].map(v => (v / 255) ** 1.6), s = Math.sin(l.ry), q = Math.cos(l.ry); light(l.dx + s * 1.1, 1.3, l.dz + q * 1.1, c, 1.7, 7, true); }
 
