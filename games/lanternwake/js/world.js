@@ -113,9 +113,9 @@ export function buildWorld(gfx, extraLights) {
   /* ---- kinds ---- */
   const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
   HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', SW.planter()); kind('kerb', quay(0)); kind('kerbB', quay(1)); kind('bed', SW.bed()); kind('box', SW.letterBox());
-  kind('toro', A.toro()); kind('andon', SW.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
+  kind('toro', A.toro()); kind('andon', SW.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', SW.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, SW.parasolSet(c)));
   const OWNHOME = {}; STAGES.forEach((s, i) => { const g = homeGeo(i); kind(s.id, g); OWNHOME[s.id] = { li: g.userData.li || [], lamp: g.userData.lamp }; });
-  for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', A.signBoard()); kind('anvil', SW.anvil()); kind('workbench', A.workbench());
+  for (let i = 0; i < 5; i++) kind('stall' + i, stall(i)); kind('sign', SW.signBoard()); kind('anvil', SW.anvil()); kind('workbench', SW.workbench());
   { kind('barrel', barrel()); kind('crate', SW.crates()); const l = new MB(10); A.chochin(l, 0, 0, 0, .19, 0xffffff, 4.2, .08); kind('lant', l.geo(), noCut, { cast: false }); }
   kind('stairs', A.stairs(RISE)); kind('fence', SW.fence());
 
@@ -380,7 +380,7 @@ export function buildWorld(gfx, extraLights) {
   }
 
   /* ---- frame ---- */
-  const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
+  const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd(SW.brolly(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
   const small = distant.map(c => new Crowd(tiny(c.base), 90, scene)), SH = shadeBodies(), shades = SH.G.map(g => new Crowd(g, 200, scene)); shareCopies(crowds, distant, small, shades);
   const throng = new Throng({ npcs, near: crowds, mid: distant, small, shades, shadeOf: SH.of, brolly, hues: UMB, hAt, groundY, walkable, clear, path: (x, z) => PATH.has(get(x, z)) });
   /* view: camera x, z and its forward direction. rain: 0..1, opens umbrellas */
