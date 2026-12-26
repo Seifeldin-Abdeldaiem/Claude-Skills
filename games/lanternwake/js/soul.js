@@ -30,7 +30,7 @@ function paling(K, Z, P, side, lazy, red) {
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
    children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
-const AWAY = [[/^nobori/, 169, 21, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^palm/, 106.6, 119.4, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
+const AWAY = [[/^nobori/, 169, 21, 5], [/^bloom/, 194.5, 84.5, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^palm/, 106.6, 119.4, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
 const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
 export function compose(K) {
   const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
