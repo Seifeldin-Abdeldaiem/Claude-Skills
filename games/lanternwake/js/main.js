@@ -534,7 +534,7 @@ addEventListener('blur', () => keys.clear());
 const cv = $('c');
 cv.addEventListener('pointerdown', e => {
   if (paused || people.cur || (stick.id !== null && e.clientX <= innerWidth * .5)) return;
-  if (e.pointerType === 'mouse') { orb = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, hit: e.button === 0 && mode !== 'inside' }; cv.setPointerCapture?.(e.pointerId); if (e.button === 0 && mode === 'cave') { orb.hit = false; attack(); } return; }
+  if (e.pointerType === 'mouse') { orb = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0, hit: e.button === 0 && mode !== 'inside' }; document.pointerLockElement || cv.setPointerCapture?.(e.pointerId); if (e.button === 0 && mode === 'cave') { orb.hit = false; attack(); } return; }
   if (e.clientX > innerWidth * .5) { orb = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture?.(e.pointerId); return; }
   stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY;
   Object.assign($('joy').style, { display: 'block', left: e.clientX + 'px', top: e.clientY + 'px' });
