@@ -17,7 +17,7 @@ export const SPOTS = [
   { id: 'fire', n: 'Driftwood Fire', x: -29, z: 97, r: 4, d: 'Fishers leave it burning for whoever comes next.', act: 'Sit by the fire', seat: [-27, 98, .12, -2.0], view: [.5, .14, 7.5] },
   { id: 'swing', n: 'The Long Swing', x: 49, z: 16.5, r: 5, d: 'Somebody hung a swing where the valley opens up.', act: 'Swing', seat: [49, 18.2, .42, 0], view: [2.5, .12, 9] },
   { id: 'chimes', n: 'Chime Meadow', x: 14, z: 51, r: 8, d: 'Glass chimes over a field of moonflowers.', act: 'Play the chimes', seat: null },
-  { id: 'fox', n: 'Roadside Fox', x: 42.4, z: -13, r: 3, d: 'A stone fox with a sweet tooth. It pays its debts.', act: 'Leave a rice offering' },
+  { id: 'fox', n: 'Roadside Fox', x: 45.1, z: -13, r: 3, d: 'A stone fox with a sweet tooth. It pays its debts.', act: 'Leave a rice offering' },
   /* beyond the old coast. Those marked far are built in regions.js, stand on ground that is already level, and need nothing smoothed. */
   { id: 'hut', far: 1, n: 'The Snow Hut', x: -14, z: -204, r: 0, d: 'Two roofs above the clouds and a fire that has never gone out.', act: 'Warm your hands', seat: [-16.2, -203, .12, 2.0], view: [.45, .12, 8.5], say: 'The fire is older than the hut. Somebody always climbs up in time.' },
   { id: 'longfall', far: 1, n: 'The Long White Fall', x: -52.6, z: -165, r: 0, d: 'Fifteen metres of meltwater, falling out of the mountains.', act: 'Sit and listen', seat: [-52.6, -165, .12, 2.3], view: [-.55, -.02, 9], say: 'You feel the fall in your chest before you hear it.' },
