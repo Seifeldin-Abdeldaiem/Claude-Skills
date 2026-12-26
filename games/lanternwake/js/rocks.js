@@ -1,6 +1,6 @@
 /* Chiselled stone: big blocks with worn edges, dark at the foot and light along the upper rim, stacked into ledges, cliff faces and heaps. */
 import * as THREE from 'three';
-import { Pen, PAL, mixp, tone } from './brush.js';
+import { Pen, PAL, pair, mixp, tone } from './brush.js';
 import { MB, C, L, rng, noise, clamp, tint, lerp } from './mb.js';
 
 const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), balls = {};
@@ -34,5 +34,9 @@ export const bluff = k => layered(d => pen(1540 + k, (p, R) => { const hue = mix
   for (let j = 0; j < 3; j++) { const n = [7, 6, 4][j], r = [.50, .40, .22][j], y = [-.18, .16, .42][j]; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + j * .6 + R() * .5, s = [.24, .22, .19][j] * (.8 + R() * .5); p.rock(Math.cos(a) * r, y + (R() - .5) * .12, Math.sin(a) * r, [s, s * (.8 + R() * .5), s], 80 + k * 23 + j * 9 + i, tone(R() < .25 ? mixp(hue, PAL.earth, .16) : hue, .90 + R() * .20), j > 1 ? 1 : .4 + R() * .5, .54, d); } } }));
 /* a heap at the foot: one big stone and its children */
 export const heap = k => pen(1520 + k, (p, R) => { const J = q => (R() - .5) * q; p.rock(0, .30, 0, [.86, .66, .72], 31 + k, PAL.stone, .85, .58, 3); p.rock(.95, .10, .28, [.42, .36, .46], 41 + k, PAL.stone, .5, .56, 2); p.rock(-.78, .08, .52 + J(.2), [.34, .28, .32], 51 + k, PAL.stone, .4, .54, 2); });
-/* copper-coloured ledges, each a slab of its own */
-export const ledges = k => geo(850 + k, (m, R) => { let y = -.15, r = 1; const J = q => (R() - .5) * q; for (let i = 0; i < 4 + k; i++) { const h = .26 + R() * .14, c = tint(C([0xc4714a, 0xdda06a, 0xa8553a, 0xe6bd86][(i + k) % 4]), .9 + R() * .2), x = J(.34) + i * .07 * (k ? 1 : -1), z = J(.3); chunk(m, x, y + h, z, [.95 * r, h, .78 * r], J(1.2), c, { sq: .70 }); if (i < 2) chunk(m, x + (i ? -.8 : .85), y + h * .7, z + .45, [.40, h * .8, .38], R() * 3, tint(c, .9), { d: 1 }); y += h * 1.42; r *= .84; } });
+/* a copper outcrop: one leaning mass that the wind has cut into bands, with what fell off lying round it */
+const COPPER = [pair('#cf8053', '#6d3a4b'), pair('#e2a873', '#875063'), pair('#b86543', '#5c3047'), pair('#d9925f', '#7a4557')];
+export const ledges = k => layered(d => pen(850 + k, (p, R) => { const J = q => (R() - .5) * q, lean = (k ? 1 : -1) * .16, H = 1.5 + k * .35, n = 5 + k; let y = -.1;
+  p.rock(lean * .5, H * .42, 0, [.70, H * .52, .56], 700 + k, COPPER[0], .10, .60, d);
+  for (let i = 0; i < n; i++) { const f = i / (n - 1), h = H / n * (.8 + R() * .5), r = .80 - .38 * f + J(.12), m = i % 2 ? 4 : 3, c = COPPER[(i + k) % 4], g = R() * 6.283; for (let q = 0; q < m; q++) { const a = g + q / m * 6.283 + J(.7), s = r * (.52 + R() * .16); p.rock(lean * (i + 1) * .5 + Math.cos(a) * r * .46, y + h * .5 + J(.06), Math.sin(a) * r * .38, [s, h * (.60 + R() * .16), s * .84], 710 + k * 40 + i * 5 + q, tone(c, .92 + R() * .16), i === n - 1 ? .5 : .06, .54, d); } y += h * .86; }
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + k + J(.6), l = .95 + R() * .45, s = .12 + R() * .16; p.rock(Math.cos(a) * l, s * .25, Math.sin(a) * l * .9, [s, s * .75, s * .9], 760 + k * 9 + i, COPPER[i % 4], .2, .54, Math.min(d, 1)); } }));
