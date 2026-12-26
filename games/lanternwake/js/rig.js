@@ -183,7 +183,7 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   /* the free arm of somebody who just stands: on the hip, low in front, behind the back, or simply hanging; each has a habit, and not all the time */
   if (still > .05 && !foul && !G.shield && !C0?.two && st.la < .3) { const way = turned > 1 ? 0 : sd * 1.7 % 4 | 0, q = still * sst(-.35, .15, S(now * .19 + sd * 3)) * (1 - sst(.06, .3, Math.abs(st.la))); if (way === 1) hand(UPA, .172, .868, .035, q * .96, -1); else if (way === 2) hand(UPA, .035, .775, .165, q * .94, -1); else if (way === 3) hand(UPA, .045, .835, -.175, q * .92, -1); }
   let la = st.la, ra = st.ra; if (C0?.up === 1 && !C0.two && ra > 1.7 && la < 1) { la = ra; ra = .1; } let wa = sst(.12, .5, Math.abs(la)), wb = sst(.16, .55, Math.abs(ra)), wave = 0;
-  if (foul) { const u = clamp(la / 1.1, -.2, 1), q = 1 - m * .15; hand(UPA, .17 + u * .06, mix(.93, 1.40, u) + S(now * 1.7 + sd) * .03, mix(.35, .16, u), q, -1); hand(UPB, .15 + u * .06, mix(.86, 1.36, u) + S(now * 1.4 + sd * 2) * .04, mix(.31, .16, u), q, 1); wa = wb = 0; }
+  if (foul) { const u = clamp(la / 1.1, -.2, 1), q = 1 - m * .15; const y = turned ? .15 * (1 - u) : 0; hand(UPA, .17 + u * .06, mix(.93, 1.40, u) + y + S(now * 1.7 + sd) * .03, mix(.35, .16, u) + y * .3, q, -1); hand(UPB, .15 + u * .06, mix(.86, 1.36, u) + y * .7 + S(now * 1.4 + sd * 2) * .04, mix(.31, .16, u) + y * .3, q, 1); wa = wb = 0; }
   if (G.shield) { const c = clamp(-la, 0, .7) / .7; hand(UPA, mix(.05, .34, c), mix(.90, .74, c), mix(.30, .10, c), 1, -1); wa = 0; }
   if (C0 && !foul) {
     const h = C0.h, q = C0.r, g = run * m, k = mix(C0.k, C0.kr, g) * (1 - wb * (C0.up === 1 ? .25 : 1)), sy = C0 === pole || C0.d === pole.d ? pl * .034 * m : pl * .02 * m; hand(UPB, mix(h[0], q[0], g), mix(h[1], q[1], g) + Math.max(0, pl) * .02 * m + br * .003, mix(h[2], q[2], g) + sy, k * (1 - ik), 1);
@@ -220,12 +220,15 @@ function ropes(st, at, x, y, z, ry, s, now, dt) {
   /* the way out of the back, along the ground */
   const bl = Math.hypot(a0[6], a0[8]) || 1, bx = -(c * a0[6] + q * a0[8]) / bl, bz = -(c * a0[8] - q * a0[6]) / bl, first = !(st.roped > 0) || now - st.roped > .5 || now < st.roped, n = first ? 24 : dt > .034 ? 2 : 1, h = first ? .016 : Math.min(.034, dt / n); st.roped = now;
   for (let k = 0; k < 2; k++) { const w = (k - .5) * GAP, L = LONG[k] / (KN - 1) * s, o = k * KN * 6; const la = a0[0] + a0[3] * w, ld = a0[2] + a0[5] * w, ax = x + (c * la + q * ld) * s, ay = y + (a0[1] + a0[4] * w) * s, az = z + (c * ld - q * la) * s;
-    if (first || Math.abs(R[o] - ax) + Math.abs(R[o + 2] - az) > 1.5) for (let j = 0; j < KN; j++) { const i = o + j * 6; R[i] = R[i + 3] = ax + bx * j * .02; R[i + 1] = R[i + 4] = ay - j * L; R[i + 2] = R[i + 5] = az + bz * j * .02; }
+    if (first || Math.abs(R[o] - ax) + Math.abs(R[o + 2] - az) > .9) for (let j = 0; j < KN; j++) { const i = o + j * 6; R[i] = R[i + 3] = ax + bx * j * .02; R[i + 1] = R[i + 4] = ay - j * L; R[i + 2] = R[i + 5] = az + bz * j * .02; }
     if (h > 0) for (let e = 0; e < n; e++) {
       for (let j = 1; j < KN; j++) { const i = o + j * 6, hold = Math.pow(.93, h * 60), vx = (R[i] - R[i + 3]) * hold, vy = (R[i + 1] - R[i + 4]) * hold, vz = (R[i + 2] - R[i + 5]) * hold, g = .9 + wind * 3.2; R[i + 3] = R[i]; R[i + 4] = R[i + 1]; R[i + 5] = R[i + 2]; R[i] += vx + (.9 * g + S(now * 3.1 + j * 1.4 + k * 2 + st.seed) * .8 * g) * h * h; R[i + 2] += vz + (.55 * g + K(now * 2.3 + j * 1.8 + st.seed) * .7 * g) * h * h; R[i + 1] += vy - (6.2 + Math.min(6, st.v) * 1.6) * h * h; }
       for (let it = 0; it < 4; it++) { R[o] = ax; R[o + 1] = ay; R[o + 2] = az;
         for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z) || 1, f = j === 1 ? L / l - 1 : (L / l - 1) * .5; R[i] += X * f; R[i + 1] += Y * f; R[i + 2] += Z * f; if (j > 1) { R[p] -= X * f; R[p + 1] -= Y * f; R[p + 2] -= Z * f; } }
-        for (let j = 1; j < KN; j++) { const i = o + j * 6, d = (R[i] - ax) * bx + (R[i + 2] - az) * bz, need = (.030 + j * .034) * s; if (d < need) { R[i] += bx * (need - d); R[i + 2] += bz * (need - d); } if (R[i + 1] < y + .03) R[i + 1] = y + .03; } } }
+        for (let j = 1; j < KN; j++) { const i = o + j * 6, d = (R[i] - ax) * bx + (R[i + 2] - az) * bz, need = (.030 + j * (.034 + .09 * Math.max(0, -a0[7]))) * s; if (d < need) { R[i] += bx * (need - d); R[i + 2] += bz * (need - d); } if (R[i + 1] < y + .03) R[i + 1] = y + .03; } } }
+    /* cloth does not stretch: whoever was moved a long way in one step (a slow frame, a jump to a new place) brings the whole tail along */
+    R[o] = ax; R[o + 1] = ay; R[o + 2] = az;
+    for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z), m = L * 1.15; if (l > m) { const f = m / l; R[i] = R[p] + X * f; R[i + 1] = R[p + 1] + Y * f; R[i + 2] = R[p + 2] + Z * f; } }
     for (let j = 0; j < KN; j++) { const i = o + j * 6, e = at + (k * KN + j) * 4, X = (R[i] - x) / s, Z = (R[i + 2] - z) / s; data[e] = c * X - q * Z; data[e + 1] = (R[i + 1] - y) / s; data[e + 2] = q * X + c * Z; } }
 }
 function leg(b, x, y, z, pitch, yaw) {
@@ -274,8 +277,8 @@ export const RIG_FN = /* glsl */`uniform highp sampler2D uPose; vec3 rigP;
     else if(k==34){ rM(0,0,0.,p,n); p.y+=abs(E.z)*sin(uTime*13.+E.w)*.006; }
     else if(k==29){ float w=(1.-smoothstep(.62,1.06,y))*.85; rM(1,0,w,p,n); float d=max(0.,1.10-y); p.xz+=E.xy*d*vec2(.40,.62); p.y+=length(E.xy)*d*d*.30; p.x+=sin(uTime*2.1+y*6.+E.w)*d*.030*(1.+E.z*2.); p.z-=abs(sin(uTime*(2.+E.z*5.)+p.x*7.+y*5.+E.w))*d*d*.10*(.25+E.z); }
     else if(k==41){ /* the cloak: the picture's own cloth, moved the way it moves there */
-      vec3 r=p/.935; float w=(1.-smoothstep(.62,1.06,y))*.85,v0=clamp((1.292-r.y)/.69,0.,1.),h=mix(.57,.88,v0); vec2 q=normalize(vec2(r.x*h,r.z)+1e-5); float hem=.60-.13*max(0.,-q.y)+.16*max(0.,q.y)+.05*q.x,v=clamp((1.292-r.y)/(1.292-hem),0.,1.),v2=v*v,a=atan(q.y,q.x),b=max(0.,-q.y),bk=clamp(-E.y,-.10,1.25)*(1.-F.z)+.05,sw=(F.w+E.x*.30)*(1.-F.z),t=uTime+E.w; bk+=.06*sin(t*6.+a*6.)*min(1.,abs(E.y)*2.);
-      p.x+=.935*(sw*v2+.012*v*sin(t*1.7+a*2.)); p.y+=.935*bk*v2*.22*b; p.z+=.935*(-bk*v2*(.30+.22*b)+.012*v*cos(t*1.4+a*3.)); n=normalize(n+vec3(-sw*v*n.y*2.,0.,bk*v*n.y*1.2)); rM(1,0,w,p,n);
+      vec3 r=p/.935; float w=(1.-smoothstep(.62,1.06,y))*.85,v0=clamp((1.292-r.y)/.69,0.,1.),h=mix(.57,.88,v0); vec2 q=normalize(vec2(r.x*h,r.z)+1e-5); float hem=.62-.13*max(0.,-q.y)+.16*max(0.,q.y)+.05*q.x,v=clamp((1.292-r.y)/(1.292-hem),0.,1.),v2=v*v,a=atan(q.y,q.x),b=max(0.,-q.y),bk=(E.y>0.?-min(E.y,.10):1.12*(1.-exp(E.y*1.9)))*(1.-F.z)+.05,sw=(F.w+E.x*.30)*(1.-F.z),t=uTime+E.w; bk+=.06*sin(t*6.+a*6.)*min(1.,abs(E.y)*2.);
+      p.x+=.935*(sw*v2+.012*v*sin(t*1.7+a*2.)); p.y+=.935*bk*v2*.22*b; p.z+=.935*(-bk*v2*(.30+.22*b)-.016*b*smoothstep(.10,.45,v)+.012*v*cos(t*1.4+a*3.)); /* the light stays with the folds as they hang: that is what draws the ridges when it streams */ rM(1,0,w,p,n);
       /* sitting down, it spreads out behind */
       float un=max(0.,.030+.02*sin(a*5.)-p.y)*F.z; p.y+=un*.96; p.xz*=1.+un*vec2(.34,.62); }
     else if(k==42||k==43){ /* scarf tails: along the ropes of rig.js */

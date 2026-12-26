@@ -126,7 +126,7 @@ export function join(a, b) {
   const x = a.index.array, y = b.index.array, ix = new (n + k > 65535 ? Uint32Array : Uint16Array)(x.length + y.length); ix.set(x); for (let i = 0; i < y.length; i++) ix[x.length + i] = y[i] + n; g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = a.boundingSphere; return g;
 }
 const bodies = new Map();
-function bodyOf(look, res) { const key = JSON.stringify(look) + res + detail.k; let b = bodies.get(key); if (b) bodies.delete(key); else b = { g: heroGeo(look, res, true), lods: null }; bodies.set(key, b); if (bodies.size > 4) bodies.delete(bodies.keys().next().value); return b; }
+function bodyOf(look, res) { const key = JSON.stringify(look) + res + detail.k; let b = bodies.get(key); if (b) bodies.delete(key); else b = { g: heroGeo(look, res, 'fist'), lods: null }; bodies.set(key, b); if (bodies.size > 4) bodies.delete(bodies.keys().next().value); return b; }
 /* somebody as they look, with a weapon in hand */
 export function armed(look, id = 'staff', res = .026) {
   const b = bodyOf(look, res), g = join(b.g, armGeo(id)), p = HANG[id];
