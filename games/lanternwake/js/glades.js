@@ -4,7 +4,7 @@ import { CAVE, riverX } from './ground.js';
 
 /* ways to look and walk along: from, to, half the width, 1: the grass may stand, how far off a giant has to keep. What had seeded itself there goes, and the grass stays low */
 const WAYS = [
-  /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 0, 0, .74], [70.5, -56, 70.5, -57, 3.6, 0, 0, .74], /* to the purple boat */ [84, -75, 88.2, -65.5, 2.2, 1], /* between the elders */ [-211, -62, -225, -78, 2.8, 0, 3], [-205, -56, -214, -66, 2.2, 0, 4.5], [-209.6, -66, -209, -66.5, 1],
+  /* to the Hollow */ [69, -50, 75.6, -71, 2.7, 0, 0, .90], [70.5, -56, 70.5, -57, 3.6, 0, 0, .90], /* to the purple boat */ [84, -75, 88.2, -65.5, 2.2, 1], /* between the elders */ [-211, -62, -225, -78, 2.8, 0, 3], [-205, -56, -214, -66, 2.2, 0, 4.5], [-209.6, -66, -209, -66.5, 1],
   /* over the slabs of the court */ [-194, -34, -202.6, -34, 2.4],
   /* the way round Stillmere */ [-207.4, 84, -206, 69, 2.6], [-206, 69, -200, 60, 2.6], /* under the giants */ [-142, -87, -140.6, -99, 2.4], /* to the outflow bridge */ [-143, 60, -159, 61.5, 2.4], [-150, 63, -156, 65, 2.2], [-150, 65, -153, 73, 3.4], /* down to the lake */ [-128, 24.6, -153, 16.4, 3.4], /* the foot of the path to the house under the giants */ [-117, -108.6, -122, -109, 1.7, 1], /* to the shining pool */ [-94, -47, -101.5, -58, 2.7], /* off the road to the dark gate */ [-68.2, -25.2, -64.4, -28.8, 1.3], /* the brow where the small house stands */ [-131, -113.4, -125.4, -108.4, 1.2, 1, 3.4],
 ];
@@ -29,7 +29,7 @@ const SOWN = /^(rib|fruit|sakura|maple|gold|oak|pine|bamboo|bush|azalea|redbush|
 const off = ([a, b, c, d], x, z) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - u * t, z - b - v * t); };
 /* how high the grass stands: a soft lawn along a way that was cut, and it rises again over a few paces, so that no wall of blades begins at an edge */
 let near = null; /* how far the next road is, once there is one */
-export const trim = (x, z) => { let k = near && !(x > -48 && x < 104 && z > -47 && z < 47) ? .40 + .60 * smooth(1.6, 6.4, near.at(x, z) + .6 * Math.sin(x * .9 + z * .7)) : 1; for (const w of LAWN) if (!w[5] && x > Math.min(w[0], w[2]) - 8 && x < Math.max(w[0], w[2]) + 8 && z > Math.min(w[1], w[3]) - 8 && z < Math.max(w[1], w[3]) + 8) k = Math.min(k, (w[7] || .60) + (1 - (w[7] || .60)) * smooth(w[4] - 1.6, w[4] + 5.2, off(w, x, z) + .5 * Math.sin(x * 1.3 + z * .9))); return k; };
+export const trim = (x, z) => { let k = near && !(x > -48 && x < 104 && z > -47 && z < 47) ? .42 + .58 * smooth(1.2, 4.4, near.at(x, z) + .6 * Math.sin(x * .9 + z * .7)) : 1; for (const w of LAWN) if (!w[5] && x > Math.min(w[0], w[2]) - 8 && x < Math.max(w[0], w[2]) + 8 && z > Math.min(w[1], w[3]) - 8 && z < Math.max(w[1], w[3]) + 8) k = Math.min(k, (w[7] || .60) + (1 - (w[7] || .60)) * smooth(w[4] - 1.6, w[4] + 5.2, off(w, x, z) + .5 * Math.sin(x * 1.3 + z * .9))); return k; };
 
 /* kind, x, z, size, turn, how far it is sunk, how high for its size */
 const DRY = [.80, .86, 1.06], WET = [.60, .68, .92], STONES = [
