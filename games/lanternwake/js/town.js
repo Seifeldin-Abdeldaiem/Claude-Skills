@@ -69,6 +69,7 @@ export function openTown(K, bridge) {
 
 /* places people stop at to look: what had seeded itself right on the spot, or between it and the thing one came to see, is taken out by hand. x, z, how wide, what */
 const WEEDS = [
+  [13.5, 152.5, .3, /^ropepost/], [12.4, 152.1, 1.4, /^rope0/], [11.3, 151.7, .3, /^ropepost/], [10.1, 151.9, .6, /^fern0/], [10.1, 151.7, 1.4, /^rope0/], [71.6, 91.8, .3, /^ropepost/], [70.6, 91.6, 1.3, /^rope0/], [109.6, -41, 2.6, /^toro/],
   [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
   [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/],
 ];
@@ -94,7 +95,20 @@ export function weed(K) {
   for (let i = 0; i < 13; i++) { const t = i / 12, x = 192.7 + .3 * t + .30 * Math.sin(i * 2.4), z = 176 + 13.4 * t, r = .62 + .16 * Math.sin(i * 5.1), c = .96 + .10 * Math.sin(i * 3.7); put('grit', x, z, [r, .20, r * .84], i * 1.9, [c, c * .98, c * .94], .06); }
   const L = [[194.6, 176.6], [195.2, 179.6], [195.5, 182.6], [195.6, 185.6], [195.4, 188.4]]; L.forEach(([a, b], j) => { put('ropepost0', a, b, 1, j * 2.1); block(a, b, .3, .3, .1); const w = L[j + 1]; if (!w) return; const l = Math.hypot(w[0] - a, w[1] - b), h = hAt(...w) - hAt(a, b); B.add('rope0', a, hAt(a, b), b, [Math.hypot(l, h), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(h, l) || .001); });
   put('skiff', 198.6, 183.4, .9, 2.5, null, .1); block(198.6, 183.4, 1.6, 2.6, .9); for (const [x, z, k] of [[196.6, 180.2, 1.5], [196.2, 183.8, 1.2], [194.2, 178.9, 1.3], [193.9, 184.4, 1.4], [189.6, 180.3, 1.2]]) put('shell', x, z, k, x * 7);
+  /* something to come to in places that had nothing: a boat and nets at the landing below the old road, a warm corner in the snow, logs and a cart by the way */
+  for (const [k, x, z, s, r, w] of THERE) { put(k, x, z, s, r, null, k === 'skiff' ? .06 : k === 'grit' ? -.02 : 0); if (w) block(x, z, w, w, .5); if (k === 'icelamp') lights.push({ x, y: hAt(x, z) + .5, z, c: [1, .66, .32], i: 1.5, r: 5 }); if (k === 'brazier') lights.push({ x, y: hAt(x, z) + 1, z, c: [1, .60, .28], i: 2.6, r: 8 }); }
 }
+const THERE = [
+  ['skiff', 80.6, 99.7, .95, 2.2, 1.8], ['nets', 83.4, 97.4, 1, .5, 1.2], ['drift', 77.6, 98.7, .9, .4], ['shell', 76.6, 97.0, 1.2, 1], ['shell', 78.3, 96.6, 1, 4],
+  ['snowman', 8.9, -183.5, 1, .9, .8], ['icelamp', 9.7, -184.5, .5, 0], ['brazier', 9.4, -187.5, .8, 0, .7], ['log', 8.6, -188.3, .6, .9],
+  ['snowman', -14.0, -198.7, 1, 1.2, .8], ['icelamp', -12.9, -198.4, .5, 0], ['logs', -17.4, -199.4, .9, .5, 1.6],
+  /* below the lighthouse, by the reed bridge, in the orchard, on the island, and on the dune under the beacon */
+  ['nets', 36.2, 86.1, 1, 2.4, 1.2], ['flower0', 35.0, 86.6, 1, 0], ['flower1', 37.6, 85.6, 1, 2],
+  ['cart', -153.8, 108.3, 1, 2.2, 1.5], ['flower0', -152.6, 109.3, 1.1, 0], ['flower1', -153.4, 109.9, .9, 1], ['azalea1', -155.4, 107.6, .7, 2], ['flower1', -150.4, 114.8, 1.1, 0], ['flower0', -151.2, 115.6, 1, 2],
+  ['cart', 203.6, 88.6, 1, .7, 1.5], ['basket', 202.2, 88.3, 1, 1], ['basket', 201.6, 91.9, 1.1, 2],
+  ['skiff', 17.6, 160.7, .9, .7, 1.8], ['drift', 15.4, 159.5, .8, 1.2],
+  ['fern0', 188.9, 176.6, 1, 0], ['fern0', 188.2, 175.4, .85, 2], ['fern0', 189.5, 178.0, 1.1, 4], ['reed0', 188.4, 177.4, .8, 1], ['fern2', 189.4, 176.3, 1, 1], ['drift', 187.6, 178.6, .8, 2.3], ['fern2', 188.8, 174.9, .9, 3],
+];
 
 /* two street lamps side by side where two roads meet: one is enough. And the lane at the far end of the eastern village leads to something. */
 export function tidy(K) {

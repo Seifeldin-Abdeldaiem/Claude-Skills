@@ -4,11 +4,11 @@ import * as THREE from 'three';
 /* Merge vertices that fall in the same small cell. Positions are shared per cell so nothing cracks; normals, colours and part numbers keep their own copy. */
 export function lite(geo, cell, keep = .82) {
   const P = geo.attributes.position, N = geo.attributes.normal, X = geo.attributes.aux, I = geo.index; if (!I || !X || P.count < 200) return geo;
-  const n = P.count, p = P.array, q = N.array, x = X.array, cap = 1 << Math.ceil(Math.log2(n * 2)), mask = cap - 1, k = 1 / cell;
+  const n = P.count, p = P.array, q = N.array, x = X.array, cap = 1 << Math.ceil(Math.log2(n * 2)), mask = cap - 1, k = 1 / cell, kg = 1 / Math.min(cell, cell < .1 ? .036 : .075);
   const tabA = new Int32Array(cap).fill(-1), tabB = new Int32Array(cap).fill(-1), spot = new Int32Array(n), vert = new Int32Array(n), sum = new Float32Array(n * 4), kx = new Int32Array(n * 3), kb = new Int32Array(n * 2), first = new Int32Array(n);
   let sn = 0, vn = 0;
   for (let i = 0; i < n; i++) {
-    const a = Math.floor(p[i * 3] * k), b = Math.floor(p[i * 3 + 1] * k), c = Math.floor(p[i * 3 + 2] * k), part = Math.round(x[i * 4 + 2] * 10);
+    const gl = x[i * 4 + 1] > .3 /* whatever glows is looked at: a lantern stays round, so its cells are small and its own */, e = gl ? kg : k, a = Math.floor(p[i * 3] * e) + (gl ? 9000 : 0), b = Math.floor(p[i * 3 + 1] * e), c = Math.floor(p[i * 3 + 2] * e), part = Math.round(x[i * 4 + 2] * 10);
     let h = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & mask, s;
     while ((s = tabA[h]) >= 0 && (kx[s * 3] !== a || kx[s * 3 + 1] !== b || kx[s * 3 + 2] !== c)) h = (h + 1) & mask;
     if (s < 0) { s = tabA[h] = sn++; kx[s * 3] = a; kx[s * 3 + 1] = b; kx[s * 3 + 2] = c; }
