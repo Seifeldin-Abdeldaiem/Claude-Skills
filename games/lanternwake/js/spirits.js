@@ -1,7 +1,7 @@
 /* Those who are not quite people any more: spirits, the restless dead, and the armour at the gate. Same bones as everybody else (rig.js, body.js). */
 import { MB, C, L, tint, mixc, noise, clamp, hyp } from './mb.js';
 import { repaint } from './repaint.js';
-import { ell, cone, line, un, cut, mirror, blob, front } from './sculpt.js';
+import { ell, cone, line, un, cut, blob, front } from './sculpt.js';
 import { dress, fine, done, gaze, lips, GRIP, HATS, pipe } from './body.js';
 import { figure } from './cast.js';
 
