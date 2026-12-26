@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MB, C, L, rng, noise, mixc, tint, lerp, clamp, smooth } from './mb.js';
 import { CELL, cellUV } from './tex.js';
 import { surf } from './gfx.js';
-import { bentTree, shrub, plume, lilies, stars, dock, sedge, boulder } from './nature.js';
+import { bentTree, shrub, plume, lilies, stars, dock, sedge, boulder, oldMaple, ropePost, rope, moonbell } from './nature.js';
 import { PAL, pair, Pen } from './brush.js';
 
 /* one leaf card: centre p, facing n, roll, size; normal comes from the crown so lighting is soft and round */
@@ -65,17 +65,16 @@ export function makeFlora(wood, stone) {
   out.reed = [[[tuft(3, 12, 1.5, .3, C(0x24351a), C(0x8f9c4c), .028), grassM]]];
   const rice = new MB(4), RR = rng(4); for (let i = 0; i < 26; i++) { const a = RR() * 6.28, d = Math.sqrt(RR()) * .42; blade(rice, Math.cos(a) * d, Math.sin(a) * d, a, .7 + RR() * .25, .026, .22, C(0x4a5a1c), C(0xe0bb4e)); }
   out.rice = [[[rice.geo(), grassM]]];
+  put('oldmaple', oldMaple()); out.ropepost = [[[ropePost(), wood]]]; out.rope = [[[rope(), wood]]];
   /* red lilies stand in clumps; small stars, white and yellow, lie scattered between them */
   out.flower = [[[stars(7, [PAL.cream, PAL.cream, pair('#e9cdf0', '#8f78a8')]), cover]], [[stars(8, [pair('#ffd873', '#a87a5c'), PAL.cream, pair('#ffb58a', '#a8646c')]), cover]], [[lilies(3), cover]]];
   const lily = new MB(9), LR = rng(9); for (let i = 0; i < 6; i++) { const s = .5 + LR() * .5; card(lily, [(LR() - .5) * 2.6, .04 + i * .004, (LR() - .5) * 2.6], [0, 1, 0], [1, 0, 0], LR() * 6.28, s, s, CELL.lily, [0, 1, 0], mixc(C(0x2c5a34), C(0x5f8a3a), LR()), 0); }
   out.lily = [[[lily.geo(), cover]]];
-  /* glowing herb: moon-bell */
-  const hb = new MB(12), hw = new MB(12), HR = rng(12); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + HR(), d = .16 + HR() * .16, h = .4 + HR() * .3, x = Math.cos(a) * d, z = Math.sin(a) * d; blade(hb, x * .4, z * .4, a, .34, .06, .25, C(0x1d4030), C(0x4e9a5c)); hw.tube([[x * .3, 0, z * .3], [x * .7, h * .7, z * .7], [x, h, z], [x * 1.3, h - .05, z * 1.3]], .012, C(0x4e8a5c), L.plain, 4); hw.lathe(x * 1.3, h - .2, z * 1.3, [[.075, 0], [.06, .05], [.035, .12], [.0, .15]], 7, C(0x9dffe0), L.plain, { e: 2.6 }); }
-  const herbM = stone; out.herb = [[[hw.geo(), herbM], [hb.geo(), grassM]]];
+  out.herb = [[[moonbell(12), cover]]];
   /* chiselled rocks */
   const rockM = stone; out.rock = [];
   for (let s = 0; s < 5; s++) out.rock.push([[boulder(200 + s, s < 3 ? .8 : .3), rockM]]);
-  out.mats = { leafM, wood, grassM, rockM, herbM, cover };
+  out.mats = { leafM, wood, grassM, rockM, herbM: stone, cover };
   return out;
 }
 export function rockGeo(seed, o = {}) {

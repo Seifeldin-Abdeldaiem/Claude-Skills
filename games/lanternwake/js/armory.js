@@ -24,7 +24,7 @@ export function initArmory(G) {
   const has = id => S.arms.includes(id), near = (o, r) => hyp(player.x - o.x, player.z - o.z) < r;
 
   /* ---- in the hand and on the bar ---- */
-  const dress = () => G.hero.swap(armed(S.look, S.arm));
+  const dress = () => G.hero.swap(armed(S.look, S.tool === 'axe' || S.tool === 'pick' ? S.tool : S.arm));
   function show() {
     const a = ARMS[S.arm], slot = document.querySelector('#tools [data-t=staff]'); slot.querySelector('svg').outerHTML = I[S.arm]; slot.dataset.tip = a.n; slot.setAttribute('aria-label', a.n); $('atk').innerHTML = I[S.arm];
     /* the small button shows what you would get */ const b = $('arm'), then = S.arms[(S.arms.indexOf(S.arm) + 1) % S.arms.length]; b.innerHTML = I[then] + (touch ? '' : '<kbd>X</kbd>'); b.setAttribute('aria-label', `Change to ${ARMS[then].n}`); b.dataset.tip = ARMS[then].n; document.body.classList.toggle('armed', S.arms.length > 1);

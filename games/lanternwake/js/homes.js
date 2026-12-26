@@ -20,7 +20,7 @@ export const HOME_CAT = Object.fromEntries(STAGES.map((s, i) => [s.id, { n: s.n,
 export const HOME_ROOMS = Object.fromEntries(STAGES.map(s => [s.id, s.room]));
 
 /* ---- where it stands. The middle of the front edge, with the door, stays where it is while the house grows behind it ---- */
-const DOOR = [8, 10];
+const DOOR = [12, 6], FACE = 1; /* it looks east, down the path to where the old maple stands */
 export const rectAt = (st, x, z, r = 0) => { const [w, d] = STAGES[st].foot; return r === 0 ? [x - w / 2, z - d, w, d] : r === 2 ? [x - w / 2, z, w, d] : r === 1 ? [x - d, z - w / 2, d, w] : [x, z - w / 2, d, w]; };
 export const doorOf = it => { const [w, d] = STAGES[stageOf(it[0])].foot, r = it[3] | 0; return r === 0 ? [it[1] + w / 2, it[2] + d] : r === 2 ? [it[1] + w / 2, it[2]] : r === 1 ? [it[1] + d, it[2] + w / 2] : [it[1], it[2] + w / 2]; };
 const hits = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
@@ -36,13 +36,13 @@ function nearest(list, CAT, st, x0, z0, r, far = 1e9) { let best = null, bd = fa
 export const homeOf = land => land?.items?.find(i => stageOf(i[0]) >= 0) || null;
 export const stage = land => { const h = homeOf(land); return h ? stageOf(h[0]) : -1; };
 const itemAt = (st, x, z, r) => { const q = rectAt(st, x, z, r); return [STAGES[st].id, q[0], q[1], r, HOME_KEY]; };
-export const freshHouse = () => itemAt(0, ...DOOR, 0);
+export const freshHouse = () => itemAt(0, ...DOOR, FACE);
 /* Every land gets its house, also one from before there were houses: near the gate if there is room to grow, else wherever it fits, never on top of anything */
 export function settle(land, CAT) {
   const all = land.items.filter(i => Array.isArray(i) && stageOf(i[0]) >= 0).sort((a, b) => stageOf(b[0]) - stageOf(a[0]));
   if (all.length) { const h = all[0]; h[4] = HOME_KEY; if (![0, 1, 2, 3].includes(h[3])) h[3] = 0; if (all.length > 1) land.items = land.items.filter(i => i === h || !Array.isArray(i) || stageOf(i[0]) < 0); return h; }
-  const list = known(land, CAT); let best = null, bs = 1e9; for (let s = LAST; s >= 0; s--) { const p = nearest(list, CAT, s, ...DOOR, 0); if (p && p[2] + (LAST - s) * 7 < bs) { bs = p[2] + (LAST - s) * 7; best = p; } }
-  if (!best) return null; const h = itemAt(0, best[0], best[1], 0); land.items.push(h); return h;
+  const list = known(land, CAT); let best = null, bs = 1e9; for (let s = LAST; s >= 0; s--) { const p = nearest(list, CAT, s, ...DOOR, FACE); if (p && p[2] + (LAST - s) * 7 < bs) { bs = p[2] + (LAST - s) * 7; best = p; } }
+  if (!best) return null; const h = itemAt(0, best[0], best[1], FACE); land.items.push(h); return h;
 }
 /* Can it grow, and what has to give way? Buildings and trees people paid for never vanish: small things step aside, or the house moves over a little */
 const small = (i, CAT) => { const c = CAT[i[0]]; return !c.rent && !c.folk && !c.home && c.w * c.d <= 9; };
