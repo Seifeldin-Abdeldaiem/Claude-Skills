@@ -206,7 +206,7 @@ export function buildWorld(gfx, extraLights) {
     b.li.forEach(o => light(cx + o.x * co + o.z * si, o.y, cz - o.x * si + o.z * co, o.c, o.i, o.r, true)); for (const s of [-1, 1]) for (let d = .2; d < l; d += .45) shape(ax + dx * d + dz * s * (q.w + .24), az + dz * d - dx * s * (q.w + .24), .24, .24, .24); }
   /* water beside a bridge is still water: nobody stands there */
   for (const b of decks) if (b.q) for (let i = Math.floor(b.cx - b.len / 2 - 4); i < b.cx + b.len / 2 + 4; i++) for (let j = Math.floor(b.cz - b.len / 2 - 4); j < b.cz + b.len / 2 + 4; j++) { const x = i + .5, z = j + .5; if (get(x, z) !== T.wood || hAt(x, z) > .35 || DOCKS.some(([a, c, d, e]) => x > a - .5 && x < d + .5 && z > c - .5 && z < e + .5)) continue; let on = false; for (const q of decks) { const u = x - q.cx, v = z - q.cz, t = (u * q.dx + v * q.dz) / q.len + .5; if (t > -.05 && t < 1.05 && Math.abs(u * q.dz - v * q.dx) < (q.q ? q.q.w : q.w) + .45) { on = true; break; } } if (!on) { tile[idx(x, z)] = T.water; } }
-  for (const [x0, z0, x1, z1] of DOCKS) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; geoAt(SW.dock(x1 - x0, z1 - z0, (x, z) => DOCKS.some(([a, b, c, e]) => (a !== x0 || b !== z0) && cx + x > a - .1 && cx + x < c + .1 && cz + z > b + .1 && cz + z < e - .1)), cx, DECK, cz); }
+  for (const [x0, z0, x1, z1] of DOCKS) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; geoAt(SW.dock(x1 - x0, z1 - z0, (x, z) => DOCKS.some(([a, b, c, e]) => (a !== x0 || b !== z0) && cx + x > a - .6 && cx + x < c + .6 && cz + z > b - 2.3 && cz + z < e + 2.3)), cx, DECK, cz); }
   /* the ends of a bridge reach out over the bank: stand on the planks there, not in them */
   const ramp = (x, z, h) => { let y = -.2; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .25 + 4) continue; const t = (u * b.dx + v * b.dz) / b.len + .5; if (t > 0 && t < 1 && Math.abs(u * b.dz - v * b.dx) < (b.q ? b.q.w + .2 : 1.95)) { const p = b.y + b.Y(t); if (p - h < 1) y = Math.max(y, p); } } return y; };
   const groundY = (x, z) => { if (get(x, z) !== T.wood) { const h = hAt(x, z); return Math.max(h, ramp(x, z, h)); } if (DOCKS.some(([a, b, c, e]) => x > a - .5 && x < c + .5 && z > b - .5 && z < e + .5)) return DECK; let y = DECK; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .36 + 9) continue; const t = (u * b.dx + v * b.dz) / b.len + .5, s = Math.abs(u * b.dz - v * b.dx); if (t > -.05 && t < 1.05 && s < b.w) y = b.y + b.Y(t); } return y; };
@@ -299,7 +299,7 @@ export function buildWorld(gfx, extraLights) {
   const yard = homestead({ B, F, hAt, tile, idx, HG, sa, sb, SN, nodes, shape, shade, block, toro, light, lights, get, solid, last: () => lastShape });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
-  weed({ B, shapes, solid, own, idx, lights, nodes });
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways });
 
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);
