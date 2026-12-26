@@ -76,7 +76,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const shine = (x, z) => { const q = 17 / 768 * 8; x = Math.round(x / q) * q; z = Math.round(z / q) * q; if (sun.target.position.x === x && sun.target.position.z === z && sun.parent === scene) return; sun.target.position.set(x, 0, z); sun.position.set(x + 15, 26, z + 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); };
 
   const B = new Batcher(22), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
-  const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log'].forEach(n => H[n] && one(n, H[n]));
+  const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log', 'jars', 'roots'].forEach(n => H[n] && one(n, H[n]));
   const G = ['pine0', 'pine1', 'fern0', 'fern1', 'fern2', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), two = k => k + (R() * 2 | 0), green = [1, .25, .7, 0, .15][THEMES.indexOf(theme)] || 0;
   const far = (k, r) => dist[k] > r && k !== exit;
   if (wild) plantWood(); else for (const k of region) {
@@ -91,6 +91,8 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
       for (let i = 0; i < 2; i++) if (R() < green * .7 && has('fern2')) B.add(R() < .45 ? 'fern1' : 'fern2', x + ox * (.3 + R() * .4) + (R() - .5) * 1.2, 0, z + oz * (.3 + R() * .4) + (R() - .5) * 1.2, .5 + R() * .5, R() * 6); }
     else if (far(k, 3) && R() < .022) { B.add('prop', x, 0, z, 1, R() < .5 ? 0 : Math.PI / 2); light(x, 1.9, z, A.WARM, 2.7, 8, true); } else if (R() < .025) B.add(two('bones'), x + R() - .5, .01, z + R() - .5, 1, R() * 6); else if (!trod[k] && R() < .34) B.add(two('litter'), x + R() - .5, 0, z + R() - .5, .6 + R() * .6, R() * 6); if (!trod[k] && R() < green * .35 && has('fern2')) B.add(R() < .3 ? 'fern1' : 'fern2', x + R() * 2 - 1, 0, z + R() * 2 - 1, .4 + R() * .45, R() * 6);
   }
+  /* old jars and roots along the foot of the walls, from a dice of their own so that the floors people share stay the same */
+  if (!wild) { const D = rng(seed + 71), S0 = at(start); for (const k of region) { const { x, z } = at(k), r = D(), a = D(), w = [[1, 1, 0], [-1, -1, 0], [S, 0, 1], [-S, 0, -1]].find(([d]) => g[k + d]); if (!w || k === exit || trod[k] || r > .13 || hyp(x - S0.x, z - S0.z) < 3.6) continue; const ox = w[1], oz = w[2]; if (r < .08) B.add('roots', x + ox * .72, -.02, z + oz * .72, .8 + a * .5, Math.atan2(-ox, -oz)); else B.add('jars', x + ox * .45, .01, z + oz * .45, .8 + a * .3, a * 6.28); } }
   /* trees stand thick along the paths and thin out where nobody can see. Candles on stumps mark the way from the gate to the far end: somebody keeps lighting them */
   function plantWood() {
     H.bare.forEach((t, i) => B.kind('dead' + i, [[t, WOODM()]])); const crown = greens?.('pine0')?.[1]?.[1]; H.old.forEach(([t, l], i) => B.kind('old' + i, crown ? [[t, WOODM()], [l, crown]] : [[t, WOODM()]])); const cold = [.30, .50, 1];
