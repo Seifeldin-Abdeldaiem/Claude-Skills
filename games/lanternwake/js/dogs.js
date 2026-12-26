@@ -59,7 +59,8 @@ export function initDogs(G) {
   function home(spots, a = 0) { if (!spots === !cosy && (!spots || (cosy.s[0][0] === spots[0][0] && cosy.s[0][1] === spots[0][1]))) return; cosy = spots && { s: spots, a }; R.hearth = spots ? world.snap(spots[1][0] + Math.sin(a) * .9, spots[1][1] + Math.cos(a) * .9) || hearth0 : hearth0; for (const k of [...legs.keys()]) if (k.includes('hearth')) legs.delete(k); }
 
   /* ---- moving ---- */
-  const okay = (x, z) => world.walkable(x, z);
+  /* a dog is longer than a point: it keeps half its length away from tubs, walls and water */
+  const okay = (x, z) => world.walkable(x, z) && world.walkable(x + .42, z) && world.walkable(x - .42, z) && world.walkable(x, z + .42) && world.walkable(x, z - .42), clear = (x, z) => { for (let r = 0; r < 4; r += .4) for (let i = 0; i < (r ? 12 : 1); i++) { const a = x + Math.sin(i * .524) * r, b = z + Math.cos(i * .524) * r; if (okay(a, b)) return [a, b]; } return [x, z]; };
   function run(d, tx, tz, v, dt, stay = .25) {
     const dx = tx - d.x, dz = tz - d.z, r = hyp(dx, dz); if (r <= stay) { d.v = 0; return true; } const s = Math.min(r - stay * .5, v * dt), sx = dx / r * s, sz = dz / r * s; d.v = v; const x0 = d.x, z0 = d.z;
     if (okay(d.x + sx, d.z + sz) || !okay(d.x, d.z)) { d.x += sx; d.z += sz; } else if (okay(d.x + sx, d.z)) d.x += sx; else if (okay(d.x, d.z + sz)) d.z += sz;
@@ -70,7 +71,7 @@ export function initDogs(G) {
     const far = hyp(tx - d.x, tz - d.z); if (d.path) { const e = d.path.at(-1); if (!e || hyp(e[0] - tx, e[1] - tz) > 2.5) d.path = null; } if (!d.path && d.stuck > .35 && far > 1.6 && (d.plot = (d.plot || 0) - dt) < 0) { d.plot = 1.5; d.stuck = 0; d.path = world.path(d.x, d.z, tx, tz); }
     if (d.path?.length) { if (run(d, ...d.path[0], v, dt, .3)) d.path.shift(); if (!d.path.length) d.path = null; return false; } return run(d, tx, tz, v, dt, stay);
   }
-  const place = (d, x, z) => { d.x = x; d.z = z; d.y = world.groundY(x, z); d.path = null; d.stuck = 0; };
+  const place = (d, x, z) => { [x, z] = clear(x, z); d.x = x; d.z = z; d.y = world.groundY(x, z); d.path = null; d.stuck = 0; };
   const seen = d => { const dx = d.x - player.x, dz = d.z - player.z; return dx * dx + dz * dz < 900; };
   for (const l of plan(sky.night)) road(...l); D.forEach(d => { const k = track(d); place(d, k.x, k.z); });
 
