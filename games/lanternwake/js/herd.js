@@ -137,8 +137,9 @@ export class Stage {
     for (const e of this.one) if (e.o.visible) { e.o.geometry = e.l[2]; if (e.plain) { e.m = e.o.material; e.o.material = e.plain; } } for (const c of CROWDS) if (c.m.visible && c.m.parent) { if (c.wet) c.light(); else { c.dry = true; c.m.visible = false; } }
   }
   mirrorOff() { for (const q of this.parts) q.mirrorOff?.(); for (const e of this.one) if (e.o.visible) { e.o.geometry = e.now || e.l[0]; if (e.plain) e.o.material = e.m; } for (const c of CROWDS) { if (c.dry) { c.dry = false; c.m.visible = true; } c.back(); } }
-  light() { for (const c of CROWDS) if (c.m.visible && c.m.parent) c.light(); }
-  back() { for (const c of CROWDS) c.back(); }
+  /* for the moon and the sun: nobody far off, and the townsfolk through the plain bodies they share */
+  light() { for (const c of CROWDS) { if (c.shade) c.m.visible = c.n > 0; else if (c.m.visible && c.m.parent) { if (c.lit || c.near > 1296) { c.dim = true; c.m.visible = false; } else c.light(); } } }
+  back() { for (const c of CROWDS) { if (c.shade) c.m.visible = false; else if (c.dim) { c.dim = false; c.m.visible = true; } c.back(); } }
   /* keep the shadow square around the player, moving in whole steps so that edges never crawl */
   frame(x, z, size) {
     const tx = HALF * 2 / size, st = Math.round(PAD / tx) * tx, n = this.n, a = Math.round((x * this.X.x + z * this.X.z) / st) * st, b = Math.round((x * this.Y.x + z * this.Y.z) / st) * st; if (a === this.a && b === this.b) return; this.a = a; this.b = b; this.stale = true;

@@ -4,7 +4,8 @@ import { MB, C, L, rng, noise, Batcher, clamp, lerp, tint } from './mb.js';
 import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { makeFlora } from './flora.js';
 import * as A from './build.js';
-import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, emote } from './chars.js';
+import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, tiny, shadeBodies } from './chars.js';
+import { Throng } from './throng.js';
 import { makeWater, beam } from './fx.js';
 import { Stage } from './herd.js';
 import { Mood } from './mood.js';
@@ -338,22 +339,11 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- frame ---- */
   const UMB = [0xb5402c, 0x2f7278, 0xd9a441, 0x6a4a8c, 0xe8dcc0].map(c => new THREE.Color(c)), D = new THREE.Object3D(), brolly = new Crowd((() => { const m = new MB(77); A.wagasa(m, 0, 1.75, 0, .78, 0xffffff); m.cyl(0, .7, 0, .02, .02, 1.3, 0x5a3a26); return m.geo(); })(), 200, scene); brolly.m.setColorAt(0, UMB[0]); let fwT = 8, waterNear = true, wt = 0;
-  let cheer = 0; const CP = {}, SEE = new THREE.Frustum(), SM = new THREE.Matrix4(), SB = new THREE.Sphere(new THREE.Vector3(), 3.4);
+  const small = distant.map(c => { const s = new Crowd(tiny(c.base), 90, scene); return s; }), SH = shadeBodies(), shades = SH.G.map(g => { const c = new Crowd(g, 200, scene); c.shade = true; c.m.visible = false; return c; }); for (const c of [...crowds, ...distant, ...small]) c.lit = true;
+  const throng = new Throng({ npcs, near: crowds, mid: distant, small, shades, shadeOf: SH.of, brolly, hues: UMB, hAt, groundY, walkable, clear, path: (x, z) => PATH.has(get(x, z)) });
   /* view: camera x, z and its forward direction. rain: 0..1, opens umbrellas */
   function update(dt, t, px, pz, fx, view, rain = 0) {
-    cheer = Math.max(0, cheer - dt * .35); brolly.begin();
-    for (const c of crowds) c.begin(); for (const c of distant) c.begin(); { const c = gfx.cam; SEE.setFromProjectionMatrix(SM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); }
-    for (const n of npcs) { const cx0 = n.x - view.x, cz0 = n.z - view.z, cd = Math.sqrt(cx0 * cx0 + cz0 * cz0); if (cd > 72 && !(n.hold > 0)) continue; /* asleep until someone comes */ const far = (view.hush && Math.hypot(n.x - px, n.z - pz) < 4.2) || cd > 58 || cd < 1.9 || !SEE.intersectsSphere((SB.center.set(n.x, hAt(n.x, n.z) + 1, n.z), SB)); const dx = n.tx - n.x, dz = n.tz - n.z, d = Math.hypot(dx, dz); let mv = 0;
-      if (n.hold > 0) { n.hold -= dt; let a = Math.atan2(px - n.x, pz - n.z) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); n.ry += a * Math.min(1, dt * 7); } else if (n.wait > 0) n.wait -= dt; else if (d < .2) { const x = n.x + (Math.random() - .5) * 16, z = n.z + (Math.random() - .5) * 16; if (Math.hypot(x - n.hx, z - n.hz) < n.hr * 1.4 && (n.free || PATH.has(get(x, z))) && !npcs.some(o => o !== n && (Math.hypot(o.tx - x, o.tz - z) < 2.4 || Math.hypot(o.x - x, o.z - z) < 2)) && clear(n.x, n.z, x, z)) { n.tx = x; n.tz = z; n.wait = Math.random() * 3.5; } else n.wait = .2; } else { const s = Math.min(d, n.sp * dt); n.x += dx / d * s; n.z += dz / d * s; let a = Math.atan2(dx, dz) - n.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); n.ry += a * Math.min(1, dt * 8); mv = 1; n.ph += dt * n.sp * 5.2; }
-      /* personal space: ease away from each other, and step aside for the player */
-      if (cd < 32) { let sx = 0, sz = 0; for (const o of npcs) { if (o === n) continue; const ax = n.x - o.x, az = n.z - o.z, q = ax * ax + az * az; if (q < 2.2 && q > 1e-4) { const k = (1.48 - Math.sqrt(q)) * .9 / Math.sqrt(q); sx += ax * k; sz += az * k; } } const ax = n.x - px, az = n.z - pz, q = Math.hypot(ax, az); if (q < 1.15 && q > .01 && !(n.hold > 0)) { sx += ax / q * (1.15 - q) * 5; sz += az / q * (1.15 - q) * 5; } if (sx || sz) { const x = n.x + sx * dt, z = n.z + sz * dt; if (walkable(x, z)) { n.x = x; n.z = z; } } }
-      if (!far) {
-        const near = Math.hypot(n.x - px, n.z - pz), j = cheer > 0 && near < 16, um = rain > .15 && n.g * 7 % 10 < 6, y = groundY(n.x, n.z); let e = null; if (n.emT > 0) { n.emT -= dt; if (n.emT < n.emD) e = emote(n.em, n.emD - n.emT); } else if (j) e = emote('cheer', t + n.ph);
-        /* glance at whoever walks past */
-        let look = 0; if (near < 5.5) { look = Math.atan2(px - n.x, pz - n.z) - n.ry; look = Math.atan2(Math.sin(look), Math.cos(look)); look = Math.abs(look) < 1.7 ? clamp(look, -.85, .85) : 0; } n.look = lerp(n.look || 0, look, Math.min(1, dt * 5)); const o = CP; o.yaw = n.look + (e?.[5] || 0); o.pitch = (e?.[6] || 0) + (mv ? 0 : Math.sin(t * .7 + n.ph * 3) * .06); o.left = e?.[1] || 0; o.mouth = n.hold > 0 ? .5 + .5 * Math.sin(t * 14) : 0; o.dye = n.dye; const s = n.s * (TOWN[n.g].small ? .78 : 1);
-        Crowd.who = n;
-        (cd < 12 ? crowds : distant)[n.g].put(n.x, y + (e?.[3] || 0), n.z, n.ry + (e?.[4] || 0), s, n.ph, mv, um ? 1.25 : e ? e[0] : mv ? 0 : Math.sin(t * 1.3 + n.hx + n.ph) * .12, 0, e?.[2] || 0, o); if (um) { brolly.m.setColorAt(Math.min(brolly.n, 199), UMB[n.g % 5]); brolly.put(n.x + Math.cos(n.ry) * .16 + Math.sin(n.ry) * .39, y + .06, n.z - Math.sin(n.ry) * .16 + Math.cos(n.ry) * .39, n.ry, s, 0, 0, 0, 0, .1); } } }
-    for (const c of crowds) c.end(); for (const c of distant) c.end(); brolly.end(); if (brolly.m.instanceColor) brolly.m.instanceColor.needsUpdate = true;
+    throng.update(dt, t, px, pz, gfx.cam, view, rain);
     FG[0].count = FG[1].count = 0; for (const f of floats) { let x = f.x, z = f.z; if (f.river) { f.z += f.sp * dt; if (f.z > 104) f.z = -104; x = riverX(f.z) + f.off * .6; z = f.z; } else { x += Math.sin(t * .2 + f.ph) * .3; z += Math.cos(t * .17 + f.ph) * .3; } if (Math.hypot(x - px, z - pz) > 62) continue; const glow = clamp((U.uLit.value - (f.ph % 1) * .8) * 6); if (glow <= 0) continue; const m = FG[f.k]; if (m.count >= 160) continue; D.position.set(x, Math.sin(t * 1.6 + f.ph) * .025, z); D.rotation.set(Math.sin(t + f.ph) * .05, f.ph + t * .08, 0); D.scale.setScalar(glow); D.updateMatrix(); m.setMatrixAt(m.count++, D.matrix); } FG.forEach(m => m.instanceMatrix.needsUpdate = true);
     let slot = 1; for (const b of boats) { b.a += b.sp * dt; const x = b.cx + Math.cos(b.a) * b.rx, z = b.cz + Math.sin(b.a) * b.rz; b.m.position.set(x, Math.sin(t * 1.4 + b.a * 9) * .05, z); b.m.rotation.set(0, Math.atan2(-Math.sin(b.a) * b.rx * Math.sign(b.sp), Math.cos(b.a) * b.rz * Math.sign(b.sp)), Math.sin(t * 1.1 + b.a) * .03); if (slot < 3 && Math.hypot(x - px, z - pz) < 34) { U.uDynP.value[slot].set(x, 1.6, z, 7); U.uDynC.value[slot].set(1.6, .8, .3, 0); slot++; } } for (; slot < 3; slot++) U.uDynP.value[slot].w = 0;
     for (const f of fishing) { const k = .7 + (t * .7 + f.x) % 1; f.ring.scale.setScalar(k); f.ring.material.opacity = (1.7 - k) * .8; }
@@ -392,7 +382,7 @@ export function buildWorld(gfx, extraLights) {
 
   /* how far the camera may stand back before a hillside comes between it and the hero */
   const hill = (x, y, z, dx, dy, dz, d) => { for (let t = 2; t <= d; t += .6) if (hAt(x + dx * t, z + dz * t) > y + dy * t + .15) return Math.max(3.2, t - .9); return d; };
-  return { hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => things.filter(h => h.name === name), base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, cheer: v => { cheer = Math.max(cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
+  return { hill, far, bridges: BRIDGES, landAt, groundTime: G0, mood, life, scene, houses, update, under, walkable, groundY, nodes, shrines, fishing, firework, map, npcs, water, relight, enter, setStalls, setLand, models, things: name => things.filter(h => h.name === name), base: BASE, moon, hemi, amb, spots, get, path, snap, wall, looks, hAt, inside, throng, cheer: v => { throng.cheer = Math.max(throng.cheer, v); }, isWater: (x, z) => get(x, z) === T.water && hAt(x, z) < -.3, slide, hasWater: () => waterNear, seesWater, detail, fog: new THREE.Color(.010, .030, .040), range: [48, 130], lightCount: () => lights.length };
 }
 /* Spirits who queue at the player's stalls. */
 export const GOODS = { rice: { price: 9 }, herb: { price: 10 }, fish: { price: 16 }, lantern: { price: 34 } };
