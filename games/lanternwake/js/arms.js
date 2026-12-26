@@ -111,6 +111,13 @@ const kept = {};
 export function armGeo(id, lo = false, flat = false) { return kept[id + lo + flat] ??= (() => { const m = new MB(600 + armN(id)); m.flat = flat; if (!flat) { m.push(...GRIP); m.fk = 31; } if (id === 'staff') HOLD.staff(m, fine({ res: .03, far: lo })); else SHAPE[id](m, lo); if (!flat) m.pop(); else for (let i = 2; i < m.a.length; i += 4) m.a[i] = 0; return m.geo(); })(); }
 
 /* ---- a body and a weapon as one model ---- the body is kept, so another weapon is only a matter of joining lists */
+/* tools for work: no weapons, but carried in the same hand */
+const haft = (m, lo) => { pipe(m, [[0, -.44, .01], [0, -.30, -.012], [0, .05, .004], [0, .34, -.004], [0, .52, 0]], t => .0215 - t * .004, C(0x8a5c38), L.wood, lo ? 5 : 8); m.lathe(0, -.475, .012, [[.014, 0], [.028, .018], [.021, .05]], 8, 0x6a4028, L.wood); wrap(m, -.12, .07, .0245, 0xb23a34, 6, lo); };
+export const WORK = {
+  axe: (m, lo) => { haft(m, lo); /* a broad bearded head with a bright edge */ blade(m, arcs(lo ? 5 : 10, t => { const a = (t - .5) * 1.25; return [.445 + Math.sin(a) * .155 - .02, .215 + Math.cos(a) * .035, .445 + (t - .5) * .085, .02]; }), .021, 0x6f7d92, 0xf2f6fa, .3, .3); m.box(0, .405, -.022, .05, .08, .085, 0x566278, L.plain); m.lathe(0, .50, 0, [[.020, 0], [.024, .012], [.010, .03]], 7, 0xd9a850, L.plain); },
+  pick: (m, lo) => { haft(m, lo); for (const s of [-1, 1]) pipe(m, [[0, .455, 0], [0, .47, s * .13], [0, .425, s * .27], [0, .35, s * .36]], t => .030 - t * .025, C(0x74839a), L.plain, lo ? 5 : 8); m.box(0, .415, -.032, .062, .08, .064, 0x566278, L.plain); },
+};
+for (const k in WORK) { SHAPE[k] = WORK[k]; HANG[k] = [0, .4, 0]; }
 const val = (a, i, j) => a.getComponent(i, j);
 export function join(a, b) {
   const g = new THREE.BufferGeometry(), n = a.attributes.position.count, k = b.attributes.position.count;
@@ -122,7 +129,7 @@ function bodyOf(look, res) { const key = JSON.stringify(look) + res + detail.k; 
 /* somebody as they look, with a weapon in hand */
 export function armed(look, id = 'staff', res = .026) {
   const b = bodyOf(look, res), g = join(b.g, armGeo(id)), p = HANG[id];
-  g.userData = { ...b.g.userData, mid: undefined, hold: id, piv: [GRIP[0] + p[0], GRIP[1] + p[1], GRIP[2] + p[2]], copies: small => { b.lods ??= (() => { const a = b.g.userData.mid(); return [a, small(a, .046)]; })(); return b.lods.map(q => join(q, armGeo(id, true))); } }; return g;
+  g.userData = { ...b.g.userData, mid: undefined, hold: WORK[id] ? 'staff' : id, piv: [GRIP[0] + p[0], GRIP[1] + p[1], GRIP[2] + p[2]], copies: small => { b.lods ??= (() => { const a = b.g.userData.mid(); return [a, small(a, .046)]; })(); return b.lods.map(q => join(q, armGeo(id, true))); } }; return g;
 }
 void HOLDS;
 

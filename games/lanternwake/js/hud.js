@@ -32,7 +32,9 @@ export function initHud(G) {
   /* ---- the bar ---- */
   const tools = $('tools'), bag = $('bag'); let was = null, sig = '', ate = -9;
   tools.innerHTML = TOOLS.map(([k, n], i) => `<button class="slot" data-t="${k}" data-tip="${n}" aria-label="${n}">${I[k]}<kbd>${i + 1}</kbd></button>`).join('');
-  const hold = k => { if (!k || S.tool === k && tools.querySelector('.sel')) return; S.tool = k; for (const b of tools.children) { const on = b.dataset.t === k; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } };
+  const hold = k => { if (!k || S.tool === k && tools.querySelector('.sel')) return; S.tool = k; for (const b of tools.children) { const on = b.dataset.t === k; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } G.handed?.(); };
+  /* you asked for something this tool cannot do: the right one hops */
+  const nudge = k => { const b = tools.querySelector(`[data-t=${k}]`); wake(); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); sfx.tick(); };
   hold(S.tool); tools.querySelector(`[data-t=${S.tool}]`).classList.add('sel');
   tools.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; if (touch && b.dataset.t === S.tool) hold(TOOLS[(TOOLS.findIndex(t => t[0] === S.tool) + 1) % TOOLS.length][0]); else if (b.dataset.t === 'staff' && S.tool === 'staff') G.rearm(); else hold(b.dataset.t); };
   /* the kitchen shows its pantry here; everywhere else, five things from your bag */
@@ -61,7 +63,7 @@ export function initHud(G) {
     else if (/^(Serve|Bring|This spirit)/.test(text)) { for (const s of G.spirits) if (s.state === 'wait') near(s.x, s.z, 1.5); }
     else if (/(Chop|Mine|Pick|Harvest)/.test(text)) { for (const n of world.nodes) if (!n.until && Math.abs(n.x - player.x) < 5) near(n.x, n.z, n.type === 'wood' ? 2 : 1.2); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); }
     else if (/^(Pet|Stroke|.*<\/i>Pet|Let )/.test(text)) { for (const b of G.people.beasts) near(b.x, b.z, 1.1); for (const d of G.dogs.D) near(d.x, d.z, 1.2); const p = G.eggs.pet; if (p) near(p.x, p.z, 1.3); }
-    else { for (const [p, h] of PLACES) near(p.x, p.z, h); for (const s of world.shrines) near(s.x, s.z, 2.6); for (const s of G.SPOTS) near(s.x, s.z, 1.9); for (const s of W.STALLS) near(s.x, s.z, 2.4); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); }
+    else { G.homely?.pips(near); for (const [p, h] of PLACES) near(p.x, p.z, h); for (const s of world.shrines) near(s.x, s.z, 2.6); for (const s of G.SPOTS) near(s.x, s.z, 1.9); for (const s of W.STALLS) near(s.x, s.z, 2.4); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); }
     at.on = bd < (/^(Cast|Waiting|Pull)/.test(text) ? 9 : 4.8); if (at.on) at.y = (l || world).groundY(at.x, at.z);
   }
   /* heads near the hero, as boxes on the screen; and what a chip set down at x, y would cover of them */
@@ -80,7 +82,7 @@ export function initHud(G) {
   /* the words, and a ring round the key that shows when the next one falls */
   function prompt(cur, ring, dt) {
     if (!cur) { if (label !== null) { label = null; use.style.display = 'none'; pip.style.display = 'none'; } return; }
-    const text = cur[0]; if (label !== text) { const show = label === null; label = text; use.innerHTML = `<kbd>E</kbd><span>${text}</span>${cur[2] && taught < 3 ? '<span class="hold">hold</span>' : ''}`; use.classList.toggle('ring', !!cur[2]); if (show) { use.style.display = 'flex'; show0 = true; } w0 = use.offsetWidth; h0 = use.offsetHeight; seekT = 0; }
+    const text = cur[0]; if (label !== text) { const show = label === null; label = text; use.innerHTML = `<kbd>${cur[3] || 'E'}</kbd><span>${text}</span>${cur[2] && taught < 3 ? '<span class="hold">hold</span>' : ''}`; use.classList.toggle('ring', !!cur[2]); if (show) { use.style.display = 'flex'; show0 = true; } w0 = use.offsetWidth; h0 = use.offsetHeight; seekT = 0; }
     if (cur[2]) { if (ring > 0 && !use.dataset.p) taught++; use.style.setProperty('--p', ring.toFixed(2)); use.dataset.p = ring > 0 ? 1 : ''; }
     const H = H0, WW = W0; if (G.mode === 'inside') { const q = G.inner.target; if (q && !body.contains('lean')) { v.set(q.x, q.y, q.z).project(camera); pip.style.display = v.z < 1 ? 'block' : 'none'; pip.style.transform = `translate(${((v.x * .5 + .5) * WW).toFixed(1)}px,${((.5 - v.y * .5) * H).toFixed(1)}px) rotate(45deg)`; } else pip.style.display = 'none'; use.style.transform = touch ? '' : `translate(${(WW - w0) / 2 | 0}px,${(body.contains('lean') ? H * .76 + 30 : H * .5 + 76) | 0}px)`; return; }
     if ((seekT -= dt) < 0) { seekT = .15; seek(text.replace(/^<i.*?<\/i>/s, '')); }
@@ -103,11 +105,20 @@ export function initHud(G) {
   }
 
   /* ---- once a frame ---- */
-  let keyFor = 'surface';
+  let keyFor = 'surface', calm = false, still = 0, sum = '';
+  /* on a walk with nothing to do the menus step back and leave the island to itself. Anything done with a tool, the bag or the pointer brings them back */
+  const wake = () => { still = 0; if (calm) { calm = false; body.remove('calm'); } };
+  addEventListener('keydown', e => { if (!/^(Key[WASDQR]|Arrow|Shift|Space)/.test(e.code)) wake(); }, true); addEventListener('pointerdown', e => { if (e.target.closest?.('.hud,#dock')) wake(); }, true); addEventListener('wheel', () => { still = Math.min(still, 3); }, { passive: true, capture: true });
+  addEventListener('pointermove', e => { if (calm && e.clientY > H0 - 110 && !e.buttons && !document.pointerLockElement) wake(); });
+  function rest(dt) {
+    const s = S.coins + '|' + S.hp + '|' + S.tool + '|' + $('qt')?.textContent; if (s !== sum) { sum = s; wake(); }
+    if (touch || G.mode !== 'surface' || G.paused || body.contains('fight') || body.contains('building') || S.hp < G.maxHp() * .6) return wake();
+    still += dt; if (!calm && still > (S.tool === 'staff' ? 7 : 14)) { calm = true; body.add('calm'); body.toggle('newcomer', !/Day ([2-9]|\d\d)/.test($('dayn').textContent)); }
+  }
   let talking = false, zoneT = 0;
-  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
+  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } rest(dt); prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
   /* keys 1 to 4 take a tool in hand, 5 to 9 use a quick thing */
   const key = n => { if (n === 1 && S.tool === 'staff') G.rearm(); else if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
   const cycle = d => { const i = TOOLS.findIndex(t => t[0] === S.tool); hold(TOOLS[(i + d + TOOLS.length) % TOOLS.length][0]); sfx.tick(); };
-  return { cycle, toast, banner, bar, update, key, quick, hold, again: () => { sig = ''; bar(); }, get tool() { return S.tool; }, get anchor() { return at; } };
+  return { nudge, set handed(f) { G.handed = f; }, cycle, toast, banner, bar, update, key, quick, hold, again: () => { sig = ''; bar(); }, get tool() { return S.tool; }, get anchor() { return at; } };
 }
