@@ -178,6 +178,8 @@ export function initHome(G) {
     if (!mine() || !plan) return null; if (air.length) return ['Carrying it in', () => {}]; const b = board(); if (!b || hyp(player.x - b[0], player.z - b[1]) > 1.9) return null; const q = plan, can = missing(q).some(k => bag(k) > 0);
     return [q.ready ? 'Sleep, and wake to your new house' : can ? `Build your ${STAGES[q.st].n.toLowerCase()}` : `Look at the plan of your ${STAGES[q.st].n.toLowerCase()}`, () => q.ready ? G.sleep() : page(false)];
   }
+  /* what the key could be about: the door and the board */
+  const pips = near => { if (!at.on || G.mode !== 'surface') return; const p = out(.1, 0); near(p.x, p.z, 1.7); if (plan) { const b = board(); near(b[0], b[1], 1.6); } };
   /* one next step, in words, and where it is */
   function quest() {
     if (!at.on || !mine()) return at.on ? null : ['Room for a house', 'Your land is full. Move something, so that four by four squares are free.']; const q = plan; if (!q) return null; const n = STAGES[q.st].n, s = special(q.st, S, eat()), miss = missing(q); if (q.ready) return ['Sleep on it', `Everything for your ${n.toLowerCase()} is here. Sleep, and wake to a new house.`];
@@ -193,5 +195,5 @@ export function initHome(G) {
   /* a world from before there were houses is told once */
   const hello = () => { if (H.told) return; H.told = 1; if (!G.fresh && at.on) setTimeout(() => { if (!G.busy()) toast(`${ic('home')} There is a small house of your own on your land now. You wake there from today`); }, 5200); save(); };
   const start = () => { if (G.fresh && S.intro < 3) return 'This is your land'; hello(); return S.landAt || !at.on || hyp(player.x - at.x, player.z - at.z) > 30 ? 'Lantern City' : 'Home'; };
-  return { start, tick, prompt, quest, goal, page, sleep, dawn, grown, faint, use, label, entered, status, fed, stand, raise, carryIn, goIn, bedside, step, at, get plan() { return plan; }, get stage() { return lv(); }, get crew() { return crew; }, get porch() { return porch; }, get flying() { return air.length > 0; }, get news() { return news; }, get show() { return show; }, cam, glow, pile, beds };
+  return { start, tick, prompt, pips, quest, goal, page, sleep, dawn, grown, faint, use, label, entered, status, fed, stand, raise, carryIn, goIn, bedside, step, at, get plan() { return plan; }, get stage() { return lv(); }, get crew() { return crew; }, get porch() { return porch; }, get flying() { return air.length > 0; }, get news() { return news; }, get show() { return show; }, cam, glow, pile, beds };
 }

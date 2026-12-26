@@ -10,8 +10,8 @@ export const STAGES = [
   { id: 'home1', n: 'Cottage', a: 'a cottage', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 6, coins: 40 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
   { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
   { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
-  { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 64, stone: 44, coins: 760 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
-  { id: 'home5', n: 'Lantern house', a: 'a lantern house', foot: [12, 10], room: [12, 10], need: { wood: 84, stone: 60, coins: 1300, ember: 12 }, icon: 'lantern', opens: ['A lamp in the tower', 'You can see it from anywhere on the island. It is for coming home by.'] },
+  { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 72, stone: 50, coins: 840 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
+  { id: 'home5', n: 'Lantern house', a: 'a lantern house', foot: [12, 10], room: [12, 10], need: { wood: 84, stone: 60, coins: 1200, ember: 12 }, icon: 'lantern', opens: ['A lamp in the tower', 'You can see it from anywhere on the island. It is for coming home by.'] },
 ];
 export const LAST = STAGES.length - 1;
 export const stageOf = id => typeof id === 'string' && /^home[0-5]$/.test(id) ? +id[4] : -1;
@@ -93,7 +93,7 @@ export const SPECIAL = [
   null,
   { t: 'Meet three neighbours', i: 'pals', go: 'folk', n: 3, has: S => met(S), d: 'They will want to help. Say hello to people with a name.' },
   { t: 'Two evenings in your kitchen', i: 'soup', go: 'hall', n: 2, has: (S, e) => COOK.nights(S, e), d: 'Open the doors of the long hall and cook for your guests.' },
-  { t: 'A restaurant with three stars', i: 'star', go: 'hall', n: 3, has: (S, e) => COOK.stars(S, e), d: 'Happy guests earn stars. Give them what they ask for, while it is hot.' },
+  { t: 'A restaurant with two stars', i: 'star', go: 'hall', n: 2, has: (S, e) => COOK.stars(S, e), d: 'Happy guests earn stars. Give them what they ask for, while it is hot.' },
   { t: 'Two close friends', i: 'heart', go: 'folk', n: 2, has: S => close(S, 4), d: 'Four hearts each. Talk every day, and bring what they like.' },
   { t: 'All five shrines lit', i: 'torii', go: 'shrine', n: 5, has: S => (Array.isArray(S.lit) ? S.lit : []).filter(Boolean).length, d: 'The last house shows its light to all of them.' },
 ];
