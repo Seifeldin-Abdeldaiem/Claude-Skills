@@ -83,7 +83,7 @@ export function makeBody({ player: P, W, sfx, on = {} }) {
     } else {
       wasDeep = false; const fell = P.y - gy; if (fell > .36 || (last0 - gy > LEDGE && fell > .12)) { air = true; vy = 0; offAt = 0; flown = 1; high = P.y; } else { P.y += (gy - P.y) * (1 - Math.exp(-h * 26)); P.y = clamp(P.y, gy - .16, gy + .36); }
     }
-    last0 = gy; if (air ? offAt < COYOTE && jumpAt < EARLY && flown >= 1 : jumpAt < EARLY) leap();
+    last0 = gy; if (P.dash <= 0) if (air ? offAt < COYOTE && jumpAt < EARLY && flown >= 1 : jumpAt < EARLY) leap();
   }
   return {
     feel, soil, floor: (x, z) => { feet = P.y; return floor(x, z); }, slide,
