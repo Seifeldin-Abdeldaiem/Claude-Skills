@@ -71,3 +71,6 @@ export function note(k, m, t, d, v, o = {}) {
 }
 const strip = (bus, k, q) => E.strips[bus + k] ??= (() => { const n = E.c.createStereoPanner(); n.pan.value = q.pan; n.connect(E.way(bus, q.wet)); return n; })();
 export const INST = I;
+/* how loud a page of notes will come out, before a single one is played: what each instrument puts in, over the length of the piece. Within a dB and a half of what is measured */
+const RING = { koto: .17, lute: .15, bass: .23, piano: .17, bell: .17, kalimba: .16, marimba: .12, taiko: .17, soft: .16, rim: .11, shake: .05, brush: .06, block: .08, knock: .1, heart: .18 };
+export function weigh(bars, beat, secs) { let e = 0; for (const b of bars) for (const [, k, , d, v] of b) { const q = KIT[k] || I[k]; e += (q.v * v) ** 2 * (q.a !== undefined ? Math.min(d * beat, 3) * .8 : Math.min(RING[k], Math.max(d * beat, .2) + .15)); } return 10 * Math.log10(e / secs + 1e-9) - 18.7; }

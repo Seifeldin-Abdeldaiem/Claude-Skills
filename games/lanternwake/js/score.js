@@ -3,7 +3,7 @@
    same), lasts one to two minutes, and is followed by quiet. The people of the island know the old song only as far as its last open note; the end that comes
    home is played once it has been found. Changing place never cuts anything: a closing bar, a breath, then the new piece. */
 import { E, S, now, live, db } from './sound.js';
-import { note, sample, ready, tuneKit } from './band.js';
+import { note, sample, ready, tuneKit, weigh } from './band.js';
 
 /* ---------- writing music down ---------- bars between |, notes as name:beats, r is a rest. Names stand for the steps D E F# A B of a five-note scale, which a region may bend */
 const STEP = { D: 0, E: 1, 'F#': 2, A: 3, B: 4 }, SEMI = { C: 0, 'C#': 1, D: 2, Eb: 3, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, 'G#': 8, A: 9, Bb: 10, 'A#': 10, B: 11 };
@@ -157,12 +157,11 @@ export const setWhole = w => { M.whole = w; };
 /* no music for a while, and then a fresh start */
 export const quiet = secs => { M.hold = Math.max(M.hold, secs); };
 const keysOf = p => { const s = new Set(); for (const b of p) for (const [, k, m] of b) s.add(k + '/' + m); return [...s].map(x => x.split('/')).filter(([k, m]) => !ready(k, +m)).map(([k, m]) => [k, +m]); };
-/* how many dB each piece needs so that they all come out alike, measured: a thin flute over a bell is quieter than a whole band. The night stays a little softer */
-const EVEN = { land: [.7, .7, 1.8, 2.5], city: [-.5, -.2, .5, .5], harbour: [.3, .2, 1, 0], forest: [1.1, 0, .4, 1], shrine: [5, 3, 3, 2.3], rice: [-1, 0, .6, -1], plain: [4, -.8, 1.4, -3.5], snow: [2.7, .6, 1, 1], coast: [.4, -.5, 1.2, -.6], marsh: [4.5, 3.9, 1.9, -.5] }, PART = { morning: 0, day: 1, dusk: 2, night: 3 };
 function begin(offline) {
   M.cur = M.want; M.i = 0; M.Q = []; M.q = 0; M.piece = null; if (!M.cur || M.cur === 'none') { return; } const L = LIVE[M.cur]; M.heat = L ? M.goal : 0;
   if (L) { const l = []; for (const h of [0, .5, 1]) for (let i = 0; i < 32; i++) { const N = []; L.bar(i, h, N, h > .9); l.push(N); } M.todo = keysOf(l.slice(0, M.goal > .35 ? 96 : 40)); M.later = keysOf(l); } else { M.piece = compose(M.cur, M.colour, M.seed = M.fix ?? (Math.random() * 1e9 | 0), { whole: M.whole, form: M.form }); M.todo = keysOf(M.piece.bars); M.later = []; }
-  M.even = db(EVEN[M.cur]?.[PART[M.colour]] || 0);
+  /* a thin flute over a bell is quieter than a whole band: every piece is brought to the same loudness, the night a little softer */
+  M.even = L ? { fest: .68, cave: .9 }[M.cur] || 1 : Math.max(.5, Math.min(2.2, db((M.colour === 'night' ? -28.5 : -27) - weigh(M.piece.bars, 60 / M.piece.bpm, M.piece.bars.length * M.piece.m * 60 / M.piece.bpm))));
   if (offline) { for (const [k, m] of [...M.todo, ...M.later]) if (m) sample(k, m); M.todo = []; M.later = []; }
 }
 function bar() { /* what the next bar holds. false: the piece is over */
