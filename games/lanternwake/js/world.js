@@ -99,10 +99,7 @@ export function buildWorld(gfx, extraLights) {
   const rockAt = (x, z, s, sy = 1, solidR = 1) => { const h = B.add(pick(0, 'rock'), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.28); if (solidR) { block(x, z, Math.min(2.4, s * 1.5), Math.min(2.4, s * 1.5), s * .62); shade(x, z, s * 1.4, s * 1.2, .9); } return h; };
 
   /* ---- kinds ---- */
-  const HV = [[4.2, 3.4, 1], [4.8, 3.6, 2], [3.8, 3.2, 1], [5.0, 3.8, 2], [4.4, 3.4, 1], [4.0, 3.4, 2], [3.6, 3.2, 3], [5.4, 3.8, 1]].map(([w, d, f], i) => A.house(500 + i, w, d, f, { roof: A.ROOFS[i % 5] }));
-  const TV = [0, 1].map(i => A.house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, roof: 0x9a8052, wall: 0xc9a67c, red: false }));
-  const KV = [0, 1].map(i => A.house(580 + i, 5.6 + i * .8, 4, 1 + i, { roof: 0x4a5260, wall: 0xeee8da, win: .14, red: false }));
-  const SP = { hall: A.house(565, 8, 5, 2, { roof: 0x7f4a40, wall: 0xe3cfae }), tea: A.house(560, 7, 5.4, 3, { roof: 0x2f7278, wall: 0xe3cfae }), smith: A.house(561, 6, 4, 1, { roof: 0x7f4a40, wall: 0x8d6348 }), work: A.house(562, 6, 4, 1, { roof: 0x3f7d80 }), pagoda: A.house(563, 5.6, 5.6, 5, { roof: 0x3f7d80, wall: 0xb5482f, pyr: true }), shrine: A.house(564, 9, 5, 2, { roof: 0x37685f, wall: 0xb5402c }) };
+  const HV = A.cityHouses(), TV = A.farmHouses(), KV = A.storeHouses(), SP = A.landmarks();
   HV.forEach((h, i) => kind('hv' + i, h.geo)); TV.forEach((h, i) => kind('tv' + i, h.geo)); KV.forEach((h, i) => kind('kv' + i, h.geo)); for (const k in SP) kind(k, SP[k].geo); kind('gate', A.gate()); kind('gateS', A.gate(5.4)); kind('well', A.well()); kind('planter', A.planter()); kind('kerb', A.kerb()); kind('bed', A.bed()); kind('box', A.letterBox());
   kind('toro', A.toro()); kind('andon', A.andon()); kind('lamp', A.lampPost(), solidM, { tinted: true }); kind('torii', A.torii()); kind('bench', A.bench()); [0xb5402c, 0x2f7278, 0xd9a441].forEach((c, i) => kind('para' + i, A.parasolSet(c)));
   for (let i = 0; i < 5; i++) kind('stall' + i, A.stall(i)); kind('sign', A.signBoard()); kind('anvil', A.anvil()); kind('workbench', A.workbench());
