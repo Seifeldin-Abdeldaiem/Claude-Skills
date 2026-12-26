@@ -62,7 +62,7 @@ export function makeGround() {
   for (let j = 0; j < HN; j++) for (let i = 0; i < HN; i++) { const x = i / 2 - H, z = j / 2 - H, k = j * HN + i, d = coast(x, z), w = home(x, z); HG[k] = S.height(x, z, k, d, w, w > 0 ? old(x, z, k, d) : 0); }
   const hAt = (x, z) => { let u = (x + H) * 2, v = (z + H) * 2; u = u < 0 ? 0 : u > HN - 1.001 ? HN - 1.001 : u; v = v < 0 ? 0 : v > HN - 1.001 ? HN - 1.001 : v; const i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * HN + i, a = HG[k] + (HG[k + 1] - HG[k]) * f, b = HG[k + HN] + (HG[k + HN + 1] - HG[k + HN]) * f; return a + (b - a) * g; };
   /* a bridge ends where the ground is as high as its deck */
-  for (const b of BRIDGES) { const y = BASE + (b.y || 0) - .16; for (const [p, q] of [[b.a, b.b], [b.b, b.a]]) { const l = Math.hypot(p[0] - q[0], p[1] - q[1]), dx = (p[0] - q[0]) / l, dz = (p[1] - q[1]) / l; for (let n = 0; n < 24 && hAt(...p) < y && !DOCKS.some(d => p[0] >= d[0] && p[0] <= d[2] && p[1] >= d[1] && p[1] <= d[3]); n++) { p[0] += dx * .5; p[1] += dz * .5; } } }
+  for (const b of BRIDGES) { const y = BASE + (b.y || 0) - (b.s === 'pier' ? .60 : .16); for (const [p, q] of [[b.a, b.b], [b.b, b.a]]) { const l = Math.hypot(p[0] - q[0], p[1] - q[1]), dx = (p[0] - q[0]) / l, dz = (p[1] - q[1]) / l; for (let n = 0; n < 24 && hAt(...p) < y && !DOCKS.some(d => p[0] >= d[0] && p[0] <= d[2] && p[1] >= d[1] && p[1] <= d[3]); n++) { p[0] += dx * .5; p[1] += dz * .5; } } }
   /* ---- tiles ---- */
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i - H + .5, z = j - H + .5, d = coast(x, z), k = (j * 2 + 1) * HN + i * 2 + 1, rd = roads.d[k], c = country(x, z), old = c === 'old'; place[j * N + i] = num[c];

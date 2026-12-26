@@ -6,7 +6,7 @@ import { U } from './gfx.js';
 import { rng, hyp } from './mb.js';
 
 const VT = `uniform sampler2D uNz; float vt(vec2 p){ vec2 i=floor(p),f=p-i; return texture2D(uNz,(i+f*f*(3.-2.*f)+.5)/256.).r; }`;
-const HEAD = `attribute vec4 a,b; uniform float uTime,uSize,uWind,uAmt; uniform vec3 uHero; uniform sampler2D uHgt,uLFA; varying vec2 q; varying vec4 v;
+const HEAD = `attribute vec4 a,b; uniform float uTime,uSize,uWind,uAmt; uniform vec3 uHero; uniform sampler2D uHgt,uLFA,uSea; varying vec2 q; varying vec4 v;
   float hh(float n){ return fract(sin(n*12.9898)*43758.5453); } float ground(vec2 p){ return texture2D(uHgt,p/uSize+.5).r; } vec3 glow(vec2 p){ return min(texture2D(uLFA,p/uSize+.5).rgb,vec3(2.4)); }`;
 /* head, body and tail, and wings in two parts that bend while they beat */
 const BIRD = [0, 0, .72, .07, 0, .30, .08, 0, -.12, .13, 0, -.52, 0, 0, -.44, -.13, 0, -.52, -.08, 0, -.12, -.07, 0, .30, .34, 0, .36, .38, 0, .02, .66, 0, .20, .64, 0, -.03, 1, 0, -.20, -.34, 0, .36, -.38, 0, .02, -.66, 0, .20, -.64, 0, -.03, -1, 0, -.20], BIRDX = [0, 1, 7, 1, 2, 7, 2, 6, 7, 2, 3, 4, 2, 4, 6, 6, 4, 5, 1, 8, 9, 1, 9, 2, 8, 10, 11, 8, 11, 9, 10, 12, 11, 7, 14, 13, 7, 6, 14, 13, 16, 15, 13, 14, 16, 15, 16, 17];
@@ -14,7 +14,7 @@ const QUAD = [-.5, 0, -.5, .5, 0, -.5, .5, 0, .5, -.5, 0, .5];
 function flock(n, fill, vs, fs, uniforms, o = {}) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.pos || QUAD, 3)); g.setIndex(o.ix || [0, 2, 1, 0, 3, 2]); const A = new Float32Array(n * 4), B = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const [p, q] = fill(i); A.set(p, i * 4); B.set(q, i * 4); }
   g.setAttribute('a', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('b', new THREE.InstancedBufferAttribute(B, 4)); g.instanceCount = n;
-  const u = { uTime: U.uTime, uSize: U.uSize, uWind: U.uWind, uHero: U.uHero, uHgt: U.uHgt, uLFA: U.uLFA, uNz: U.uNz, uAmb: U.uAmb, uAmt: { value: 1 }, ...uniforms };
+  const u = { uTime: U.uTime, uSize: U.uSize, uWind: U.uWind, uHero: U.uHero, uHgt: U.uHgt, uLFA: U.uLFA, uSea: U.uSea, uNz: U.uNz, uAmb: U.uAmb, uAmt: { value: 1 }, ...uniforms };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: HEAD + vs, fragmentShader: `precision highp float; varying vec2 q; varying vec4 v; uniform float uTime,uAmt; uniform vec3 uAmb; ${VT} ${fs}`, side: THREE.DoubleSide, depthWrite: false, ...(o.solid ? {} : { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation }) }));
   m.frustumCulled = false; m.matrixAutoUpdate = false; m.layers.set(1); m.renderOrder = o.order ?? 3; m.u = u; return m;
 }
@@ -30,7 +30,7 @@ export class Life {
       void main(){ q=position.xz+.5; vec2 B=vec2(34.,30.); float T=5.+7.*b.y,n=uTime*(.7+.3*min(uWind,2.4))/T+b.x,k=floor(n),f=n-k,mv=smoothstep(.70,1.,f); vec2 p=a.xy*B+vec2(1.05,.2)*(k+mv)+hop(k)*mv+vec2(hh(a.z*7.+k),hh(a.w*9.+k))*0.;
         p=mod(p-uHero.xz+B*.5,B)-B*.5; float edge=smoothstep(.5,.42,abs(p.x)/B.x)*smoothstep(.5,.42,abs(p.y)/B.y); vec2 away=p; float d=length(p); float up=uGo*smoothstep(1.35,.25,d); p+=uHero.xz+away/max(d,.1)*up*.45;
         float gy=ground(p),fly=sin(mv*3.1416); float y=max(gy,-.02)+.035+fly*(.18+.6*a.z)+up*(.25+.45*a.w); float r=b.z*6.28+mv*(4.+b.w*9.)+up*5.,tl=.18+fly*1.1+up*1.2; vec3 e=vec3(cos(r),sin(r*1.7)*tl*.6,sin(r)),g=normalize(vec3(-sin(r),cos(r*1.3)*tl,cos(r)));
-        vec3 w=vec3(p.x,y,p.y)+(e*position.x+g*position.z)*(.12+.09*b.w)*step(a.w*.98,uAmt)*edge; c=(b.y<.5?uCA:uCB)*(.75+.5*b.z)*(uAmb0()+glow(p)*.62); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('uAmb0()', '(uAmb*5.+.06)').replace('uniform float uGo;', 'uniform float uGo; uniform vec3 uAmb;'),
+        vec3 w=vec3(p.x,y,p.y)+(e*position.x+g*position.z)*(.12+.09*b.w)*step(a.w*.98,uAmt)*edge*step(fract(a.z*53.),texture2D(uSea,p/uSize+.5).a); c=(b.y<.5?uCA:uCB)*(.75+.5*b.z)*(uAmb0()+glow(p)*.62); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`.replace('uAmb0()', '(uAmb*5.+.06)').replace('uniform float uGo;', 'uniform float uGo; uniform vec3 uAmb;'),
       'varying vec3 c; void main(){ vec2 w=q-.5; if(abs(w.x)>.46*(1.-4.*w.y*w.y)*(.7+.6*q.y)) discard; gl_FragColor=vec4(c*(.8+.4*q.y),1.); }', { uGo: { value: 0 }, uCA: { value: new THREE.Vector3(.8, .4, .4) }, uCB: { value: new THREE.Vector3(.8, .5, .3) } }, { solid: true, order: 2 }));
 
     /* steam and smoke: soft clouds that rise, spread and thin out */

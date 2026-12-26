@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { C, L, MB, rng, noise, clamp, smooth, lerp } from './mb.js';
 import { surf } from './gfx.js';
+import { ledges } from './rocks.js';
+import { dress } from './roadside.js';
 import * as A from './build.js';
 import * as W from './farwares.js';
 import { T, H, N, BASE, FIELDS } from './ground.js';
-import { PATHS, POOLS, white } from './lands.js';
+import { PATHS, POOLS, POURS, white } from './lands.js';
 import { flowM, SPOTS, clearFar } from './spots.js';
 
 /* names, for the banner, the map and the journal. The first that fits wins. */
@@ -26,18 +28,20 @@ const SIGNS = [
   [101, -146, ['Copper Steps', 154, -147], ['The Hollow', 98, -90], ['Snowbell Heights', 20, -172]], [168, -13, ['Copper Steps', 168, -70], ['Tansy Mill', 172, 10], ['Lantern City', 110, -8]], [179, 67, ['Lamp Point', 190, 180], ['Tansy Mill', 172, 20]], [184, 146, ['Lamp Point', 192, 180], ['Saltglass Coast', 140, 140], ['Tansy Mill', 184, 100]], [121, 136, ['Pearl String Isles', 66, 166], ['Tansy Mill', 170, 142], ['Moonwater Harbor', 90, 100]],
   [4, 156, ['East isles', 40, 166], ['West isles', -34, 166], ['Moonwater Harbor', 0, 110]], [-122, 108, ['Reedwater', -190, 116], ['Stillmere', -146, 70], ['Moonwater Harbor', -60, 90]], [-139, -21, ['Stillmere', -190, -40], ['Beck Gorge', -140, -120], ['Lantern City', -90, -12]], [-132, -109, ['Beck Gorge', -134, -140], ['Meltwater Vale', -70, -112], ['Oldroot Forest', -144, -60]], [-147, 64, ['Reedwater', -130, 104], ['Stillmere', -170, 58]],
 ];
+/* nothing green stands on snow */
+const TENDER = { flower: 1, fern: 1, azalea: 1, redbush: 1, reed: 1 };
 const WEAR = { oldroot: 1, giants: 1 };
 
 export function settle(K) {
   const { scene, B, F, kind, hAt, slope, get, tile, solid, idx, inside, roadDist, landAt, solidM, noCut, geoAt, lamp, toro, light, shade, block, free, free2, node, string, lant, place, fits, HV, spots } = K, R = rng(2027), moving = [], turning = [], fishing = [], pick = l => l[R() * l.length | 0], jit = (a = .4, b = .22) => { const v = 1 - a / 2 + R() * a, w = (R() - .5) * b; return [v * (1 + w), v, v * (1 - w)]; };
   const put = (k, x, z, s = 1, ry = R() * 6.283, c = null, dy = 0) => B.add(k, x, hAt(x, z) + dy, z, s, ry, c), any = (k, n) => k + (R() * n | 0);
-  const plant = (k, x, z, s, c = jit()) => B.add(any(k, F[k].length), x, hAt(x, z), z, s, R() * 6.283, c), rock = (x, z, s, sy = .9, hard = 1) => { const h = B.add(any('rock', 5), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.283); if (hard) { const w = Math.min(2.4, s * 1.5); block(x, z, w, w, s * .62); shade(x, z, s * 1.3, s * 1.1, .9); } return h; };
+  const plant = (k, x, z, s, c = jit()) => { const m = any(k, F[k].length), ry = R() * 6.283; return z < -128 && TENDER[k] && white(x, z) > .42 ? null : B.add(m, x, hAt(x, z), z, s, ry, c); }, rock = (x, z, s, sy = .9, hard = 1) => { const h = B.add(any('rock', 5), x, hAt(x, z) + s * (.12 - Math.min(.62, Math.max(0, slope(x, z) - .55) * .7)), z, [s, s * sy, s * (.8 + R() * .4)], R() * 6.283); if (hard) { const w = Math.min(2.4, s * 1.5); block(x, z, w, w, s * .62); shade(x, z, s * 1.3, s * 1.1, .9); } return h; };
   const tree = (k, x, z, s, c) => { const h = plant(k, x, z, s, c); block(x, z, .9, .9, .26 * (s.length ? s[0] : s) + .04); shade(x, z, .8, .8, .5); return h; };
   const ringOf = (n, r, f, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283; f(Math.cos(a) * r, Math.sin(a) * r, a, i); } };
 
   /* ---- models ---- */
   const wide = surf('solid', { double: true }), leafy = F.mats.leafM; kind('mill', W.mill()); [0, 1, 2].forEach(k => kind('palm' + k, W.palm(k), wide)); [0, 1].forEach(k => kind('giant' + k, W.giant(k))); [0, 1, 2].forEach(k => kind('pillar' + k, W.pillar(k))); kind('arch', W.arch()); kind('slab', W.slab()); kind('log', W.log()); kind('stump', W.stump()); [0, 1].forEach(k => kind('shroom' + k, W.shroom(k), solidM, { cast: false })); kind('bloom', W.bloom(), solidM, { cast: false, tinted: true });
-  kind('hay', W.hay()); kind('scare', W.scare()); [0, 1].forEach(k => kind('crag' + k, W.crag(k), solidM, { tinted: true })); kind('shell', W.shell(), solidM, { cast: false }); kind('drift', W.drift()); kind('finger', W.finger()); kind('arm', W.arm(), solidM, { tinted: true }); kind('way', W.way()); kind('cairn', W.cairn()); kind('brazier', W.brazier()); kind('heron', W.heron()); kind('skiff', A.boat(), noCut); kind('shellhorn', W.horn()); [0, 1, 2].forEach(k => K.B.kind('oak' + k + 'top', [F.oak[k][1]], { tinted: true })); kind('fruit', W.fruit(), solidM, { cast: false });
+  kind('hay', W.hay()); kind('scare', W.scare()); [0, 1].forEach(k => kind('crag' + k, ledges(k), solidM, { tinted: true })), [0, 1].forEach(k => kind('ledges' + k, ledges(k), solidM, { tinted: true })); kind('shell', W.shell(), solidM, { cast: false }); kind('drift', W.drift()); kind('finger', W.finger()); kind('arm', W.arm(), solidM, { tinted: true }); kind('way', W.way()); kind('cairn', W.cairn()); kind('brazier', W.brazier()); kind('heron', W.heron()); kind('skiff', A.boat(), noCut); kind('shellhorn', W.horn()); [0, 1, 2].forEach(k => K.B.kind('oak' + k + 'top', [F.oak[k][1]], { tinted: true })); kind('fruit', W.fruit(), solidM, { cast: false });
   const MV = [[4.8, 3.8, 2, 0xc7a04c, CREAM], [5.4, 4, 1, 0x7f9455, CREAM], [4.4, 3.8, 2, 0xb5533a, 0xf6ead2]].map(([w, d, f, roof, wall], i) => A.house(700 + i, w, d, f, { roof, wall, red: false })), MILL = MV.map((h, i) => ['mv' + i, h]); MV.forEach((h, i) => kind('mv' + i, h.geo));
 
   /* ---- villages ---- */
@@ -79,12 +83,12 @@ export function settle(K) {
   const nook = (x, z, r0 = 0) => { for (let r = r0, a = 0; r < 12; a += 1.1, r += .16) { const u = Math.floor(x + Math.cos(a) * r) + .5, v = Math.floor(z + Math.sin(a) * r) + .5; let ok = inside(u, v) && slope(u, v) < .3 && hAt(u, v) > .5; for (let i = -1; i <= 1 && ok; i++) for (let j = -1; j <= 1 && ok; j++) if (solid[idx(u + i, v + j)] || get(u + i, v + j) === T.water || get(u + i, v + j) === T.wood) ok = false; if (ok && (get(u, v) === T.paving ? Math.abs(u) > 3 && Math.abs(v) > 3.4 : roadDist(u, v) > 2.6)) return [u, v]; } return null; };
   const ways = WAYS.map(([id, n, x, z]) => { const p = nook(x, z); if (!p) return null; put('way', p[0], p[1], 1, id === 'land' ? Math.PI / 2 : 0); block(p[0], p[1], 1.4, 1.4, .8); glow(p[0], p[1], [.35, .85, 1], 1.7, 7); return { id, n, x: p[0], z: p[1] }; }).filter(Boolean);
   const TINT = [[1.0, .86, .55], [.95, .62, .42], [.72, .86, .72], [.70, .82, .95]], signs = SIGNS.map(([x, z, ...arms]) => { const p = nook(x, z); if (!p) return null; put('finger', p[0], p[1], 1); block(p[0], p[1], .5, .5, .16); arms.forEach(([, tx, tz], i) => B.add('arm', p[0], hAt(...p) + 2.1 - i * .34, p[1], 1, Math.atan2(-(tz - p[1]), tx - p[0]), TINT[i % 4])); return { x: p[0], z: p[1], arms: arms.map(([n, tx, tz]) => [n, tx - p[0], tz - p[1]]) }; }).filter(Boolean);
-  for (const r of PATHS) for (let i = 0; i < r.length - 1; i++) { const [ax, az, ay = 0] = r[i], [bx, bz, by = 0] = r[i + 1], l = Math.hypot(bx - ax, bz - az), up = by - ay; if (Math.abs(up) / l < .27) continue; const n = Math.max(1, Math.round(Math.abs(up) / 1.25)), s = Math.sign(up), dx = (bx - ax) / l * s, dz = (bz - az) / l * s, x0 = up > 0 ? ax : bx, z0 = up > 0 ? az : bz, y0 = BASE + Math.min(ay, by); for (let k = 0; k < n; k++) B.add('stairs', x0 + dx * l * k / n, y0 + Math.abs(up) * k / n + .03, z0 + dz * l * k / n, [.86, Math.abs(up) / n / 1.25, l / n / 3.2], Math.atan2(-dx, -dz)); }
+  for (const r of PATHS) for (let i = 0; i < r.length - 1; i++) { const [ax, az, ay = 0] = r[i], [bx, bz, by = 0] = r[i + 1], l = Math.hypot(bx - ax, bz - az), up = by - ay; if (Math.abs(up) / l < .27) continue; if (Math.abs(hAt(lerp(ax, bx, .15), lerp(az, bz, .15)) - hAt(lerp(ax, bx, .85), lerp(az, bz, .85))) < Math.abs(up) * .4) continue; const n = Math.max(1, Math.round(Math.abs(up) / 1.25)), s = Math.sign(up), dx = (bx - ax) / l * s, dz = (bz - az) / l * s, x0 = up > 0 ? ax : bx, z0 = up > 0 ? az : bz, y0 = BASE + Math.min(ay, by); for (let k = 0; k < n; k++) if (hAt(x0 + dx * l * (k + .9) / n, z0 + dz * l * (k + .9) / n) - hAt(x0 + dx * l * (k + .1) / n, z0 + dz * l * (k + .1) / n) > l / n * .8 * .34) B.add('stairs', x0 + dx * l * k / n, y0 + Math.abs(up) * k / n + .03, z0 + dz * l * k / n, [.86, Math.abs(up) / n / 1.25, l / n / 3.2], Math.atan2(-dx, -dz)); }
   for (const r of PATHS) { let run = 5, side = 1; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += 13) { side = -side; const x = ax + dx * run - dz * 2.7 * side, z = az + dz * run + dx * 2.7 * side; if (free(x, z, 0) && landAt(x, z) !== 'old' && slope(x, z) < .5) (R() < .45 ? lamp : toro)(x, z); } run -= l; } }
 
   /* ---- fields and flower rows ---- */
   for (const [x0, z0, x1, z1] of FIELDS) { for (let x = x0 + 1; x < x1 - .6; x += 1.1) { if ((x - x0) % 5 > 3.3) continue; for (let z = z0 + .6; z < z1 - 1; z += 2.1) { const hs = []; for (const a of [0, 1]) { const u = x + (R() - .5) * .3, v = z + a * 1.05; hs.push(put('rice0', u, v, 1.05 + R() * .3, R() * 6, [1.35, 1.12, .62])); } if (R() < .34) node('rice', x, z + .5, hs, 1.4); } } put('scare', (x0 + x1) / 2 + 3.9 - ((x1 - x0) / 2 + 3.9) % 5 + .4, (z0 + z1) / 2, 1.1, R() * 6); }
-  const ROWS = [[1.5, .18, .16], [1.6, .62, .10], [1.55, 1.2, .22], [1.5, .45, .85], [.75, .42, 1.5], [1.55, 1.5, 1.35]]; for (const [x0, z0, x1, z1] of [[139, 70, 168, 86], [182, 72, 196, 86], [146, -24, 164, -14], [196, -62, 222, -46], [112, 46, 126, 58]]) { let n = 0; for (let z = z0; z < z1; z += 1.35, n++) for (let x = x0 + (n % 2) * .4; x < x1; x += .8) { const u = x + (R() - .5) * .2, v = z + (R() - .5) * .16; if (roadDist(u, v) < 2.3 || solid[idx(u, v)] || get(u, v) !== T.grass || slope(u, v) > .7) continue; const c = ROWS[n % 6], j = .85 + R() * .3; put('bloom', u, v, 1 + R() * .3, R() * 6, [c[0] * j, c[1] * j, c[2] * j]); } }
+  const ROWS = [[1.5, .18, .16], [1.6, .62, .10], [1.55, 1.2, .22], [1.5, .45, .85], [.75, .42, 1.5], [1.55, 1.5, 1.35]]; for (const [x0, z0, x1, z1] of [[139, 70, 168, 86], [182, 72, 196, 86], [146, -24, 164, -14], [196, -62, 222, -46], [112, 46, 126, 58]]) { let n = 0; for (let z = z0; z < z1; z += 1.35, n++) for (let x = x0 + (n % 2) * .4; x < x1; x += .8) { const u = x + (R() - .5) * .2, v = z + (R() - .5) * .16; if (roadDist(u, v) < 2.3 || solid[idx(u, v)] || get(u, v) !== T.grass || slope(u, v) > .7) continue; const c = ROWS[n % 6], j = .85 + R() * .3; put('bloom', u, v, 1 + R() * .3, R() * 6, [c[0] * j * .62, c[1] * j * .62, c[2] * j * .62]); } }
 
   /* ---- everything that grows ---- one walk over every square metre outside the old island */
   const GREEN = {
@@ -98,7 +102,7 @@ export function settle(K) {
     isles: { t: 0, k: [], s: [1, 1], palm: .020, bush: .026, azalea: .012, flower: .11, fern: .05, reed: .03, rock: .012 },
     snow: { t: .030, k: ['pine', 'pine', 'pine', 'pine', 'gold'], s: [.8, 1.7], patch: 1, bush: .006, flower: .012, rock: .018, stump: .002 },
   };
-  const POURS = [[-45.6, 8, -186], [148, 4, -206], [-150, 4, -198]], foot = (x, z) => { const h = hAt(x, z); return hAt(x + 1.6, z) > h + 1.7 || hAt(x - 1.6, z) > h + 1.7 || hAt(x, z + 1.6) > h + 1.7 || hAt(x, z - 1.6) > h + 1.7; };
+  const foot = (x, z) => { const h = hAt(x, z); return hAt(x + 1.6, z) > h + 1.7 || hAt(x - 1.6, z) > h + 1.7 || hAt(x, z + 1.6) > h + 1.7 || hAt(x, z - 1.6) > h + 1.7; };
   /* no trunk stands in the clearing of a quiet place, so that one can look about there */
   const CLEAR = SPOTS.filter(s => s.far), open = (x, z) => { for (const s of CLEAR) { const a = x - s.x, b = z - s.z; if (a * a + b * b < 110) return false; } return true; };
   let trees = 0, stones = 0; const near = (x, z) => { const i = idx(x, z); return tile[i - 1] === T.water || tile[i + 1] === T.water || tile[i - N] === T.water || tile[i + N] === T.water; };
@@ -125,6 +129,8 @@ export function settle(K) {
     if (hit('fern', thickets, () => plant('fern', x, z, .7 + R() * .75))) continue; if (hit('reed', bank * thickets * .7, () => plant('reed', x, z, .7 + R() * .5, g === 'coast' || g === 'isles' ? [1.25, 1.1, .75] : [1, 1, .9]))) continue;
     if (hit('bush', thickets * wood || .4, () => plant('bush', x, z, .7 + R() * .7))) continue; if (hit('azalea', 1, () => plant('azalea', x, z, .7 + R() * .6))) continue; if (hit('redbush', 1, () => plant('redbush', x, z, .7 + R() * .6))) continue; if (hit('shroom', thickets, () => put('shroom' + (R() < .3 ? 1 : 0), x, z, .8 + R() * .9))) continue;
   }
+
+  dress(K, { big, white });
 
   /* ---- waterfalls ---- */
   const falls = [[-45.6, -200, -176.4, 3.4], [-41.4, -194, -178, 1.5], [-49.6, -194, -178, 1.7], [148, -212, -200.4, 2.6], [-150, -206, -191.8, 2.4]].map(([cx, z0, z1, w], k) => {
