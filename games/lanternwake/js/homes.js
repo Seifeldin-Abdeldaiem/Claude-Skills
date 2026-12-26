@@ -116,16 +116,16 @@ export const PANTRY = { rice: 4, herb: 3, fish: 2 };
 export const crop = land => stage(land) >= 3 ? 5 : 3;
 
 /* ---- what one player remembers about it ---- */
-export const freshHome = () => ({ ate: 0, dish: '', chest: 0, sent: 0, tea: 0, room: 0, dark: false, told: 0, full: 0, seen: -1 });
+export const freshHome = () => ({ ate: 0, dish: '', chest: 0, sent: 0, tea: 0, room: 0, dark: false, told: 0, full: 0, seen: -1, hung: 0 });
 export function mendHome(S) {
   const h = S.home = Object.assign(freshHome(), S.home && typeof S.home === 'object' && !Array.isArray(S.home) ? S.home : {}), num = k => { h[k] = Number.isFinite(h[k]) && h[k] >= -1 ? Math.floor(h[k]) : freshHome()[k]; };
-  ['ate', 'chest', 'sent', 'tea', 'room', 'told', 'full', 'seen'].forEach(num); if (!Object.hasOwn(FOODS, h.dish)) h.dish = ''; h.dark = !!h.dark; return h;
+  ['ate', 'chest', 'sent', 'tea', 'room', 'told', 'full', 'seen', 'hung'].forEach(num); if (!Object.hasOwn(FOODS, h.dish)) h.dish = ''; h.dark = !!h.dark; return h;
 }
 export const boon = (S, night, dish) => !!S.home && S.home.ate === night && S.home.dish === dish;
 
 /* ---- the room ---- */
 /* pieces every stage brings, with the corner they like best. They may be moved, never sold */
-const BRINGS = [
+export const BRINGS = [
   [['mat', 0, 0, 0], ['keep', 2.5, 0, 0], ['lampF', 4, 0, 0], ['duo', 3, 1.5, 0], ['rug', 2.5, 2.5, 0], ['herbs', 3, 0, 0], ['cloth', 0, .5, 1], ['pegs', 4.5, 1, 3]],
   [['stove', 4, 0, 0], ['fern', 0, 5, 0], ['wshelf', 5.5, 4.5, 3]],
   [['runner', 5.5, 3, 0], ['ikebana', 0, 4, 0], ['tansu', 0, 3, 1], ['scroll', 4.5, 0, 0]],

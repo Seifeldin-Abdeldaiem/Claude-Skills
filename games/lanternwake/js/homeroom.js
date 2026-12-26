@@ -1,6 +1,6 @@
 /* The room of your own house: putting what comes with a stage into a room that may already be full of furniture. */
 import { FURN, size } from './decor.js';
-import { STAGES, OWN, furnish } from './homes.js';
+import { STAGES, OWN, BRINGS, furnish } from './homes.js';
 
 const layer = id => FURN[id].wall ? 'w' : FURN[id].hang ? 'h' : FURN[id].flat ? 'f' : 's';
 const lap = (a, b) => a[0] < b[0] + b[2] - .01 && b[0] < a[0] + a[2] - .01 && a[1] < b[1] + b[3] - .01 && b[1] < a[1] + a[3] - .01;
@@ -35,4 +35,10 @@ export function put(items, [id, x0, z0, r], W, D) {
 export function outfit(data, stage, from = null) {
   if (!data) return 0; const has = id => data.items.some(i => i[0] === id || (id === 'mat' && i[0] === 'dbed')); let n = 0; if (from !== null || !data.items.length) for (let k = (from ?? -1) + 1; k <= stage; k++) n += step(data, k);
   const [W, D] = STAGES[stage].room; OWN.forEach((id, k) => { if ([0, 0, 1, 3, 4, 5][k] > stage || has(id)) return; const q = put(data.items, [id === 'mat' && stage ? 'dbed' : id, .5, .5, 0], W, D); if (q) { data.items.push(q); n++; } }); return n;
+}
+/* a room from before there was anything on the walls gets, once, what its stages would have hung there, and a rug if the floor is bare */
+export function late(data, stage) {
+  if (!data) return 0; const [W, D] = STAGES[stage].room, has = id => data.items.some(i => i[0] === id), bare = !data.items.some(i => FURN[i[0]]?.flat && i[0] !== 'mat'); let n = 0;
+  for (let s = 0; s <= stage; s++) for (const p of BRINGS[s]) { if (!(FURN[p[0]].wall || (bare && s < 3 && FURN[p[0]].flat && p[0] !== 'mat')) || has(p[0])) continue; const q = put(data.items, p[3] === 3 ? [p[0], W - FURN[p[0]].d, p[2], 3] : p, W, D); if (q) { data.items.push(q); n++; } }
+  return n;
 }
