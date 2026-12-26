@@ -91,7 +91,7 @@ export function initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has,
   /* bubbles and the line being spoken: also needed underground, where the neighbours are not */
   function voices(dt, pl, live) {
     for (let i = says.length - 1; i >= 0; i--) { const s = says[i]; if ((s.t -= dt) < 0) { s.el.remove(); says.splice(i, 1); continue; } pin(s.el, s.o.x, (s.o.y ?? world.groundY(s.o.x, s.o.z)) + 2.15 * (s.o.s || 1), s.o.z, live && !cur && hyp(s.o.x - pl.x, s.o.z - pl.z) < 22); }
-    if (cur) { if (shown < line.length) { shown = Math.min(line.length, shown + dt * 46); $('tl1').textContent = line.slice(0, shown | 0); if ((chT -= dt) < 0) { chT = .075; chirp({ tanuki: .7, frog: .6, cat: 1.25, bunny: 1.7, fox: 1.1, ghost: 1.5, person: .95 }[cur.f.look[0]]); } } else showOpts(); }
+    if (cur) { if (shown < line.length) { shown = Math.min(line.length, shown + dt * 46); $('tl1').textContent = line.slice(0, shown | 0); if ((chT -= dt) < 0) { chT = .04; chirp({ tanuki: .7, frog: .6, cat: 1.25, bunny: 1.7, fox: 1.1, ghost: 1.5, person: .95 }[cur.f.look[0]], cur.id, line, shown | 0); } } else showOpts(); }
   }
   function update(dt, t, pl, view, live) {
     /* neighbours */
