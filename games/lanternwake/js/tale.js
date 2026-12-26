@@ -104,7 +104,7 @@ export function initTale(G) {
 
   function prompt() {
     const s = T.step; if (T.playing || people.cur) return null;
-    if (M.on && M.k > .8 && !M.to && dist(M.x, M.z) < 2.6 && M.mode !== 'loom') { if (s?.meet && !Z.done) return [G.level && !Z.f.named ? 'Talk to whoever is counting' : 'Talk to Mitsu', () => s.meet(T)]; if (Z.done) return ['Talk to Mitsu', () => T.speak(MITSU[sky.night % MITSU.length], [['Goodnight, Mitsu.', () => { people.stop(); if (Z.f.said !== sky.night) { Z.f.said = sky.night; sfx.pet(); dogs.order(dogs.by.murphy, { x: M.x + 1, z: M.z + .3, v: 2.4, t: 20, act: 'lie', face: M }); } }]])]; }
+    if (M.on && M.k > .8 && !M.to && dist(M.x, M.z) < 2.6 && M.mode !== 'loom') { if (s?.meet && !Z.done) return [G.level && !Z.f.named ? 'Talk' : 'Talk to Mitsu', () => s.meet(T)]; if (Z.done) return ['Talk to Mitsu', () => T.speak(MITSU[sky.night % MITSU.length], [['Goodnight, Mitsu.', () => { people.stop(); if (Z.f.said !== sky.night) { Z.f.said = sky.night; sfx.pet(); dogs.order(dogs.by.murphy, { x: M.x + 1, z: M.z + .3, v: 2.4, t: 20, act: 'lie', face: M }); } }]])]; }
     if (G.mode === 'cave') { const k = s?.king && king(); return k && humT < 0 && hums < 3 && dist(k.x, k.z) < 11 ? ['Hum the song', hum] : null; }
     if (s) { const p = s.prompt?.(T); if (p) return p; }
     if (Z.f.wick) for (const i of Z.dead) if (dist(lamps[i].x, lamps[i].z) < 2.2) return ['Light the lamp', () => light(i)];

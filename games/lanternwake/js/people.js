@@ -131,7 +131,7 @@ export function initPeople({ S, world, gfx, sky, camera, ITEMS, COIN, give, has,
   const crowdBy = closeBy(world.npcs, 5, null, 20), shown0 = v => !v.hidden;
   /* what E would do here: a neighbour */
   function prompt(pl) {
-    const best = nearest(V, pl.x, pl.z, 2.5, shown0); return best && [`Talk to ${S.folk[best.id]?.met ? best.f.n : 'the ' + best.f.job.toLowerCase()}`, () => start(best)];
+    const best = nearest(V, pl.x, pl.z, 2.5, shown0); return best && [S.folk[best.id]?.met ? `Talk to ${best.f.n}` : 'Talk', () => start(best)];
   }
   /* cats go where they like, so they come after everything else that could be done here */
   function cat(pl) {

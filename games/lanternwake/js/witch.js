@@ -123,8 +123,8 @@ export function initWitch(G) {
       /* the path the footprints took opens at the far end of the wood, for whoever is looking for her */
       if (L.wild === 'wood' && Z.at === 7 && dist(L.down.x, L.down.z) < 2.6) return ['Follow the two sets of footprints', () => G.goDown(700 + G.gloam.tier(true))]; return null; }
     if (G.mode !== 'surface') return null;
-    if (N.on && dist(N.x, N.z) < 2.4) return [Z.at || Z.done ? 'Talk to Nettle' : 'Talk to the shouting witch', nettle];
-    if (E.on && dist(E.x, E.z) < 2.4) return [Z.at === 5 ? 'Ask Enju about the tin' : 'Talk to the tea seller', enju];
+    if (N.on && dist(N.x, N.z) < 2.4) return [Z.at || Z.done ? 'Talk to Nettle' : 'Talk', nettle];
+    if (E.on && dist(E.x, E.z) < 2.4) return [Z.at === 5 ? 'Ask Enju about the tin' : 'Talk', enju];
     if (left.visible && Z.at === 6 && dist(...SQ) < 2.4) return ['Pick up the cup', note];
     return null;
   }
