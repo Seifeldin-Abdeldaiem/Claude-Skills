@@ -32,12 +32,24 @@ export function initMap(G) {
   }
   function fan(g, x, y, yaw, r) { g.save(); g.translate(x, y); g.rotate(-yaw); const f = g.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, 'rgba(255,244,210,.50)'); f.addColorStop(1, 'rgba(255,244,210,0)'); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -Math.PI / 2 - .5, -Math.PI / 2 + .5); g.closePath(); g.fill(); g.restore(); }
 
+  /* The small map is drawn many times a second, and scaling the whole island for that stalls some machines for half a second. So a piece of it, twice as wide
+     as the round window and already at its size, is kept in ordinary memory and only cut anew after a walk of some twenty steps. */
+  const quick = { willReadFrequently: true }, sheet = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  let bit = null, bitOf = null, bitX = 0, bitY = 0, flat = null, flatOf = null, dusk = null;
+  function piece(src, x, y, k, w) {
+    bit ??= sheet(w * 2); if (bitOf === src && Math.abs(x - bitX) * k < w * .42 && Math.abs(y - bitY) * k < w * .42) return bit;
+    /* a plain copy of the island first: the one it is painted on may live in the graphics card */
+    if (flatOf !== src) { flat ??= sheet(8); flat.width = src.width; flat.height = src.height; flat.getContext('2d', quick).drawImage(src, 0, 0); flatOf = src; }
+    bitOf = src; bitX = x; bitY = y; const b = bit.getContext('2d', quick), s = w * 2 / k; b.fillStyle = G.mode === 'cave' ? '#120d0c' : '#16414c'; b.fillRect(0, 0, w * 2, w * 2); const sx = x - s / 2, sy = y - s / 2, x0 = Math.max(0, sx), y0 = Math.max(0, sy), x1 = Math.min(src.width, sx + s), y1 = Math.min(src.height, sy + s); b.imageSmoothingEnabled = true; if (x1 > x0 && y1 > y0) b.drawImage(flat, x0, y0, x1 - x0, y1 - y0, (x0 - sx) * k, (y0 - sy) * k, (x1 - x0) * k, (y1 - y0) * k); return bit;
+  }
+  const rim = w => { if (dusk?.width === w) return dusk; dusk = sheet(w); const g = dusk.getContext('2d', quick), c = w / 2, v = g.createRadialGradient(c, c, c * .72, c, c, c); v.addColorStop(0, 'rgba(12,6,4,0)'); v.addColorStop(1, 'rgba(12,6,4,.62)'); g.fillStyle = v; g.fillRect(0, 0, w, w); return dusk; };
+  let miniPx = 0; addEventListener('resize', () => miniPx = 0);
   function draw(canvas, full) {
-    const g = canvas.getContext('2d'), w = canvas.width, level = G.level, cave = G.mode === 'cave', src = cave ? level.map : world.map, px = w / (canvas.clientWidth || (full ? 700 : 170)); /* canvas pixels in one pixel on screen */
+    const g = canvas.getContext('2d', full ? undefined : quick), w = canvas.width, level = G.level, cave = G.mode === 'cave', src = cave ? level.map : world.map, px = full ? w / (canvas.clientWidth || 700) : miniPx ||= w / (canvas.clientWidth || 170); /* canvas pixels in one pixel on screen */
     const m = cave ? level.mapScale : 2, o = cave ? level.mapHalf : W.H * 2, wide = full && !cave, span = wide ? src.width / V.k : full ? src.width : R * 2 * m, k = w / span, ox = wide ? V.x * m + o - span / 2 : full ? 0 : player.x * m + o - span / 2, oy = wide ? V.z * m + o - span / 2 : full ? 0 : player.z * m + o - span / 2;
     const X = x => (x * m + o - ox) * k, Y = z => (z * m + o - oy) * k, c = w / 2;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.fillStyle = cave ? '#120d0c' : '#16414c'; g.fillRect(0, 0, w, w); g.drawImage(src, -ox * k, -oy * k, src.width * k, src.height * k);
-    if (!full) { const v = g.createRadialGradient(c, c, c * .72, c, c, c); v.addColorStop(0, 'rgba(12,6,4,0)'); v.addColorStop(1, 'rgba(12,6,4,.62)'); g.fillStyle = v; g.fillRect(0, 0, w, w); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; if (full) { g.fillStyle = cave ? '#120d0c' : '#16414c'; g.fillRect(0, 0, w, w); g.drawImage(src, -ox * k, -oy * k, src.width * k, src.height * k); }
+    else { const x = ox + span / 2, y = oy + span / 2, p = piece(src, x, y, k, w); g.drawImage(p, (x - bitX) * k + w / 2, (y - bitY) * k + w / 2, w, w, 0, 0, w, w); g.drawImage(rim(w), 0, 0); }
     const dot = (x, y, col, r) => { g.fillStyle = '#20100a'; g.beginPath(); g.arc(x, y, (r + 1.5) * px, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, r * px, 0, 7); g.fill(); };
     const badge = (x, y, q, r) => { r *= px; g.globalAlpha = q.dim ? .82 : 1; g.fillStyle = 'rgba(28,14,9,.9)'; g.beginPath(); g.arc(x, y, r + 1.6 * px, 0, 7); g.fill(); g.fillStyle = q.c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); const i = art(q.k); if (i.complete && i.naturalWidth) g.drawImage(i, x - r * .8, y - r * .8, r * 1.6, r * 1.6); g.globalAlpha = 1; };
     /* something you may be looking for: in its place if the map reaches that far, otherwise at the edge with a small arrow towards it */

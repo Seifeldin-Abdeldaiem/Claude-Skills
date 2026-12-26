@@ -724,7 +724,7 @@ function step(dt) {
   ui.update(dt, current, feel.ring); first.update(dt);
 
   /* the arrow turns with you, so the small map keeps up while you move */
-  if ((mapT -= dt) < 0 && !$('bigmap').classList.contains('on')) { mapT = player.go > .05 || Math.abs(view.sy - mapY) > .02 ? .07 : .25; mapY = view.sy; drawMap($('miniC'), false); }
+  if ((mapT -= dt) < 0 && !$('bigmap').classList.contains('on')) { mapT = player.go > .05 || Math.abs(view.sy - mapY) > .02 ? .1 : .3; mapY = view.sy; drawMap($('miniC'), false); }
   if ((hudT -= dt) < 0) {
     hudT = .2; if (mode === 'surface') seeTown();
     const p = level?.wild ? 'The Gloamwood' : mode === 'cave' ? `Hollow, floor ${level.depth}` : near(W.WOOD, 11) ? 'Edge of the Gloamwood' : (W.PLACES.find(q => near(q, q.r))?.name || 'Countryside');
