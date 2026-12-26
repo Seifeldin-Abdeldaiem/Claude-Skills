@@ -135,7 +135,7 @@ export function desk(c) {
 export const setVolume = v => { for (const k of ['music', 'air', 'fx']) { const x = +(v[k] ?? (k === 'air' ? v.fx : undefined)); if (x >= 0 && x <= 1) S.vol[k] = x; if (E) for (const n of [E[k], E['wet_' + k]]) n.gain.setTargetAtTime(fader(k), now(), .05); } };
 export const setMuted = m => { S.muted = m; if (E) E.out.gain.setTargetAtTime(m ? 0 : 1, now(), .05); };
 /* one kind steps back for the others: k music, air or fx, v how far, slow seconds */
-export const duck = (k, v, slow = .5) => { if (E) E['duck_' + k].gain.setTargetAtTime(v, now(), slow); };
+export const duck = (k, v, slow = .5) => { if (!E) return; const g = E['duck_' + k].gain, t = now(); g.cancelScheduledValues(t + .001); g.setTargetAtTime(v, t, slow); };
 /* a big moment: the band steps back for a little while */
 let room0 = 1; export const under = (v, slow) => { room0 = v; duck('music', v, slow); };
-export const bow = (secs = 1.5, v = .45) => { if (!live()) return; const g = E.duck_music.gain, t = now(); g.setTargetAtTime(room0 * v, t, .05); g.setTargetAtTime(room0, t + secs, .6); };
+export const bow = (secs = 1.5, v = .45) => { if (!live()) return; const g = E.duck_music.gain, t = now(); g.cancelScheduledValues(t + .001); g.setTargetAtTime(room0 * v, t, .05); g.setValueAtTime(room0 * v, t + secs); g.setTargetAtTime(room0, t + secs, .6); };
