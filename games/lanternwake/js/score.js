@@ -3,7 +3,7 @@
    same), lasts one to two minutes, and is followed by quiet. The people of the island know the old song only as far as its last open note; the end that comes
    home is played once it has been found. Changing place never cuts anything: a closing bar, a breath, then the new piece. */
 import { E, S, now, live, db } from './sound.js';
-import { note, sample, ready, tuneKit, weigh } from './band.js';
+import { note, sample, ready, tuneKit, weigh, order } from './band.js';
 
 /* ---------- writing music down ---------- bars between |, notes as name:beats, r is a rest. Names stand for the steps D E F# A B of a five-note scale, which a region may bend */
 const STEP = { D: 0, E: 1, 'F#': 2, A: 3, B: 4 }, SEMI = { C: 0, 'C#': 1, D: 2, Eb: 3, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, Ab: 8, 'G#': 8, A: 9, Bb: 10, 'A#': 10, B: 11 };
@@ -188,7 +188,7 @@ export function conduct(until, offline = false) {
 /* the clock ran on without us (a sleeping laptop, a hidden tab): pick up from here rather than play everything that was missed */
 export const catchUp = t => { if (M.t0 + (M.Q[M.q]?.[0] ?? 0) * M.beat < t - .3 && M.q < M.Q.length) { M.Q = []; M.q = 0; } if (M.t < t) M.t = t + .05; };
 /* one more pitch of one more instrument, between frames */
-export const warm = () => { const l = M.todo.length ? M.todo : M.later; const e = l?.shift(); if (e && e[1] && !ready(...e)) sample(...e); return !!l?.length; };
+export const warm = () => { const l = M.todo.length ? M.todo : M.later; while (l.length && (!l[0][1] || ready(...l[0]))) l.shift(); if (l[0]) { order(...l[0]); if (l[1]?.[1]) order(...l[1]); } return !!l.length; };
 export function reset(o = {}) { Object.assign(M, { want: null, cur: null, piece: null, i: 0, Q: [], q: 0, t: 0, t0: 0, rest: 0, heat: 0, goal: 0, boss: false, todo: [], later: [], hold: 0, fix: undefined, form: undefined, since: -99 }, o); }
 reset(); export const tuneUp = tuneKit;
 

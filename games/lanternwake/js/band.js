@@ -43,10 +43,19 @@ const I = {
 const lib = new Map(); const near = (k, m) => Math.round(m / I[k].step) * I[k].step;
 export const ready = (k, m) => KIT[k] ? !!KIT[k].b : lib.has(k + near(k, m));
 /* one pitch of one instrument. It takes a millisecond or three, so the band asks ahead and gets them one at a time */
-export function sample(k, m) {
-  const q = near(k, m), key = k + q; let b = lib.get(key); if (b) return b; const o = I[k], d = o.make(freq(q), o.sr, o.secs), n = d.length; let pk = 0, mean = 0; for (const x of d) mean += x / n;
-  for (let i = 0; i < n; i++) { d[i] = (d[i] - mean) * Math.min(1, (n - 1 - i) / (o.sr * .12)); const a = Math.abs(d[i]); if (a > pk) pk = a; } const g = Math.min(db(-16 - loudness(d, o.sr, .12)), 2.4 / pk); b = blank(n, o.sr); const e = b.getChannelData(0); for (let i = 0; i < n; i++) { const x = d[i] * g, a = Math.abs(x); e[i] = (a < .5 ? x : Math.sign(x) * (.5 + .35 * Math.tanh((a - .5) / .35))) * (i < 48 ? i / 48 : 1); }
-  lib.set(key, b); if (lib.size > 130) lib.delete(lib.keys().next().value); return b;
+/* the sound of one pitch as bare numbers: nothing but sums, so that a helper thread can do it while the game goes on */
+export function raw(k, q) {
+  const o = I[k], d = o.make(freq(q), o.sr, o.secs), n = d.length; let pk = 0, mean = 0; for (const x of d) mean += x / n;
+  for (let i = 0; i < n; i++) { d[i] = (d[i] - mean) * Math.min(1, (n - 1 - i) / (o.sr * .12)); const a = Math.abs(d[i]); if (a > pk) pk = a; } const g = Math.min(db(-16 - loudness(d, o.sr, .12)), 2.4 / pk); for (let i = 0; i < n; i++) { const x = d[i] * g, a = Math.abs(x); d[i] = (a < .5 ? x : Math.sign(x) * (.5 + .35 * Math.tanh((a - .5) / .35))) * (i < 48 ? i / 48 : 1); }
+  return d;
+}
+const keep = (key, k, d) => { const b = blank(d.length, I[k].sr); b.getChannelData(0).set(d); lib.set(key, b); if (lib.size > 130) lib.delete(lib.keys().next().value); return b; };
+export function sample(k, m) { const q = near(k, m), key = k + q; return lib.get(key) || keep(key, k, raw(k, q)); }
+/* the helper thread. Where a page may not have one, the pitches are made here, one at a time between frames */
+let hand = null; const asked = new Map();
+export function order(k, m) {
+  if (hand === null) try { hand = new Worker(new URL('./tuner.js', import.meta.url), { type: 'module' }); hand.onmessage = ({ data: [k, q, d] }) => { asked.delete(k + q); keep(k + q, k, d); }; hand.onerror = () => { hand = false; asked.clear(); }; } catch { hand = false; }
+  if (!hand) { sample(k, m); return; } const q = near(k, m), key = k + q; const t = asked.get(key), n = performance.now(); if (t && n - t < 5000) return; if (t) { hand.terminate(); hand = false; asked.clear(); sample(k, m); return; } asked.set(key, n); hand.postMessage([k, q]);
 }
 /* drums and small things: made in layers, once */
 export const KIT = {
