@@ -1,5 +1,5 @@
 /* Close-up food and cookware. Everything is sculpted, and glossy parts carry animation tag 20, which the shader reads as wet. */
-import { MB, L, C, tint, mixc, noise } from './mb.js';
+import { MB, L, C, tint, mixc, noise, hyp } from './mb.js';
 import { cakeGeo } from './syrup.js';
 import { ell, un, cone, cut, blob, smax } from './sculpt.js';
 
@@ -11,7 +11,7 @@ export const DISHES = {
   onigiri: { n: 'Onigiri', price: 8, uses: { rice: 1 }, d: 'Shape it three times' }, tea: { n: 'Green tea', price: 6, uses: { herb: 1 }, d: 'Pour when it whistles' }, soup: { n: 'Mushroom soup', price: 12, uses: { herb: 2, rice: 1 }, d: 'One pot fills four bowls' }, fish: { n: 'Grilled fish', price: 15, uses: { fish: 1 }, d: 'Turn it once, then lift it' }, cake: { n: 'Hotcakes', price: 18, uses: { rice: 2 }, d: 'Pour, flip, stack and drizzle' },
 };
 export function rice(m, s = 1, nori = true) {            // the rounded triangle, grains and all
-  const tri = (x, y) => Math.max(-y * 1 - .035, y * .5 + Math.abs(x) * .866 - .035); const f = (x, y, z) => { const d = Math.max(tri(x, y), Math.abs(z) - .016), k = Math.hypot(Math.max(tri(x, y) + .012, 0), Math.max(Math.abs(z) - .008, 0)) - .016; return Math.min(k, 9) + Math.max(0, d) * 0 - noise(x * 210 + 9, y * 210 + z * 190) * .0026; };
+  const tri = (x, y) => Math.max(-y * 1 - .035, y * .5 + Math.abs(x) * .866 - .035); const f = (x, y, z) => { const d = Math.max(tri(x, y), Math.abs(z) - .016), k = hyp(Math.max(tri(x, y) + .012, 0), Math.max(Math.abs(z) - .008, 0)) - .016; return Math.min(k, 9) + Math.max(0, d) * 0 - noise(x * 210 + 9, y * 210 + z * 190) * .0026; };
   m.push(0, .052 * s, 0, 0, s, -.18); blob(m, f, { lo: [-.07, -.06, -.04], hi: [.07, .085, .04], res: .0062, c: (x, y, z) => tint(C(0xfffaf0), .88 + .16 * noise(x * 210 + 9, y * 210 + z * 190)), l: L.plain });
   if (nori) blob(m, (x, y, z) => Math.max(f(x, y, z) - .0028, Math.abs(x) - .019, y - .012), { lo: [-.03, -.062, -.05], hi: [.03, .02, .05], res: .006, c: 0x16241c, l: L.cloth }); m.pop();
 }
@@ -66,7 +66,7 @@ export function hands(l) {
     const palm = un(.016, ell(s * .182, -.014, -.002, .024, .020, .042), cone(s * .184, -.018, .03, s * .20, -.055, .13, .025, .031)), fing = [0, 1, 2, 3].map(i => un(.006, cone(s * .180, -.020, -.040 + i * .021, s * .146, -.027, -.046 + i * .021, .0125, .0115), cone(s * .146, -.027, -.046 + i * .021, s * .118, -.022, -.044 + i * .020, .0115, .0095)));
     blob(m, un(.005, un(.012, palm, cone(s * .196, -.004, .022, s * .190, .022, -.002, .0135, .0118), cone(s * .190, .022, -.002, s * .170, .028, -.014, .0118, .0100)), ...fing), { lo: [s > 0 ? .10 : -.25, -.10, -.075], hi: [s > 0 ? .25 : -.10, .045, .16], res: .0078, c: sk, l: fur });
     const sl = cone(s * .20, -.055, .115, s * .27, -.16, .36, .062, .10); blob(m, (x, y, z) => Math.max(sl(x, y, z) + Math.sin(Math.atan2(x - s * .22, y + .09) * 5 + z * 20) * .004, .10 - z), { lo: [s > 0 ? .10 : -.40, -.30, .08], hi: [s > 0 ? .40 : -.10, .05, .44], res: .017, c: C(l.robe), l: pat, ur: 3, vr: 3 });
-    blob(m, (x, y, z) => Math.hypot(sl(x, y, z), z - .108) - .012, { lo: [s > 0 ? .10 : -.32, -.15, .08], hi: [s > 0 ? .32 : -.10, .04, .14], res: .009, c: C(l.trim || 0xf3e6cd), l: L.cloth });
+    blob(m, (x, y, z) => hyp(sl(x, y, z), z - .108) - .012, { lo: [s > 0 ? .10 : -.32, -.15, .08], hi: [s > 0 ? .32 : -.10, .04, .14], res: .009, c: C(l.trim || 0xf3e6cd), l: L.cloth });
   }
   return m.geo();
 }

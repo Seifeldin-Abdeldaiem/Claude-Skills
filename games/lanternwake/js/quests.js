@@ -5,10 +5,11 @@ import { WISHES } from './night.js';
 import { HEARTH } from './eggs.js';
 import { HALL } from './inside.js';
 import { SPOTS } from './spots.js';
+import { hyp } from './mb.js';
 
 const spot = id => { const s = SPOTS.find(q => q.id === id); return s ? [s.x, s.z] : null; };
 export function initQuests(G) {
-  const { S, W, player, world, people } = G, near = (l, ok = () => true) => { let b = null, bd = 1e9; for (const o of l) { if (!ok(o)) continue; const d = Math.hypot(o.x - player.x, o.z - player.z); if (d < bd) { bd = d; b = o; } } return b && [b.x, b.z]; };
+  const { S, W, player, world, people } = G, near = (l, ok = () => true) => { let b = null, bd = 1e9; for (const o of l) { if (!ok(o)) continue; const d = hyp(o.x - player.x, o.z - player.z); if (d < bd) { bd = d; b = o; } } return b && [b.x, b.z]; };
   const node = (...t) => near(world.nodes, n => !n.until && t.includes(n.type)), folk = ok => { const p = near(G.people.V, v => !v.hidden && ok(v)); return p && [...p, 3.2]; }, stall = () => { const s = G.spirits.find(s => s.state === 'wait' && S.inv[s.good]); return s ? [s.x, s.z, 3.4] : null; };
   const gate = () => [W.LAND.x - 1.5, W.LAND.z + W.LAND.d / 2];
   /* the way to each step of the first story, by its name */
@@ -34,7 +35,7 @@ export function initQuests(G) {
   /* the page in the journal */
   const card = q => `<div class="aim ${q === now ? 'on' : ''}"><div class="i">${ic(q.i)}</div><div class="m"><small class="k">${q.kind}</small>${q.t}<small>${q.d}</small></div>${q === now ? `<span class="here">${ic('done')} Following</span>` : `<button class="btn alt" data-f="${q.id}">Follow</button>`}</div>`;
   /* the face of whoever is waiting there, otherwise a small picture */
-  const icon = () => { const g = goal(), v = g && G.people.V.find(v => !v.hidden && S.folk[v.id]?.met && Math.hypot(v.x - g[0], v.z - g[1]) < 1.6); if (now) now.pic = !!v; return v ? `<img alt="" src="${G.face(v.id)}">` : I[now?.i || 'star']; };
+  const icon = () => { const g = goal(), v = g && G.people.V.find(v => !v.hidden && S.folk[v.id]?.met && hyp(v.x - g[0], v.z - g[1]) < 1.6); if (now) now.pic = !!v; return v ? `<img alt="" src="${G.face(v.id)}">` : I[now?.i || 'star']; };
   const page = () => all.map(card).join('') + '<p class="dim">The one you follow stands under the small map, and its marker shows the way.</p>';
   return { pick, goal, page, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#ffcf6e']] : []; }, follow(id) { S.track = id || null; }, get now() { return now; }, get all() { return all; }, icon };
 }

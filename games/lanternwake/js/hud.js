@@ -6,6 +6,7 @@ import { WARES, TOOLS, mendBar, sells } from './wares.js';
 import { HEARTH } from './eggs.js';
 import { HALL } from './inside.js';
 import { BOOTH } from './places.js';
+import { hyp } from './mb.js';
 
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -49,13 +50,13 @@ export function initHud(G) {
 
   /* ---- where the thing is that E would use: the nearest one the words could be about ---- */
   const at = { x: 0, y: 0, z: 0, on: false }, use = $('use'), pip = $('pip'), v = new THREE.Vector3(); let label = null, seekT = 0, w0 = 0, h0 = 0, bd = 0, taught = 0;
-  const near = (x, z, h) => { const d = Math.hypot(x - player.x, z - player.z); if (d < bd) { bd = d; at.x = x; at.z = z; at.h = h; } };
+  const near = (x, z, h) => { const d = hyp(x - player.x, z - player.z); if (d < bd) { bd = d; at.x = x; at.z = z; at.h = h; } };
   const PLACES = [[HALL, 2.6], [W.CAVE, 2.6], [W.SMITH, 2], [W.BENCH, 1.8], [W.INN, 2.6], [W.RENT, 1.7], [W.WOOD, 2.6], [HEARTH, 1.9], [BOOTH, 2.1]];
   let folk = false;
   function seek(text) {
     bd = 4.8; const l = G.level; folk = /^(Talk|Say hello|Serve|This spirit|Ask |Tell |Call |Pet|Stroke)/.test(text);
     if (l) { near(l.up.x, l.up.z, 1.6); if (l.down) near(l.down.x, l.down.z, 1.4); if (l.chest && !l.chest.open) near(l.chest.x, l.chest.z, 1.3); if (l.forage) for (const f of l.forage) if (!f.got) near(f.x, f.z, 1); for (const e of G.eggs.wild) if (e.cave) near(e.x, e.z, 1.2); }
-    else if (/^(Cast|Waiting|Pull)/.test(text)) { bd = 9; for (const f of world.fishing) if (Math.hypot(f.x - player.x, f.z - player.z) < 3) near(f.wx ?? f.x, f.wz ?? f.z, .4); }
+    else if (/^(Cast|Waiting|Pull)/.test(text)) { bd = 9; for (const f of world.fishing) if (hyp(f.x - player.x, f.z - player.z) < 3) near(f.wx ?? f.x, f.wz ?? f.z, .4); }
     else if (/^(Talk|Say hello|Ask |Tell |Call )/.test(text)) { for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); if (/^Say/.test(text)) { bd = 1.7; for (const p of world.npcs) near(p.x, p.z, 2.3); } }
     else if (/^(Serve|Bring|This spirit)/.test(text)) { for (const s of G.spirits) if (s.state === 'wait') near(s.x, s.z, 1.5); }
     else if (/(Chop|Mine|Pick|Harvest)/.test(text)) { for (const n of world.nodes) if (!n.until && Math.abs(n.x - player.x) < 5) near(n.x, n.z, n.type === 'wood' ? 2 : 1.2); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); }
@@ -81,7 +82,7 @@ export function initHud(G) {
   let zl = 1e9, zb = 0; const mark = $('goal'), arrow = mark.querySelector('u'), far = mark.querySelector('b'); let goal = null, goalT = 0, shown = false, off = null, said = '';
   function lead(dt, live) {
     if ((goalT -= dt) < 0) { goalT = .3; goal = live && S.mark !== false && G.mode === 'surface' ? G.goal() : null; }
-    const d = goal ? Math.hypot(goal[0] - player.x, goal[1] - player.z) : 0, on = !!goal && live && d > 3.6; if (on !== shown) { shown = on; mark.style.display = on ? 'block' : 'none'; } if (!on) return;
+    const d = goal ? hyp(goal[0] - player.x, goal[1] - player.z) : 0, on = !!goal && live && d > 3.6; if (on !== shown) { shown = on; mark.style.display = on ? 'block' : 'none'; } if (!on) return;
     const H = H0, WW = W0, tall = H > WW; v.set(goal[0], world.groundY(goal[0], goal[1]) + (goal[2] || 3), goal[1]).project(camera); let x = (v.x * .5 + .5) * WW, y = (.5 - v.y * .5) * H; const cx = WW / 2, cy = H * (tall ? .53 : .5), rx = WW / 2 - 40, ry = H * (tall ? .24 : .5) - (tall ? 0 : 112);
     const out = v.z > 1 || ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1; if (out) { const yaw = G.view.sy, dx = goal[0] - player.x, dz = goal[1] - player.z, sx = dx * Math.cos(yaw) - dz * Math.sin(yaw), sy = dx * Math.sin(yaw) + dz * Math.cos(yaw), a = Math.atan2(sy, sx); x = cx + Math.cos(a) * rx; y = cy + Math.sin(a) * ry; arrow.style.setProperty('--a', (a + Math.PI / 2).toFixed(3) + 'rad'); }
     if (x > zl - 14 && y < zb + 14) { y = zb + 14; if (H < 500 && y > H * .6) y = H * .6; }

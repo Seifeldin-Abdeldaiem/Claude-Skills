@@ -2,6 +2,7 @@
    North is always up. The arrow is you and points where you walk; the pale fan is where you are looking.
    Places are small pictures, the same ones on both maps. The gold marker is what you are meant to do next, and it waits at the edge when it is far away. */
 import { I } from './icons.js';
+import { hyp } from './mb.js';
 
 const pic = k => { const m = new Image(); m.src = 'data:image/svg+xml,' + encodeURIComponent(I[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" ')); return m; };
 
@@ -40,7 +41,7 @@ export function initMap(G) {
     const dot = (x, y, col, r) => { g.fillStyle = '#20100a'; g.beginPath(); g.arc(x, y, (r + 1.5) * px, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, r * px, 0, 7); g.fill(); };
     const badge = (x, y, q, r) => { r *= px; g.globalAlpha = q.dim ? .82 : 1; g.fillStyle = 'rgba(28,14,9,.9)'; g.beginPath(); g.arc(x, y, r + 1.6 * px, 0, 7); g.fill(); g.fillStyle = q.c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); const i = art(q.k); if (i.complete && i.naturalWidth) g.drawImage(i, x - r * .8, y - r * .8, r * 1.6, r * 1.6); g.globalAlpha = 1; };
     /* something you may be looking for: in its place if the map reaches that far, otherwise at the edge with a small arrow towards it */
-    const goal = (x, z, col, size = 5) => { let a = X(x), b = Y(z); const d = Math.hypot(a - c, b - c), lim = c - 13 * px; if (!full && d > lim) { const u = (a - c) / d, v = (b - c) / d; a = c + u * lim; b = c + v * lim; arrow(g, a + u * 5.5 * px, b + v * 5.5 * px, Math.atan2(u, v), 5.2 * px, col); } dot(a, b, col, size); };
+    const goal = (x, z, col, size = 5) => { let a = X(x), b = Y(z); const d = hyp(a - c, b - c), lim = c - 13 * px; if (!full && d > lim) { const u = (a - c) / d, v = (b - c) / d; a = c + u * lim; b = c + v * lim; arrow(g, a + u * 5.5 * px, b + v * 5.5 * px, Math.atan2(u, v), 5.2 * px, col); } dot(a, b, col, size); };
     if (wide) { g.globalAlpha = .66; g.drawImage(clouds(), -ox * k, -oy * k, src.width * k, src.height * k); g.globalAlpha = 1; }
     if (!cave) {
       for (const v of G.people.V) if (S.folk[v.id]?.met && !v.hidden) dot(X(v.x), Y(v.z), '#ff9ab8', full ? 3 : 2.6);
@@ -54,9 +55,9 @@ export function initMap(G) {
       if (full) { const fs = 14 * px, M = marks(), put = []; g.font = `800 ${fs}px Nunito, sans-serif`; g.textAlign = 'center'; g.lineWidth = fs * .3; g.lineJoin = 'round'; g.strokeStyle = '#1c0f0a'; g.fillStyle = '#ffe8c0';
         const NAMES = W.PLACES.filter(p => !p.far).sort((a, b) => b.r - a.r); for (const p of NAMES) { g.fillStyle = G.travel.fog.seen(p.x, p.z) ? '#ffe8c0' : '#cfd6cf'; const h = g.measureText(p.name).width / 2; let a = X(p.x), b = Y(p.z) - 16 * px; if (a < -h || a > w + h || b < 0 || b > w + fs) continue; a = Math.max(h + 5 * px, Math.min(w - h - 5 * px, a)); b = Math.max(fs + 3 * px, b); for (const q of M) { const u = X(q.x), v = Y(q.z); if (Math.abs(u - a) < h + 13 * px && Math.abs(v - b + fs * .35) < 20 * px) b = v - 18 * px; } if (put.some(q => Math.abs(q[0] - a) < q[2] + h + 4 * px && Math.abs(q[1] - b) < fs * 1.12)) continue; put.push([a, b, h]); g.strokeText(p.name, a, b); g.fillText(p.name, a, b); } }
     } else {
-      for (const z of level.zombies) if (Math.hypot(z.x - player.x, z.z - player.z) < 17) dot(X(z.x), Y(z.z), '#ff6a4e', z.t.elder ? 3.4 : 2.4);
-      if (level.forage) for (const f of level.forage) if (!f.got && Math.hypot(f.x - player.x, f.z - player.z) < 15) { const i = art(f.k), r = 9 * px; g.drawImage(i, X(f.x) - r, Y(f.z) - r, r * 2, r * 2); }
-      goal(level.up.x, level.up.z, '#ffd080', 3.6); if (full || Math.hypot(level.down.x - player.x, level.down.z - player.z) < R) goal(level.down.x, level.down.z, '#50ffd0', 3.6);
+      for (const z of level.zombies) if (hyp(z.x - player.x, z.z - player.z) < 17) dot(X(z.x), Y(z.z), '#ff6a4e', z.t.elder ? 3.4 : 2.4);
+      if (level.forage) for (const f of level.forage) if (!f.got && hyp(f.x - player.x, f.z - player.z) < 15) { const i = art(f.k), r = 9 * px; g.drawImage(i, X(f.x) - r, Y(f.z) - r, r * 2, r * 2); }
+      goal(level.up.x, level.up.z, '#ffd080', 3.6); if (full || hyp(level.down.x - player.x, level.down.z - player.z) < R) goal(level.down.x, level.down.z, '#50ffd0', 3.6);
     }
     for (const [x, z, col] of G.goals()) goal(x, z, col, 5);
     for (const p of G.net.mates()) { goal(p.x, p.z, p.hue, 4); }
@@ -72,8 +73,8 @@ export function initMap(G) {
   const zoom = (f, cx = 0, cy = 0) => { const u = unit(); V.k *= f; V.k = Math.max(1, Math.min(6, V.k)); const v = unit(); V.x += cx * (u - v); V.z += cy * (u - v); clampV(); paint(); };
   big.addEventListener('pointerdown', e => { big.setPointerCapture?.(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); if (ptr.size === 1) moved = 0; pinch = 0; });
   big.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p || caveOn()) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
-    if (ptr.size === 1) { const u = unit(); V.x -= dx * u; V.z -= dy * u; clampV(); paint(); } else if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = big.getBoundingClientRect(); if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2 - r.left - r.width / 2, (a[1] + b[1]) / 2 - r.top - r.height / 2); pinch = d; } });
-  const lift = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; if (e.type !== 'pointerup' || ptr.size || moved > 9 || caveOn()) return; const r = big.getBoundingClientRect(), u = unit(), x = V.x + (e.clientX - r.left - r.width / 2) * u, z = V.z + (e.clientY - r.top - r.height / 2) * u; let best = null, bd = 24 * u; for (const q of G.travel.known()) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q.id; } } choose(best); paint(); };
+    if (ptr.size === 1) { const u = unit(); V.x -= dx * u; V.z -= dy * u; clampV(); paint(); } else if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = hyp(a[0] - b[0], a[1] - b[1]), r = big.getBoundingClientRect(); if (pinch) zoom(d / pinch, (a[0] + b[0]) / 2 - r.left - r.width / 2, (a[1] + b[1]) / 2 - r.top - r.height / 2); pinch = d; } });
+  const lift = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; if (e.type !== 'pointerup' || ptr.size || moved > 9 || caveOn()) return; const r = big.getBoundingClientRect(), u = unit(), x = V.x + (e.clientX - r.left - r.width / 2) * u, z = V.z + (e.clientY - r.top - r.height / 2) * u; let best = null, bd = 24 * u; for (const q of G.travel.known()) { const d = hyp(q.x - x, q.z - z); if (d < bd) { bd = d; best = q.id; } } choose(best); paint(); };
   big.addEventListener('pointerup', lift); big.addEventListener('pointercancel', lift); big.addEventListener('click', e => e.stopPropagation()); bar.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b) return; if (b === goB) { const id = V.pick; box.click(); G.travel.go(id); return; } const z = +b.dataset.z; if (z) zoom(z > 0 ? 1.5 : 1 / 1.5); else { V.k = Math.max(V.k, 2.6); V.x = player.x; V.z = player.z; clampV(); paint(); } });
   box.addEventListener('wheel', e => { if (caveOn()) return; e.preventDefault(); e.stopPropagation(); const r = big.getBoundingClientRect(); zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * .004), e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); }, { passive: false });
   /* the map opens on the whole island: first where you could go, then a closer look */

@@ -94,7 +94,7 @@ export class Crowd {
     if (this.rig) {
       const u = this.rig, b = this.b0 = this.body(x, z); r = b.row || 0; if (!r || !owns(r, b)) r = b.row = row(b); const G = GAIT[u.rig] || GAIT.plain, tip = Math.abs(lean) > .95; pitch = tip ? lean : 0;
       /* far off, a pose is worked out every second or third frame, in turn; nobody can tell */
-      const now = U.uTime.value, nth = dq > 1100 ? 3 : dq > 330 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
+      const now = U.uTime.value, nth = dq > 1600 ? 4 : dq > 720 ? 3 : dq > 260 ? 2 : 1; if (now !== lastT) { lastT = now; turnN++; }
       if (nth > 1 && b.t >= 0 && now - b.t < .1 && now >= b.t && (turnN + r) % nth) kept(r); else {
       P.yaw = o?.yaw || 0; P.pitch = o?.pitch || 0; P.left = o?.left || 0; P.mouth = o?.mouth || 0; P.act = act?.act; P.e = act?.e; P.n = act?.n; P.sit = o?.sit ?? y === SEAT; P.kick = o?.kick; P.slope = o?.slope || 0; P.ground = o?.ground; P.floor = y === SEAT ? STOOL : o?.floor; P.ph = o?.ph; P.v = o?.v; pose(r, b, u.piv, x, y, z, ry, s, U.uTime.value, phase, stride, swing, tip ? 0 : lean, flash, P, u.hold, G); }
       if (y === SEAT) y = STOOL;

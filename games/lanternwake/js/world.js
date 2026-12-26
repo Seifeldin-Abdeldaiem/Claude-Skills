@@ -5,7 +5,7 @@ import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { makeFlora } from './flora.js';
 import * as A from './build.js';
 import { figure, farFigure, beast, ghost, Crowd, TOWN, DYES, tiny, shadeBodies } from './chars.js';
-import { Throng } from './throng.js';
+import { Throng, gather, FOLK } from './throng.js';
 import { makeWater, beam } from './fx.js';
 import { Stage } from './herd.js';
 import { Mood } from './mood.js';
@@ -314,7 +314,7 @@ export function buildWorld(gfx, extraLights) {
   const crowds = looks.map(g => new Crowd(g, 40, scene)), distant = TOWN.map(o => new Crowd(farFigure(o), 60, scene)), npcs = [];
   const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2); for (let i = 0; i <= n; i++) if (!walkable(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
   const PATH = new Set([T.road, T.paving, T.wood, T.sand]);
-  for (const [hx, hz, hr, count] of [[0, 8, 17, 30], [0, -10, 26, 22], [0, 24, 28, 26], [28, 0, 14, 12], [-28, -4, 14, 12], [30, 24, 14, 8], [-28, 24, 14, 8], [0, -36, 16, 9], [0, 52, 16, 9], [0, 96, 24, 32], [68, -5, 16, 13], [80, 14, 14, 9], [-70, -4, 16, 9], [0, -74, 10, 9], [-64, 60, 12, 10], ...far.crowds]) for (let i = 0; i < count; i++) for (let k = 0; k < 90; k++) { const x = hx + (R() - .5) * 2 * hr, z = hz + (R() - .5) * 2 * hr; if (walkable(x, z) && PATH.has(get(x, z)) && reach[idx(x, z)] && (k > 60 || !npcs.some(o => Math.hypot(o.x - x, o.z - z) < 2.6))) { npcs.push({ x, z, tx: x, tz: z, hx, hz, hr, sp: .9 + R() * 1.2, wait: R() * 3, ry: R() * 6, g: R() * looks.length | 0, ph: R() * 6, s: .92 + R() * .16, dye: DYES[R() * DYES.length | 0] }); break; } }
+  gather(npcs, [...FOLK, ...far.crowds], (x, z) => walkable(x, z) && PATH.has(get(x, z)) && !!reach[idx(x, z)], looks.length, DYES);
 
   /* ---- the player's buildings ---- */
   let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];

@@ -32,17 +32,19 @@ function hang(b, par) { const i = b * 3, j = par * 3; rot(par, R0[i] - R0[j], R0
 /* a point given in resting coordinates, carried along by a bone */
 function on(b, x, y, z) { const j = b * 3; rot(b, x - R0[j], y - R0[j + 1], z - R0[j + 2]); T9[0] += P[j]; T9[1] += P[j + 1]; T9[2] += P[j + 2]; }
 const t4 = new Float64Array(4);
-function basis(xx, xy, xz, yx, yy, yz, zx, zy, zz) { const tr = xx + yy + zz; let s; if (tr > 0) { s = .5 / Math.sqrt(tr + 1); t4[3] = .25 / s; t4[0] = (yz - zy) * s; t4[1] = (zx - xz) * s; t4[2] = (xy - yx) * s; } else if (xx > yy && xx > zz) { s = 2 * Math.sqrt(1 + xx - yy - zz); t4[3] = (yz - zy) / s; t4[0] = .25 * s; t4[1] = (yx + xy) / s; t4[2] = (zx + xz) / s; } else if (yy > zz) { s = 2 * Math.sqrt(1 + yy - xx - zz); t4[3] = (zx - xz) / s; t4[0] = (yx + xy) / s; t4[1] = .25 * s; t4[2] = (zy + yz) / s; } else { s = 2 * Math.sqrt(1 + zz - xx - yy); t4[3] = (xy - yx) / s; t4[0] = (zx + xz) / s; t4[1] = (zy + yz) / s; t4[2] = .25 * s; } }
+const AX = new Float64Array(9); /* three axes, for basis() to turn into a quaternion in t4 */
+function basis() { const xx = AX[0], xy = AX[1], xz = AX[2], yx = AX[3], yy = AX[4], yz = AX[5], zx = AX[6], zy = AX[7], zz = AX[8], tr = xx + yy + zz; let s; if (tr > 0) { s = .5 / Math.sqrt(tr + 1); t4[3] = .25 / s; t4[0] = (yz - zy) * s; t4[1] = (zx - xz) * s; t4[2] = (xy - yx) * s; } else if (xx > yy && xx > zz) { s = 2 * Math.sqrt(1 + xx - yy - zz); t4[3] = (yz - zy) / s; t4[0] = .25 * s; t4[1] = (yx + xy) / s; t4[2] = (zx + xz) / s; } else if (yy > zz) { s = 2 * Math.sqrt(1 + yy - xx - zz); t4[3] = (zx - xz) / s; t4[0] = (yx + xy) / s; t4[1] = .25 * s; t4[2] = (zy + yz) / s; } else { s = 2 * Math.sqrt(1 + zz - xx - yy); t4[3] = (xy - yx) / s; t4[0] = (zx + xz) / s; t4[1] = (zy + yz) / s; t4[2] = .25 * s; } }
 /* the resting arm slants outward a little: undo that before a solved direction is applied */
 const FIX = {}; for (const [b, c] of [[UPA, FRA], [FRA, HAA], [UPB, FRB], [FRB, HAB]]) { const d = [0, 1, 2].map(i => REST[c][i] - REST[b][i]), l = Math.hypot(...d), q = [d[2] / l * -1, 0, d[0] / l, 1 - d[1] / l], n = Math.hypot(...q); FIX[b] = q.map(v => v / n); FIX[b].l = l; }
 const LA = FIX[UPA].l, LB = FIX[FRA].l, TH = .35, SH = .333, TOL = .0001;
 const quat = new Float64Array(8);
-/* two bones from joint b to a target, bending towards the pole. g: 1 for a knee, -1 for an elbow. Leaves both turns in quat[0..7] */
-function reach(b, la, lb, tx, ty, tz, px, py, pz, g) {
-  const j = b * 3; let dx = tx - P[j], dy = ty - P[j + 1], dz = tz - P[j + 2], D = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; dx /= D; dy /= D; dz /= D; D = clamp(D, Math.abs(la - lb) + .03, (la + lb) * .9985);
+/* two bones from joint b to a target, bending towards the pole (both left in AIM). g: 1 for a knee, -1 for an elbow. Leaves both turns in quat[0..7] */
+const AIM = new Float64Array(6); /* target, then pole */
+function reach(b, la, lb, g) {
+  const j = b * 3, px = AIM[3], py = AIM[4], pz = AIM[5]; let dx = AIM[0] - P[j], dy = AIM[1] - P[j + 1], dz = AIM[2] - P[j + 2], D = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6; dx /= D; dy /= D; dz /= D; D = clamp(D, Math.abs(la - lb) + .03, (la + lb) * .9985);
   let q = px * dx + py * dy + pz * dz, kx = px - dx * q, ky = py - dy * q, kz = pz - dz * q; const kl = Math.sqrt(kx * kx + ky * ky + kz * kz) || 1; kx /= kl; ky /= kl; kz /= kl;
   let c = clamp((la * la + D * D - lb * lb) / (2 * la * D), -1, 1), s = Math.sqrt(1 - c * c);
-  for (let n = 0; n < 2; n++) { const ux = dx * c + kx * s, uy = dy * c + ky * s, uz = dz * c + kz * s, zx = g * (kx * c - dx * s), zy = g * (ky * c - dy * s), zz = g * (kz * c - dz * s), yx = -ux, yy = -uy, yz = -uz; basis(yy * zz - yz * zy, yz * zx - yx * zz, yx * zy - yy * zx, yx, yy, yz, zx, zy, zz); quat[n * 4] = t4[0]; quat[n * 4 + 1] = t4[1]; quat[n * 4 + 2] = t4[2]; quat[n * 4 + 3] = t4[3]; const la2 = la * s, lc = la * c; s = -la2 / lb; c = (D - lc) / lb; }
+  for (let n = 0; n < 2; n++) { const ux = dx * c + kx * s, uy = dy * c + ky * s, uz = dz * c + kz * s, zx = g * (kx * c - dx * s), zy = g * (ky * c - dy * s), zz = g * (kz * c - dz * s), yx = -ux, yy = -uy, yz = -uz; AX[0] = yy * zz - yz * zy; AX[1] = yz * zx - yx * zz; AX[2] = yx * zy - yy * zx; AX[3] = yx; AX[4] = yy; AX[5] = yz; AX[6] = zx; AX[7] = zy; AX[8] = zz; basis(); quat[n * 4] = t4[0]; quat[n * 4 + 1] = t4[1]; quat[n * 4 + 2] = t4[2]; quat[n * 4 + 3] = t4[3]; const la2 = la * s, lc = la * c; s = -la2 / lb; c = (D - lc) / lb; }
 }
 function fixed(n, f) { const X = quat[n], Y = quat[n + 1], Z = quat[n + 2], W = quat[n + 3], x = f[0], y = f[1], z = f[2], w = f[3]; t4[0] = W * x + X * w + Y * z - Z * y; t4[1] = W * y - X * z + Y * w + Z * x; t4[2] = W * z + X * y - Y * x + Z * w; t4[3] = W * w - X * x - Y * y - Z * z; }
 /* ease bone b from its present turn towards t4 */
@@ -181,7 +183,7 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
 }
 function leg(b, x, y, z, pitch, yaw) {
   /* knees point where the toes do */
-  reach(b, TH, SH, x, y, z, S(yaw * .8), 0, K(yaw * .8), 1); set(b, quat[0], quat[1], quat[2], quat[3]); set(b + 1, quat[4], quat[5], quat[6], quat[7]); hang(b + 1, b); hang(b + 2, b + 1); eul(b + 2, -1, yaw, pitch, 0);
+  AIM[0] = x; AIM[1] = y; AIM[2] = z; AIM[3] = S(yaw * .8); AIM[4] = 0; AIM[5] = K(yaw * .8); reach(b, TH, SH, 1); set(b, quat[0], quat[1], quat[2], quat[3]); set(b + 1, quat[4], quat[5], quat[6], quat[7]); hang(b + 1, b); hang(b + 2, b + 1); eul(b + 2, -1, yaw, pitch, 0);
 }
 function arm(b, side, pitch, out, twist, elbow) {
   /* swing from the shoulder, then the elbow */
@@ -190,11 +192,11 @@ function arm(b, side, pitch, out, twist, elbow) {
 }
 /* bring a hand to a place in front of the chest: x outward, y up, z forward */
 function hand(b, x, y, z, k, side) {
-  if (k <= .003) return; on(CHE, x * side, y, z); const tx = T9[0], ty = T9[1], tz = T9[2]; rot(CHE, side * .55, -.62, -.70); reach(b, LA, LB, tx, ty, tz, T9[0], T9[1], T9[2], -1); const n = b === UPA ? UPA : UPB;
+  if (k <= .003) return; on(CHE, x * side, y, z); AIM[0] = T9[0]; AIM[1] = T9[1]; AIM[2] = T9[2]; rot(CHE, side * .55, -.62, -.70); AIM[3] = T9[0]; AIM[4] = T9[1]; AIM[5] = T9[2]; reach(b, LA, LB, -1); const n = b === UPA ? UPA : UPB;
   fixed(0, FIX[n]); towards(b, k); fixed(4, FIX[n + 1]); towards(b + 1, k); hang(b + 1, b); hang(b + 2, b + 1); const i = (b + 1) * 4; set(b + 2, Q[i], Q[i + 1], Q[i + 2], Q[i + 3]);
 }
 /* aim bone b so that its own up points along (x, y, z), keeping its front as far forward as it will go */
-function point(b, x, y, z, fx, fz0) { const l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; let a = fx, c = -z * .4, e = fz0; const q = a * x + c * y + e * z; a -= x * q; c -= y * q; e -= z * q; const n = Math.sqrt(a * a + c * c + e * e) || 1; a /= n; c /= n; e /= n; basis(y * e - z * c, z * a - x * e, x * c - y * a, x, y, z, a, c, e); set(b, t4[0], t4[1], t4[2], t4[3]); }
+function point(b, x, y, z, fx, fz0) { const l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; let a = fx, c = -z * .4, e = fz0; const q = a * x + c * y + e * z; a -= x * q; c -= y * q; e -= z * q; const n = Math.sqrt(a * a + c * c + e * e) || 1; a /= n; c /= n; e /= n; AX[0] = y * e - z * c; AX[1] = z * a - x * e; AX[2] = x * c - y * a; AX[3] = x; AX[4] = y; AX[5] = z; AX[6] = a; AX[7] = c; AX[8] = e; basis(); set(b, t4[0], t4[1], t4[2], t4[3]); }
 
 /* ---- the shader's half ----
    Parts: 20 clothes · 21,22 legs · 23,24 arms · 25 head · 26 eyes · 27 ears · 28 tail · 29 loose cloth · 30 mouth · 31 in the hand · 32 hanging from it
