@@ -1,4 +1,6 @@
 /* The island: terrain, towns, forests, light field and everyone who lives there. */
+import { LAIRS } from './lairdata.js';
+import { statueGeo, plinthGeo } from './lairs.js';
 import { stall } from './stallwares.js';
 import { boat, floatLantern } from './waterwares.js';
 import * as SW from './streetwares.js';
@@ -282,7 +284,7 @@ export function buildWorld(gfx, extraLights) {
   /* which squares of the player's land are bare: paved, or under something */
   const paved = new Uint8Array(LAND.w * LAND.d), landCell = (x, z) => { const i = Math.floor(x - LAND.x), j = Math.floor(z - LAND.z); return i < 0 || j < 0 || i >= LAND.w || j >= LAND.d ? -1 : j * LAND.w + i; };
   const LUSH = { old: 1, plain: 1.12, vale: 1.05, reeds: 1.1, coast: .7, isles: .9, oldroot: 1, giants: 1, copper: .55, snow: .16 }, HUE = { plain: [1.32, 1.08, .70], vale: [.94, 1.06, 1], reeds: [1.26, 1.03, .78], coast: [1.42, 1.04, .78], isles: [1.28, 1.08, .74], oldroot: [.80, .98, .92], giants: [.76, .96, .98], copper: [1.95, .97, .70], snow: [.9, 1, 1.1] };
-  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) === 'old') return inTown(x, z) || roadDist(x, z) < 1.35 ? 0 : .30 * dens; /* the edge of a path is grown over, not cut */ if (t === T.road) { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } /* and it hangs over the edge of the river */ if (t === T.water && hAt(x, z) > .28 && Math.abs(x - riverX(z)) < 4.5 && landAt(x, z) === 'old') return .8 * dens; if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0) { const w = trail(x, z); if (w > .62) return 0; if (w > .3) return dens * .16; } return (t === T.sand ? (landAt(x, z) === 'coast' && slope(x, z) > .36 ? .16 * dens : .12) : (t === T.forest ? .55 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.35 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * 1.2)); }, dens = 5.2 * Q.grass;
+  const thick = (x, z) => { if (!inside(x, z)) return 0; const t = tile[idx(x, z)]; if (t === T.road && landAt(x, z) === 'old') return inTown(x, z) || roadDist(x, z) < 1.35 ? 0 : .30 * dens; /* the edge of a path is grown over, not cut */ if (t === T.road) { const r = roadDist(x, z), g = landAt(x, z); return g === 'snow' ? 0 : (r > 1.35 ? .34 : r < .42 && (g === 'plain' || g === 'reeds') && noise(x * .2 + 90, z * .2) > .42 ? .5 : 0) * dens * (g === 'copper' || g === 'coast' || g === 'isles' ? .4 : 1); } /* and it hangs over the edge of the river */ if (t === T.water && hAt(x, z) > .28 && Math.abs(x - riverX(z)) < 4.5 && landAt(x, z) === 'old') return .8 * dens; if (t !== T.grass && t !== T.forest && t !== T.sand) return 0; const c = landCell(x, z); if (c >= 0 && paved[c]) return 0; if (c >= 0) { const w = trail(x, z); if (w > .62) return 0; if (w > .3) return dens * .16; } return (t === T.sand ? (landAt(x, z) === 'coast' && slope(x, z) > .36 ? .16 * dens : .12) : (t === T.forest ? .74 : 1) * LUSH[landAt(x, z)] * dens * (z < -128 ? 1 - .94 * white(x, z) : 1) * (.60 + noise(Math.floor(x + H0) * .16, Math.floor(z + H0) * .16) * .72)); }, dens = 6.0 * Q.grass;
   const hue = (x, z, o) => { const h = HUE[landAt(x, z)]; if (h) { o[0] = h[0]; o[1] = h[1]; o[2] = h[2]; } };
   for (let j = H - H0; j < H + H0; j++) for (let i = H - H0; i < H + H0; i++) { const t = tile[j * N + i]; if (t !== T.grass && t !== T.forest && t !== T.sand) continue; const fo = t === T.forest; if (landAt(i - H + .5, j - H + .5) !== 'old' || onLand(i - H + .5, j - H + .5, 0)) continue;
     if (R() < (fo ? .20 : .045) * (1 - .85 * calm(i - H, j - H))) { const x = i - H + R(), z = j - H + R(); if (!solid[idx(x, z)] && !bare(x, z) && slope(x, z) < .6) plant('fern', x, z, .6 + R() * .6); } if (R() < .32 * smooth(.56, .72, noise(i * .21, j * .21)) * (1 - .8 * calm(i - H, j - H)) && !fo) { const x = i - H + R(), z = j - H + R(); if (slope(x, z) < .5 && !bare(x, z)) plant('flower', x, z, .8 + R() * .7); } }
@@ -302,8 +304,9 @@ export function buildWorld(gfx, extraLights) {
   glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H, lights, lamp, roads: G0.roads, landAt, WOOD, occ });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
-  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); move({ B, hAt, shapes, solid, own, idx, lights, nodes });
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways }); move({ B, hAt, shapes, solid, own, idx, lights, nodes, occ });
  verge({ B, nodes }); reshape(G0, { B, statics, hAt, tile, solid, own, T });
+  for (const l of LAIRS) { block(l.dx, l.dz, 2.9, 2.9, 1.45); shade(l.dx, l.dz, 1.9, 1.7, .8); const c = [l.c >> 16 & 255, l.c >> 8 & 255, l.c & 255].map(v => (v / 255) ** 1.6), s = Math.sin(l.ry), q = Math.cos(l.ry); light(l.dx + s * 1.1, 1.3, l.dz + q * 1.1, c, 1.7, 7, true); }
 
 
 
@@ -390,13 +393,13 @@ export function buildWorld(gfx, extraLights) {
 
   /* ---- the player's buildings ---- */
   let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
-  const models = id => B.kinds[id].meshes, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] }; Object.assign(SPEC, OWNHOME);
+  const models = id => { if (!B.kinds[id] && id.startsWith('st_')) { const i = LAIRS.findIndex(l => 'st_' + l.id === id); B.kind(id, [[statueGeo(i), solidM], [plinthGeo(i), solidM]]); } return B.kinds[id].meshes; }, SPEC = { tv0: TV[0], tv1: TV[1], hv1: HV[1], hv3: HV[3], tea: SP.tea, kv0: KV[0] }; Object.assign(SPEC, OWNHOME);
   function setLand(land, CAT, now) {
     const built = [], put = (m, x, y, z, ry, s) => { const h = { name: m, m: new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), lq.setFromAxisAngle(UP, ry), new THREE.Vector3(s, s, s)), color: null }; built.push(h); return h; }; if (landHerd) detail.drop(landHerd); landHerd = null; landLights = []; const fires = [], grown = {}, covered = new Set(), { x: X, z: Z, w: LW, d: LD } = LAND;
     for (let i = nodes.length - 1; i >= 0; i--) if (nodes[i].land) { grown[nodes[i].x + ',' + nodes[i].z] = nodes[i].until; nodes.splice(i, 1); } for (let i = npcs.length - 1; i >= 0; i--) if (npcs[i].land) npcs.splice(i, 1);
     for (let i = 0; i < LW; i++) for (let j = 0; j < LD; j++) solid[idx(X + i + .5, Z + j + .5)] = own[idx(X + i + .5, Z + j + .5)] = 0; for (let i = 0; i < LW * 2; i++) for (let j = 0; j < LD * 2; j++) occ[((Z + H) * 2 + j) * SN + (X + H) * 2 + i] = 0;
     for (const [id, x, z, r] of land.items) {
-      const c = CAT[id]; if (!c) continue; const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = hAt(cx, cz), ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
+      const c = CAT[id]; if (!c) continue; if (c.need) models(c.m); const [w, d] = r % 2 ? [c.d, c.w] : [c.w, c.d], cx = X + x + w / 2, cz = Z + z + d / 2, y = hAt(cx, cz), ry = r * Math.PI / 2; put(c.m, cx, y - .02, cz, ry, c.s || 1);
       const co = Math.cos(ry), si = Math.sin(ry), sm = SPEC[c.m]?.smoke; if (sm) fires.push([cx + sm[0] * co + sm[2] * si, y + sm[1], cz - sm[0] * si + sm[2] * co]); for (const l of [...(SPEC[c.m]?.li || []), ...(c.li || [])]) landLights.push({ x: cx + l.x * co + l.z * si, y: l.y + y - BASE, z: cz - l.x * si + l.z * co, c: l.c, i: l.i, r: l.r, free: !!c.li });
       const pad = c.pad ?? 0; if (c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!c.core || (i >= pad && j >= pad && i < w - pad && j < d - pad)) solid[idx(X + x + i + .5, Z + z + j + .5)] = own[idx(X + x + i + .5, Z + z + j + .5)] = 1;
       if (c.shade) shade(cx, cz, w * c.shade, d * c.shade, c.tall ?? (c.rent ? 1 : .5)); if (c.w * c.d > 1 || c.solid !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) covered.add((z + j) * LW + x + i);

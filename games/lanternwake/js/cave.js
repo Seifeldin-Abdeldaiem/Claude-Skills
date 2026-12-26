@@ -6,10 +6,12 @@ import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { rockGeo } from './flora.js';
 import { zombie, Crowd } from './chars.js';
 import * as A from './build.js';
-import { TYPES, STATES, hits, crawler, wisp, puff, warden, elder, NEXT, PACKS, modOf } from './foes.js';
+import { TYPES, STATES, hits, crawler, wisp, puff, warden, elder, NEXT, PACKS, modOf, fanned } from './foes.js';
 import { WOOD, HEART, woodKit, enjuFoe } from './wood.js';
 import { RARE } from './rare.js';
 import { teaGeo, fontGeo } from './curios.js';
+import { lairId, LAIRS } from './lairdata.js';
+import { beast } from './lairs.js';
 import { hollow, woods } from './under.js';
 import { copies } from './herd.js';
 const LIGHTER = new Map(), lighter = (g, leaf) => LIGHTER.get(g) || (LIGHTER.set(g, copies(g, leaf)), LIGHTER.get(g));
@@ -18,6 +20,8 @@ let SUN = null; const sunlight = () => { if (SUN) return SUN; const s = SUN = ne
 
 export const S = 44;
 const CS = 2, W = S * CS, toW = i => (i - S / 2 + .5) * CS;
+/* the ground plan of a lair, in cells from the middle: where you come in, three chambers, the hall. x is turned over for every other seed */
+const LAIRMAP = [[0, 39, 2.6], [-8.5, 32.5, 4.0], [8, 27.5, 4.3], [-6.5, 21, 4.2], [1, 10, 6.9]];
 const THEMES = [
   { name: 'Mossy Burrows', glow: 0x5affb0, floor: [.30, .95, 0, .30, 0, 0, .10], amb: [.035, .060, .050], fog: [.006, .018, .014] },
   { name: 'Bone Catacombs', glow: 0xffa040, floor: [0, 0, 0, .3, 1, 0, 0], amb: [.055, .044, .040], fog: [.016, .010, .007] },
@@ -35,17 +39,21 @@ function kit() {
     tea: teaGeo(), font: fontGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
-  KIT.crowds = {}; for (const t of Object.keys(TYPES)) KIT.crowds[t] = new Crowd(({ crawler, wisp, puff, warden, enju: enjuFoe })[t]?.() || zombie(t), TYPES[t].boss ? 2 : 44);
+  KIT.crowds = {}; for (const t of Object.keys(TYPES)) if (!TYPES[t].lair) KIT.crowds[t] = new Crowd(({ crawler, wisp, puff, warden, enju: enjuFoe })[t]?.() || zombie(t), TYPES[t].boss ? 2 : 44);
   KIT.solid = surf('solid', { nocut: true }); /* a wall of rock thins out where it would stand between the lens and the hero */ KIT.wall = surf('solid'); KIT.ground = surf('ground');
   return KIT;
 }
 
 /* wild: null for a floor of the Hollow, 'wood' for the Gloamwood, 'heart' for the clearing in the middle of it. greens: the island's own pines, ferns and bushes */
-export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random() * 1e6 | 0), wild = null, greens = null) {
-  const K = kit(), R = rng(seed), theme = wild === 'heart' ? HEART : wild ? WOOD : THEMES[Math.floor((depth - 1) / 2) % THEMES.length], boss = !wild && depth % 5 === 0, mod = wild ? null : modOf(depth, seed), WK = wild ? woodKit() : null, H = wild ? woods() : hollow(THEMES.indexOf(theme));
-  let g, region;
+export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random() * 1e6 | 0), wild = null, greens = null, lair = null) {
+  if (lair) wild = lair.wood ? 'wood' : null;
+  const K = kit(), R = rng(seed), TI = lair ? lair.kit : Math.floor((depth - 1) / 2) % THEMES.length, theme = lair ? { name: lair.n, glow: lair.c, floor: lair.floor, amb: lair.amb, fog: lair.fog } : wild === 'heart' ? HEART : wild ? WOOD : THEMES[TI], boss = lair ? true : !wild && depth % 5 === 0, mod = wild || lair ? null : modOf(depth, seed), WK = wild ? woodKit() : null, H = wild ? woods(...(lair?.wood || [])) : hollow(TI);
+  let g, region; const flip = seed & 1 ? 1 : -1, ROOMS = lair ? LAIRMAP.map(([x, y, r]) => [21.5 + x * flip, y, r]) : null, WAY = ROOMS, hall = (i, j) => lair && hyp(i - ROOMS[4][0], j - ROOMS[4][1]) < ROOMS[4][2] + 1.5;
   if (wild === 'heart') { /* a round clearing with one way in */
     g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0, a = Math.atan2(i - 21.5, j - 18), r = 7.6 + Math.sin(a * 3 + 1) * .7; return hyp(i - 21.5, j - 18) < r || (Math.abs(i - 21.5 - Math.sin(j * .5) * 1.1) < 1.7 && j > 18 && j < 38) ? 0 : 1; }); region = [...g.keys()].filter(k => !g[k]);
+  } else if (lair) { /* three chambers on a winding way, and the great one at the end. Which side it winds to is the seed's choice */
+    const near = (i, j) => { let d = 9; for (let n = 0; n < WAY.length - 1; n++) { const [ax, ay] = WAY[n], [bx, by] = WAY[n + 1], t = clamp(((i - ax) * (bx - ax) + (j - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1); d = Math.min(d, hyp(i - ax - (bx - ax) * t, j - ay - (by - ay) * t)); } return d; };
+    g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0; if (i < 2 || j < 2 || i > S - 3 || j > S - 3) return 1; const e = (noise(i * .45 + seed % 97, j * .45) - .5) * 1.7; return ROOMS.some(([x, y, r]) => hyp(i - x, j - y) < r + e) || near(i, j) < 1.75 + e * .5 ? 0 : 1; }); region = [...g.keys()].filter(k => !g[k]);
   } else for (let attempt = 0; attempt < 30; attempt++) {
     g = Array.from({ length: S * S }, (_, k) => { const i = k % S, j = k / S | 0; return i < 2 || j < 2 || i > S - 3 || j > S - 3 || R() < .43 ? 1 : 0; });
     for (let it = 0; it < 4; it++) g = g.map((v, k) => { const i = k % S, j = k / S | 0; if (i < 2 || j < 2 || i > S - 3 || j > S - 3) return 1; let n = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) n += g[(j + b) * S + i + a]; return n >= 5 ? 1 : 0; });
@@ -56,11 +64,12 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   g.fill(1); region.forEach(k => g[k] = 0);
   const open = k => [1, -1, S, -S, S + 1, S - 1, 1 - S, -1 - S].filter(d => !g[k + d]).length;
   /* in the wood single old trees stand about in the open: ground to dodge round, and never a dead end */
-  if (wild === 'wood') { for (const k of region) if (open(k) === 8 && R() < .085) g[k] = 1; region = region.filter(k => !g[k]); }
+  if (wild === 'wood') { for (const k of region) if (open(k) === 8 && R() < .085 && !(lair && (hall(k % S, k / S | 0) || k / S > 36))) g[k] = 1; region = region.filter(k => !g[k]); }
   const roomy = region.filter(k => open(k) === 8);
-  const start = wild === 'heart' ? 36 * S + 21 + Math.round(Math.sin(18) * 1.1) : roomy.length ? roomy[R() * roomy.length | 0] : region[0], dist = new Int32Array(S * S).fill(-1); dist[start] = 0; const q = [start];
+  const spotOf = (x, y) => { let b = region[0], bd = 1e9; for (const k of region) { const d = hyp(k % S - x, (k / S | 0) - y) - open(k) * .2; if (d < bd) { bd = d; b = k; } } return b; };
+  const start = lair ? spotOf(ROOMS[0][0], ROOMS[0][1]) : wild === 'heart' ? 36 * S + 21 + Math.round(Math.sin(18) * 1.1) : roomy.length ? roomy[R() * roomy.length | 0] : region[0], dist = new Int32Array(S * S).fill(-1); dist[start] = 0; const q = [start];
   for (let h = 0; h < q.length; h++) for (const d of [1, -1, S, -S]) { const n = q[h] + d; if (!g[n] && dist[n] < 0) { dist[n] = dist[q[h]] + 1; q.push(n); } }
-  let exit = q[q.length - 1]; for (let h = q.length - 1; h > q.length * .7; h--) if (open(q[h]) === 8) { exit = q[h]; break; } if (wild === 'heart') exit = 12 * S + 21;
+  let exit = q[q.length - 1]; for (let h = q.length - 1; h > q.length * .7; h--) if (open(q[h]) === 8) { exit = q[h]; break; } if (wild === 'heart') exit = 12 * S + 21; if (lair) exit = spotOf(ROOMS[4][0], ROOMS[4][1] - ROOMS[4][2] + 1.4);
   const at = k => ({ x: toW(k % S), z: toW(k / S | 0) }), cell = (x, z) => { const i = Math.floor(x / CS + S / 2), j = Math.floor(z / CS + S / 2); return i < 0 || j < 0 || i >= S || j >= S ? 1 : g[j * S + i]; };
 
   const scene = new THREE.Scene(), own = [], fog = new THREE.Color(...theme.fog); scene.background = fog;
@@ -79,8 +88,9 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
 
   const B = new Batcher(wild ? 20 : 16), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, n.startsWith('wall') && !wild ? K.wall : K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log', 'jars', 'roots'].forEach(n => H[n] && one(n, H[n]));
-  const G = ['pine0', 'pine1', 'fern0', 'fern1', 'fern2', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), two = k => k + (R() * 2 | 0), green = [1, .25, .7, 0, .15][THEMES.indexOf(theme)] || 0;
-  const far = (k, r) => dist[k] > r && k !== exit;
+  /* a wood in autumn has autumn's trees and bushes, under the same names */ const FALL = lair?.mood === 'embers' ? { pine0: 'maple0', pine1: 'gold0', bush0: 'redbush0' } : {}, grown = greens; if (greens) greens = k => grown(FALL[k] || k) || grown(k);
+  const G = ['pine0', 'pine1', 'fern0', 'fern1', 'fern2', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), two = k => k + (R() * 2 | 0), green = [1, .25, .7, 0, .15][TI] || 0;
+  const far = (k, r) => dist[k] > r && k !== exit && !hall(k % S, k / S | 0);
   if (wild) plantWood(); else for (const k of region) {
     const { x, z } = at(k), W4 = [[1, 1, 0], [-1, -1, 0], [S, 0, 1], [-S, 0, -1]].filter(([d]) => g[k + d]);
     for (const [, ox, oz] of W4) { const s = .94 + R() * .22; B.add('wall' + (R() * 4 | 0), x + ox * 1.24, -.08, z + oz * 1.24, [s, .86 + R() * .42, s], Math.atan2(-ox, -oz) + (R() - .5) * .22); }
@@ -97,14 +107,14 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   if (!wild) { const D = rng(seed + 71), S0 = at(start); for (const k of region) { const { x, z } = at(k), r = D(), a = D(), w = [[1, 1, 0], [-1, -1, 0], [S, 0, 1], [-S, 0, -1]].find(([d]) => g[k + d]); if (!w || k === exit || trod[k] || r > .13 || hyp(x - S0.x, z - S0.z) < 3.6) continue; const ox = w[1], oz = w[2]; if (r < .08) B.add('roots', x + ox * .72, -.02, z + oz * .72, .8 + a * .5, Math.atan2(-ox, -oz)); else B.add('jars', x + ox * .45, .01, z + oz * .45, .8 + a * .3, a * 6.28); } }
   /* trees stand thick along the paths and thin out where nobody can see. Candles on stumps mark the way from the gate to the far end: somebody keeps lighting them */
   function plantWood() {
-    H.bare.forEach((t, i) => B.kind('dead' + i, [[t, WOODM()]])); const crown = greens?.('pine0')?.[1]?.[1]; H.old.forEach(([t, l], i) => B.kind('old' + i, crown ? [[t, WOODM()], [l, crown]] : [[t, WOODM()]])); const cold = [.30, .50, 1];
+    H.bare.forEach((t, i) => B.kind('dead' + i, [[t, WOODM()]])); const crown = greens?.('pine0')?.[1]?.[1]; H.old.forEach(([t, l], i) => B.kind('old' + i, crown ? [[t, WOODM()], [l, crown]] : [[t, WOODM()]])); const cold = lair?.mood === 'embers' ? [1, .56, .30] : lair ? [.50, .85, .62] : [.30, .50, 1];
     const near = (k, r) => { const i = k % S, j = k / S | 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u < S && v < S && !g[v * S + u]) return true; } return false; }, way = new Set(); { let k = exit; while (k !== start) { way.add(k); k = [1, -1, S, -S].map(d => k + d).find(q => dist[q] === dist[k] - 1); } }
     let n = 0, steps = 0; for (const k of way) if (++steps % 6 === 3) { const d = [1, -1, S, -S].find(q => !way.has(k + q) && !g[k + q]), c = at(d ? k + d : k), x = c.x + (R() - .5) * .8, z = c.z + (R() - .5) * .8; if (hyp(x - at(exit).x, z - at(exit).z) < 3) continue; B.add('candle', x, .02, z, .8 + R() * .3, R() * 6); light(x, 1, z, [1, .50, .16], 1.9, 7.5, true); }
     for (let k = 0; k < S * S; k++) {
       const { x, z } = at(k), jx = x + (R() - .5) * .9, jz = z + (R() - .5) * .9, r = R(), y = smooth(.4, .85, mask(jx, jz)) * .7;
       if (g[k]) { const e = near(k, 1), f = !e && near(k, 2); if (!e && !f && !near(k, 5)) continue; if (e && [1, -1, S, -S].every(d => !g[k + d])) { B.add('dead' + (n++ % 5 === 2 ? 3 : R() * 3 | 0), x, -.05, z, .95 + R() * .4, R() * 6.28); if (has('fern0')) for (let i = 0; i < 2; i++) B.add(two('fern'), x + (R() - .5) * 2, 0, z + (R() - .5) * 2, .5 + R() * .4, R() * 6); continue; }
         if (e ? r < .34 : f ? r < .34 : r < .16) B.add('old' + (R() * 3 | 0), jx, y - .15, jz, .85 + R() * .45, R() * 6.28); else if (e ? r < .60 : f ? r < .46 : r < .20) B.add('dead' + (n++ % 9 === 4 ? 3 : R() * 3 | 0), jx, y - .15, jz, (e ? .78 : .95) + R() * .45, R() * 6.28); else if (has('pine0') && (e ? r < .74 : r < .80)) B.add('pine' + (R() * 2 | 0), jx, y - .1, jz, .62 + R() * .5, R() * 6);
-        if (e) { if (R() < .55 && has('bush0')) B.add('bush0', x + (R() - .5) * 1.6, y * .8, z + (R() - .5) * 1.6, .8 + R() * .6, R() * 6); if (R() < .35) { const s = .3 + R() * .45; B.add(two('litter'), x + (R() - .5) * 1.7, y * .7, z + (R() - .5) * 1.7, 1 + s, R() * 6); } if (R() < .10) { B.add(two('mush'), jx, y * .8, jz, .9 + R() * .8, R() * 6); light(jx, .8, jz, [.22, .75, 1], 1.5, 6, true); } }
+        if (e) { if (R() < .55 && has('bush0')) B.add('bush0', x + (R() - .5) * 1.6, y * .8, z + (R() - .5) * 1.6, .8 + R() * .6, R() * 6); if (R() < .35) { const s = .3 + R() * .45; B.add(two('litter'), x + (R() - .5) * 1.7, y * .7, z + (R() - .5) * 1.7, 1 + s, R() * 6); } if (R() < .10) { B.add(two('mush'), jx, y * .8, jz, .9 + R() * .8, R() * 6); light(jx, .8, jz, lair?.mood === 'embers' ? [1, .45, .2] : [.22, .75, 1], 1.5, 6, true); } }
         continue; }
       if (!trod[k] && has('fern2')) for (let i = 0; i < 3; i++) if (R() < .5) B.add('fern' + (R() < .2 ? 0 : R() < .4 ? 1 : 2), x + R() * 2 - 1, 0, z + R() * 2 - 1, .5 + R() * .55, R() * 6); if (r < .14 && !trod[k]) B.add(two('litter'), jx, 0, jz, .7 + R() * .5, R() * 6); else if (r < .19 && far(k, 3)) B.add(two('bones'), jx, 0, jz, 1, R() * 6); else if (r < .215 && far(k, 4) && !way.has(k)) B.add(two('grave'), jx, 0, jz, .8 + R() * .3, (R() - .5) * 1.2); else if (r < .235 && far(k, 4) && !way.has(k)) B.add('log', jx, 0, jz, .8 + R() * .3, R() * 6); else if (r < .25) B.add(two('mush'), jx, .01, jz, .5 + R() * .5, R() * 6);
       if (open(k) === 8 && R() < .06) light(x, 4.2, z, cold, 3.4, 11, true);
@@ -112,7 +122,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   }
   const mesh = (geo, x, z) => { const l = (Array.isArray(geo) ? geo : [geo]).map(q => { const m = new THREE.Mesh(q, K.solid); m.castShadow = m.receiveShadow = true; return m; }), m = l.length > 1 ? new THREE.Group().add(...l) : l[0]; m.position.set(x, 0, z); scene.add(m); return m; };
   const cells = region.filter(k => far(k, 4)), take = () => cells.splice(R() * cells.length | 0, 1)[0], crystals = [], forage = [];
-  if (wild) growRare(); else for (let i = 0; i < (5 + Math.min(6, depth)) * (mod?.id === 'veins' ? 2.2 : 1) && cells.length; i++) { const c = at(take()), m = mesh(H.ember, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
+  const EMBER = H.ember || hollow(0).ember; if (wild && !lair) growRare(); else for (let i = 0; i < (5 + Math.min(6, depth)) * (mod?.id === 'veins' ? 2.2 : 1) && cells.length; i++) { const c = at(take()), m = mesh(EMBER, c.x, c.z); m.rotation.y = R() * 6; light(c.x, .7, c.z, [1, .40, .10], 1.5, 5, true); crystals.push({ ...c, m, hp: 2 }); }
   /* the closer to the far end, the better the pickings: peppers from the start, truffles from a third of the way, honey only in the last third */
   function growRare() {
     const last = Math.max(...region.map(k => dist[k])), put = (k, n, lo, hi) => { for (let i = 0; i < n; i++) { const c = cells.filter(q => open(q) >= 7 && dist[q] >= last * lo && dist[q] <= last * hi && !forage.some(f => hyp(f.x - at(q).x, f.z - at(q).z) < 7)); if (!c.length) return; const q = c[R() * c.length | 0]; cells.splice(cells.indexOf(q), 1); const p = at(q), m = mesh(WK.herb[k], p.x, p.z), col = C(RARE[k].c); m.rotation.y = R() * 6; m.scale.setScalar(1.25); light(p.x, 1, p.z, col, 2.2, 6.5, true); const shaft = new THREE.Mesh(SHAFT, new THREE.MeshBasicMaterial({ color: RARE[k].c, vertexColors: true, transparent: true, opacity: .055, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); shaft.position.set(p.x, 2.6, p.z); shaft.layers.set(1); own.push(shaft.material); scene.add(shaft); forage.push({ ...p, k, m, shaft, got: false }); } };
@@ -133,23 +143,27 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   /* zombies */
   const zombies = [], hpMul = wild === 'heart' ? 1 + (depth - 1) * .20 : 1 + (depth - 1) * .16, dmgMul = (1 + (depth - 1) * .09) * (mod?.id === 'glass' ? 1.5 : 1); for (const c of Object.values(K.crowds)) scene.add(c.m);
   const spawn = (type, c, old, pack = -1) => { const t = old ? elder(type) : TYPES[type]; zombies.push({ type, t, pack, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length, ak: 0, n: 0, far: 4, slowT: 0 }); };
-  const spots = region.filter(k => dist[k] > (wild ? 6 : 8)), prize = forage.filter(f => f.k === 'honey'), count = wild === 'heart' ? 0 : wild ? Math.min(30, 13 + depth * 2) : Math.min(34, 8 + depth * 2);
+  const spots = region.filter(k => dist[k] > (wild ? 6 : 8)), prize = forage.filter(f => f.k === 'honey'), count = wild === 'heart' || lair ? 0 : wild ? Math.min(30, 13 + depth * 2) : Math.min(34, 8 + depth * 2);
   /* the dead go about in packs of two or three, with quiet ground in between. The first one keeps an eye on the chest */
   const heart = [], free = k => !g[k], ring1 = [0, 1, -1, S, -S, S + 1, -S - 1, S - 1, 1 - S], may = PACKS.filter(q => q[0] <= depth), late = may.slice(-7);
   for (let n = 0, tries = 0; zombies.length < count && spots.length && tries < 160; tries++) {
     const post = prize[n], home = !!post || (!wild && !n && chest && depth > 1 && !boss), k = home ? 0 : spots.splice(R() * spots.length | 0, 1)[0], c = post ? { x: post.x, z: post.z } : home ? { x: chest.x, z: chest.z } : at(k); if (!home && heart.some(h => hyp(h.x - c.x, h.z - c.z) < 7.5 - tries * .03)) continue;
     const from = R() < .6 ? late : may, q = from[R() * from.length | 0][1], old = depth > 2 && (home || R() < .16), k0 = Math.floor(c.z / CS + S / 2) * S + Math.floor(c.x / CS + S / 2); heart.push(c); q.forEach((t, i) => { const o = ring1.map(d => k0 + d).filter(free), p = at(o[(i * 3 + (home ? 1 : 0)) % o.length] ?? k0); spawn(t, { x: p.x + (R() - .5) * .8, z: p.z + (R() - .5) * .8 }, old && i === 0, n); }); n++;
   }
-  if (boss) spawn('king', down);
+  /* a lair: its own kind in each chamber, one more of them as the way goes on, and an elder before the last. The ruler waits in the hall with a few who only watch, until half time */
+  const strew = (x, y, n, r, f) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R() * .8, p = at(spotOf(x + Math.cos(a) * r, y + Math.sin(a) * r)); f({ x: p.x + (R() - .5) * .8, z: p.z + (R() - .5) * .8 }, i); } };
+  if (lair) { const [fk] = lair.foe, [bk] = lair.boss; for (const t of [fk, bk]) scene.add((K.crowds[t] ??= new Crowd(beast(t), TYPES[t].boss ? 1 : 30)).m); [1, 2, 3].forEach(n => { heart.push(at(spotOf(ROOMS[n][0], ROOMS[n][1]))); strew(ROOMS[n][0], ROOMS[n][1], 2 + n, 1.7, (p, i) => spawn(fk, p, n === 3 && i === 0, n)); });
+    const [hx, hy, hr] = ROOMS[4], c = at(spotOf(hx, hy)); spawn(bk, c); const Z = zombies[zombies.length - 1]; Z.calm = true; Z.ry = Math.atan2(at(spotOf(ROOMS[3][0], ROOMS[3][1])).x - c.x, at(spotOf(ROOMS[3][0], ROOMS[3][1])).z - c.z); strew(hx, hy, 4, hr - 1.6, p => { spawn(fk, p); const z = zombies[zombies.length - 1]; z.calm = 'late'; z.ry = Math.atan2(c.x - z.x, c.z - z.z); }); }
+  else if (boss) spawn('king', down);
   /* in the clearing somebody is pouring tea. Nobody moves until the talking is over */
   if (wild === 'heart') { const c = at(17 * S + 21); spawn('enju', c); for (const [i, j] of [[15, 15], [28, 15], [16, 22], [27, 22]]) spawn('walker', at(j * S + i), false, 1); for (const z of zombies) { z.calm = true; z.ry = z.type === 'enju' ? 0 : Math.atan2(c.x - z.x, c.z - z.z); } }
 
   const roster = zombies.slice(); // by id, so friends can agree on who is still up
 
   /* a spring on every third floor: one good drink */
-  let font = null; if (depth % 3 === 0 && !boss && !wild) { const c = roomy.filter(k => dist[k] > 7 && k !== exit).map(at).filter(c => ![chest, ...crystals].some(o => o && hyp(o.x - c.x, o.z - c.z) < 3.4)); if (c.length) { font = c[R() * c.length | 0]; font.m = mesh(K.font, font.x, font.z); light(font.x, 1.2, font.z + .4, [.3, .85, 1], 3, 8, true); for (const z of zombies) if (hyp(z.x - font.x, z.z - font.z) < 1.5) z.z += 2; } }
+  let font = null; if (lair) { const p = at(spotOf(ROOMS[3][0] + 2.4 * flip, ROOMS[3][1] + 1.4)); font = { ...p, m: mesh(K.font, p.x, p.z) }; light(p.x, 1.2, p.z + .4, [.3, .85, 1], 3, 8, true); for (const z of zombies) if (hyp(z.x - p.x, z.z - p.z) < 1.5) z.z += 2; } else if (depth % 3 === 0 && !boss && !wild) { const c = roomy.filter(k => dist[k] > 7 && k !== exit).map(at).filter(c => ![chest, ...crystals].some(o => o && hyp(o.x - c.x, o.z - c.z) < 3.4)); if (c.length) { font = c[R() * c.length | 0]; font.m = mesh(K.font, font.x, font.z); light(font.x, 1.2, font.z + .4, [.3, .85, 1], 3, 8, true); for (const z of zombies) if (hyp(z.x - font.x, z.z - font.z) < 1.5) z.z += 2; } }
   /* on every fourth floor somebody has laid the table (odd.js) */
-  let tea = null; if (depth % 4 === 0 && !wild) { const c = roomy.filter(k => dist[k] > 9 && k !== exit).map(at).filter(c => !(chest && hyp(chest.x - c.x, chest.z - c.z) < 4) && !crystals.some(o => hyp(o.x - c.x, o.z - c.z) < 3)); if (c.length) { tea = c[R() * c.length | 0]; mesh(K.tea, tea.x, tea.z); light(tea.x - .6, 1.4, tea.z - .4, A.WARM, 3, 8, true); for (const z of zombies) if (hyp(z.x - tea.x, z.z - tea.z) < 6 && z.type !== 'king') { const f = spots.length ? at(spots.splice(R() * spots.length | 0, 1)[0]) : down; z.x = f.x; z.z = f.z; } } }
+  let tea = null; if (depth % 4 === 0 && !wild && !lair) { const c = roomy.filter(k => dist[k] > 9 && k !== exit).map(at).filter(c => !(chest && hyp(chest.x - c.x, chest.z - c.z) < 4) && !crystals.some(o => hyp(o.x - c.x, o.z - c.z) < 3)); if (c.length) { tea = c[R() * c.length | 0]; mesh(K.tea, tea.x, tea.z); light(tea.x - .6, 1.4, tea.z - .4, A.WARM, 3, 8, true); for (const z of zombies) if (hyp(z.x - tea.x, z.z - tea.z) < 6 && z.type !== 'king') { const f = spots.length ? at(spots.splice(R() * spots.length | 0, 1)[0]) : down; z.x = f.x; z.z = f.z; } } }
 
   /* light field and splats for this floor */
   const SN = W * 2, occ = new Uint8Array(SN * SN), hh = new Float32Array(SN * SN), sa = new Uint8Array(SN * SN * 4), sb = new Uint8Array(SN * SN * 4);
@@ -166,14 +180,14 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const shots = [];
   /* pl: this player. others: friends on the floor. When a friend's game leads (L.slave), the dead are only moved to where that game says.
      Each game checks blows against its own player, using the shape painted on the ground. */
-  function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { shots.push({ x: z.x + Math.sin(z.ry) * .7, z: z.z + Math.cos(z.ry) * .7, vx: Math.sin(z.ry) * 8.5, vz: Math.cos(z.ry) * 8.5, life: 2.2, dmg: z.dmg }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
+  function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { for (const q of fanned(z, a)) shots.push({ x: z.x + Math.sin(q) * .7, z: z.z + Math.cos(q) * .7, vx: Math.sin(q) * 8.5, vz: Math.cos(q) * 8.5, life: 2.2, dmg: z.dmg }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
   const wake = mod?.id === 'sleep' ? 3.6 : 11, pace = mod?.id === 'swift' ? 1.22 : 1;
   function update(dt, t, pl, onHit, others = [], struck) {
     shine(pl.x, pl.z); if ((thinT -= dt) < 0) { thinT = .25; lighten(pl.x, pl.z); } let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
     const cr = K.crowds; for (const k in cr) cr[k].begin();
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; if ((s.life -= dt) <= 0 || !walkable(s.x, s.z)) shots.splice(i, 1); else if (!s.mine && hyp(s.x - pl.x, s.z - pl.z) < .55) { shots.splice(i, 1); onHit(s.dmg); } }
     for (const z of zombies) {
-      if (z.t.boss && z.t !== NEXT[z.type] && z.hp < z.max * .5) { z.t = NEXT[z.type]; L.rage?.(z); } if (z.calm && (z.hp < z.max || (L.slave && z.net && z.net[3] !== 'idle'))) L.rouse(); if (z.calm && !L.slave) { z.state = 'idle'; show(z, dt, t, 0, cr); continue; }
+      if (z.t.boss && z.t !== NEXT[z.type] && z.hp < z.max * .5) { z.t = NEXT[z.type]; L.rage?.(z); } if (z.calm && (z.hp < z.max || (L.slave && z.net && z.net[3] !== 'idle'))) { if (z.calm === 'late') { z.calm = false; z.state = 'chase'; } else L.rouse(); } if (z.calm && !L.slave) { z.state = 'idle'; show(z, dt, t, 0, cr); continue; }
       let T0 = pl, dx = pl.x - z.x, dz = pl.z - z.z, d = hyp(dx, dz) || .001; for (const o of others) { const l = hyp(o.x - z.x, o.z - z.z) || .001; if (l < d - .3) { d = l; T0 = o; } } dx = T0.x - z.x; dz = T0.z - z.z; let mx = 0, mz = 0; z.timer -= dt; z.slowT -= dt; const slow = z.slowT > 0 ? .45 : 1, T = z.t;
       if (L.slave) {
         if (z.net) { const [nx, nz, nr, st, ak] = z.net, ex = nx - z.x, ez = nz - z.z, k = hyp(ex, ez) > 6 ? 1 : 1 - Math.exp(-dt * 9), go = k === 1 ? 0 : Math.min(1.4, hyp(ex, ez) * k / Math.max(dt, .001)); z.x += ex * k; z.z += ez * k; if (st === 'windup' && z.state !== 'windup') { z.ak = ak; z.left = T.atk[ak].wind; } if (z.state === 'windup' && st === 'recover' && !z.stag) fire(z, pl, onHit, struck); z.state = st; z.left -= dt; z.ph += dt * go * (z.t.boss ? 2 : 3.4); let a = nr - z.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); z.ry += a * Math.min(1, dt * 14); z.go = go; }
@@ -203,11 +217,11 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
       /* thrown: off the ground for a moment, bent over by it, and a stagger afterwards */ const kk = hyp(z.kx || 0, z.kz || 0), up = kk > 3.5 ? Math.min(.55, (kk - 3.5) * .06) / Math.sqrt(z.t.scale) : 0, back = kk > 1 ? -Math.min(.62, kk * .06) * (z.kx * Math.sin(z.ry) + z.kz * Math.cos(z.ry) > 0 ? -1 : 1) : z.stag && z.state === 'recover' ? Math.sin(t * 11 + z.id) * .16 : null;
       z.lean = lerp(z.lean, back !== null ? back : z.state === 'windup' ? -.30 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
       Crowd.who = z;
-      cr[z.type].put(z.x, z.type === 'wisp' ? .28 + Math.sin(t * 2.6 + z.id) * .12 : z.type === 'puff' && go > .1 ? Math.abs(Math.sin(z.ph * 1.6)) * .16 : up, z.z, z.ry, z.t.scale * (z.type === 'puff' && z.state === 'windup' ? 1.12 + (1 - left / T1.wind) * .34 + Math.sin(t * 34) * .03 : 1), z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? left < .16 ? 1.0 : z.firm ? .42 : .16 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.type === 'warden' ? (z.state === 'recover' ? -.7 : .15) : z.state === 'windup' ? 1.1 : 0, dye: null });
+      cr[z.type].put(z.x, z.type === 'wisp' || z.t.float ? .28 + Math.sin(t * 2.6 + z.id) * .12 : z.type === 'puff' && go > .1 ? Math.abs(Math.sin(z.ph * 1.6)) * .16 : up, z.z, z.ry, z.t.scale * (z.type === 'puff' && z.state === 'windup' ? 1.12 + (1 - left / T1.wind) * .34 + Math.sin(t * 34) * .03 : 1), z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? left < .16 ? 1.0 : z.firm ? .42 : .16 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.t.guard ? (z.state === 'recover' ? -.7 : .15) : z.state === 'windup' ? 1.1 : 0, dye: null });
   }
-  const L = { slave: false, wild, id: wild === 'heart' ? 700 + depth : wild ? 500 + depth : depth, forage, way: wild ? at(exit) : null,
+  const L = { slave: false, wild: lair ? null : wild, woody: wild, lair, id: lair ? lairId(LAIRS.indexOf(lair), depth) : wild === 'heart' ? 700 + depth : wild ? 500 + depth : depth, forage, way: wild ? at(exit) : null,
     /* n open spots between two depths of the walk in, well apart */ place(n, lo, hi) { const last = Math.max(...region.map(k => dist[k])), c = region.filter(k => open(k) >= 7 && dist[k] >= last * lo && dist[k] <= last * hi).map(at).filter(p => !forage.some(f => hyp(f.x - p.x, f.z - p.z) < 3)), r = []; for (let t = 0; t < 400 && r.length < n && c.length; t++) { const p = c[Math.random() * c.length | 0]; if (!r.some(o => hyp(o.x - p.x, o.z - p.z) < 14 - t * .03)) r.push(p); } return r; },
-    /* the talking is over */ rouse() { for (const z of zombies) if (z.calm) { z.calm = false; z.state = 'chase'; z.timer = .4; } },
+    /* the talking is over */ rouse() { for (const z of zombies) if (z.calm && z.calm !== 'late') { z.calm = false; z.state = 'chase'; z.timer = .4; } },
     /* it gets darker the further in you go */ gloom(x, z) { if (!wild) return; const d = clamp(hyp(x - up.x, z - up.z) / 34, 0, 1), k = wild === 'heart' ? 1 : lerp(1.75, .72, d); U.uAmb.value.setRGB(theme.amb[0] * k, theme.amb[1] * k, theme.amb[2] * k); },
-    mod, font, packs: heart.length, seed, roster, scene, depth, boss, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, tea, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
+    mod, font, packs: heart.length, seed, roster, scene, depth, boss: boss && !lair, theme, walkable, groundY: () => 0, zombies, shots, crystals, chest, tea, up, down, map, mapScale: 4 / CS, mapHalf: S * 2, update, dispose, stairGlow, enter, fog, range: [40, 86] }; return L;
 }

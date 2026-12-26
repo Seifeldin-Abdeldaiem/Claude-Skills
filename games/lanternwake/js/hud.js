@@ -1,5 +1,6 @@
 /* What lies over the world while you walk: news, names of places, the bar with tools and quick things, what E does here and beside what,
    and the marker that leads to the next thing to do. Nothing in here changes the rules of the game except eating something from the bar. */
+import { LAIRS } from './lairdata.js';
 import * as THREE from 'three';
 import { I, ic } from './icons.js';
 import { WARES, TOOLS, mendBar, sells } from './wares.js';
@@ -63,7 +64,7 @@ export function initHud(G) {
     else if (/^(Serve|Bring|This spirit)/.test(text)) { for (const s of G.spirits) if (s.state === 'wait') near(s.x, s.z, 1.5); }
     else if (/(Chop|Mine|Pick|Harvest)/.test(text)) { for (const n of world.nodes) if (!n.until && Math.abs(n.x - player.x) < 5) near(n.x, n.z, n.type === 'wood' ? 2 : 1.2); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); }
     else if (/^(Pet|Stroke|.*<\/i>Pet|Let )/.test(text)) { for (const b of G.people.beasts) near(b.x, b.z, 1.1); for (const d of G.dogs.D) near(d.x, d.z, 1.2); const p = G.eggs.pet; if (p) near(p.x, p.z, 1.3); }
-    else { G.homely?.pips(near); for (const [p, h] of PLACES) near(p.x, p.z, h); for (const s of world.shrines) near(s.x, s.z, 2.6); for (const s of G.SPOTS) near(s.x, s.z, 1.9); for (const s of W.STALLS) near(s.x, s.z, 2.4); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); }
+    else { G.homely?.pips(near); for (const [p, h] of PLACES) near(p.x, p.z, h); for (const s of world.shrines) near(s.x, s.z, 2.6); for (const s of G.SPOTS) near(s.x, s.z, 1.9); for (const s of W.STALLS) near(s.x, s.z, 2.4); for (const l of LAIRS) near(l.dx, l.dz, 2.6); for (const e of G.eggs.wild) if (!e.cave) near(e.x, e.z, 1.2); for (const p of G.people.V) if (!p.hidden) near(p.x, p.z, 2.5); }
     at.on = bd < (/^(Cast|Waiting|Pull)/.test(text) ? 9 : 4.8); if (at.on) at.y = (l || world).groundY(at.x, at.z);
   }
   /* heads near the hero, as boxes on the screen; and what a chip set down at x, y would cover of them */
