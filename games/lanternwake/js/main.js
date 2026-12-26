@@ -15,7 +15,7 @@ import { LOOK } from './homestead.js';
 import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
-import { freshLook, mendLook, wardrobe } from './look.js';
+import { freshLook, mendLook, wardrobe, heroGeo } from './look.js';
 import { armed, armN, mendArms } from './arms.js';
 import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
@@ -84,7 +84,7 @@ const UP = {
 const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(k => [k, 0])), up: Object.fromEntries(Object.keys(UP).map(k => [k, 0])), lit: [false, false, false, false, false], stalls: 1, deepest: 0, checkpoint: 1, served: 0, kills: 0, hp: 100, time: 452, /* everybody arrives at dusk */ land: freshLand(), look: freshLook(), eat: freshEat(), rooms: {}, roomN: 0, home: freshHome(), eggs: freshEggs(), trade: {}, shop: freshShop(), ...freshPlay(), ...freshFolk() });
 
 const data = await openSave();
-const S = Object.assign(fresh(), data || {});
+const S = Object.assign(fresh(), data || {}); S.begun = data ? data.begun ?? 1 : 0; /* 0 until the first step in to this world: a look may be kept before that */
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); if (!S.eat.room || !Array.isArray(S.eat.room.items)) S.eat.room = freshEat().room; S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); mendShops(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
@@ -633,7 +633,7 @@ addEventListener('wheel', e => {
   if (t - swipe.at > 220) swipe.way = ''; swipe.at = t; if (!swipe.way && ax + ay > 3) swipe.way = ax > ay * 1.3 ? 'x' : 'y'; /* one swipe does one thing */
   if (swipe.way === 'x') turnView(e.deltaX * .0032 * S.cam.speed, 0); else zoomBy(1 + Math.max(-60, Math.min(60, e.deltaY)) * .0022);
 }, { passive: false });
-function dressUp() { wardrobe({ S, gfx, openPanel, sfx, form: (l, r) => armed(l, S.arm, r), wear: () => { armory.dress(); save(); } }); }
+function dressUp(first) { wardrobe({ S, gfx, openPanel, sfx, first, form: (l, r) => heroGeo(l, r, true), wear: () => { armory.dress(); save(); } }); }
 const EM = Object.keys(EMOTES);
 function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
 $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
@@ -642,8 +642,10 @@ let mute = false;
 $('mini').onclick = () => book.toggle('map');
 $('nick').value = S.name; $('nick').onkeydown = e => { if (e.key === 'Enter') $('start').click(); };
 let stage = null; function curtain() { sky.stage = undefined; if (stage?.x !== undefined) { player.x = stage.x; player.z = stage.z; player.y = world.groundY(stage.x, stage.z); view.yaw = stage.yaw; snapCamera(); } stage = null; }
-$('start').onclick = () => { S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; curtain(); save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
-initTitle({ S, keep, fresh: !data, worlds: pages.worlds, settings: () => settings() });
+const setOff = () => { S.begun = 1; S.name = $('nick').value.replace(/[<>&"'`]/g, '').trim().slice(0, 16) || S.name; curtain(); save(); $('intro').classList.remove('on'); document.body.classList.remove('titled'); questT = performance.now() + 7000; document.activeElement?.blur?.(); paused = false; started = true; startAudio(); banner(homely.start()); hud(); pending?.(); };
+/* whoever has never set out in this world stands before the mirror first */
+const mirror = { name: S.name, go() { $('nick').value = mirror.name; closePanel(); setOff(); } }; $('start').onclick = () => { if (S.begun) return setOff(); mirror.name = $('nick').value; dressUp(mirror); };
+initTitle({ S, keep, fresh: !S.begun, dress: () => dressUp(), worlds: pages.worlds, settings: () => settings() });
 const pad = initPad({ stick, book, look: (a, b) => turnView(a * S.cam.speed, b * S.cam.speed), zoom: k => zoomBy(k), cycle: d => mode === 'cave' ? armory.next(d) : ui.cycle(d), arm: d => armory.next(d), get started() { return started; }, get talking() { return !!people.cur; }, get inside() { return mode === 'inside'; } });
 
 const drawMap = (c, full) => maps.draw(c, full);
