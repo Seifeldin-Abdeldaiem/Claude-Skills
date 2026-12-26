@@ -2,7 +2,7 @@
    ambient occlusion, volumetric haze, bloom, depth of field and film grade. */
 import * as THREE from 'three';
 import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
-import { TONE, SKY, EYE, fragment, light, within } from './paint.js';
+import { TONE, SKY, FAR, EYE, fragment, light, within } from './paint.js';
 import { RIG_FN, poses, portrait } from './rig.js';
 
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
@@ -40,9 +40,9 @@ float cloudShade(vec2 p){ return uCld<=0.?1.:1.-uCld*smoothstep(.46,.72,vt(p*.02
 float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0006; vec2 a=vec2(1.05,.42)*uShR,b=vec2(-a.y,a.x); return .25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 vec2 mapUV(vec2 xz){ return xz/uSize+.5; }
-void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.4,2.6,n)<ign(gl_FragCoord.xy)*.98+.01) discard; } }
+void nearfade(){ if(uCut>0.){ float n=length(vW-uCamP); if(smoothstep(1.2,2.0,n)<.5+(ign(gl_FragCoord.xy)-.5)*.1) discard; } }
 /* whatever stands between the eye and the hero steps aside as a whole: roofs and boughs early, low things only when close */
-void cutout(){ if(uCut<=0.) return; vec3 d=uHero-uCamP; float L=length(d),t=dot(vW-uCamP,d)/(L*L),up=smoothstep(uHero.y+.5,uHero.y+1.3,vW.y); float r=length(vW-uCamP-d*t),k=max(1.-smoothstep(mix(.30,.62,up),mix(.42,.80,up),t),(1.-smoothstep(.80,.92,t))*(1.-smoothstep(.75,1.05,r))*step(uHero.y-.7,vW.y))*step(uHero.y-1.1,vW.y); if(1.-k<ign(gl_FragCoord.xy)*.98+.01) discard; }
+void cutout(){ if(uCut<=0.) return; vec3 d=uHero+vec3(0.,.15,0.)-uCamP; float L=length(d),t=dot(vW-uCamP,d)/(L*L),n=length(vW-uCamP); float k=1.-smoothstep(.75,1.15,n); if(t>0.&&t<.93){ float r=length(vW-uCamP-d*t),R=mix(.30,.92,t)*(1.-smoothstep(.86,.93,t)); k=max(k,(1.-smoothstep(R*.72,R+.02,r))*step(uHero.y-.95,vW.y)); } if(k>.5+(vt(vW.xz*2.3+vW.y*1.9)-.5)*.30+(ign(gl_FragCoord.xy)-.5)*.08) discard; }
 `;
 /* Characters are posed in the vertex shader. aAnim = walk phase, stride, right arm, flash. aPose = head yaw, head pitch, left arm, mouth.
    Parts: 1,2 feet · 3 left arm · 4 right arm · 5 head · 6 eyes · 7 ears · 8 tail · 9 loose cloth · 10 mouth */
@@ -144,8 +144,8 @@ export class Gfx {
       { tD: { value: null }, uIVP: { value: new THREE.Matrix4() }, uC: U.uCamP, uLFA: U.uLFA, uHgt: U.uHgt, uSize: U.uSize, uTime: U.uTime, uCave: U.uCave, uHaze: U.uHaze, uLit: U.uLit, uLow: { value: 0 }, uMist: { value: new THREE.Color(.05, .07, .08) }, uEer: U.uEer, uNz: U.uNz });
     P.blur = pass(/* glsl */`precision highp float; varying vec2 vUv; uniform sampler2D tA; uniform vec2 uR; void main(){ vec4 s=vec4(0.); for(int y=-1;y<=2;y++)for(int x=-1;x<=2;x++) s+=texture2D(tA,vUv+(vec2(x,y)-.5)/uR); gl_FragColor=s/16.; }`, { tA: { value: null }, uR: { value: new THREE.Vector2() } });
     /* distance: things take on the colour of the sky behind them */
-    const AIR = /* glsl */`uniform sampler2D tC,tX,tD; uniform mat4 uIVP; uniform vec3 uC,uFog,uMist; uniform vec2 uFogR; uniform float uDay,p_out; uniform vec3 p_sun; ${SKY} ${EYE}
-      vec4 air(vec2 u){ vec3 c=p_eye(texture2D(tC,u).rgb),raw=texture2D(tC,u).rgb; vec4 x=texture2D(tX,u); float zb=texture2D(tD,u).r; vec4 p=uIVP*vec4(vec3(u,zb)*2.-1.,1.); vec3 r=p.xyz/p.w-uC; float d=length(r),sky=step(.999995,zb); r/=d; vec3 fc=p_out>.5?mix(skyBase(vec3(r.x,max(r.y*.5,.0),r.z)),uFog,step(1.,uFog.r)):p_rt(uFog);
+    const AIR = /* glsl */`uniform sampler2D tC,tX,tD; uniform mat4 uIVP; uniform vec3 uC,uFog,uMist; uniform vec2 uFogR; uniform float uDay,p_out; uniform vec3 p_sun; ${SKY} ${EYE} ${FAR}
+      vec4 air(vec2 u){ vec3 c=p_eye(texture2D(tC,u).rgb),raw=texture2D(tC,u).rgb; vec4 x=texture2D(tX,u); float zb=texture2D(tD,u).r; vec4 p=uIVP*vec4(vec3(u,zb)*2.-1.,1.); vec3 r=p.xyz/p.w-uC; float d=length(r),sky=step(.999995,zb); r/=d; vec3 fc=p_out>.5?mix(farCol(r),uFog,step(1.,uFog.r)):p_rt(uFog);
         float k=d-uFogR.x*.35,f=(1.-exp(-max(k,0.)*max(k,0.)*3.1/(uFogR.y*uFogR.y)))*(1.-sky)*.94; float over=max(0.,max(raw.r,max(raw.g,raw.b))-1.77); c=mix(c,fc,f*(1.-min(1.,over)*.5)); vec3 mc=p_out>.5?mix(p_hor0,p_cl1,.35):p_rt(uMist)*1.15; c=mix(c,mc,x.a*.8*(1.-sky)); c+=max(1.-c,0.)*p_rt(x.rgb*x.rgb*3.)*(1.-.5*sky); return vec4(p_lin(c)*(1.+over*.55*(1.-f)),sky>.5?-1.:d); }`;
     const airU = { uDay: U.uDay, tC: { value: null }, tX: { value: null }, tD: { value: null }, uIVP: P.aux.uniforms.uIVP, uC: U.uCamP, uFog: { value: new THREE.Color() }, uFogR: { value: new THREE.Vector2(60, 150) }, uMist: P.aux.uniforms.uMist }; for (const k in TONE) airU[k] = TONE[k];
     P.comp = pass(`precision highp float; varying vec2 vUv; ${AIR} void main(){ gl_FragColor=air(vUv); }`, airU);

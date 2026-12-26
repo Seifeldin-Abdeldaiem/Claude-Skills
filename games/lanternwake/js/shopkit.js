@@ -1,6 +1,6 @@
 /* The joiner's bench for the small shops: roofs, cloth, crates, lanterns and animals, all made with the same brush as the rest of the island. */
 import { Pen, PAL, pair, mixp, tone, nz, rng, lerp, ss, hypot, min, max, sin, cos, abs, pow, PI, carve, smin, cap, ell } from './brush.js';
-import { MARK } from './signs.js';
+import { MARK } from './marks.js';
 
 export const INK = {
   green: pair('#9db35a', '#47604f'), sea: pair('#5b9fb0', '#2c4c6d'), plum: pair('#9a6592', '#47305f'), wine: pair('#c2474c', '#63294a'), night: pair('#4a5a9a', '#252657'), gold: pair('#f4bd50', '#9c6047'), rose: pair('#f0a08c', '#8f4a62'),
