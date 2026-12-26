@@ -114,7 +114,7 @@ export function buildWorld(gfx, extraLights) {
 
   const LANT = [[1, .56, .20], [1, .34, .12], [1, .64, .28]];
   const lant = (x, y, z, k = 0, s = 1) => B.add('lant', x, y, z, s, 0, LANT[k]);
-  const place = (name, spec, x, z, ry = 0) => { if (gone(x, z)) { const sd = Math.abs(Math.sin(ry)) > .5; block(x, z, (sd ? spec.d : spec.w) - .8, (sd ? spec.w : spec.d) - 1); houses++; return; } const y = hAt(x, z) - .02, c = Math.cos(ry), s = Math.sin(ry); B.add(name, x, y, z, 1, ry); spec.li.forEach(l => light(x + l.x * c + l.z * s, l.y, z - l.x * s + l.z * c, l.c, l.i, l.r)); const side = Math.abs(s) > .5, w = side ? spec.d : spec.w, d = side ? spec.w : spec.d; block(x, z, w - .8, d - 1, 0, w - .2, d - .4); shade(x, z, w - 1.7, d - 1.9); houses++; };
+  const place = (name, spec, x, z, ry = 0) => { if (gone(x, z)) { const sd = Math.abs(Math.sin(ry)) > .5; block(x, z, (sd ? spec.d : spec.w) - .8, (sd ? spec.w : spec.d) - 1); houses++; return; } const y = hAt(x, z) - .02, c = Math.cos(ry), s = Math.sin(ry); B.add(name, x, y, z, 1, ry); spec.li.forEach(l => light(x + l.x * c + l.z * s, l.y, z - l.x * s + l.z * c, l.c, l.i, l.r)); const side = Math.abs(s) > .5, w = side ? spec.d : spec.w, d = side ? spec.w : spec.d; block(x, z, w - .8, d - 1, 0, w - .2, d - .4); { const t = ry - Math.round(ry / (Math.PI / 2)) * Math.PI / 2; if (Math.abs(t) > .001) { lastShape.tc = Math.cos(t); lastShape.ts = Math.sin(t); } } shade(x, z, w - 1.7, d - 1.9); houses++; };
   let houses = 0;
   const fits = (x, z, w, d) => { for (let a = -w / 2 - .2; a <= w / 2 + .2; a += .6) for (let b = -d / 2 - .2; b <= d / 2 + .2; b += .6) { const t = get(x + a, z + b); if (t === T.water || t === T.road || t === T.wood || t === T.paving || solid[idx(x + a, z + b)] || slope(x + a, z + b) > .4) return false; } return true; };
   const toro = (x, z) => { B.add('toro', x, hAt(x, z), z, 1, R() * .3); light(x, 1.4, z, A.AMBER, 1.5, 6.5, true); block(x, z, .7, .7); };
@@ -126,10 +126,16 @@ export function buildWorld(gfx, extraLights) {
 
   const free2 = (x, z) => { const t = get(x, z); return t !== T.water && t !== T.wood && !solid[idx(x, z)]; };
   /* Terraced row: houses stand shoulder to shoulder with their fronts on the street line, facing S, N, E or W. */
+  /* Nobody here built with a ruler: a house looks at the bend of its road, stands a little further back than the next one, and in the city, where ground is dear, much less so. Taken from the place itself, so everybody sees the same street. */
+  const settleIn = (x, z, h, ry, along, out) => {
+    const loose = Math.abs(x) < 48 && Math.abs(z) < 47 ? .3 : 1, n1 = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, n2 = Math.abs(Math.sin(x * 39.346 + z * 11.135) * 24634.6345) % 1; let gx = 0, gz = 0; const fx = x + Math.sin(ry) * h.d / 2, fz = z + Math.cos(ry) * h.d / 2; for (const e of [2, 4]) { gx += roadDist(fx - e, fz) - roadDist(fx + e, fz); gz += roadDist(fx, fz - e) - roadDist(fx, fz + e); }
+    let t = Math.hypot(gx, gz) > .4 ? Math.atan2(gx, gz) - ry : 0; t = Math.atan2(Math.sin(t), Math.cos(t)); if (Math.abs(t) > .8) t = 0; t = (Math.max(-.11, Math.min(.11, t * .6)) + (n1 - .5) * .11) * loose;
+    for (const k of [1, .55, .2]) { const b = out * n2 * 1.5 * loose * k, sl = (n1 - .5) * .5 * loose, px = along ? x + sl : x + b, pz = along ? z + b : z + sl; if (along ? fits(px, pz, h.w - .9, h.d - 1.3) : fits(px, pz, h.d - 1.3, h.w - .9)) return [px, pz, ry + t]; } return [x, z, ry + t * .4];
+  };
   const row = (face, a0, a1, front, pool) => {
     let a = a0, last = -1; const along = face === 'S' || face === 'N', out = face === 'S' || face === 'E' ? -1 : 1, ry = { S: 0, N: Math.PI, E: Math.PI / 2, W: -Math.PI / 2 }[face];
     while (a < a1 - 4) {
-      let hit = null; for (let k = 0, o = R() * pool.length | 0; k < pool.length && !hit; k++) { const i = (o + k) % pool.length, [name, h] = pool[i], w = h.w + .3; if ((i === last && pool.length > 2) || a + w > a1 + .3) continue; const c = a + w / 2, f = front + out * h.d / 2, x = along ? c : f, z = along ? f : c; if (along ? fits(x, z, h.w - 1, h.d - 1.4) : fits(x, z, h.d - 1.4, h.w - 1)) { place(name, h, x, z, ry); hit = w; last = i; } }
+      let hit = null; for (let k = 0, o = R() * pool.length | 0; k < pool.length && !hit; k++) { const i = (o + k) % pool.length, [name, h] = pool[i], w = h.w + .3; if ((i === last && pool.length > 2) || a + w > a1 + .3) continue; const c = a + w / 2, f = front + out * h.d / 2, x = along ? c : f, z = along ? f : c; if (along ? fits(x, z, h.w - 1, h.d - 1.4) : fits(x, z, h.d - 1.4, h.w - 1)) { place(name, h, ...settleIn(x, z, h, ry, along, out)); hit = w; last = i; } }
       a += hit || .7;
     }
   };
@@ -319,10 +325,11 @@ export function buildWorld(gfx, extraLights) {
     let deep = 0; for (let it = 0; it < 4; it++) {
       deep = easeCells(p, r, hard, 1);
       const l = shapes.get(Math.floor(p.x / 4) * 1000 + Math.floor(p.z / 4)); if (l) for (const s of l) {
-        if (s.n?.until || s.n?.gone) continue; let dx = p.x - s.x, dz = p.z - s.z;
+        if (s.n?.until || s.n?.gone) continue; let dx = p.x - s.x, dz = p.z - s.z; const tc = s.tc ?? 1, ts = s.ts ?? 0; /* a house may stand a few degrees off the grid */ if (ts) { const lx = dx * tc - dz * ts; dz = dx * ts + dz * tc; dx = lx; } const px = dx, pz = dz;
         if (s.r) { const d = Math.hypot(dx, dz), o = s.r + r - d; if (o <= 0) continue; if (d < 1e-4) { dx = 1; dz = 0; } const k = o / (d || 1); p.x += dx * k; p.z += dz * k; deep = Math.max(deep, o); continue; }
         const qx = Math.max(-s.hw, Math.min(s.hw, dx)), qz = Math.max(-s.hd, Math.min(s.hd, dz)), ex = dx - qx, ez = dz - qz, d = Math.hypot(ex, ez); if (d >= r) continue;
-        if (d > 1e-4) { const k = (r - d) / d; p.x += ex * k; p.z += ez * k; deep = Math.max(deep, r - d); } else { const ox = s.hw + r - Math.abs(dx), oz = s.hd + r - Math.abs(dz); if (ox < oz) p.x += ox * (dx < 0 ? -1 : 1); else p.z += oz * (dz < 0 ? -1 : 1); deep = Math.max(deep, Math.min(ox, oz)); }
+        if (d > 1e-4) { const k = (r - d) / d; dx += ex * k; dz += ez * k; deep = Math.max(deep, r - d); } else { const ox = s.hw + r - Math.abs(dx), oz = s.hd + r - Math.abs(dz); if (ox < oz) dx += ox * (dx < 0 ? -1 : 1); else dz += oz * (dz < 0 ? -1 : 1); deep = Math.max(deep, Math.min(ox, oz)); }
+        dx -= px; dz -= pz; p.x += dx * tc + dz * ts; p.z += dz * tc - dx * ts;
       }
       if (deep < .004) break;
     }
