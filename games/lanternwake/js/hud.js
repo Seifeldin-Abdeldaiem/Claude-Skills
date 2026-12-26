@@ -69,6 +69,7 @@ export function initHud(G) {
   /* heads near the hero, as boxes on the screen; and what a chip set down at x, y would cover of them */
   const HD = new Float64Array(56), SH = new Float64Array(2); let hn = 0, site = 0, siteT = 0, show0 = true;
   const head = (x, z, s, WW, H) => { if (hn >= 14) return; v.set(x, (G.level || world).groundY(x, z) + 1.34 * s, z).applyMatrix4(camera.matrixWorldInverse); const d = -v.z; if (d < 1) return; const e = camera.projectionMatrix.elements, q = hn++ * 4; HD[q] = (v.x * e[0] / d * .5 + .5) * WW; HD[q + 1] = (.5 - v.y * e[5] / d * .5) * H; HD[q + 2] = .21 * s * e[5] / d * .5 * H; HD[q + 3] = .30 * s * e[5] / d * .5 * H; };
+  let zl = 1e9, zb = 0, tr = 0, tb = 0;
   function heads(hx, hz, WW, H) {
     hn = 0; head(hx, hz, 1.1, WW, H); if (G.mode !== 'surface') return; const P = G.people.V, N = world.npcs, S0 = G.spirits;
     for (let i = 0; i < P.length; i++) if (!P[i].hidden && Math.abs(P[i].x - hx) < 7 && Math.abs(P[i].z - hz) < 7) head(P[i].x, P[i].z, P[i].s || 1, WW, H);
@@ -90,11 +91,12 @@ export function initHud(G) {
     if (touch) { pip.style.display = at.on && !folk ? 'block' : 'none'; pip.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(45deg)`; use.style.transform = ''; return; }
     /* never over anybody's head: of the places round about, the first that covers nobody, and it stays there until another is much better */
     if ((siteT -= dt) < 0 || show0) { siteT = .2; heads(hx, hz, WW, H); let b = -1, bc = 1e9; for (let i = 0; i < 6; i++) { const c = cost(place(0, i, x, WW), place(1, i, y, H)) + i * 60 - (i === site ? 260 : 0); if (c < bc) { bc = c; b = i; } } site = b; }
-    { const tx = place(0, site, x, WW) - x, ty = place(1, site, y, H) - y, k = show0 ? 1 : 1 - Math.exp(-dt * 11); SH[0] += (tx - SH[0]) * k; SH[1] += (ty - SH[1]) * k; show0 = false; } x += SH[0]; y += SH[1]; use.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    { const tx = place(0, site, x, WW) - x, ty = place(1, site, y, H) - y, k = show0 ? 1 : 1 - Math.exp(-dt * 11); SH[0] += (tx - SH[0]) * k; SH[1] += (ty - SH[1]) * k; show0 = false; } x += SH[0]; y += SH[1];
+    /* and never on the clock, the health or the map */ if (x < tr && y < tb) y = tb; if (x + w0 > zl && y < zb) x = Math.max(tr, zl - w0); use.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
 
   /* ---- the marker: over the place itself, or at the edge of the screen on the way to it ---- */
-  let zl = 1e9, zb = 0; const mark = $('goal'), arrow = mark.querySelector('u'), far = mark.querySelector('b'); let goal = null, goalT = 0, shown = false, off = null, said = '';
+  const mark = $('goal'), arrow = mark.querySelector('u'), far = mark.querySelector('b'); let goal = null, goalT = 0, shown = false, off = null, said = '';
   function lead(dt, live) {
     if ((goalT -= dt) < 0) { goalT = .3; goal = live && S.mark !== false && G.mode === 'surface' ? G.goal() : null; }
     const d = goal ? hyp(goal[0] - player.x, goal[1] - player.z) : 0, on = !!goal && live && d > 3.6; if (on !== shown) { shown = on; mark.style.display = on ? 'block' : 'none'; } if (!on) return;
@@ -118,7 +120,7 @@ export function initHud(G) {
     if (!calm && still > (walks ? 1.6 : 4.5) + (S.tool === 'staff' ? 0 : 3)) { calm = true; body.add('calm'); body.toggle('newcomer', !/Day ([2-9]|\d\d)/.test($('dayn').textContent)); }
   }
   let talking = false, zoneT = 0;
-  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } rest(dt); prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
+  function update(dt, cur, ring) { const t = !!G.people.cur; if (t !== talking) { talking = t; body.toggle('talking', t); } if ((zoneT -= dt) < 0) { zoneT = .3; const r = $('quest').getBoundingClientRect(), m = $('mini').getBoundingClientRect(); zl = Math.min(r.left, m.left) - 8; zb = Math.max(r.bottom, m.bottom) + 12; { const t = $('tl').getBoundingClientRect(); tr = t.right + 10; tb = t.bottom + 10; } G.people.zone(zl, zb); if (keyFor !== G.mode && !touch) { keyFor = G.mode; $('bMenu').lastChild.textContent = keyFor === 'cave' ? 'Esc' : 'Tab'; } } rest(dt); prompt(cur, ring, dt); lead(dt, !t && !G.paused && !G.scene); }
   /* keys 1 to 4 take a tool in hand, 5 to 9 use a quick thing */
   const key = n => { if (n === 1 && S.tool === 'staff') G.rearm(); else if (n <= 4) { hold(TOOLS[n - 1][0]); sfx.tick(); } else quick(n - 5); };
   const cycle = d => { const i = TOOLS.findIndex(t => t[0] === S.tool); hold(TOOLS[(i + d + TOOLS.length) % TOOLS.length][0]); sfx.tick(); };
