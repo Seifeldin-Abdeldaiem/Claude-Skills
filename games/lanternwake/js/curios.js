@@ -1,12 +1,24 @@
 /* The models for the odd things in odd.js. Each is one mesh, so a corner with a secret costs one draw. */
-import { MB } from './mb.js';
-import { boot } from './uggs.js';
 import { Pen, PAL, HUE, PAPER, pair, mixp, tone, nz, rng, clamp, lerp, ss, hypot, min, max, sin, cos, abs, pow, sqrt, PI, turn, disc, board, pole, rope, lampion, tuft, leaf, flower, soft, carve, ell as egg, cap, smin, smax } from './craft.js';
 const STONE = pair('#cdbeaa', '#666079');
 const draw = (seed, f) => { const P = new Pen(), R = rng(seed); soft(P); f(P, R); return P.geo(1); };
 
-export function giantBoot() { const m = new MB(601); m.push(0, 0, 0, 0, 9.4); boot(m, 1, 0, 1.25); m.pop(); return m.geo(); }
-export function pairGeo() { const m = new MB(602); for (const s of [-1, 1]) { m.push(s * .13, 0, 0, s * .12, 1.05); boot(m, s, 0, 1); m.pop(); } return m.geo(); }
+/* one walking boot, toe towards +z: soft tan leather that has seen some roads, fleece at the top, a red lace, a sewn patch */
+function walker(P, R, s, big) {
+  const L = pair('#c98a58', '#75444a'), SOLE = pair('#8a5a48', '#4c3240'), F = pair('#fbeccb', '#b0979a');
+  const st = big ? .0125 : .0150, foot = (x, y, z) => smin(smin(egg(x, y - .080, z - .100, .060, .058, .070), egg(x, y - .080, z + .050, .054, .070, .060), .06), cap(x, y, z, [0, .10, -.02], [0, .13, -.04], .058, .060), .05), shaft = (x, y, z) => cap(x, y, z, [0, .13, -.045], [0, .33, -.055], .062, .074) - .0035 * sin(y * 85 + x * 20) * ss(.24, .14, y);
+  const skin = (x, y, z) => smin(foot(x, y, z), shaft(x, y, z), .035);
+  /* leather: foot and leg in one piece, darker where it is walked on, a cap over the toe */
+  carve(P, (x, y, z) => smax(smax(skin(x, y, z), .030 - y, .004), y - .345, .004), [-.10, .01, -.16], [.10, .38, .20], st, (x, y, z) => mixp(tone(L, .80 + .34 * nz(x * 16 + s * 3, y * 13 + z * 11)), SOLE, z > .118 && y < .125 ? .42 : clamp(1.1 - y * 14) * .6), { it: 1 });
+  /* sole with a heel */ carve(P, (x, y, z) => { const d = foot(x, max(y, .055), z) - .010; return smax(smax(d, abs(y - .020) - .017, .006), -egg(x, y + .004, z - .012, .12, .016, .035), .006); }, [-.10, -.01, -.16], [.10, .06, .21], st, (x, y, z) => tone(SOLE, y > .028 ? 1.12 : .82), { it: 1 });
+  /* fleece turned over the top */ carve(P, (x, y, z) => { const q = hypot(x, (z + .055) * .96) - .076, w = nz(x * 38 + z * 21 + 9, y * 40 + z * 30 + 9); return hypot(q, (y - .338) * .74) - .026 - .013 * w; }, [-.14, .28, -.20], [.14, .40, .09], st * .95, (x, y, z) => tone(F, .84 + .3 * nz(x * 38 + z * 21 + 9, y * 40 + z * 30 + 9)), { it: 1 });
+  P.at(0, .325, -.055); P.sheet(14, 1, (u, v) => { const a = u * 6.2832; return [cos(a) * .072 * v, 0, sin(a) * .072 * v]; }, pair('#7a4c40', '#40293a'), { nor: () => [0, 1, 0], flip: true }); P.out();
+  /* lace: crossings up the front, a bow, the ends hanging */ const C = HUE.lac, at = (x, v) => { const y = .13 + v * .20; let z = .16; for (let i = 0; i < 40 && skin(x, y, z) > .003; i++) z -= max(.002, skin(x, y, z) * .8); return [x, y, z]; }; for (let i = 0; i < 4; i++) for (const q of [-1, 1]) { const A = at(q * .026, .04 + i * .17), B = at(-q * .026, .19 + i * .17), M = at(0, .115 + i * .17); P.tube([[...A, .0045], [M[0], M[1], M[2] + .004, .005], [...B, .0045]], C, { nu: 5, nv: 5 }); P.rock(A[0], A[1], A[2], [.006, .006, .004], i, HUE.brass, 0, .9, 1); } { const b = at(0, .80); for (const q of [-1, 1]) { P.tube([[b[0], b[1], b[2], .005], [q * .030, b[1] + .018, b[2] + .012, .006], [q * .046, b[1] - .002, b[2] + .008, .006], [q * .022, b[1] - .008, b[2] + .006, .005], [0, b[1], b[2], .004]], C, { nu: 5, nv: 10 }); P.tube([[b[0], b[1], b[2] + .003, .005], [q * .016, b[1] - .03, b[2] + .008, .004], [q * .020, b[1] - .058, b[2] + .002, .005]], C, { nu: 5, nv: 6 }); } }
+  /* a patch at the side */ P.sheet(5, 5, (u, v) => { const y = .175 + v * .075, z = -.085 + u * .070; let x = .12; for (let i = 0; i < 40 && skin(s * x, y, z) > .002; i++) x -= max(.0015, skin(s * x, y, z) * .8); return [s * x, y, z]; }, (u, v) => u < .05 || u > .95 || v < .05 || v > .95 ? HUE.cream : HUE.teal, { flip: s > 0 });
+  if (big) { for (let i = 0; i < 5; i++) { const a = i * 1.7, k = 0; leaf(P, [cos(a) * .03, .33, -.055 + sin(a) * .03], a, 1.1, .075, .022, HUE.leaf, .3); } for (const [x, z, h] of [[.02, -.03, .085], [-.025, -.06, .065]]) { P.tube([[x, .30, z, .003], [x + .006, .30 + h, z + .004, .002]], HUE.leaf, { nu: 4, nv: 4 }); flower(P, [x + .006, .30 + h, z + .004], .020, HUE.rose); } P.rock(.02, .130, .105, [.030, .010, .030], 3, PAL.moss, 0, .8, 1); }
+}
+export const giantBoot = () => draw(601, (P, R) => { P.at(0, 0, 0, 0, 0, 0, 9.4); walker(P, R, 1, true); P.out(); });
+export const pairGeo = () => draw(602, (P, R) => { for (const s of [-1, 1]) { P.at(s * .13, 0, 0, s * .12, 0, 0, 1.05); walker(P, R, s); P.out(); } });
 /* a stone basin with light in it, moss on its rim, and an arch of old roots that holds one drop */
 export const fontGeo = () => draw(613, (P, R) => {
   P.sheet(26, 22, (u, v) => { const a = -u * 6.2832, pr = [[.80, 0], [.80, .10], [.66, .16], [.42, .24], [.35, .42], [.42, .56], [.68, .67], [.77, .75], [.765, .845], [.65, .85], [.60, .74]], k = v * 10, i = min(9, k | 0), t = k - i, r = lerp(pr[i][0], pr[i + 1][0], t), y = lerp(pr[i][1], pr[i + 1][1], t), w = 1 + (nz(cos(a) * 2 + 5, sin(a) * 2 + y * 3) - .5) * .09; return [cos(a) * r * w, y, sin(a) * r * w]; }, (u, v) => mixp(tone(STONE, .82 + .3 * nz(cos(u * 6.283) * 3 + 6, v * 8 + sin(u * 6.283) * 3)), PAL.moss, max(ss(.16, 0, v), ss(.62, .84, v) * ss(.42, .7, nz(u * 7 + 2, 4))) * .7));
