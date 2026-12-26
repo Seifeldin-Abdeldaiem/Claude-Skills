@@ -382,7 +382,7 @@ const DEED = { act: '', e: 0, n: 0 };
 function footfall(side) {
   if (weight.air || weight.swimming || ramble.on) return;
   const on = underfoot(), k = Math.min(1, feel.v / 6), s = (side * 2 - 3) * .1, x = player.x + Math.cos(player.face) * s, z = player.z - Math.sin(player.face) * s, y = player.y;
-  sfx.step(S.look.uggs ? 'grass' : on, (.45 + k * .6) * (S.look.uggs ? .5 : 1));
+  if (on === 'water') sfx.wade(.45 + k * .55); else sfx.step(S.look.uggs ? 'grass' : on, (.45 + k * .6) * (S.look.uggs ? .5 : 1));
   if (on === 'water') { decals.play(D.ring, x, Math.max(y, 0) + .04, z, .30 + k * .16, 0xa8e0f0, .55, 0, 0, .6, 1.4); wetFeet = 14; litter.spray(DROP, 3 + k * 8 | 0, x, y + .06, z, Math.sin(feel.way) * .5 * k, .9, Math.cos(feel.way) * .5 * k, .5, 1.1 + k * 1.9, .055, 0xbfe4f4); return; }
   if (mode !== 'surface') { if (k > .62) decals.play(D.puff, x, y + .10, z, .16, 0x9a8a78, .38, side, side * 3, .38, 1.5); return; }
   const w = player.face, sx = Math.sin(w), cz = Math.cos(w);

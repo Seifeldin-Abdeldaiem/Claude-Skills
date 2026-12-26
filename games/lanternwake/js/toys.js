@@ -7,7 +7,7 @@ import { makeBodies, NAMES } from './bodies.js';
 
 export function initToys({ W, player: P, mat, sfx, litter, decals, D, dust, act, feel, weight }) {
   const world = W; let aim = 0, aiming = false, gone = 0, told = 0, lift = 0;
-  const burst = (x, y, z, vx, vz) => { litter.spray(CLOD, 16, x, y, z, -vx * .05, .7, -vz * .05, .9, 2.4, .085, 0xf4f8ff, 0xdfeaf8); decals.play(D.puff, x, y, z, .34, 0xf0f6ff, .4, x, 0, .6, 1.4); if (hyp(x - P.x, z - P.z) < 24) sfx.step('snow', 1.6); };
+  const burst = (x, y, z, vx, vz) => { litter.spray(CLOD, 16, x, y, z, -vx * .05, .7, -vz * .05, .9, 2.4, .085, 0xf4f8ff, 0xdfeaf8); decals.play(D.puff, x, y, z, .34, 0xf0f6ff, .4, x, 0, .6, 1.4); if (hyp(x - P.x, z - P.z) < 24) sfx.bump('snowball', .9); };
   const splash = (x, z, k) => { decals.play(D.ring, x, .05, z, .4 + k * 1.1, 0xd8f4ff, .7 + k * .4, 0, 0, .8, .5); litter.spray(DROP, 6 + k * 14 | 0, x, .06, z, 0, 1, 0, .55, 2 + k * 2.6, .07, 0xbfe4f4); if (hyp(x - P.x, z - P.z) < 20) sfx.splash(); };
   const B = makeBodies({ scene: W.scene, mat, W, player: P, sfx, litter, decals, D, dust, on: { burst, splash } });
   /* a free bit of ground near a place */
@@ -24,14 +24,14 @@ export function initToys({ W, player: P, mat, sfx, litter, decals, D, dust, act,
     /* what E would do here, or nothing */
     prompt() {
       if (B.held >= 0) return [told < 3 ? 'Put down (Space throws)' : 'Put down', () => T.down()];
-      const i = B.reach(); if (i >= 0) return ['Pick up ' + B.name(i), () => { B.lift(i); lift = 0; aim = 0; sfx.pick(); }];
-      if (feel.calm && !weight.air && world.snowy(P.x, P.z) > .55 && !world.onRoad(P.x, P.z)) return ['Make a snowball', () => { const i2 = B.launch('snowball', P.x + Math.sin(P.ry) * .4, P.y + .3, P.z + Math.cos(P.ry) * .4, 0, 0, 0, 60); if (i2 >= 0) { B.lift(i2); lift = 0; sfx.step('snow', 1.6); } }];
+      const i = B.reach(); if (i >= 0) return ['Pick up ' + B.name(i), () => { B.lift(i); lift = 0; aim = 0; sfx.grab(); }];
+      if (feel.calm && !weight.air && world.snowy(P.x, P.z) > .55 && !world.onRoad(P.x, P.z)) return ['Make a snowball', () => { const i2 = B.launch('snowball', P.x + Math.sin(P.ry) * .4, P.y + .3, P.z + Math.cos(P.ry) * .4, 0, 0, 0, 60); if (i2 >= 0) { B.lift(i2); lift = 0; sfx.grab(); sfx.step('snow', 1.2); } }];
       return null;
     },
-    down() { if (B.held < 0) return; const s = Math.sin(P.ry), c = Math.cos(P.ry); aiming = false; aim = 0; B.letGo(s * .8 + (P.vx || 0) * .6, .4, c * .8 + (P.vz || 0) * .6); },
+    down() { if (B.held < 0) return; sfx.put(); const s = Math.sin(P.ry), c = Math.cos(P.ry); aiming = false; aim = 0; B.letGo(s * .8 + (P.vx || 0) * .6, .4, c * .8 + (P.vz || 0) * .6); },
     /* Space goes down: draw back. Space comes up: throw */
     draw() { if (B.held < 0) return false; aiming = true; aim = 0; return true; },
-    loose(k) { if (B.held < 0 || (!aiming && k === undefined)) return false; const p = k ?? Math.max(.12, aim), q = speed(p), kind = NAMES.indexOf(B.heldName); P.face = P.ry; B.carry(hx(), hy() + .25, hz(), P.face); B.letGo(q.x, q.y, q.z, 7); act('to', kind, Math.round(P.x * 10), Math.round(P.z * 10), Math.round(P.ry * 100), Math.round(p * 100)); aiming = false; aim = 0; gone = .30; told++; sfx.swing(0); return true; },
+    loose(k) { if (B.held < 0 || (!aiming && k === undefined)) return false; const p = k ?? Math.max(.12, aim), q = speed(p), kind = NAMES.indexOf(B.heldName); P.face = P.ry; B.carry(hx(), hy() + .25, hz(), P.face); B.letGo(q.x, q.y, q.z, 7); act('to', kind, Math.round(P.x * 10), Math.round(P.z * 10), Math.round(P.ry * 100), Math.round(p * 100)); aiming = false; aim = 0; gone = .30; told++; sfx.toss(.6 + p * .4); return true; },
     /* a friend threw something */
     friend(k, x, z, a, w) { x /= 10; z /= 10; a /= 100; w = Math.max(0, Math.min(1, w / 100)); const n = NAMES[k]; if (!n || !(hyp(x - P.x, z - P.z) < 45)) return; const f = 5 + 8 * w; B.launch(n, x + Math.sin(a) * .6, world.groundY(x, z) + 1.15, z + Math.cos(a) * .6, Math.sin(a) * f, 3.4 + 2.2 * w, Math.cos(a) * f, 25); },
     /* the swing of a weapon or a tool */
