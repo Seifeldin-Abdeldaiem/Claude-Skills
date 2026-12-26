@@ -34,7 +34,7 @@ const guess = (w, n) => { const k = max(1, round(w / 1.6)); return n ? 'W'.repea
 /* every house is built three times: to walk up to, simpler for the middle distance, and with little more than its shape and its lit windows for far away (speed.js asks for userData.mid and userData.far) */
 export function house(seed, w, d, floors, o = {}) { const q = raise(new MB(seed), seed, w, d, floors, o), f = new MB(seed); f.far = true; q.geo.userData.mid = raise(f, seed, w, d, floors, o).geo; const g = new MB(seed); g.far = 2; q.geo.userData.far = raise(g, seed, w, d, floors, o).geo; return q; }
 export function raise(m, seed, w, d, floors, o) {
-  const n0 = m.p.length / 3, R = rng(seed * 31 + 7), li = [], F = .42, S = o.thatch, col = S ? PAL.thatch : hueOf(o.roof ?? ROOFS[seed % 5]), wall = o.wall?.[0]?.length ? o.wall : o.wall !== undefined ? duo(o.wall, .72) : [HUE.plaster, HUE.warm, HUE.rose, HUE.sand][seed % 4], ex = o.ex || {}, cloth = o.cloth || [HUE.indigo, HUE.madder, HUE.pine, HUE.ochre][seed % 4], post = o.post || HUE.post, fr = o.front || [];
+  const n0 = m.p.length / 3, R = rng(seed * 31 + 7), li = [], F = .42, S = o.thatch, col = S ? o.straw || PAL.thatch : hueOf(o.roof ?? ROOFS[seed % 5]), wall = o.wall?.[0]?.length ? o.wall : o.wall !== undefined ? duo(o.wall, .72) : [HUE.plaster, HUE.warm, HUE.rose, HUE.sand][seed % 4], ex = o.ex || {}, cloth = o.cloth || [HUE.indigo, HUE.madder, HUE.pine, HUE.ochre][seed % 4], post = o.post || HUE.post, fr = o.front || [];
   /* foot: stones in front, a plinth behind them, a porch of long boards */
   const pl = pair('#8e6a5c', '#553e4c'), a = w / 2 - .20, b = d / 2 - .20; for (const [p, q] of [[[-a, b], [a, b]], [[a, b], [a, -b]], [[a, -b], [-a, -b]], [[-a, -b], [-a, b]]]) quad(m, [p[0], -.7, p[1]], [q[0], -.7, q[1]], [q[0], F, q[1]], [p[0], F, p[1]], tone(pl, .75), pl);
   for (const s of [-1, 1]) for (const t of [-1, 0, 1]) pole(m, [[s * (w / 2 - .06), -.6, t * (d / 2 - .06), .085], [s * (w / 2 - .06), F, t * (d / 2 - .06), .080]], HUE.dark, 6, { cap: false }); for (const [p, q] of [[[-w / 2, b + .18], [w / 2, b + .18]], [[-w / 2, -b - .18], [w / 2, -b - .18]]]) beam(m, [p[0], F - .05, p[1]], [q[0], F - .05, q[1]], .07, HUE.post, 5, .01, false); for (const s of [-1, 1]) beam(m, [s * (w / 2), F - .05, -d / 2], [s * (w / 2), F - .05, d / 2], .07, HUE.post, 5, .01, false);
@@ -50,8 +50,8 @@ export function raise(m, seed, w, d, floors, o) {
     /* porch posts and the beam they carry */
     if (!f && o.porch !== false) { const z = d / 2 + .78, n = w > 6.5 ? 4 : w > 4.9 && floors > 1 ? 3 : 2, hy = y + h - (last ? .42 : .20); for (let i = 0; i < n; i++) { const x = (i / (n - 1) - .5) * (w - .35); beam(m, [x, -.1, z], [x + (R() - .5) * .06, hy + .06, z - .05], .064, o.post || HUE.wood, 6, .03, false); } beam(m, [-w / 2 - .1, hy, z - .05], [w / 2 + .1, hy, z - .05], .06, o.post || HUE.wood); }
     y += h; const T = y; li.push({ x: 0, y: y - .4, z: D / 2 + 1.1, c: WARM, i: 1.7, r: 8.5 }); if (!f) for (const s of [-1, 1]) li.push({ x: s * (W / 2 + .7), y: y - .3, z: D / 2 + .9, c: WARM, i: .8, r: 6 });
-    if (last) top(m, W, D, T + .12, { ...o, strand: o.strand ?? (!S ? undefined : floors > 1 ? (w > 6 ? .082 : w > 4.7 ? .078 : .070) : w > 4.5 ? .075 : .062), col, S, wall, post, seed });
-    else { skirt(m, { a: W / 2 + .98, b: D / 2 + .98, a2: W * .4 + .03, b2: D * .4 + .03, yr: y + .74, ye: y - .20, col: o.skirtCol || col, straw: S, curl: S ? .10 : .20, p: 1.2, n: S ? 2 : 3, w: S ? o.strand2 ?? (w > 6 ? .084 : w > 4.7 ? .080 : .074) : o.tw, seed, rib: .07 }); if (o.rail) { const z = D * .4 + .30, x = W * .4 + .30, yy = y + .62, c = o.rail; for (const q of f ? [z] : [z]) { pole(m, [[-x - .1, yy + .52, q, .04], [x + .1, yy + .52, q, .04]], c, 5); pole(m, [[-x, yy + .26, q, .026], [x, yy + .26, q, .026]], c, 5); const k = max(3, round(x / .42)); for (let i = 0; i <= k; i++) pole(m, [[(i / k * 2 - 1) * x, yy - .1, q, .032], [(i / k * 2 - 1) * x, yy + .56, q, .032]], c, 5); } } }
+    if (last) top(m, W, D, T + .12, { ...o, strand: o.strand ?? (!S ? undefined : floors > 1 ? (w > 6 ? .060 : .050) : .044), col, S, wall, post, seed });
+    else { skirt(m, { a: W / 2 + .98, b: D / 2 + .98, a2: W * .4 + .03, b2: D * .4 + .03, yr: y + .74, ye: y - .20, col: o.skirtCol || col, straw: S, curl: S ? .10 : .20, p: 1.2, n: S ? 2 : 3, w: S ? o.strand2 ?? (w > 6 ? .062 : .052) : o.tw, seed, rib: .07 }); if (o.rail) { const z = D * .4 + .30, x = W * .4 + .30, yy = y + .62, c = o.rail; for (const q of f ? [z] : [z]) { pole(m, [[-x - .1, yy + .52, q, .04], [x + .1, yy + .52, q, .04]], c, 5); pole(m, [[-x, yy + .26, q, .026], [x, yy + .26, q, .026]], c, 5); const k = max(3, round(x / .42)); for (let i = 0; i <= k; i++) pole(m, [[(i / k * 2 - 1) * x, yy - .1, q, .032], [(i / k * 2 - 1) * x, yy + .56, q, .032]], c, 5); } } }
     /* lanterns: few, and where the light falls from */
     const lamps = o.lamps?.[f] ?? (f ? [] : [-.46]); for (const u of lamps) paper(m, u * (W + .2), y - (last ? .34 : .16), D / 2 + .84, up ? .15 : .19, u > 0 && o.red ? [1, .52, .30] : [1, .78, .42], 4, .10);
     if (!last) { y += S ? .56 : .62; W *= .8; D *= .8; }
@@ -66,15 +66,17 @@ export function raise(m, seed, w, d, floors, o) {
   const out = { geo: o.part ? null : m.geo(), li, w: w + 1.6, d: d + 1.8, h: y, smoke }; if (out.geo && smoke) out.geo.userData.smoke = smoke; return out;
 }
 /* ---- who lives in the city ---- One roof makes the island: brown straw in thick courses over cream walls. Heights, windows and small things take turns; only the tall house of the merchants has tiles */
+/* straw goes from gold to brown to silver as it ages, and no two roofs were laid in the same year */
+const OLD = { brown: pair('#c0905e', '#70503f'), dark: pair('#a27a58', '#5d4440'), grey: pair('#b39a7e', '#66565a') };
 const CITY = [
-  [4.2, 3.4, 1, { front: ['DR'], wall: HUE.plaster, cloth: HUE.indigo, ex: { broom: -1, pots: 1, persimmon: [.15, 1.75, 7], smoke: [.8, -.7] } }],
-  [4.8, 3.6, 2, { front: ['SR', 'WW'], wall: HUE.warm, cloth: HUE.indigo, rail: HUE.wood, ex: { sign: 1, jar: -1 } }],
-  [3.8, 3.2, 1, { turn: 1, front: ['DR'], sides: ['P'], wall: HUE.sand, cloth: HUE.pine, ex: { jar: 1 } }],
-  [5.0, 3.8, 2, { front: ['DS', 'WR'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[.46]], ex: { barrel: -1, jar: 1 } }],
-  [4.4, 3.4, 1, { front: ['RD'], wall: HUE.sand, cloth: HUE.ochre, lamps: [[.46]], ex: { green: -1, persimmon: [-1.8, -.2, 7], jar: 1 } }],
-  [4.0, 3.4, 2, { front: ['DR', 'W'], wall: HUE.plaster, cloth: HUE.madder, ex: { broom: -1, pots: 1, persimmon: [.4, 1.5, 4], smoke: [-.5, -.6] } }],
+  [4.2, 3.4, 1, { front: ['DR'], wall: HUE.plaster, cloth: HUE.indigo, straw: OLD.brown, ex: { broom: -1, pots: 1, persimmon: [.5, 1.5, 4], smoke: [.8, -.7] } }],
+  [4.8, 3.6, 2, { front: ['SR', 'WW'], wall: HUE.warm, cloth: HUE.indigo, rail: HUE.wood, straw: OLD.grey, over: .80, ex: { sign: 1, jar: -1 } }],
+  [3.8, 3.2, 1, { turn: 1, front: ['DR'], sides: ['P'], wall: HUE.sand, cloth: HUE.pine, straw: OLD.dark, ex: { jar: 1 } }],
+  [5.0, 3.8, 2, { front: ['DS', 'WR'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[.46]], straw: OLD.brown, over: .80, ex: { barrel: -1, jar: 1 } }],
+  [4.4, 3.4, 1, { front: ['RD'], wall: HUE.sand, cloth: HUE.ochre, lamps: [[.46]], straw: OLD.grey, ex: { wood: -1, jar: 1 } }],
+  [4.0, 3.4, 2, { front: ['DR', 'W'], wall: HUE.plaster, cloth: HUE.madder, straw: OLD.dark, over: .80, ex: { broom: -1, pots: 1, smoke: [-.5, -.6] } }],
   [3.6, 3.2, 3, { thatch: false, roof: HUE.moss, tw: .55, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
-  [5.4, 3.8, 1, { front: ['WDR'], wall: HUE.warm, cloth: HUE.pine, ex: { chimney: [1.5, -1.1], wood: 1, persimmon: [1.1, 2.1, 3], pots: 1 } }],
+  [5.4, 3.8, 1, { front: ['WDR'], wall: HUE.warm, cloth: HUE.pine, straw: OLD.brown, ex: { chimney: [1.5, -1.1], wood: 1, persimmon: [1.1, 2.1, 3], pots: 1 } }],
 ];
 export const cityHouses = () => (CITY.map(([w, d, f, o], i) => house(500 + i, w, d, f, { thatch: true, ...o })));
 export const farmHouses = () => ([[{ front: ['DR'], ex: { broom: -1, jar: 1, persimmon: [.1, 1.95, 8], smoke: [-.8, -.7] } }], [{ front: ['WDR'], ex: { wood: 1, pots: 1, chimney: [1.2, -1.0], persimmon: [.8, 2.0, 4] } }]].map(([o], i) => house(540 + i, 4.6 + i * .6, 3.6, 1, { thatch: true, wall: [HUE.plaster, HUE.warm][i], cloth: [HUE.ochre, HUE.indigo][i], ...o })));
