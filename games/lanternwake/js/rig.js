@@ -74,7 +74,7 @@ export const GAIT = { plain: PLAIN, old: { ...PLAIN, stoop: .20, bounce: .55, sw
 export const MOVES = {}, SPIN = {};
 
 let seeds = 0;
-export const body = () => ({ t: -1, x: 0, y: 0, z: 0, ry: 0, v: 0, lx: 0, lz: 1, m: 0, ph: 0, ac: 0, tu: 0, tx: 0, tz: 0, wx: 0, wz: 0, px: 0, pz: 0, qx: 0, qz: 0, la: 0, ra: 0, le: 0, land: 0, k: 0, ga: 0, gb: 0, act: null, live: false, hit: 0, e: 0, n: 0, sit: 0, slope: 0, seed: (++seeds * .61803) % 1 * 100, foot: 0, lift: 0 });
+export const body = () => ({ t: -1, x: 0, y: 0, z: 0, ry: 0, v: 0, lx: 0, lz: 1, m: 0, ph: 0, ac: 0, sp: 0, sv: 0, rp: 0, rv: 0, tu: 0, tx: 0, tz: 0, wx: 0, wz: 0, px: 0, pz: 0, qx: 0, qz: 0, la: 0, ra: 0, le: 0, land: 0, k: 0, ga: 0, gb: 0, act: null, live: false, hit: 0, e: 0, n: 0, sit: 0, slope: 0, seed: (++seeds * .61803) % 1 * 100, foot: 0, lift: 0 });
 /* foot path. ph: 0 at landing. d: share of the time it is down. Results: T9[6] along the way, T9[7] height of the ankle, T9[8] pitch (toes down is positive) */
 const H0 = .092;
 function step(ph, d, A, run, lift, reachF) {
@@ -95,7 +95,7 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   if (cold || d > 1.6) { d = mx = mz = 0; dr = 0; if (cold) { st.y = y; st.v = stride > .5 ? 1.2 : 0; } st.y = y; }
   if (dt > 0) {
     let vm = d / dt; if (vm < .06 && stride > .35) { vm = 1.35 * stride * legs; st.lx += (0 - st.lx) * .2; st.lz += (1 - st.lz) * .2; d = vm * dt; } else if (vm > .12) { const c = K(ry), q = S(ry), a = (mx * c - mz * q) / d, b = (mx * q + mz * c) / d, f = 1 - Math.exp(-dt * 16); st.lx += (a - st.lx) * f; st.lz += (b - st.lz) * f; }
-    vm = Math.min(vm, 9); const was = st.v, k = 1 - Math.exp(-dt * 18); st.v += (vm - st.v) * k; const acc = clamp((st.v - was) / dt, -34, 34) * st.lz; st.ac += (acc - st.ac) * (1 - Math.exp(-dt * 11)); st.tu += (clamp(dr / dt, -9, 9) - st.tu) * (1 - Math.exp(-dt * 9));
+    vm = Math.min(vm, 9); const was = st.v, k = 1 - Math.exp(-dt * 18); st.v += (vm - st.v) * k; const acc = clamp((st.v - was) / dt, -34, 34) * st.lz; st.ac += (acc - st.ac) * (1 - Math.exp(-dt * 24)); /* the chest hangs behind the hips on a spring: it leans into a start, comes on past a stop, and settles */ st.sv += ((clamp(st.ac * .0125, -.30, .30) - st.sp) * 230 - st.sv * 13) * dt; st.sp = clamp(st.sp + st.sv * dt, -.42, .42); st.rv += ((clamp(st.tu * .035, -.24, .24) - st.rp) * 210 - st.rv * 11) * dt; st.rp = clamp(st.rp + st.rv * dt, -.4, .4); st.tu += (clamp(dr / dt, -9, 9) - st.tu) * (1 - Math.exp(-dt * 9));
     const f = st.v / Math.sqrt(legs), L = 1.10 * Math.pow(Math.max(.25, f), .575) * legs; st.ph = (st.ph + d / L + (Math.abs(st.tu) > .8 && st.v < .5 ? Math.abs(st.tu) * dt * .22 : 0)) % 1;
     const go = G.float ? 0 : Math.max(sst(.10, .75, st.v), st.v < .6 ? sst(.7, 2.6, Math.abs(st.tu)) * .7 : 0); st.m += (go - st.m) * (1 - Math.exp(-dt * (go > st.m ? 18 : 10)));
     /* cloth and hair trail behind, overshoot, and settle */
@@ -111,9 +111,9 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   const ps = K(w2 * ph), pl = K(w2 * (ph - .045)), bob = K(2 * w2 * (ph - D / 2));
   /* standing about: weight from one leg to the other, breath, a look round */
   const still = (1 - m) * (1 - seat) * (1 - ak), sw = clamp(S(now * .31 + sd) * 2.6 + S(now * .13 + sd * 2) * .7, -1, 1) * still, br = S(now * 1.75 + sd * 3), drift = S(now * .73 + sd * 2) * .5 + S(now * .41 + sd) * .5;
-  let py = (-.012 + bob * .014 * G.bounce * (1 - run)) * m + (-.052 - bob * .034 * G.bounce) * run * m - .010 * (1 - m) - st.land * .10 * S(Math.min(1, st.land) * 3.14) - dash * .10 - up * up * .03, pxx = (-K(w2 * (ph - D / 2)) * mix(.017, .006, run) * G.sway) * m + sw * .044, pz = .012 * run * m;
+  let py = (-.012 + bob * .014 * G.bounce * (1 - run)) * m + (-.052 - bob * .034 * G.bounce) * run * m - .010 * (1 - m) - st.land * .17 * S(Math.min(1, st.land) * 3.14) - dash * .10 - up * up * .03, pxx = (-K(w2 * (ph - D / 2)) * mix(.017, .006, run) * G.sway) * m + sw * .044, pz = .012 * run * m;
   let pYaw = ps * mix(.09, .15, run) * m * G.sway ** .3, pRoll = -K(w2 * (ph - D / 2)) * .040 * m * (1 - run * .6) * G.sway + sw * .085, pPit = mix(.03, .10, run) * m + G.stoop * .25;
-  let sPit = mix(.02, .075, run) * m + G.stoop * .75 + clamp(st.ac * .0115, -.30, .24) * (1 - seat) + br * .010 + up * .35 * m, sYaw = -ps * mix(.17, .34, run) * m * mix(1, G.arm, .5) - pYaw * .4 + clamp(st.tu * .035, -.22, .22) * m, sRoll = -pRoll * 1.25 - sw * .03 - clamp(st.tu * v * .014, -.26, .26);
+  let sPit = mix(.02, .075, run) * m + G.stoop * .75 + st.sp * (1 - seat) + st.land * .16 * S(Math.min(1, st.land) * 3.14) + br * .010 + up * .35 * m, sYaw = -ps * mix(.17, .34, run) * m * mix(1, G.arm, .5) - pYaw * .4 + st.rp * mix(.55, 1, m), sRoll = -pRoll * 1.25 - sw * .03 - clamp(st.tu * v * .014, -.26, .26);
   pRoll -= clamp(st.tu * v * .009, -.17, .17); let hPit = 0, hYaw = o?.yaw || 0, hRoll = drift * .03 * still; const hl = -(o?.pitch || 0); let le = st.le;
   /* leaning from the hips, not from the heels: a bow folds the body */
   const fold = Math.max(0, le - .18); pPit += Math.min(le, .18) * .5 + fold * .75; sPit += Math.min(le, .18) * .5 + fold * .45; pz -= fold * .13; py -= fold * .05;
@@ -151,8 +151,8 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
       const g = ak, r = 1 - sst(.05, .5, e), d = sst(.5, 1, e), t = 1 - r - d; sPit = mix(sPit, .16 * r + .10 * t + .05 * d + .10 * run, g); pPit = mix(pPit, .06, g); hPit -= .10 * t * g; sYaw = mix(sYaw, -.12 * r - .2 * t, g); py += .02 * r * g;
       ax = mix(ax, -.075, g); ay = mix(ay, .30 * r + .34 * t + .12 * d, g); az = mix(az, .17 * r + .20 * t + .13 * d, g); ap = mix(ap, .25 * r + .10 * t - .12 * d, g); aw = mix(aw, -.06, g); bx = mix(bx, .08, g); by = mix(by, .13 * r + .27 * t + .11 * d, g); bz = mix(bz, -.24 * r - .20 * t - .02 * d, g); bp = mix(bp, 1.05 * r + .95 * t + .10 * d, g); bw = mix(bw, .08, g);
       ik = g * .9; ikx = .25 + .10 * d; iky = .90 + .10 * t + .20 * d; ikz = -.12 * r + .02 * t + .10 * d; il = g * .9; ilx = -.24 - .13 * d; ily = 1.05 * r + 1.0 * t + 1.14 * d; ilz = .24 * r + .15 * t + .06 * d; dx = .12; dy = .62; dz = -.62; dk = g * .8;
-    } else if (act === 'carry') { /* both arms round something held against the chest. e: 1 drawn back to throw, n: size */
-      const w = .10 + st.n * .10; sPit = mix(sPit, sPit - .10 - .16 * e, ak); py -= .015 * ak; ik = ak; ikx = w; iky = .87 + .22 * e; ikz = .27 - .07 * e; il = ak; ilx = -w; ily = .84 + .22 * e; ilz = .28 - .07 * e; dx = .5; dy = .85; dz = -.1; dk = ak * .9; fa = .05; fb = -.05;
+    } else if (act === 'carry') { /* both arms round something held against the chest. e: 1 drawn back to throw, below 0 let go of, n: size */
+      const w = .10 + st.n * .10, f = Math.max(0, -e); sPit = mix(sPit, sPit - .10 - .16 * e + .22 * f, ak); py -= .015 * ak; ik = ak; ikx = w; iky = .87 + .22 * e + .42 * f; ikz = .27 - .07 * e + .20 * f; il = ak; ilx = -w; ily = .84 + .22 * e + .42 * f; ilz = .28 - .07 * e + .20 * f; dx = .5; dy = .85; dz = -.1; dk = ak * .9; fa = .05; fb = -.05;
     } else if (act === 'swim') { /* afloat, breast stroke. e: where in the stroke */
       const u = S(e * 6.283), k = .5 - .5 * K(e * 6.283); sPit = mix(sPit, .34 + .10 * m, ak); pPit = mix(pPit, .30 + .20 * m, ak); hPit -= .52 * ak; ax = mix(ax, -.07 - .08 * k, ak); az = mix(az, -.16 - .16 * u, ak); ay = mix(ay, .14 + .10 * k, ak); ap = mix(ap, .9, ak); bx = mix(bx, .07 + .08 * k, ak); bz = mix(bz, -.16 + .16 * u, ak); by = mix(by, .14 + .10 * (1 - k), ak); bp = mix(bp, .9, ak);
       const o2 = sst(.15, .8, k); ik = ak; ikx = .08 + .34 * o2; iky = 1.10 - .06 * o2; ikz = .42 - .30 * o2; il = ak; ilx = -ikx; ily = iky; ilz = ikz; dx = .3; dy = .4; dz = -.9; dk = ak;
