@@ -81,14 +81,15 @@ export async function prepare(first = [], pause = 12) {
 }
 
 /* ---------- voices ---------- */
-const V = []; let loops = 0;
-export const holding = n => { loops += n; };
-export const load = () => { sweep(); const t = E ? now() : 0; return { voices: V.filter(v => v.t <= t).length + loops, loops, band: V.filter(v => v.band && v.t <= t).length, waiting: V.filter(v => v.t > t).length }; };
+const V = [];
+/* loops that are sounding on this desk: they count as voices too */
+export const holding = n => { if (E) E.held = (E.held || 0) + n; };
+export const load = () => { sweep(); const t = E ? now() : 0, loops = E?.held || 0; return { voices: V.filter(v => v.t <= t).length + loops, loops, band: V.filter(v => v.band && v.t <= t).length, waiting: V.filter(v => v.t > t).length }; };
 const sweep = () => { const t = E ? now() : 0; for (let i = V.length - 1; i >= 0; i--) if (V[i].end <= t || V[i].e !== E) V.splice(i, 1); };
 const weight = (v, t) => t < v.t ? v.v : v.v * Math.pow(Math.max(.02, (v.end - t) / (v.end - v.t)), v.p);
 /* is there room for one this loud at time t? The quietest makes way, unless the new one is quieter still */
 export function room(v, t, band) {
-  sweep(); let n = 0, m = 0, low = null, lw = 1e9; for (const q of V) { if (q.t > t + .02 || q.end < t) continue; n++; if (q.band) m++; if (band && !q.band) continue; const w = weight(q, t) * (q.band ? .8 : 1); if (w < lw) { lw = w; low = q; } }
+  sweep(); const loops = E.held || 0; let n = 0, m = 0, low = null, lw = 1e9; for (const q of V) { if (q.t > t + .02 || q.end < t) continue; n++; if (q.band) m++; if (band && !q.band) continue; const w = weight(q, t) * (q.band ? .8 : 1); if (w < lw) { lw = w; low = q; } }
   if (band ? m < BAND && n + loops < MAX - 2 : n + loops < MAX) return true; if (!low || lw >= v) return false; hush1(low, t); return true;
 }
 /* a second fader is slipped in behind the voice for this, so that whatever its own is doing stays undisturbed and nothing clicks */
