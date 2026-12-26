@@ -27,7 +27,7 @@ import { HN, BRIDGES, paintCountry, white, PATHS } from './lands.js';
 import { Meadow } from './meadow.js';
 import { Turf } from './turf.js';
 import { makeBridge } from './bridges.js';
-import { openTown, gone, tidy } from './town.js';
+import { openTown, gone, tidy, weed } from './town.js';
 import { openShops, SITES, PITCHES } from './shopfronts.js';
 import { glades, low } from './glades.js';
 import { homestead, trail, vista } from './homestead.js';
@@ -207,7 +207,7 @@ export function buildWorld(gfx, extraLights) {
     b.li.forEach(o => light(cx + o.x * co + o.z * si, o.y, cz - o.x * si + o.z * co, o.c, o.i, o.r, true)); for (const s of [-1, 1]) for (let d = .2; d < l; d += .45) shape(ax + dx * d + dz * s * (q.w + .24), az + dz * d - dx * s * (q.w + .24), .24, .24, .24); }
   /* water beside a bridge is still water: nobody stands there */
   for (const b of decks) if (b.q) for (let i = Math.floor(b.cx - b.len / 2 - 4); i < b.cx + b.len / 2 + 4; i++) for (let j = Math.floor(b.cz - b.len / 2 - 4); j < b.cz + b.len / 2 + 4; j++) { const x = i + .5, z = j + .5; if (get(x, z) !== T.wood || hAt(x, z) > .35 || DOCKS.some(([a, c, d, e]) => x > a - .5 && x < d + .5 && z > c - .5 && z < e + .5)) continue; let on = false; for (const q of decks) { const u = x - q.cx, v = z - q.cz, t = (u * q.dx + v * q.dz) / q.len + .5; if (t > -.05 && t < 1.05 && Math.abs(u * q.dz - v * q.dx) < (q.q ? q.q.w : q.w) + .45) { on = true; break; } } if (!on) { tile[idx(x, z)] = T.water; } }
-  for (const [x0, z0, x1, z1] of DOCKS) geoAt(SW.dock(x1 - x0, z1 - z0), (x0 + x1) / 2, DECK, (z0 + z1) / 2);
+  for (const [x0, z0, x1, z1] of DOCKS) { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; geoAt(SW.dock(x1 - x0, z1 - z0, (x, z) => DOCKS.some(([a, b, c, e]) => (a !== x0 || b !== z0) && cx + x > a - .6 && cx + x < c + .6 && cz + z > b - 2.3 && cz + z < e + 2.3)), cx, DECK, cz); }
   /* the ends of a bridge reach out over the bank: stand on the planks there, not in them */
   const ramp = (x, z, h) => { let y = -.2; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .25 + 4) continue; const t = (u * b.dx + v * b.dz) / b.len + .5; if (t > 0 && t < 1 && Math.abs(u * b.dz - v * b.dx) < (b.q ? b.q.w + .2 : 1.95)) { const p = b.y + b.Y(t); if (p - h < 1) y = Math.max(y, p); } } return y; };
   const groundY = (x, z) => { if (get(x, z) !== T.wood) { const h = hAt(x, z); return Math.max(h, ramp(x, z, h)); } if (DOCKS.some(([a, b, c, e]) => x > a - .5 && x < c + .5 && z > b - .5 && z < e + .5)) return DECK; let y = DECK; for (const b of decks) { const u = x - b.cx, v = z - b.cz; if (u * u + v * v > b.len * b.len * .36 + 9) continue; const t = (u * b.dx + v * b.dz) / b.len + .5, s = Math.abs(u * b.dz - v * b.dx); if (t > -.05 && t < 1.05 && s < b.w) y = b.y + b.Y(t); } return y; };
@@ -302,6 +302,8 @@ export function buildWorld(gfx, extraLights) {
   glades({ B, chips, hAt, nodes, shapes, solid, own, idx, block, shade, toro, tile, T, get, HG, HN, H });
   for (let c = 0; c < paved.length; c++) if (wildLand[c]) { const e = wildLand[c].m.elements; if (trail(e[12], e[14]) > .3) { for (const l of B.items.values()) { const i = l.indexOf(wildLand[c]); if (i >= 0) l.splice(i, 1); } wildLand[c] = null; } }
 
+  weed({ B, hAt, shapes, solid, own, idx, lights, nodes, block, ways: far.ways });
+
   /* ---- water life ---- */
   const water = makeWater(MOON); water.scale.set(1.5, 1, 1.5); scene.add(water);
   const floats = [], FG = [0, 1].map(k => { const m = new THREE.InstancedMesh(lite(floatLantern(k), .03), noCut, 160); m.count = 0; m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; });
@@ -380,6 +382,8 @@ export function buildWorld(gfx, extraLights) {
   const clear = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) * 2); for (let i = 0; i <= n; i++) if (!walkable(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
   const PATH = new Set([T.road, T.paving, T.wood, T.sand]);
   gather(npcs, [...FOLK, ...far.crowds], (x, z) => walkable(x, z) && PATH.has(get(x, z)) && !!reach[idx(x, z)], looks.length, DYES);
+  /* nobody begins the day on the line from the south gate to the stalls, where one stops to look: that company meets to one side of the square instead */
+  { const line = (x, z) => Math.abs(x) < 3 && z > 8.5 && z < 30; for (const n of npcs) { if (n.lead) continue; const l = n.band || [n]; if (!l.some(m => line(m.x, m.z))) continue; for (const [u, v] of [[-6, 0], [6, 0], [-7, -4], [7, -4], [-7, -8], [7, -8], [-6, -10], [6, -10], [-8, -12], [8, -12], [-5, -14], [5, -14], [-7, -17], [7, -17]]) if (l.every(m => walkable(m.x + u, m.z + v) && !line(m.x + u, m.z + v) && npcs.every(o => l.includes(o) || Math.hypot(o.x - m.x - u, o.z - m.z - v) > 1.8))) { for (const m of l) { m.x = m.tx += u; m.z = m.tz += v; } break; } } }
 
   /* ---- the player's buildings ---- */
   let landHerd = null; const lq = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), GROUND = [[0, 0], [0, 3], [1, 0], [0, 2], [1, 1]];
