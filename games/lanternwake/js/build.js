@@ -15,7 +15,7 @@ const ROOFHUE = [HUE.moss, HUE.teal, HUE.slate, HUE.brick, HUE.plum], hueOf = c 
 export function roof(m, w, d, h, over, col, o = {}) { const a = w / 2 + over, b = d / 2 + over, c = hueOf(col); if (o.pyr) { skirt(m, { a, b, a2: .1, b2: .1, yr: h, ye: -.04, col: c, p: 1.5, seed: w * 7 + h }); finial(m, h + .05, .8); return; } if (d > 2.4) return hallRoof(m, { a, b, yr: h * 1.12, ye: -.05, col: c, seed: w + d, straw: o.thatch }); gable(m, { L: a, b, yr: h * 1.1, ye: -.05, col: c, seed: w * 5 + d, straw: o.thatch, sag: min(.13, a * .04), curl: min(.17, a * .07), ridge: o.thatch ? undefined : min(.12, h * .16), n: max(3, round(hypot(b, h) / .4)) }); }
 const finial = (m, y, s = 1) => { turn(m, 0, y - .1, 0, [[.30 * s, 0], [.26 * s, .14 * s], [.10 * s, .20 * s], [.20 * s, .36 * s], [.18 * s, .48 * s], [.06 * s, .60 * s], [.045 * s, 1.0 * s], [.10 * s, 1.10 * s], [.02, 1.34 * s]], 9, t => t < .2 ? HUE.dark : HUE.gold); };
 /* paper lantern, hanging point at y. It hangs and sways in the wind. e: how bright */
-export function chochin(m, x, y, z, s = .26, c = PAPER, e = 4.2, cord = .18) { const small = s < .18; paper(m, x, y, z, s, seen(c), e, cord, small ? { nu: 9, nv: 7 } : {}); }
+export function chochin(m, x, y, z, s = .26, c = PAPER, e = 4.2, cord = .18) { const small = s < .18; paper(m, x, y, z, s, seen(c), e, cord, small ? { nu: 13, nv: 9 } : {}); }
 
 /* ---- a house ---- */
 /* one side of one floor, looking along +z. spec: a letter for each bay. D door, S shop, W lattice window, K barred window, R round window, B boards, P plain */
@@ -74,7 +74,7 @@ const CITY = [
   [3.8, 3.2, 1, { turn: 1, front: ['DR'], sides: ['P'], wall: HUE.sand, cloth: HUE.pine, straw: OLD.dark, ex: { jar: 1 } }],
   [5.0, 3.8, 2, { front: ['DS', 'WR'], wall: HUE.plaster, cloth: HUE.madder, red: 1, lamps: [[.46]], straw: OLD.brown, over: .80, ex: { barrel: -1, jar: 1 } }],
   [4.4, 3.4, 1, { front: ['RD'], wall: HUE.sand, cloth: HUE.ochre, lamps: [[.46]], straw: OLD.grey, ex: { wood: -1, jar: 1 } }],
-  [4.0, 3.4, 2, { front: ['DR', 'W'], wall: HUE.plaster, cloth: HUE.madder, straw: OLD.dark, over: .80, ex: { broom: -1, pots: 1, smoke: [-.5, -.6] } }],
+  [4.0, 3.4, 2, { front: ['DR', 'W'], sides: ['RK', 'W'], wall: HUE.plaster, cloth: HUE.madder, straw: OLD.dark, over: .80, ex: { broom: -1, pots: 1, smoke: [-.5, -.6] } }],
   [3.6, 3.2, 3, { thatch: false, roof: HUE.moss, tw: .55, front: ['S', 'W', 'R'], sides: ['P', 'K', 'P'], wall: HUE.warm, cloth: HUE.violet, rail: HUE.wood, lamps: [[-.46], [], []], ex: {} }],
   [5.4, 3.8, 1, { front: ['WDR'], wall: HUE.warm, cloth: HUE.pine, straw: OLD.brown, ex: { chimney: [1.5, -1.1], wood: 1, persimmon: [1.1, 2.1, 3], pots: 1 } }],
 ];
