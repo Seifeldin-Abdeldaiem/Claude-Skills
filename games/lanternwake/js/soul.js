@@ -20,6 +20,41 @@ function wash(k) {
   const cloth = [HUE.indigo, PAL.cream, HUE.madder, PAL.cream, HUE.ochre]; let t = .07; for (let i = 0; t < .86; i++) { const d = .10 + R() * .15, h = .45 + R() * .55, c = cloth[(i * 2 + k) % 5]; if (i !== 2) skin(m, 4, 5, (u, v) => { const p = at(t + d * u); return [p[0], p[1] - (1 - v) * h, p[2] + .02 + .04 * sin(u * 6 + i)]; }, (u, v) => tone(c, .90 + .14 * u), { k: (u, v) => (1 - v) * .62 + .003 }); t += d + .015 + R() * R() * .10; }
   return m.geo();
 }
+/* ---- one look over everything that has been planted ----
+   Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
+   children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
+const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
+export function compose(K) {
+  const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, slope, light, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
+  const cellAt = (i, j) => [(i + .15 + .7 * noise(i * 7.3 + 2, j * 3.1)) * CELL, (j + .15 + .7 * noise(i * 2.9, j * 8.7 + 6)) * CELL];
+  const standOf = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let b = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const [u, v] = cellAt(i + a, j + c), d = (u - x) ** 2 + (v - z) ** 2 + 160 * noise(x * .13 + a, z * .13 + c); if (d < bd) { bd = d; b = (i + a) + ',' + (j + c); } } return b; };
+  for (const list of B.items.values()) for (const h of list) { const k = KIND.exec(h.name); if (!k) continue; const e = h.m.elements, x = e[12], z = e[14]; if (far(x, z) || land(x, z)) continue; const t = { h, k: k[1], x, z, s: hyp(hyp(e[4], e[6]), e[5]), q: noise(x * 5.3, z * 5.3), keep: held.has(h) }, id = standOf(x, z); (stands.get(id) || stands.set(id, []).get(id)).push(t); }
+  const gone = new Set(), cells = (x, z, f) => { const a = Math.floor(x / 4), b = Math.floor(z / 4); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = shapes.get((a + i) * 1000 + b + j); if (l) f(l); } };
+  const grow = (t, k) => { const e = t.h.m.elements; for (let i = 0; i < 11; i++) e[i] *= k; t.s *= k; const done = new Set(); cells(t.x, t.z, l => { for (const s of l) if (s.r && !done.has(s) && Math.abs(s.x - t.x) < .02 && Math.abs(s.z - t.z) < .02) { done.add(s); s.r *= k; } }); };
+  const fell = t => { gone.add(t.h); cells(t.x, t.z, l => { for (let i = l.length - 1; i >= 0; i--) if (l[i].r && Math.abs(l[i].x - t.x) < .02 && Math.abs(l[i].z - t.z) < .02) l.splice(i, 1); }); let other = false; cells(t.x, t.z, l => { for (const s of l) if (hyp(s.x - t.x, s.z - t.z) < 1.2 + Math.max(s.hw, s.hd, s.r)) other = true; }); if (!other) for (const a of [-.45, .45]) for (const b of [-.45, .45]) if (!own[idx(t.x + a, t.z + b)]) solid[idx(t.x + a, t.z + b)] = 0; };
+  for (const l of stands.values()) {
+    const votes = {}; for (const t of l) votes[t.k] = (votes[t.k] || 0) + 1 + .3 * t.q; const main = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0], town = inTown(l[0].x, l[0].z), g = landAt(l[0].x, l[0].z), wood = g === 'oldroot' || g === 'giants' || get(l[0].x, l[0].z) === T.forest;
+    l.sort((a, b) => b.s * (.8 + b.q * .5) - a.s * (.8 + a.q * .5)); let n = 0; const most = town ? 99 : wood ? 20 : g === 'snow' ? 13 : 7, C = [];
+    l.forEach((t, i) => {
+      /* its colour: the one of the stand, but now and then a seed came from elsewhere */
+      if (t.k !== main && t.q < .86) { t.k = main; t.h.name = main + (Z() * F[main].length | 0); }
+      if (town) return; const lone = calm(t.x, t.z); if (!t.keep && i && (n >= most || lone > .5 && Z() < .8)) return fell(t);
+      /* close company for the old one; the rest have to share what light is left */
+      const big = i === 0 && (l.length > 2 || Z() < .5) || n === 11, rank = Z(); let to = big ? 1.75 + Z() * .45 : rank < .28 ? 1.05 + Z() * .25 : .56 + Z() * .30; if (g === 'coast' || g === 'isles') to = Math.min(to, 1.5); if (g === 'snow' || t.k === 'pine') to *= 1.12; if (big && roadDist(t.x, t.z) < 4.4) to = 1.35; if (t.keep) to = clamp(to, .8, 1.4); grow(t, to / t.s); n++;
+    });
+  }
+  for (const [k, l] of B.items) if (l.some(h => gone.has(h))) B.items.set(k, l.filter(h => !gone.has(h)));
+  /* ---- fences of rope, where a road bends or somebody once feared for a child ---- posts as they were found, ropes that sag, and an end that nobody finished */
+  let runs = 0; const last = []; for (const r of roads) for (let i = 2; i < r.length - 3; i++) {
+    const [x, z] = r[i], [px, pz] = r[i - 2], [nx, nz] = r[i + 2], ax = x - px, az = z - pz, bx = nx - x, bz = nz - z, la = hyp(ax, az) || 1, lb = hyp(bx, bz) || 1, turn = (ax * bz - az * bx) / la / lb; if (Math.abs(turn) < .16 || hyp(x, z) < 46 || land(x, z) || get(x, z) !== T.road || last.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 900)) continue;
+    const side = (turn > 0 ? 1 : -1) * (Z() < .7 ? 1 : -1), P = []; let d = 0, k = i, n = 4 + (Z() * 3 | 0), off = 2.3 + Z() * .5; while (P.length < n && k < r.length - 1) { const [u, v] = r[k], [u1, v1] = r[k + 1], l = hyp(u1 - u, v1 - v) || 1; if (d < l) { const f = d / l, o = side * (off + .5 * sin(P.length * 1.3 + x)), a = u + (u1 - u) * f + (v1 - v) / l * o, b = v + (v1 - v) * f - (u1 - u) / l * o; if (!free(a, b, 0) || roadDist(a, b) < 1.85 || hAt(a, b) < .5) break; P.push([a, b]); d += 1.5 + Z() * 1.2; } else { d -= l; k++; } }
+    if (P.length < 3) continue; last.push([x, z]); runs++; const lazy = Z() < .5; P.forEach(([a, b], j) => { const s = .86 + Z() * .26, end = j === P.length - 1 && lazy; end ? B.add('ropepost0', a, hAt(a, b) - .06, b, s, Z() * 6, null, .30, .12) : B.add('ropepost0', a, hAt(a, b), b, s, Z() * 6); shape(a, b, 0, 0, .09); const w = P[j + 1]; if (!w || j === P.length - 2 && lazy) return; const l = hyp(w[0] - a, w[1] - b), y0 = hAt(a, b), y1 = hAt(...w); B.add('rope0', a, y0, b, [hyp(l, y1 - y0), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(y1 - y0, l) || .001); });
+    /* red lilies come up along it, thick in the middle and thin at the ends; tall grass behind */
+    const red = !/snow|copper|coast/.test(landAt(x, z)); for (let q = 0; q < 26; q++) { const f = (Z() + Z() + Z()) / 3 * (P.length - 1), j = Math.min(P.length - 2, f | 0), e = f - j, w = .5 + Z() * Z() * 2.2, l = hyp(P[j + 1][0] - P[j][0], P[j + 1][1] - P[j][1]) || 1, a = P[j][0] + (P[j + 1][0] - P[j][0]) * e + (P[j + 1][1] - P[j][1]) / l * side * w, b = P[j][1] + (P[j + 1][1] - P[j][1]) * e - (P[j + 1][0] - P[j][0]) / l * side * w; if (!free(a, b, 0) || roadDist(a, b) < 1.9) continue; const s = .75 + Z() * .55; if (q > 19) B.add('reed' + (Z() * F.reed.length | 0), a, hAt(a, b), b, s * 1.25, Z() * 6.283); else if (red) B.add('flower2', a, hAt(a, b), b, s, Z() * 6.283); }
+  }
+  return { felled: gone.size, stands: stands.size, runs };
+}
+
 /* round the houses outside the city: things put down by people who will be back */
 export function dwell(K) {
   const { B, kind, hAt, free, slope, roadDist, block, shut } = K, Z = rng(8117); for (let k = 0; k < 3; k++) kind('wash' + k, wash(k), surf('solid', { double: true })); let n = 0;

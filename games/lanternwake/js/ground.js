@@ -77,7 +77,7 @@ export function makeGround() {
       if (inCanal(x, z, 2.1) || Math.abs(x - riverX(z)) < 3.2 || pond(PONDS[0], x, z) < 1 || pond(LAKE, x, z) < 1) t = T.water;
       if (rd < (t === T.water && inCanal(x, z, 2.5) ? 2.5 : 1.8)) t = t === T.water ? T.wood : T.road;
       if (t !== T.water && t !== T.wood && inTown(x, z)) t = street(x, z) ? T.paving : T.grass;
-      if (t === T.grass && ((x > 56 && x < 77) || (x > 91 && x < 104) || (z > 27 && x > 56 && x < 104)) && z > 4.4 && z < 52 && rd > 3) { /* the banks between the paddies curve like the ones people pile up with a hoe */ const wx = x + (noise(x * .05 + 70, z * .05) - .5) * 9, wz = z + (noise(x * .05, z * .05 + 44) - .5) * 9, fx = Math.floor((wx - 47) / 9), fz = Math.floor((wz + 15) / 9), gx = (wx - 47) % 9, gz = (wz + 15) % 9; if (gx > 1.5 && gz > 1.5) t = (fx + fz) % 2 ? T.soil : T.paddy; }
+      /* the banks between the paddies curve like the ones people pile up with a hoe */ const wx = x + (noise(x * .05 + 70, z * .05) - .5) * 9, wz = z + (noise(x * .05, z * .05 + 44) - .5) * 9; if (t === T.grass && ((wx > 56 && x < 77) || (x > 91 && wx < 104) || (wz > 27 && wx > 56 && wx < 104)) && z > 4.4 && wz < 52 && rd > 3) { const fx = Math.floor((wx - 47) / 9), fz = Math.floor((wz + 15) / 9), gx = (wx - 47) % 9, gz = (wz + 15) % 9; if (gx > 1.5 && gz > 1.5) t = (fx + fz) % 2 ? T.soil : T.paddy; }
       if (rd < 4 && span(x, z)) t = T.wood;
     } else {
       const s = -sea(x, z), n = noise(x * .09 + 5, z * .09); if (t === T.grass) { if (c === 'giants' || c === 'oldroot') t = T.forest; else if (c === 'coast' && (s < 13 + n * 14 || n > .72)) t = T.sand; else if (c === 'isles' && s < 5.5 + n * 5) t = T.sand; else if (c === 'copper' && n > .47) t = T.sand; }
