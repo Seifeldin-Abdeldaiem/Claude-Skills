@@ -8,7 +8,7 @@ import { ARMS, IDS, armGeo, armed } from './arms.js';
 const $ = id => document.getElementById(id);
 /* what the smithy makes, and how deep you must have been before it knows how */
 const FORGE = { twins: { cost: { coins: 60, stone: 4 }, deep: 0 }, hammer: { cost: { coins: 240, stone: 12, ember: 6 }, deep: 4 } };
-const CART = { x: 168.5, z: 8.2, ry: .35, coins: 220 }, HULL = { x: 86.1, z: 209.7, ry: -.6 };
+const CART = { x: 168.5, z: 8.2, ry: .35, coins: 220 }, HULL = { x: 84.6, z: 208.2, ry: -.6 };
 
 /* a handcart with cabbages, a money box, and room for something longer */
 function cartGeo() {
