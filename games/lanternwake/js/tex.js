@@ -73,27 +73,27 @@ export function noiseTex() {
 }
 export function buildLayers(renderer, size = 512) {
   /* drawn and copied inside the graphics card. Reading the pictures back to send them up again cost three seconds of waiting */
-  const S = size, n = 23, gl = renderer.getContext(), props = renderer.properties, out = [0, 1].map(() => {
+  const S = size, n = 23, gl = renderer.getContext(), props = renderer.properties, out = [0].map(() => {
     const t = new THREE.DataArrayTexture(null, S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     t.generateMipmaps = true; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); return t;
   });
   const keep = (t, i) => { renderer.state.activeTexture(gl.TEXTURE0); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, 0, 0, S, S); };
   const opt = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
-  const ra = new THREE.WebGLRenderTarget(S, S, opt), rb = new THREE.WebGLRenderTarget(S, S, opt);
+  const ra = new THREE.WebGLRenderTarget(S, S, opt);
   const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy*2.,0.,1.); }';
   const ma = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: LAYERS, uniforms: { uL: { value: 0 } }, blending: THREE.NoBlending, depthTest: false });
-  const mb = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: NORMALS, uniforms: { uL: { value: 0 }, uE: { value: 1 / S }, tA: { value: ra.texture } }, blending: THREE.NoBlending, depthTest: false });
   const q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ma); q.frustumCulled = false;
   const sc = new THREE.Scene(); sc.add(q); const cam = new THREE.Camera();
   for (let i = 0; i < n; i++) {
-    ma.uniforms.uL.value = mb.uniforms.uL.value = i;
+    ma.uniforms.uL.value = i;
     q.material = ma; renderer.setRenderTarget(ra); renderer.render(sc, cam);
     keep(out[0], i);
-    q.material = mb; renderer.setRenderTarget(rb); renderer.render(sc, cam);
-    keep(out[1], i);
   }
-  renderer.setRenderTarget(null); ra.dispose(); rb.dispose(); ma.dispose(); mb.dispose();
-  for (const t of out) { renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } renderer.state.unbindTexture(); return out;
+  renderer.setRenderTarget(null); ra.dispose(); ma.dispose();
+  for (const t of out) { renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, props.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); } renderer.state.unbindTexture();
+  /* the mean colour of each layer, so that the pattern can be kept faint without a second look at the texture */
+  const mean = Array.from({ length: n }, () => new THREE.Vector3(1, 1, 1)), rt = new THREE.WebGLRenderTarget(n, 1, { depthBuffer: false }), mm = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'precision highp sampler2DArray; uniform sampler2DArray t; varying vec2 vUv; void main(){ gl_FragColor=vec4(textureLod(t,vec3(.5,.5,floor(vUv.x*' + n + '.)),12.).rgb,1.); }', uniforms: { t: { value: out[0] } }, blending: THREE.NoBlending, depthTest: false }), px = new Uint8Array(n * 4);
+  q.material = mm; renderer.setRenderTarget(rt); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, n, 1, px); renderer.setRenderTarget(null); for (let i = 0; i < n; i++) mean[i].set(px[i * 4] / 255, px[i * 4 + 1] / 255, px[i * 4 + 2] / 255); rt.dispose(); mm.dispose(); return [out[0], mean];
 }
 
 /* Leaf atlas, 4x3 cells: broad, small, pine, bamboo / fern, blossom, ginkgo, lily / one large leaf, one flower head, ivy, flower spike */

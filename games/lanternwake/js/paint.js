@@ -32,10 +32,12 @@ export const EYE = 'vec3 p_lin(vec3 c){ return -log(1.-min(pow(max(c,0.),vec3(2.
 
 export const DECL = /* glsl */`uniform vec3 p_key,p_shS,p_shA,p_back,p_sun; uniform float p_pool,p_out,p_dir; ${EYE}
 vec3 meadowCol(vec2 p,vec3 cty){ float a=vt(p*.055+40.),b=vt(p*.21+11.),e=vt(p*.62+3.); vec3 c=mix(vec3(.545,.610,.290),vec3(.395,.510,.285),smoothstep(.42,.72,a*.7+b*.3)); c=mix(c,vec3(.700,.610,.305),smoothstep(.50,.76,vt(p*.043+90.)*.65+b*.35)); c*=.95+.10*e; vec3 k=sqrt(max(cty*2.,0.)); return c*mix(vec3(1.),k,.85); }
+/* things made by hand (brush.js) bring their own shaded colour along, chosen for dusk; at other hours it moves with everything else */
+vec3 p_S=vec3(-1.); const vec3 p_K=vec3(1.10,.97,.79); vec3 ownShade(vec3 d,vec3 dk){ return p_S.x<0.?dk:dk*clamp(p_S/(d*vec3(.43,.46,.54)+vec3(.05,.04,.115)*(.75+.5*d)),.45,1.9); }
 /* d: the thing's own colour as seen in plain light. nl: how it faces the light. sh: 0 in shadow. br: brushwork, -.5 to .5 */
 vec3 painted(vec3 d,vec3 N,vec3 V,float nl,float sh,float br,float thin,vec3 E,float shy){
   float t=smoothstep(-.07,.07,nl-.10+br*.42)*smoothstep(.36,.64,sh+br*.30)*shy;
-  vec3 dk=d*p_shS*(.90+.22*N.y)+p_shA*(.75+.5*d); dk+=vec3(.05,.015,-.01)*max(-N.y,0.)*d; dk*=1.+br*.13; vec3 lt=d*p_key*(1.+br*.10); lt=mix(lt,lt*vec3(1.08,1.03,.94)+p_key*.035,smoothstep(-.02,.10,nl-.66+br*.5));
+  vec3 dk=ownShade(d,d*p_shS+p_shA*(.75+.5*d))*(.93+.18*N.y); dk+=vec3(.05,.015,-.01)*max(-N.y,0.)*d; dk*=1.+br*.13; vec3 lt=d*p_key*(1.+br*.10); lt=mix(lt,lt*vec3(1.08,1.03,.94)+p_key*.035,smoothstep(-.02,.10,nl-.66+br*.5));
   vec3 c=mix(dk,lt,t); float bk=pow(max(dot(-V,p_sun),0.),2.5)*p_out,rim=pow(1.-max(dot(N,V),0.),2.6); c+=max(1.-c,0.)*p_back*(thin*bk*(.12+.75*rim)*smoothstep(.3,.7,sh));
   /* lanterns: a warm pool in two steps, soft between */
   float m=max(E.r,max(E.g,E.b)); if(m>.004){ float w=1.-exp(-m*1.25)+br*.07*min(1.,m*4.); float q=w*.52+.22*smoothstep(.17,.25,w)+.24*smoothstep(.50,.60,w); vec3 hue=mix(vec3(1.),E/m,.80)*vec3(1.05,1.02,1.12); c+=max(vec3(1.)-c*vec3(.92,1.,1.05),0.)*mix(d,vec3(.5),.10)*hue*q*p_pool*(1.-t*.55*p_out); }
@@ -48,13 +50,14 @@ const GLOW = /* glsl */`{ float g=vAux.y; if(g>0.){ float nv=max(dot(N,V),0.),fl
 
 /* walls, wood, cloth, people: their colour times the pattern of what they are made of, the pattern kept faint */
 const BODY = (solid, crowd) => /* glsl */`
-  float ly=floor(vAux.x+.5),room=step(.6,uCave)*step(uCave,.8); vec2 mu=vM*(ly>13.5?1.:mix(.25,.62,room)); vec4 A1=texture(uA,vec3(mu,ly)); vec3 av=textureLod(uA,vec3(mu,ly),9.).rgb,tx=mix(av,A1.rgb,ly>13.5?.9:${crowd ? '.35' : '.55'}); vec3 lc=vColor.rgb;
+  float ly=floor(vAux.x+.5),room=step(.6,uCave)*step(uCave,.8); vec2 mu=vM*(ly>13.5?1.:mix(.25,.62,room)); vec4 A1=texture(uA,vec3(mu,min(ly,21.))); vec3 av=uMean[int(min(ly,21.))],tx=mix(av,A1.rgb,ly>13.5?.9:${crowd ? '.35' : '.55'}); vec3 lc=vColor.rgb;
   if(ly>13.5&&ly<19.5){ float mw=max(.05,fwidth(A1.a)*.8),mt=smoothstep(.55-mw,.55+mw,A1.a); lc=mix(lc,mix(lc*1.7,vec3(.92,.74,.44),.62),mt); }
   lc*=tx*tx*(ly==6.?1.35:1.55)*mix(1.,vAux.w,.55);
   ${solid ? `if(vAux.z>20.5){ vec2 k=vM*1.1+300.; float a1=vt(k*.9)*.5+vt(k*2.3)*.3+vt(k*6.1)*.2,side=step(30.,vM.y); vec2 pc=floor(vM*(side>.5?9.:3.4)),pf=fract(vM*(side>.5?9.:3.4))-.5; float ph=h1(pc+17.),pr=mix(.06,.34,fract(ph*7.3)),pore=step(side>.5?.35:.62,ph)*smoothstep(pr,pr*.45,length(pf-(h2(pc)-.5)*.5)); float lace=smoothstep(.52,.70,a1)*.75+smoothstep(.60,.74,vt(k*4.4))*.3; if(side<.5) lc=mix(lc*1.12,lc*vec3(.52,.36,.22),lace); lc*=.86+.28*vt(vM*17.+90.); lc*=1.-pore*(side>.5?.42:.55); }
   if(ly==6.){ float ms=smoothstep(.45,.85,N.y+vt(vW.xz*2.)*.4-.25)*(1.-uCave); lc=mix(lc,vec3(.17,.24,.075)*(.7+.6*A1.a),ms*.8*smoothstep(2.4,1.5,vColor.r/max(vColor.b,.02))); }` : ''}
   d=p_rt(lc); float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.80)*vec3(1.03,1.,.96); d=.045+d*.955; thin=${crowd ? '1.' : '.55'}; E=lamps(vW,N);
-  if(uDay>0.&&vAux.y>.75&&vAux.y<.85) d=mix(d,vec3(.36,.70,.70),uDay*.8);`;
+  if(uDay>0.&&vAux.y>.75&&vAux.y<.85) d=mix(d,vec3(.36,.70,.70),uDay*.8);
+  if(ly>29.5&&ly<32.){ d=vColor.rgb/p_K; p_S=vec3(vM.x,vAux.w,vM.y); thin=ly>30.5?1.3:.7; }`;
 const GROUND = /* glsl */`
   if(N.y<0.) N=-N; vec2 q=mapUV(vW.xz); vec4 cty=uCave<.5&&uSize>479.?texture2D(uLand,q):vec4(.5,.5,.5,0.),a=texture2D(uSplA,q),b=texture2D(uSplB,q); float gr=0.;
   float r1=vt(vW.xz*1.1+vW.y*.6)-.5,r2=vt(vW.xz*3.7+vW.y*1.7)-.5,r3=vt(vW.xz*.6+9.),rag=r1*.17+r2*.10,steep=smoothstep(.87,.66,N.y+rag),wide=(1.-uCave)*step(.5,step(54.,abs(vW.x+6.))+step(48.,abs(vW.z-2.))+step(vW.x,-32.5)),bank=wide*(1.-cty.a)*smoothstep(1.12,.62,vW.y+rag*1.6);
@@ -97,9 +100,9 @@ void main(){
   ${crowd ? 'vec2 bp=vM*3.;' : 'vec2 bp=abs(N.y)>.6?vW.xz:abs(N.x)>abs(N.z)?vW.zy:vW.xy;'}
   float br=vt(bp*2.6)*.6+vt(bp*vec2(9.,5.)+17.)*.4-.5; vec3 d; float open=step(uCave,.5);
   ${ground ? GROUND : leaf ? /* glsl */`
-  ${mode === 'leaf' ? 'vec4 tx=texture2D(map,vMapUv); float fw=max(fwidth(tx.a),.04); al=smoothstep(.42-fw*.5,.42+fw*.5,tx.a); if(al<.02) discard; vec3 lc=vColor.rgb*mix(vec3(.62),tx.rgb,.35)*mix(1.,vAux.w,.45); d=p_rt(lc*1.9); { float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.84); d*=max(1.,.40/max(gy,.12)); d*=vec3(1.04,1.,.93); }' : `vec3 cty=uSize>479.&&uCave<.5?texture2D(uLand,mapUV(vW.xz)).rgb:vec3(.5); float up=smoothstep(.15,1.,vAux.w); d=meadowCol(vW.xz,cty); vec3 own=p_rt(vColor.rgb*2.); float o1=dot(own,vec3(.3,.5,.2)); d*=mix(.90,1.10,up)*mix(1.,clamp(o1*1.6,.75,1.25),.5); d=mix(d,d*vec3(1.12,1.10,.92)+vec3(.05,.04,0.),up*up*.8); if(vColor.r>vColor.g*1.02||vColor.b>vColor.g*.8) d=mix(d,own,.8*up); nl=.55; N=vec3(0.,1.,0.);`}
+  ${mode === 'leaf' ? 'vec4 tx=texture2D(map,vMapUv); float fw=max(fwidth(tx.a),.04); al=smoothstep(.42-fw*.5,.42+fw*.5,tx.a); if(al<.02&&vAux.x<29.5) discard; vec3 lc=vColor.rgb*mix(vec3(.62),tx.rgb,.35)*mix(1.,vAux.w,.45); d=p_rt(lc*1.9); { float gy=dot(d,vec3(.3,.5,.2)); d=mix(vec3(gy),d,.84); d*=max(1.,.40/max(gy,.12)); d*=vec3(1.04,1.,.93); } if(vAux.x>28.5){ d=vColor.rgb/p_K; if(vAux.x>29.5){ al=1.; p_S=vec3(vM.x,vAux.w,vM.y); } }' : `vec3 cty=uSize>479.&&uCave<.5?texture2D(uLand,mapUV(vW.xz)).rgb:vec3(.5); float up=smoothstep(.15,1.,vAux.w); d=meadowCol(vW.xz,cty); vec3 own=p_rt(vColor.rgb*2.); float o1=dot(own,vec3(.3,.5,.2)); d*=mix(.90,1.10,up)*mix(1.,clamp(o1*1.6,.75,1.25),.5); d=mix(d,d*vec3(1.12,1.10,.92)+vec3(.05,.04,0.),up*up*.8); if(vColor.r>vColor.g*1.02||vColor.b>vColor.g*.8) d=mix(d,own,.8*up); nl=.55; N=vec3(0.,1.,0.);`}
   thin=${mode === 'leaf' ? '1.4' : '.9*up'}; E=vE*1.5;` : BODY(solid, crowd)}
-  if(uSnow*open>.003||${ground ? 'cty.a>.003' : '(open>.5&&uSize>479.)'}){ float sn=max(uSnow,${ground ? 'cty.a' : 'texture2D(uLand,mapUV(vW.xz)).a'}*.96)*open*step(${ground || leaf ? '0.' : 'vAux.y'},.01); if(sn>.003){ float u=N.y+(vt(vW.xz*1.5)-.5)*.35+(vt(vW.xz*7.)-.5)*.2; float k=smoothstep(1.05-sn*.62,1.18-sn*.55,u+.12)*smoothstep(.02,.30,sn)*${leaf ? '.72*smoothstep(.35,.9,vAux.w)' : ground ? 'smoothstep(.3,.6,vW.y)*.96' : '.96'}; d=mix(d,vec3(.90,.93,.97)*(.95+.08*vt(vW.xz*.8)),k); } }
+  if((uSnow+vSn)*open>.003){ float sn=max(uSnow,vSn*.96)*open*step(${ground || leaf ? '0.' : 'vAux.y'},.01); if(sn>.003){ float u=N.y+(vt(vW.xz*1.5)-.5)*.35+(vt(vW.xz*7.)-.5)*.2; float k=smoothstep(1.05-sn*.62,1.18-sn*.55,u+.12)*smoothstep(.02,.30,sn)*${leaf ? '.72*smoothstep(.35,.9,vAux.w)' : ground ? 'smoothstep(.3,.6,vW.y)*.96' : '.96'}; d=mix(d,vec3(.90,.93,.97)*(.95+.08*vt(vW.xz*.8)),k); } }
   float wt=uWet*open; d*=mix(vec3(1.),vec3(.80,.84,.90),wt*${leaf ? '.4' : '.8'});
   vec3 c=painted(d,N,V,nl,sh,br,thin,E,shy);
   ${leaf || ground ? '' : GLOW.replace('SHADES', solid ? 'if(vAux.z>9.5&&vAux.z<11.1){ fl*=windowShade(vM,vAux.z-10.); }' : '')}

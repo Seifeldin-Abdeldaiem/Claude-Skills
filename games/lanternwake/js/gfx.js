@@ -5,11 +5,11 @@ import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
 import { TONE, SKY, EYE, fragment, light, within } from './paint.js';
 import { RIG_FN, poses, portrait } from './rig.js';
 
-export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 768 }, self.__lwQ || {});
+export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const DYN = 6;
 export const U = {
-  uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uN: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
+  uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uMean: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
   uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uCutR: { value: 1.5 },
   uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
   /* uDay: how much daylight there is. uLit: how many of the lanterns are burning. uCld: how dark the shadows of passing clouds are */
@@ -31,9 +31,9 @@ float lampOn(vec2 p){ return uLit>=1.?1.:uLit<=0.?0.:smoothstep(0.,.10,uLit*1.12
 const GUST = /* glsl */`
 float gust(vec2 p){ float a=dot(p,vec2(.092,.056))-uTime*.62+sin(dot(p,vec2(-.05,.083))+uTime*.05)*1.1; return smoothstep(.45,1.,sin(a)*.5+.5)*min(1.5,.30+uWind*.45); }`;
 const COMMON = /* glsl */`
-uniform highp sampler2DArray uA, uN; uniform sampler2D uLFA, uLFB, uOcc, uHgt, uSplA, uSplB; uniform float uTime, uSize, uCutR, uCut, uCave, uWet, uSnow; uniform vec3 uHero, uCamP, uAmb;
+uniform highp sampler2DArray uA; uniform vec3 uMean[23]; uniform sampler2D uLFA, uLFB, uOcc, uHgt, uSplA, uSplB; uniform float uTime, uSize, uCutR, uCut, uCave, uWet, uSnow; uniform vec3 uHero, uCamP, uAmb;
 uniform vec4 uDynP[${DYN}], uDynC[${DYN}]; uniform float uDay,uLit,uCld; uniform sampler2D uNz,uLand; uniform highp sampler2DShadow uSh; uniform float uShR,uLan; uniform vec4 uEer;
-varying vec3 vW; varying vec4 vAux; varying vec2 vM;
+varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn;
 ${NOISE} ${VT} ${EER} ${LAMP}
 float cloudShade(vec2 p){ return uCld<=0.?1.:1.-uCld*smoothstep(.46,.72,vt(p*.021+uTime*vec2(.030,.011))*.72+vt(p*.067+uTime*vec2(.034,.02))*.28); }
 /* moon shadow: four soft samples, compared by the graphics chip itself */
@@ -84,7 +84,7 @@ export function surf(mode, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer; ${EER} ${GUST} ${mode === 'crowd' ? CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; ${leaf ? LEAFLIT : ''}`)
+      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer; ${EER} ${GUST} ${mode === 'crowd' ? CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand; uniform float uCave; ${leaf ? LEAFLIT : 'uniform float uSize;'}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -113,7 +113,7 @@ export function surf(mode, o = {}) {
       #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;
       #endif
-      vW=(modelMatrix*wp).xyz; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
+      vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
     s.fragmentShader = fragment(mode, o, COMMON, SHADES);
   };
   return m;
@@ -130,7 +130,7 @@ export class Gfx {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.toneMapping = THREE.NoToneMapping; r.autoClear = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.info.autoReset = false;
-    [U.uA.value, U.uN.value] = buildLayers(r, Q.tex); leafMap = leafAtlas(); this.leafMap = leafMap; U.uNz.value = noiseTex();
+    [U.uA.value, U.uMean.value] = buildLayers(r, Q.tex); leafMap = leafAtlas(); this.leafMap = leafMap; U.uNz.value = noiseTex();
     this.cam = new THREE.PerspectiveCamera(30, 1, .5, 230); this.rcam = new THREE.PerspectiveCamera();
     const P = this.P = {};
 /* light of the lanterns in the air and mist on the ground: soft, so a small picture is enough */
