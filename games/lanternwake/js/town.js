@@ -70,7 +70,7 @@ export function openTown(K, bridge) {
 /* places people stop at to look: what had seeded itself right on the spot, or between it and the thing one came to see, is taken out by hand. x, z, how wide, what */
 const WEEDS = [
   [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
-  [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/],
+  [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/],
 ];
 /* and a few things that stood in the way of a view are carried a few steps: from x z, to x z, how wide */
 const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.2, .5, .5, .16], [-61.5, -80.5, -62, -74.6, 1.4, 1.4, .8]];
@@ -85,6 +85,15 @@ export function weed(K) {
     for (const l of B.items.values()) for (let i = l.length - 1; i >= 0; i--) { const h = l[i], e = h.m.elements; if (h.name === 'way' && Math.hypot(e[12] - x, e[14] - z) < .1) { e[12] = u; e[13] += hAt(u, v) - hAt(x, z); e[14] = v; } else if (!held.has(h) && /^(bush|azalea|redbush|flower|fern|reed|rock)/.test(h.name) && Math.hypot(e[12] - u, e[14] - v) < w * .5 + .5) l.splice(i, 1); }
     for (const l of lights) if (Math.hypot(l.x - x, l.z - z) < .1) { l.x = u; l.z = v; } for (const q of ways) if (Math.hypot(q.x - x, q.z - z) < .1) { q.x = u; q.z = v; } block(u, v, w, d, r);
   }
+  /* the last storehouse on the quay moves along its row: its gable hung over whoever came down the lane */
+  { const h = [...B.items].flatMap(([k, l]) => /^kv/.test(k) ? l : []).find(h => Math.hypot(h.m.elements[12] + 23.9, h.m.elements[14] - 80.9) < .6); if (h) {
+    const e = h.m.elements, x = e[12], z = e[14], u = x - 2.2; for (const [k, l] of shapes) shapes.set(k, l.filter(s => Math.hypot(s.x - x, s.z - z) >= .1)); for (let a = Math.floor(x - 2.8); a < x + 2.8; a++) for (let b = Math.floor(z - 1.5); b < z + 1.5; b++) { const i = idx(a + .5, b + .5); solid[i] = own[i]; }
+    for (const l of lights) if (Math.abs(l.x - x) < 3.4 && Math.abs(l.z - z) < 3) l.x -= 2.2; e[12] = u; block(u, z, 5.6, 3, 0, 6.2, 3.6); } }
+  /* the way over the sand to the lighthouse: flat stones to the door, a rope along the water side, a boat pulled up, shells in the lee of it */
+  const put = (k, x, z, s, ry = 0, c = null, dy = 0) => B.add(k, x, hAt(x, z) + dy, z, s, ry, c);
+  for (let i = 0; i < 13; i++) { const t = i / 12, x = 192.7 + .3 * t + .30 * Math.sin(i * 2.4), z = 176 + 13.4 * t, r = .62 + .16 * Math.sin(i * 5.1), c = .96 + .10 * Math.sin(i * 3.7); put('grit', x, z, [r, .20, r * .84], i * 1.9, [c, c * .98, c * .94], .06); }
+  const L = [[194.6, 176.6], [195.2, 179.6], [195.5, 182.6], [195.6, 185.6], [195.4, 188.4]]; L.forEach(([a, b], j) => { put('ropepost0', a, b, 1, j * 2.1); block(a, b, .3, .3, .1); const w = L[j + 1]; if (!w) return; const l = Math.hypot(w[0] - a, w[1] - b), h = hAt(...w) - hAt(a, b); B.add('rope0', a, hAt(a, b), b, [Math.hypot(l, h), .95, 1], Math.atan2(b - w[1], w[0] - a), null, 0, Math.atan2(h, l) || .001); });
+  put('skiff', 198.6, 183.4, .9, 2.5, null, .1); block(198.6, 183.4, 1.6, 2.6, .9); for (const [x, z, k] of [[196.6, 180.2, 1.5], [196.2, 183.8, 1.2], [194.2, 178.9, 1.3], [193.9, 184.4, 1.4], [189.6, 180.3, 1.2]]) put('shell', x, z, k, x * 7);
 }
 
 /* two street lamps side by side where two roads meet: one is enough. And the lane at the far end of the eastern village leads to something. */
