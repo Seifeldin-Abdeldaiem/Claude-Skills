@@ -51,7 +51,7 @@ vec3 painted(vec3 d,vec3 N,vec3 V,float nl,float sh,float br,float thin,vec3 E,f
 /* a lit paper lamp or window: pale in the middle, deep at the rim */
 const GLOW = /* glsl */`{ float g=vAux.y; if(g>0.){ float nv=max(dot(N,V),0.),fl=.96+.03*sin(uTime*5.+vW.x*3.1+vW.z*2.3)+.04*sin(uTime*.85+vW.x*.21+vW.z*.17); SHADES
   fl*=mix(.04,1.,lampOn(vW.xz)); if(uEer.w>.002){ float ee=eer(vW.xz); fl*=1.-ee*(.55+.35*step(.35,fract(sin(floor(uTime*11.)*7.3+floor(vW.x*.4)*3.1)*43.7))); }
-  vec3 h=vColor.rgb/max(.001,max(vColor.r,max(vColor.g,vColor.b))); float w=clamp(g*.42,0.,1.)*fl; vec3 mid=mix(h,vec3(1.,.90,.58),.55)*1.06,edge=h*vec3(1.,.66,.42); vec3 em=mix(edge,mid,smoothstep(.15,.95,nv)); c=mix(c,em,min(1.,w*1.25)); glow=w; } }`;
+  vec3 h=vColor.rgb/max(.001,max(vColor.r,max(vColor.g,vColor.b))); float w=clamp(g*.42,0.,1.)*fl; vec3 mid=mix(h,vec3(1.,.90,.58),.55)*1.06,edge=h*vec3(1.,.66,.42); vec3 em=mix(edge,mid,smoothstep(.15,.95,nv))*(.66+.34*smoothstep(.72,.97,max(vColor.r,max(vColor.g,vColor.b)))); c=mix(c,em,min(1.,w*1.25)); glow=w; } }`;
 
 /* walls, wood, cloth, people: their colour times the pattern of what they are made of, the pattern kept faint */
 const BODY = (solid, crowd) => /* glsl */`
@@ -114,7 +114,7 @@ void main(){
   ${ground ? 'if(wt>.003){ float pd=wt*smoothstep(.52,.62,vt(vW.xz*.42)*.75+vt(vW.xz*1.7)*.25)*smoothstep(.93,.985,N.y)*(gr>.5?.25:.8); vec3 R=reflect(-V,N); float F=.25+.6*pow(1.-max(dot(N,V),0.),3.); c=mix(c,skyBase(R)+E*.35,pd*F); }' : ''}
   ${solid ? 'if(vAux.z>19.5&&vAux.z<20.5){ vec3 R=reflect(-V,N); float F=.05+.75*pow(1.-max(dot(N,V),0.),4.),bx=smoothstep(.55,.62,R.y)*smoothstep(.06,.02,abs(fract(R.x*1.6+.5)-.5)-.24)*smoothstep(.06,.02,abs(fract(R.z*1.6)-.5)-.30); c+=(vec3(.42,.40,.42)*(.3+.7*smoothstep(-.2,.7,R.y))+vec3(1.,.9,.68)*bx*1.6)*F; }' : ''}
   if(uEer.w>.002){ float ek=eer(vW.xz)*smoothstep(.9,4.2,distance(vW.xz,uHero.xz)); float eg=dot(c,vec3(.32,.50,.18)); c=mix(c,vec3(eg)*vec3(.80,.97,1.08),ek*.85)*(1.-.30*ek); }
-  gl_FragColor=vec4(p_lin(c)*(1.+glow*1.3),al);
+  gl_FragColor=vec4(p_lin(c)*(1.+glow*mix(.30,1.3,smoothstep(4.,18.,distance(cameraPosition,vW)))),al);
 }`;
 }
 
