@@ -30,7 +30,7 @@ function paling(K, Z, P, side, lazy, red) {
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
    children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
-const AWAY = [[/^nobori/, 169, 21, 5], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
+const AWAY = [[/^nobori/, 169, 21, 5], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1]];
 const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
 export function compose(K) {
   const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
@@ -138,7 +138,7 @@ export function hearths(K) {
   }
   /* two open meadows where one's eye had nothing to rest on: a cloth laid out below the windmill, a lamp and hay on the green above the village */
   for (const [n, x, z, s, r] of [['picnic', 210.2, -20.9, 1.1, .5], ['hay', 214.2, -23.4, 1, .9], ['hay', 177.6, 43.6, 1, .6], ['hay', 178.9, 44.6, .8, 1.9], ['flower0', 208.6, -18.9, 1.1, 0], ['flower1', 209.4, -18.4, 1, 1], ['flower0', 212.2, -21.4, 1.1, 2], ['flower0', 176.2, 46.6, 1.1, 1], ['flower1', 175.3, 47.2, 1, 3], /* and a stand of trees on the bare back of the hill west of the heron stones */ ['maple1', -236.6, 184, 1.7, 1], ['pine0', -236.2, 191, 1.6, 2], ['pine2', -237.4, 195.5, 1.2, 3]]) { if (get(x, z) === T.road) continue; B.add(n, x, hAt(x, z), z, s, r); if (/hay/.test(n)) shape(x, z, 0, 0, 1); }
-  lamp(176.0, 44.9, hAt(176.0, 44.9), 2.6);
+  lamp(176.0, 44.9, hAt(176.0, 44.9), 2.6); lamp(148.2, 73.2, hAt(148.2, 73.2), 3.9); /* the second one by the painter's seat */
   return { made, moved };
 }
 /* round the houses outside the city: things put down by people who will be back */
