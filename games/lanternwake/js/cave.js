@@ -11,6 +11,8 @@ import { WOOD, HEART, woodKit, enjuFoe } from './wood.js';
 import { RARE } from './rare.js';
 import { teaGeo, fontGeo } from './curios.js';
 import { hollow, woods } from './under.js';
+import { copies } from './herd.js';
+const LIGHTER = new Map(), lighter = (g, leaf) => LIGHTER.get(g) || (LIGHTER.set(g, copies(g, leaf)), LIGHTER.get(g));
 /* one shaft of cool light from above, with real shadows. It goes from floor to floor with the player */
 let SUN = null; const sunlight = () => { if (SUN) return SUN; const s = SUN = new THREE.DirectionalLight(0xa4c4dc, 1.75); s.castShadow = true; s.shadow.mapSize.setScalar(1536); Object.assign(s.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 }); s.shadow.bias = -.0006; s.shadow.normalBias = .045; return s; };
 
@@ -73,7 +75,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const gm = new THREE.Mesh(gg, K.ground); gm.receiveShadow = true; scene.add(gm); const sun = sunlight(); scene.add(sun, sun.target);
   const shine = (x, z) => { const q = 17 / 768 * 8; x = Math.round(x / q) * q; z = Math.round(z / q) * q; if (sun.target.position.x === x && sun.target.position.z === z && sun.parent === scene) return; sun.target.position.set(x, 0, z); sun.position.set(x + 15, 26, z + 12); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); };
 
-  const B = new Batcher(22), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
+  const B = new Batcher(wild ? 20 : 16), glow = C(theme.glow), lights = [], light = (x, y, z, c, i, r, free) => lights.push({ x, y, z, c, i, r, free });
   const one = (n, g) => B.kind(n, (Array.isArray(g) ? g : [g]).map(q => [q, K.solid])), many = n => H[n]?.forEach((q, i) => one(n + i, q)); ['wall', 'low', 'spike', 'crystal', 'mush', 'litter', 'bones', 'grave'].forEach(many); ['lamp', 'prop', 'candle', 'log'].forEach(n => H[n] && one(n, H[n]));
   const G = ['pine0', 'pine1', 'fern0', 'fern1', 'fern2', 'bush0'].filter(k => greens?.(k)); G.forEach(k => B.kind(k, greens(k))); const has = k => G.includes(k), two = k => k + (R() * 2 | 0), green = [1, .25, .7, 0, .15][THEMES.indexOf(theme)] || 0;
   const far = (k, r) => dist[k] > r && k !== exit;
@@ -120,6 +122,10 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   /* only what was laid out here may be thrown away afterwards: the hero, the sparks and the dead travel on from floor to floor */
   const before = new Set(scene.children); B.build(scene); const made = scene.children.filter(o => !before.has(o) && o.isInstancedMesh);
 
+  /* what is further off is drawn from lighter copies, and only what is near throws a shadow */
+  const thin = made.map(m => { const s = m.boundingSphere; return { m, x: s.center.x, z: s.center.z, r: s.radius, l: lighter(m.geometry, !!m.material.map), at: 0 }; }); let thinT = 0;
+  const lighten = (x, z) => { for (const e of thin) { const d = hyp(e.x - x, e.z - z) - e.r * .75, k = d < (wild ? 5 : 8) ? 0 : d < (wild ? 15 : 25) ? 1 : 2; if (k !== e.at) { e.at = k; e.m.geometry = e.l[k]; } e.m.castShadow = d < 11; } }; lighten(up.x, up.z);
+
   /* zombies */
   const zombies = [], hpMul = wild === 'heart' ? 1 + (depth - 1) * .20 : 1 + (depth - 1) * .16, dmgMul = (1 + (depth - 1) * .09) * (mod?.id === 'glass' ? 1.5 : 1); for (const c of Object.values(K.crowds)) scene.add(c.m);
   const spawn = (type, c, old, pack = -1) => { const t = old ? elder(type) : TYPES[type]; zombies.push({ type, t, pack, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length, ak: 0, n: 0, far: 4, slowT: 0 }); };
@@ -159,7 +165,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { shots.push({ x: z.x + Math.sin(z.ry) * .7, z: z.z + Math.cos(z.ry) * .7, vx: Math.sin(z.ry) * 8.5, vz: Math.cos(z.ry) * 8.5, life: 2.2, dmg: z.dmg }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
   const wake = mod?.id === 'sleep' ? 3.6 : 11, pace = mod?.id === 'swift' ? 1.22 : 1;
   function update(dt, t, pl, onHit, others = [], struck) {
-    shine(pl.x, pl.z); let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
+    shine(pl.x, pl.z); if ((thinT -= dt) < 0) { thinT = .25; lighten(pl.x, pl.z); } let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
     const cr = K.crowds; for (const k in cr) cr[k].begin();
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.x += s.vx * dt; s.z += s.vz * dt; if ((s.life -= dt) <= 0 || !walkable(s.x, s.z)) shots.splice(i, 1); else if (!s.mine && hyp(s.x - pl.x, s.z - pl.z) < .55) { shots.splice(i, 1); onHit(s.dmg); } }
     for (const z of zombies) {
