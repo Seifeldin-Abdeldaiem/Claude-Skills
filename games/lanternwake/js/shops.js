@@ -19,7 +19,7 @@ export const IDS = Object.keys(SHOPS); for (const id of IDS) I['sh_' + id] = mar
 const WHERE = { seeds: 'a green cart by the crossroads outside the east gate', fish: 'a striped boat tied to the long pier', tea: 'a leaning house at the edge of Maple Lake', spring: 'a red kiosk where the bamboo steams', snow: 'a sledge that got stuck at the snow line, over the pass', whet: 'a slate roof on the mountain road, and a goat', curio: 'a purple boat, upside down, outside the Hollow', pets: 'a basket the size of a house, west of the city', lamp: 'a paper carp that glows by the Reedwater road', box: 'a stand with no keeper, by the old orchard in the east', tailor: 'coloured cloth over the roofs, east of the square', books: 'a roof like an open book, by the canal in the city', pickle: 'a very large barrel, just north of the square' };
 /* ---- what is kept in a world ---- */
 export const freshShop = () => ({ k: {}, own: {}, t: {}, n: {}, got: {}, sold: {}, day: 0, er: {}, no: {}, tip: [], odd: {}, paper: '', box: 0 });
-const obj = o => o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b, d = 0) => Number.isFinite(+v) ? clamp(+v, a, b) : d, clean = (o, ok, f) => obj(o) ? Object.fromEntries(Object.entries(o).filter(([k]) => ok(k)).map(([k, v]) => [k, f(v)])) : {};
+const small = k => `<i class="ic">${pic(k)}</i>`, obj = o => o && typeof o === 'object' && !Array.isArray(o), num = (v, a, b, d = 0) => Number.isFinite(+v) ? clamp(+v, a, b) : d, clean = (o, ok, f) => obj(o) ? Object.fromEntries(Object.entries(o).filter(([k]) => ok(k)).map(([k, v]) => [k, f(v)])) : {};
 export const real = k => { const [a, b] = k.split(':'); return a === 'paper' ? Object.hasOwn(PAPERS, b || '') : a === 'dye' ? Object.hasOwn(DYES, b || '') : a === 'skill' ? Object.hasOwn(SKILLS, b || '') : Object.hasOwn(GOODS, k); };
 export function mendShops(S) {
   const o = obj(S.shop) ? S.shop : {}, top = (Number.isFinite(S.time) ? S.time : 0) + NIGHT, shop = id => IDS.includes(id), count = v => Math.round(num(v, 0, 99));
@@ -60,7 +60,7 @@ export function initShops(G) {
   /* ---- the keepers. Each is made when you first come near, one at a time ---- */
   const K = IDS.map(id => { const s = ITEM[id] || null, f = SHOPS[id]; return { id: 'shop_' + id, sid: id, s, geo: null, c: null, f: { n: f.who, job: f.job, look: ['person'], plain: true }, x: 0, y: 0, z: 0, ry: 0, face: 0, base: 0, s1: f.fig?.small ? 1.02 : 1.16, ph: 0, go: 0, on: false, em: null, emT: 0, emD: 0, hold: false, o: {}, cx: 0, cz: 0, r: 1.75, sit: false }; }), by = Object.fromEntries(K.map(k => [k.sid, k]));
   const site = id => id === 'wagon' ? { ...W.pitches[now], id } : W.sites[id];
-  function stand(M, s) { const k = s.k || [-.4, .74, .1], [x, z] = spotOf(s, k[0], k[2]), front = { fish: [.35, 3.05], tea: [.75, 2.15], spring: [-.55, 2.0], snow: [.4, 1.75], whet: [.25, 2.2], curio: [.1, 1.95], pets: [1.5, 1.75], lamp: [.1, 1.9], box: [.4, 1.7], tailor: [.2, 1.95], books: [.75, 2.05], pickle: [0, 1.8], seeds: [.2, 1.75], wagon: [-.4, 2.0] }[M.sid]; M.x = x; M.z = z; M.y = s.y + k[1]; M.base = M.ry = s.ry; [M.cx, M.cz] = spotOf(s, ...front); }
+  function stand(M, s) { const k = s.k || [1.75, 0, 1.25], [x, z] = spotOf(s, k[0], k[2]), front = { fish: [.35, 3.05], tea: [.75, 2.15], spring: [-.55, 2.0], snow: [.2, 2.1], whet: [.25, 2.2], curio: [.1, 1.95], pets: [1.5, 1.75], lamp: [.1, 1.9], box: [.4, 1.7], tailor: [.2, 1.95], books: [.75, 2.05], pickle: [0, 1.8], seeds: [.2, 2.1], wagon: [.45, 2.15] }[M.sid]; M.x = x; M.z = z; M.y = s.y + k[1]; M.base = M.ry = s.ry; [M.cx, M.cz] = spotOf(s, ...front); }
   for (const M of K) if (M.sid !== 'wagon') { stand(M, W.sites[M.sid]); M.face = M.base; if (M.sid === 'fish') M.r = 1.35; }
   function make(M) { const f = SHOPS[M.sid].fig; if (!f || M.geo) return; M.geo = figure({ seed: 500 + IDS.indexOf(M.sid) * 17, skin: 0xf2c6a0, res: .028, ...f }); M.c = new Crowd(M.geo, 1, world.scene); }
   const dist = (x, z) => hyp(x - player.x, z - player.z), hour = () => sky.hour;
@@ -84,7 +84,7 @@ export function initShops(G) {
     if (G.mode !== 'surface') { for (const M of K) if (M.c?.m.visible) { M.c.begin(); M.c.end(); } return; }
     if (on(S, 'bath') && S.hp < G.maxHp()) S.hp = Math.min(G.maxHp(), S.hp + dt * 1.1); if (dt) bump();
     if ((slow -= dt) < 0) {
-      slow = .4; wagon(); keepsakes(); const v = visit(); for (const M of K) { if (M.sid === 'fish') { if (v !== M.sit) { M.sit = v; if (v) { [M.x, M.z] = bench; M.y = W.sites.tea.y; M.base = M.face = W.sites.tea.ry; } else { [M.x, M.y, M.z] = home; M.base = M.face = W.sites.fish.ry; } } M.on = v || openAt('fish', hour()); } else if (M.sid !== 'wagon') M.on = !!SHOPS[M.sid].fig && openAt(M.sid, hour()); }
+      slow = .4; wagon(); keepsakes(); const v = visit(); for (const M of K) { if (M.sid === 'fish') { if (v !== M.sit) { M.sit = v; if (v) { [M.x, M.z] = bench; M.y = W.sites.tea.y + .47; M.base = M.face = W.sites.tea.ry; } else { [M.x, M.y, M.z] = home; M.base = M.face = W.sites.fish.ry; } } M.on = v || openAt('fish', hour()); } else if (M.sid !== 'wagon') M.on = !!SHOPS[M.sid].fig && openAt(M.sid, hour()); }
       if (free) for (const M of K) { const s = M.sid === 'wagon' ? (wag?.visible ? wag.position : null) : W.sites[M.sid]; if (!s) continue; const d = dist(s.x, s.z), r = Z().k[M.sid]; if (d < 11 && !r?.s) { rec(M.sid).s = 1; Z().tip = Z().tip.filter(q => q !== M.sid); banner(SHOPS[M.sid].n); audio.chime(); save(); } }
       if ((wait -= .4) < 0) { const M = K.find(M => !M.geo && SHOPS[M.sid].fig && M.on && dist(M.x, M.z) < 62); if (M) { make(M); wait = .5; } }
     }
@@ -122,11 +122,11 @@ export function initShops(G) {
   function errand(M) {
     const id = M.sid, E = Z().er, bye = () => people.stop();
     for (const [k, e] of Object.entries(ERRANDS)) {
-      const at = E[k] || 0; if (at === 1 && e.to === id) { people.scene(M, e.give[0], [[e.give[1], () => { cheer(M); audio.chirp(SHOPS[id].v); people.scene(M, e.give[2], [[e.give[3], () => { E[k] = 2; bye(); toast(`${e.pic2 ? pic(e.pic2) : ic('heart')} ${e.t2}`); audio.chime(); G.follow('shop'); save(); }]]); }]]); return true; }
+      const at = E[k] || 0; if (at === 1 && e.to === id) { people.scene(M, e.give[0], [[e.give[1], () => { cheer(M); audio.chirp(SHOPS[id].v); people.scene(M, e.give[2], [[e.give[3], () => { E[k] = 2; bye(); toast(`${e.pic2 ? small(e.pic2) : ic('heart')} ${e.t2}`); audio.chime(); G.follow('shop'); save(); }]]); }]]); return true; }
       if (at === 2 && e.from === id) { people.scene(M, e.end[0], [[e.end[1], () => people.scene(M, e.end[2], [[e.end[3], () => { E[k] = 3; bye(); for (const s of [e.from, e.to]) rec(s).p = Math.min(50, rec(s).p + 12); cheer(M, 2); sfx.shrine(); for (let i = 0; i < 4; i++) setTimeout(() => sparks.burst(M.x, M.y + 1.7, M.z, i % 2 ? 0xffd890 : 0xff9ab8, 26, 2.2, 1.6, .24, -.5), i * 240); banner(`${SHOPS[e.from].who} and ${SHOPS[e.to].who}`); toast(e.won); slow = 0; save(); }]])]]); return true; }
     }
     if (Object.values(E).some(v => v === 1 || v === 2)) return false;
-    for (const [k, e] of Object.entries(ERRANDS)) if (!E[k] && e.from === id && (rec(id).v > 1 || rec(id).p >= 3) && Z().no[k] !== day()) { people.scene(M, e.ask[0], [[`<b class="new">${e.ask[1]}</b>`, () => { E[k] = 1; cheer(M); bye(); toast(`${pic(e.pic)} ${e.t}`); audio.chime(); G.follow('shop'); save(); }], [e.ask[2], () => { Z().no[k] = day(); bye(); save(); }]]); return true; }
+    for (const [k, e] of Object.entries(ERRANDS)) if (!E[k] && e.from === id && (rec(id).v > 1 || rec(id).p >= 3) && Z().no[k] !== day()) { people.scene(M, e.ask[0], [[`<b class="new">${e.ask[1]}</b>`, () => { E[k] = 1; cheer(M); bye(); toast(`${small(e.pic)} ${e.t}`); audio.chime(); G.follow('shop'); save(); }], [e.ask[2], () => { Z().no[k] = day(); bye(); save(); }]]); return true; }
     return false;
   }
   const carried = () => { for (const [k, e] of Object.entries(ERRANDS)) { const a = Z().er[k]; if (a === 1 || a === 2) return [a === 1 ? e.t : e.t2, a === 1 ? e.d : e.d2, a === 1 ? e.to : e.from]; } return null; };
