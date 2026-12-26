@@ -43,6 +43,8 @@ export const FLIGHTS = [-61, -68, -75, -82], RISE = 1.25, DECK = 1.0;
 export const hillX = z => z > -56 ? lerp(0, -2, clamp((-30 - z) / 26)) : lerp(-2, 0, clamp((-56 - z) / 22));
 /* ploughed strips on the plain: x0, z0, x1, z1 */
 export const FIELDS = [[140, 40, 160, 50], [206, -8, 226, 4], [180, 34, 192, 52], [146, -66, 160, -48]];
+/* a plough follows the ground: the strips bend with it, and no field ends in a corner. -1 outside, or how far across its strip a place lies, 0 .. 5 (soil under 3.6) */
+export const swing = (f, z) => 1.9 * Math.sin(z * .17 + f[0]) + 1.1 * (noise(z * .09, f[0]) - .5), furrow = (f, x, z) => { const [a, b, c, d] = f, u = Math.abs((x - (a + c) / 2) / (c - a) * 2), v = Math.abs((z - (b + d) / 2) / (d - b) * 2); return u * u * u + v * v * v > 1 + (noise(x * .3, z * .3) - .5) * .5 ? -1 : (x - swing(f, z) - a + 50) % 5; };
 const onLand = (x, z, m) => x > LAND.x - m && x < LAND.x + LAND.w + m && z > LAND.z - m && z < LAND.z + LAND.d + m;
 
 /* Your land is a meadow that swells and dips, with a low rise where the first house stands, so that the path climbs to a lit window */
@@ -79,11 +81,11 @@ export function makeGround() {
       if (inCanal(x, z, 2.1) || Math.abs(x - riverX(z)) < 3.2 || pond(PONDS[0], x, z) < 1 || pond(LAKE, x, z) < 1) t = T.water;
       if (rd < (t === T.water && inCanal(x, z, 2.5) ? 2.5 : 1.8)) t = t === T.water ? T.wood : T.road;
       if (t !== T.water && t !== T.wood && inTown(x, z)) t = street(x, z) ? T.paving : T.grass;
-      if (t === T.grass && ((x > 56 && x < 77) || (x > 91 && x < 104) || (z > 27 && x > 56 && x < 104)) && z > 4.4 && z < 52 && rd > 3) { const fx = Math.floor((x - 56) / 9), fz = Math.floor((z + 6) / 9), gx = (x - 56) % 9, gz = (z + 6) % 9; if (gx > 1.5 && gz > 1.5) t = (fx + fz) % 2 ? T.soil : T.paddy; }
+      /* the banks between the paddies curve like the ones people pile up with a hoe */ const wx = x + (noise(x * .05 + 70, z * .05) - .5) * 9, wz = z + (noise(x * .05, z * .05 + 44) - .5) * 9; if (t === T.grass && ((wx > 56 && x < 77) || (x > 91 && wx < 104) || (wz > 27 && wx > 56 && wx < 104)) && z > 4.4 && wz < 52 && rd > 3) { const fx = Math.floor((wx - 47) / 9), fz = Math.floor((wz + 15) / 9), gx = (wx - 47) % 9, gz = (wz + 15) % 9; if (gx > 1.5 && gz > 1.5) t = (fx + fz) % 2 ? T.soil : T.paddy; }
       if (rd < 4 && span(x, z)) t = T.wood;
     } else {
       const s = -sea(x, z), n = noise(x * .09 + 5, z * .09); if (t === T.grass) { if (c === 'giants' || c === 'oldroot') t = T.forest; else if (c === 'coast' && (s < 13 + n * 14 || n > .72)) t = T.sand; else if (c === 'isles' && s < 5.5 + n * 5) t = T.sand; else if (c === 'copper' && n > .47) t = T.sand; }
-      for (const [a, b, e, f] of FIELDS) if (x > a && x < e && z > b && z < f && ((x - a) % 5) < 3.6) t = T.soil;
+      for (const f of FIELDS) { const u = furrow(f, x, z); if (u >= 0 && u < 3.6) t = T.soil; }
       const wt = S.wet(x, z, k) || d > 1; if (wt) t = T.water; else if (rd < 1.8) t = T.road; if (d < 1.4 && Math.abs(x) < 72 && z > 60 && z < 118 && d > 1) t = T.water; if (rd < 4 && span(x, z)) t = T.wood; else if (Math.hypot(x - 172, z - 14) < 8.4) t = T.paving; else if (Math.abs(x + 14) < 7 && Math.abs(z + 206) < 6) t = T.paving;
     }
     for (const [a, b, e, f] of DOCKS) if (x > a && x < e && z > b && z < f) t = T.wood;

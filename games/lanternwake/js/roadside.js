@@ -5,6 +5,7 @@ import { chunk, face, heap, rib } from './rocks.js';
 import { T, H, N, LAND, riverX } from './ground.js';
 import { PATHS, POURS } from './lands.js';
 import { SPOTS } from './spots.js';
+import { calm } from './soul.js';
 
 const DARK = 0x3a261c, WOOD = 0x7c5238, STONE = 0x9a978f, GLOW = 0xffc070;
 const geo = (seed, f) => { const m = new MB(seed); f(m, m.R); return m.geo(); };
@@ -83,7 +84,8 @@ export function dress(K, { big, white }) {
   for (let z = -112; z < 108; z += .9 + R() * .8) for (const s of [-1, 1]) { if (s > 0 && Math.abs(z) < 46) continue; const x = riverX(z) + s * (3.3 + R() * 1.6), h = hAt(x, z); if (h < -.7 || h > .85 || get(x, z) === T.wood || get(x, z) === T.road || get(x, z) === T.paving || landAt(x, z) !== 'old' || roadDist(x, z) < 3.2) continue; const r = R(); if (r < .34) { const c = .30 + R() * R() * .55; B.add('heap' + (R() * 2 | 0), x, h - .06, z, c, R() * 6.283, HUES.old.map(q => q * (.8 + R() * .3))); } else if (r < .82) put('reed', x, z, .8 + R() * .6); else if (h > .35) put(pick(['fern', 'flower', 'azalea']), x, z, .7 + R() * .4); }
 
   /* ---- along the roads ---- */
-  const crowded = (x, z) => { for (const p of done) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < 340) return true; return false; }, done = []; let turn = 0;
+  /* sometimes two things within a few steps, then a long stretch with nothing but grass and sky */
+  const crowded = (x, z) => { const q = 17 + 26 * noise(x * .021 + 8, z * .021 + 3); for (const p of done) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < q * q) return true; return false; }, done = []; let turn = 0;
   const walk = (step, f) => { for (const r of PATHS) { let run = step * .4; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += step) f(ax + dx * run, az + dz * run, dx, dz); run -= l; } } };
   const flat = (x, z, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.abs(hAt(x + a, z + b) - hAt(x, z)) > .34) return false; return true; };
   walk(5, (px, pz, dx, dz) => {
@@ -97,7 +99,7 @@ export function dress(K, { big, white }) {
   walk(1.7, (px, pz, dx, dz) => {
     const g = landAt(px, pz), W = GROW[g]; if (!W) return; for (const side of [-1, 1]) {
       const d = (toCam(-dz * side, dx * side) ? 8.6 : 4.5) + R() * R() * 8, x = px - dz * d * side + (R() - .5), z = pz + dx * d * side + (R() - .5), clump = smooth(.46, .60, noise(x * .06 + 11, z * .06)); if (R() < W.t * (g === 'oldroot' || g === 'giants' ? .8 : clump * 1.1) && free(x, z, 1) && roadDist(x, z) > 4.1 && quiet(x, z, 90) && slope(x, z) < .6) { const s = lerp(W.s[0], W.s[1], R()), k = pick(W.k); put(k, x, z, s, R() * 6.283, k === 'palm' ? jit(.2) : null); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); }
-      if (R() < W.l) { const e = 2.7 + R() * R() * 4, a = px - dz * e * side, b = pz + dx * e * side; if (free(a, b, 0) && roadDist(a, b) > 2.5 && !snowy(a, b) && hAt(a, b) > .4) put(pick(W.low), a, b, .75 + R() * .65); }
+      if (R() < W.l * (1 - .85 * calm(px, pz))) { const e = 2.7 + R() * R() * 4, a = px - dz * e * side, b = pz + dx * e * side; if (free(a, b, 0) && roadDist(a, b) > 2.5 && !snowy(a, b) && hAt(a, b) > .4) put(pick(W.low), a, b, .75 + R() * .65); }
     }
   });
   /* the giants of the old forest stand close to the road */
@@ -107,13 +109,13 @@ export function dress(K, { big, white }) {
   const DRIFT = { plain: ['flower', .50, 1], vale: ['flower', .42, 1], reeds: ['flower', .34, .9], giants: ['fern', .40, 1.1], oldroot: ['fern', .40, 1.1], coast: ['flower', .14, .8], copper: ['redbush', .10, .7], isles: ['flower', .3, .9], old: ['flower', .22, .9] }, TINT = [[1.25, .72, .80], [1.2, 1.02, .55], [.84, .80, 1.3], [1.15, 1.12, 1.1], [1.3, .86, .52]];
   for (let j = 6; j < N - 6; j++) for (let i = 6; i < N - 6; i++) {
     const x = i - H + R(), z = j - H + R(), t = get(x, z); if (t !== T.grass && t !== T.forest) continue; const g = landAt(x, z), W = DRIFT[g]; if (!W) continue; const a = noise(x * .075 + 31, z * .075 + 7), q = noise(x * .31 + 3, z * .31); if (a + q * .16 < (g === 'reeds' ? .64 : .70)) continue;
-    if (R() > W[1] || solid[idx(x, z)] || roadDist(x, z) < 2.4 || snowy(x, z) || hAt(x, z) < .5 || (g === 'old' && Math.abs(x + 2) < 48 && Math.abs(z - 2) < 42) || keep(x, z)) continue;
+    if (R() > W[1] || calm(x, z) > .5 || solid[idx(x, z)] || roadDist(x, z) < 2.4 || snowy(x, z) || hAt(x, z) < .5 || (g === 'old' && Math.abs(x + 2) < 48 && Math.abs(z - 2) < 42) || keep(x, z)) continue;
     if (g === 'reeds' && q > .56) { put('reed', x, z, .8 + R() * .6); continue; } if (W[0] !== 'flower') { put(W[0], x, z, W[2] * (.6 + R() * .5)); continue; } const c = TINT[Math.floor(noise(x * .028 + 60, z * .028 + 12) * 9.7) % 5], v = .86 + R() * .28; B.add('flower' + (c[2] < .6 || c[0] > 1.28 ? 1 : 0), x, hAt(x, z), z, W[2] * (.72 + R() * .55), R() * 6.283, [c[0] * v, c[1] * v, c[2] * v]);
   }
   const G2 = 11; for (let j = Math.floor(-H / G2); j < H / G2; j++) for (let i = Math.floor(-H / G2); i < H / G2; i++) {
     const x = (i + .2 + R() * .6) * G2, z = (j + .2 + R() * .6) * G2, u = R(), n = 3 + (R() * 3 | 0), turnA = R() * 6.283; if (!inside(x, z)) continue; const g = landAt(x, z), W = GROW[g]; if (!W || g === 'old' || snowy(x, z) || !free(x, z, 2) || roadDist(x, z) < 5 || !flat(x, z, 1) || !quiet(x, z, 60) || keep(x, z)) continue;
     const far = roadDist(x, z); if (u < .34 && far > 11) { for (let k = 0; k < n; k++) { const a = turnA + k * 2.4, d = .4 + k * 1.05, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!free(px, pz, 1)) continue; const s = lerp(W.s[0], W.s[1], R()) * (k ? .82 : 1.12), kd = k ? W.k[(k + (turnA * 3 | 0)) % W.k.length] : pick(W.k); put(kd, px, pz, s, R() * 6.283, kd === 'palm' ? jit(.2) : null); block(px, pz, .9, .9, .26 * s + .04); shade(px, pz, .8, .8, .5); } }
-    else if (u < .80) { const hu = HUES[g] || HUES.old, s = .5 + R() * .5; for (let k = 0; k < 2 + n / 2; k++) { const a = turnA + k * 2.2, d = k ? .7 + R() * .7 : 0, c = s * (k ? .55 : 1), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; B.add('heap' + (R() * 2 | 0), px, hAt(px, pz) - .06, pz, c, R() * 6.283, hu.map(q => q * (.84 + R() * .26))); shape(px, pz, 0, 0, .8 * c); } for (let k = 0; k < n + 2; k++) { const a = R() * 6.283, d = 1.2 + R() * 1.4; put(pick(W.low), x + Math.cos(a) * d, z + Math.sin(a) * d, .7 + R() * .6); } }
+    else if (u < .34 + .40 * (1 - calm(x, z))) { const hu = HUES[g] || HUES.old, s = .5 + R() * .5; for (let k = 0; k < 2 + n / 2; k++) { const a = turnA + k * 2.2, d = k ? .7 + R() * .7 : 0, c = s * (k ? .55 : 1), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; B.add('heap' + (R() * 2 | 0), px, hAt(px, pz) - .06, pz, c, R() * 6.283, hu.map(q => q * (.84 + R() * .26))); shape(px, pz, 0, 0, .8 * c); } for (let k = 0; k < n + 2; k++) { const a = R() * 6.283, d = 1.2 + R() * 1.4; put(pick(W.low), x + Math.cos(a) * d, z + Math.sin(a) * d, .7 + R() * .6); } }
   }
   return done;
 }

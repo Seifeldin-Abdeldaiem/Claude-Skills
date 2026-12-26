@@ -57,7 +57,7 @@ export const sedge = seed => { const P = new Pen(), R = rng(seed + 900); for (le
 export const boulder = (seed, moss = .7) => { const P = new Pen(); P.fx = [0, 0, .7, .3]; P.rock(0, .1, 0, [.60, .50, .56], seed, PAL.stone, moss, .60, 4); return P.geo(); };
 /* The old maple of the player's land, limb for limb the one of the first dusk picture: a fat leaning trunk, a crown like a cloud, one long bough with a swing on it and a paper lamp */
 const paperLamp = (P, h, r, ry = r * 1.15) => { const k0 = P.fx; P.sheet(14, 10, (u, v) => { const a = -u * 6.283, k = pow(max(0, sin(v * PI)), .55), q = max(.32 * r, r * k) * (1 + .035 * sin(v * 14 * PI)); return [cos(a) * q, h + (v - .5) * 2 * ry, sin(a) * q]; }, (u, v) => { const t = abs(v - .42) * 1.7; return [[1, lerp(.86, .52, t), lerp(.52, .20, t)], [1, .7, .4]]; }, { fx: (u, v) => [0, 1.5 - abs(v - .45) * 1.1, 1, 0] }); for (const s of [-1, 1]) P.tube([[0, h + s * (ry * .93), 0, r * .42], [0, h + s * (ry * 1.08), 0, r * .40]], PAL.dark, { nu: 9, nv: 1 }); P.fx = k0; };
-export function oldMaple() {
+export function oldMaple(leaf = 'maple') {
   const P = new Pen(), R = rng(404), w = bark(PAL.bark), limb = (L, o) => P.tube(L, w, { nu: 8, nv: L.length * 4, rough: .35, flute: .07, twist: 1.6, ...o }); P.fx = [0, 0, 1, .6];
   limb([[0, -.4, 0, .80], [.10, .45, .02, .52], [-.36, 1.5, .08, .43], [-.05, 2.7, .14, .40], [.70, 3.7, .06, .34], [1.55, 4.7, -.1, .25], [2.1, 5.8, -.25, .13]], { nu: 13, nv: 28 });
   for (const [a, l] of [[.3, 1.5], [1.5, 1.2], [2.6, 1.6], [3.9, 1.3], [5.1, 1.7]]) limb([[sin(a) * .22, .55, cos(a) * .22, .26], [sin(a) * .62, .16, cos(a) * .62, .20], [sin(a + .2) * l, -.02, cos(a + .2) * l, .11], [sin(a + .5) * l * 1.35, -.24, cos(a + .5) * l * 1.35, .05]], { nu: 7 });
@@ -66,7 +66,7 @@ export function oldMaple() {
   P.at(4.05, 4.12, .75, .35); for (const s of [-.24, .24]) P.tube([[s, .06, 0, .013], [s * 1.02, -3.58, 0, .013]], PAL.thatch, { nu: 5, nv: 5, fx: (u, v) => [v * v * .30, 0, 1, .3] }); P.out(); P.fx = [.30, 0, 1, .4]; P.at(4.05, .52, .75, .35).block(.64, .055, .24, PAL.wood).out(); P.fx = [0, 0, 1, .4];
   P.at(2.45, 3.65, .7); P.tube([[0, .5, 0, .007], [0, -.14, 0, .007]], PAL.dark, { nu: 4, nv: 1 }); paperLamp(P, -.36, .19, .22); P.out();
   const B = [[-3.0, 5.1, 0, 1.25, .85], [-1.7, 5.9, .5, 1.45, .95], [-.2, 6.7, .4, 1.55, 1.0], [1.5, 7.1, -.2, 1.55, .95], [3.0, 6.5, -.9, 1.45, .9], [4.4, 6.0, -1.2, 1.15, .75], [5.5, 5.2, .6, 1.05, .62], [4.2, 5.1, 1.1, 1.05, .6], [2.6, 5.5, .8, 1.15, .7], [-1.2, 5.2, -1.6, 1.25, .8], [.8, 5.9, 1.3, 1.1, .7], [-3.9, 4.5, .5, .8, .5], [6.3, 4.7, .9, .6, .38], [-2.4, 4.3, 1.1, .75, .42]];
-  return [P.geo(1), cushions(B, R, LEAVES.maple, 74, .33, 1, 1)];
+  return [P.geo(1), cushions(B, R, LEAVES[leaf], 74, .33, 1, 1)];
 }
 /* a crooked post, and one metre of slack rope to hang between two of them */
 export function ropePost() { const P = new Pen(); P.fx = [0, 0, .6, .4]; P.tube([[0, -.2, 0, .055], [.05, .44, .03, .05], [.03, .88, -.03, .042]], (u, v) => mixp(PAL.wood, PAL.moss, ss(.35, 0, v) * .5), { nu: 7, nv: 6, rough: .5, end: PAL.earth }); return P.geo(); }
@@ -80,7 +80,8 @@ export function moonbell(seed) {
   return P.geo(1);
 }
 /* two metres of old quay: boulders laid by hand, moss on their backs, a weed or two in the joints */
-export function quay(seed = 0) {
-  const P = new Pen(), R = rng(seed * 71 + 19); P.fx = [0, 0, .7, .3]; let x = -1.02; for (let i = 0; x < .98; i++) { const w = Math.min(.42 + R() * .30, 1.10 - x); P.rock(x + w / 2, .10 + R() * .05, (R() - .5) * .06, [w * .56, .27 + R() * .06, .27 + R() * .05], seed * 9 + i, PAL.stone, .75, .62, 2); if (R() < .8) P.rock(x + w * .7, -.26, .10 + R() * .05, [.30 + R() * .1, .20, .24], seed * 9 + i + 50, PAL.stone, .15, .62, 1); x += w * .94; }
-  for (let i = 0; i < 9; i++) strip(P, -1 + R() * 2, (R() - .5) * .3, R() * 6.283, .30 + R() * .22, .022, .9, R() < .5 ? PAL.straw : PAL.deep, .35, 3); return P.geo(1);
+export function quay(seed = 0) { const g = quayOf(seed, 2); g.userData.mid = quayOf(seed, 1); g.userData.far = quayOf(seed, 0); return g; }
+function quayOf(seed, det) {
+  const P = new Pen(), R = rng(seed * 71 + 19); P.fx = [0, 0, .7, .3]; let x = -1.02; for (let i = 0; x < .98; i++) { const w = Math.min(.42 + R() * .30, 1.10 - x); P.rock(x + w / 2, .10 + R() * .05, (R() - .5) * .06, [w * .56, .27 + R() * .06, .27 + R() * .05], seed * 9 + i, PAL.stone, .75, .62, det); if (R() < .8 && det > 1) P.rock(x + w * .7, -.26, .10 + R() * .05, [.30 + R() * .1, .20, .24], seed * 9 + i + 50, PAL.stone, .15, .62, det - 1); x += w * .94; }
+  for (let i = 0; i < [0, 0, 9][det]; i++) strip(P, -1 + R() * 2, (R() - .5) * .3, R() * 6.283, .30 + R() * .22, .022, .9, R() < .5 ? PAL.straw : PAL.deep, .35, 3); return P.geo(1);
 }
