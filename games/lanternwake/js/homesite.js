@@ -9,17 +9,18 @@ export const pieces = q => ['wood', 'stone', 'coins', 'ember'].map(k => !q.need[
 /* middle of the heap and of the board, seen from the front step of the next house: x to the side, z towards you */
 export const spotOf = (st, side) => { const w = STAGES[st].foot[0] / 2; return { x: side * (w + 1.9), z: -.7, bx: side * (w + 1.0), bz: 1.35 }; };
 
-export function siteGeo(q, side) {
+/* h: how much higher or lower the ground is at a spot than at the doorstep */
+export function siteGeo(q, side, h = () => 0) {
   const m = new MB(701), [w, d] = STAGES[q.st].foot, s = spotOf(q.st, side), [nw, ns, nc, ne] = pieces(q), k = q.k, R = m.R;
   /* the board: two posts, a little roof, a sheet of paper with the plan on it */
-  m.push(s.bx, 0, s.bz, -side * .28);
+  m.push(s.bx, h(s.bx, s.bz), s.bz, -side * .28);
   /* knocked in by hand: the whole thing leans a little, and the near post went deeper */ m.cyl(-.42, -.05, 0, .052, .044, 1.62, WOOD, L.wood, { seg: 8, rz: .035 }); m.cyl(.42, -.05, .02, .046, .040, 1.70, WOOD, L.wood, { seg: 8, rz: -.05, rx: .03 }); m.box(0, 1.08, 0, .92, .72, .05, RAIL); m.box(0, 1.08, .032, .76, .56, .012, C(0xf3e6c8), L.cloth);
   m.box(0, .98, .042, .40, .02, .006, 0x33405a, L.plain); for (const x of [-.18, .18]) m.box(x, 1.06, .042, .02, .18, .006, 0x33405a, L.plain); for (const a of [-1, 1]) m.box(a * .13, 1.21, .042, .32, .02, .006, 0x33405a, L.plain, { rz: a * -.52 }); m.box(.0, 1.02, .042, .08, .09, .006, 0xb23b28, L.plain);
   for (const a of [-1, 1]) m.box(a * .03, 1.60, a * .13, 1.18, .05, .34, 0x7a3a2c, L.wood, { rx: a * .5, rz: .045 }); m.pop();
   /* pegs and a string where the walls will stand */
-  if (k < 1) { const c = [[-w / 2, -d + .4], [w / 2, -d + .4], [w / 2, .25], [-w / 2, .25]]; c.forEach(([x, z], i) => { m.cyl(x, 0, z, .035, .03, .55, POLE, L.wood, { seg: 6 }); m.box(x, .50, z, .09, .10, .09, 0xb23b28, L.cloth); const [a, b] = c[(i + 1) % 4]; if (i !== 2) m.tube([[x, .45, z], [(x + a) / 2, .36, (z + b) / 2], [a, .45, b]], .010, ROPE, L.plain, 4); }); }
+  if (k < 1) { const c = [[-w / 2, -d + .4], [w / 2, -d + .4], [w / 2, .25], [-w / 2, .25]]; c.forEach(([x, z], i) => { const g = h(x, z); m.cyl(x, g, z, .035, .03, .55, POLE, L.wood, { seg: 6 }); m.box(x, g + .50, z, .09, .10, .09, 0xb23b28, L.cloth); const [a, b] = c[(i + 1) % 4], n = h(a, b); if (i !== 2) m.tube([[x, g + .45, z], [(x + a) / 2, Math.max((g + n) / 2 + .36, h((x + a) / 2, (z + b) / 2) + .2), (z + b) / 2], [a, n + .45, b]], .010, ROPE, L.plain, 4); }); }
   /* the heap stands on a low floor of planks, clear of the grass: logs with their cut ends to you, a wall of stones, a box with the purse, a crate of ember */
-  m.push(s.x, 0, s.z);
+  m.push(s.x, h(s.x, s.z), s.z);
   if (nw || ns || nc || ne) { for (const x of [-1.0, 0, 1.0]) m.box(x, .10, .1, .14, .20, 2.5, DARK); for (let i = 0; i < 9; i++) m.box((R() - .5) * .34, .225, -1.06 + i * .29, 2.3 + R() * .5, .05, .26, tint(C(RAIL), .8 + R() * .4), L.wood, { ry: (R() - .5) * .07, rz: (R() - .5) * .02 }); m.push(0, .25, 0); }
   for (let i = 0, r = 0, c = 0; i < nw; i++) { const n = 4 - r; m.push(-side * .48 + (c - (n - 1) / 2) * .30, .15 + r * .25, -.12 + (R() - .5) * .36, (R() - .5) * .11, .90 + R() * .14, 1.5708); m.cyl(0, -.80, 0, .148, .138, 1.6, tint(C(0x8a6242), .85 + R() * .3), L.bark, { seg: 11 }); for (const e of [-.805, .80]) { m.cyl(0, e, 0, .128, .128, .006, 0xe6c08a, L.plain, { seg: 11 }); m.cyl(0, e * 1.006, 0, .062, .062, .004, 0xc9965a, L.plain, { seg: 9 }); } m.pop(); if (++c >= n) { c = 0; r++; } }
   /* stones tipped out of a barrow: big ones first, the small ones on top or rolled away */ for (let i = 0; i < ns; i++) { const [x, y, z, q] = [[-.62, .14, .98, 1.25], [-.16, .13, 1.12, 1.1], [.30, .11, .94, .95], [-.40, .10, 1.36, .85], [.66, .09, 1.16, .75], [-.38, .35, 1.02, .9], [.08, .31, 1.02, .8], [-.84, .08, 1.40, .6], [-.16, .52, 1.06, .65], [.12, .07, 1.44, .55]][i]; m.box(x, y, z, .38 * q, .26 * q, .32 * q, tint(C(0xa9a296), .8 + R() * .4), L.rock, { ry: R() * 3, rz: (R() - .5) * .34, rx: (R() - .5) * .26 }); }
@@ -30,20 +31,20 @@ export function siteGeo(q, side) {
   if (k > .02) {
     const H = Math.min(2.2 + q.st * .75, 5.4) * (.35 + .65 * Math.min(1, k * 1.05)), x0 = -w / 2 - .28, x1 = w / 2 + .28, z0 = -d + .1, z1 = .34, nx = Math.max(2, Math.round(w / 2.4)), nz = Math.max(2, Math.round(d / 2.6)), P = [];
     for (let i = 0; i <= nx; i++) { const x = x0 + (x1 - x0) * i / nx; P.push([x, z0]); if (Math.abs(x) > 1.1) P.push([x, z1], [x, z1 + .34]); } for (let i = 1; i < nz; i++) { const z = z0 + (z1 - z0) * i / nz; P.push([x0, z], [x1, z]); }
-    P.forEach(([x, z], i) => { if (i / P.length > k * 1.6) return; const h = H * (.94 + R() * .14); m.cyl(x, 0, z, .048, .036, h, tint(C(POLE), .85 + R() * .3), L.wood, { seg: 7, rz: (R() - .5) * .07, rx: (R() - .5) * .05 }); });
+    P.forEach(([x, z], i) => { if (i / P.length > k * 1.6) return; const g = Math.min(0, h(x, z)) - .06; m.cyl(x, g, z, .048, .036, H * (.94 + R() * .14) - g, tint(C(POLE), .85 + R() * .3), L.wood, { seg: 7, rz: (R() - .5) * .07, rx: (R() - .5) * .05 }); });
     for (let y = 1.75, f = 0; y < H - .1; y += 1.75, f++) { const on = (k - .25 - f * .22) * 4; if (on <= 0) break;
       m.cyl(x0 - .2, y, z0, .034, .034, x1 - x0 + .4, POLE, L.wood, { seg: 6, rz: -1.5708 }); m.cyl(x0 - .2, y, z1, .034, .034, x1 - x0 + .4, POLE, L.wood, { seg: 6, rz: -1.5708 }); for (const x of [x0, x1]) m.cyl(x, y, z0 - .2, .034, .034, z1 - z0 + .4, POLE, L.wood, { seg: 6, rx: 1.5708 });
       const N = nx * 2, n = Math.min(N, Math.ceil(on * N)); for (let i = 0; i < n; i++) { const a = x0 + (x1 - x0) * i / N, l = (x1 - x0) / N; for (const z of [z1 - .02, z1 + .20]) m.box(a + l / 2 + (R() - .5) * .12, y + .06, z, l + .06 + R() * .16, .045, .20, tint(C(RAIL), .9 + R() * .35), L.wood, { rz: (R() - .5) * .04, ry: (R() - .5) * .07 }); }
       for (const [x, z] of [[x0, z1], [x1, z1], [x0, z0], [x1, z0]]) m.ball(x, y, z, .085, .06, .085, ROPE, L.thatch, { n: 4, seg: 7 }); }
-    if (k > .45) { const x = side * -(w / 2 - .35); m.push(x, 0, 1.45, side * .14, 1, -.30); for (const a of [-.2, .2]) m.cyl(a, 0, 0, .035, .03, Math.min(H, 3.4), RAIL, L.wood, { seg: 7 }); for (let y = .3; y < Math.min(H, 3.4) - .1; y += .33) m.box(0, y, 0, .42, .04, .05, RAIL); m.pop(); }
+    if (k > .45) { const x = side * -(w / 2 - .35); m.push(x, h(x, 1.45), 1.45, side * .14, 1, -.30); for (const a of [-.2, .2]) m.cyl(a, 0, 0, .035, .03, Math.min(H, 3.4), RAIL, L.wood, { seg: 7 }); for (let y = .3; y < Math.min(H, 3.4) - .1; y += .33) m.box(0, y, 0, .42, .04, .05, RAIL); m.pop(); }
   }
   return m.geo();
 }
 /* where they lie, measured from the first: to the side, and towards you */
 export const CUSHION = [[0, .10], [1.08, -.22], [2.08, .26]];
 /* three cushions beside the steps, one for each dog */
-export function bedsGeo() {
-  const m = new MB(702); [[0xb5483a, .40], [0x2f5d7a, .37], [0x4a6a4a, .48]].forEach(([c, r], i) => { m.push(CUSHION[i][0], 0, CUSHION[i][1], [.4, 1.3, 2.2][i], [1.05, .92, 1.12][i]); m.lathe(0, 0, 0, [[0, .05], [r * .82, .05], [r * .9, .10], [r, .17], [r * 1.10, .15], [r * 1.14, .06], [r * 1.05, 0]], 22, C(c), L.knit); m.lathe(0, .055, 0, [[r * .84, 0], [r * .5, .035], [0, .04]], 20, C([0xe8d3a0, 0xe9dcc0, 0xd8c48c][i]), L.fur); m.pop(); });
+export function bedsGeo(h = () => 0) {
+  const m = new MB(702); [[0xb5483a, .40], [0x2f5d7a, .37], [0x4a6a4a, .48]].forEach(([c, r], i) => { m.push(CUSHION[i][0], h(CUSHION[i][0], CUSHION[i][1]), CUSHION[i][1], [.4, 1.3, 2.2][i], [1.05, .92, 1.12][i]); m.lathe(0, 0, 0, [[0, .05], [r * .82, .05], [r * .9, .10], [r, .17], [r * 1.10, .15], [r * 1.14, .06], [r * 1.05, 0]], 22, C(c), L.knit); m.lathe(0, .055, 0, [[r * .84, 0], [r * .5, .035], [0, .04]], 20, C([0xe8d3a0, 0xe9dcc0, 0xd8c48c][i]), L.fur); m.pop(); });
   return m.geo();
 }
 export const flyGeo = () => { const m = new MB(703); m.box(0, 0, 0, .34, .17, .17, C(0xffffff), L.plain); return m.geo(); };
