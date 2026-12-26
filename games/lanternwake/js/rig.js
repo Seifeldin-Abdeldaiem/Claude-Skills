@@ -220,12 +220,14 @@ function ropes(st, at, x, y, z, ry, s, now, dt) {
   /* the way out of the back, along the ground */
   const bl = Math.hypot(a0[6], a0[8]) || 1, bx = -(c * a0[6] + q * a0[8]) / bl, bz = -(c * a0[8] - q * a0[6]) / bl, first = !(st.roped > 0) || now - st.roped > .5 || now < st.roped, n = first ? 24 : dt > .034 ? 2 : 1, h = first ? .016 : Math.min(.034, dt / n); st.roped = now;
   for (let k = 0; k < 2; k++) { const w = (k - .5) * GAP, L = LONG[k] / (KN - 1) * s, o = k * KN * 6; const la = a0[0] + a0[3] * w, ld = a0[2] + a0[5] * w, ax = x + (c * la + q * ld) * s, ay = y + (a0[1] + a0[4] * w) * s, az = z + (c * ld - q * la) * s;
-    if (first || Math.abs(R[o] - ax) + Math.abs(R[o + 2] - az) > 1.5) for (let j = 0; j < KN; j++) { const i = o + j * 6; R[i] = R[i + 3] = ax + bx * j * .02; R[i + 1] = R[i + 4] = ay - j * L; R[i + 2] = R[i + 5] = az + bz * j * .02; }
+    if (first || Math.abs(R[o] - ax) + Math.abs(R[o + 2] - az) > .9) for (let j = 0; j < KN; j++) { const i = o + j * 6; R[i] = R[i + 3] = ax + bx * j * .02; R[i + 1] = R[i + 4] = ay - j * L; R[i + 2] = R[i + 5] = az + bz * j * .02; }
     if (h > 0) for (let e = 0; e < n; e++) {
       for (let j = 1; j < KN; j++) { const i = o + j * 6, hold = Math.pow(.93, h * 60), vx = (R[i] - R[i + 3]) * hold, vy = (R[i + 1] - R[i + 4]) * hold, vz = (R[i + 2] - R[i + 5]) * hold, g = .9 + wind * 3.2; R[i + 3] = R[i]; R[i + 4] = R[i + 1]; R[i + 5] = R[i + 2]; R[i] += vx + (.9 * g + S(now * 3.1 + j * 1.4 + k * 2 + st.seed) * .8 * g) * h * h; R[i + 2] += vz + (.55 * g + K(now * 2.3 + j * 1.8 + st.seed) * .7 * g) * h * h; R[i + 1] += vy - (6.2 + Math.min(6, st.v) * 1.6) * h * h; }
       for (let it = 0; it < 4; it++) { R[o] = ax; R[o + 1] = ay; R[o + 2] = az;
         for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z) || 1, f = j === 1 ? L / l - 1 : (L / l - 1) * .5; R[i] += X * f; R[i + 1] += Y * f; R[i + 2] += Z * f; if (j > 1) { R[p] -= X * f; R[p + 1] -= Y * f; R[p + 2] -= Z * f; } }
         for (let j = 1; j < KN; j++) { const i = o + j * 6, d = (R[i] - ax) * bx + (R[i + 2] - az) * bz, need = (.030 + j * (.034 + .09 * Math.max(0, -a0[7]))) * s; if (d < need) { R[i] += bx * (need - d); R[i + 2] += bz * (need - d); } if (R[i + 1] < y + .03) R[i + 1] = y + .03; } } }
+    /* cloth does not stretch: whoever was moved a long way in one step (a slow frame, a jump to a new place) brings the whole tail along */
+    for (let j = 1; j < KN; j++) { const i = o + j * 6, p = i - 6, X = R[i] - R[p], Y = R[i + 1] - R[p + 1], Z = R[i + 2] - R[p + 2], l = Math.sqrt(X * X + Y * Y + Z * Z), m = L * 1.15; if (l > m) { const f = m / l; R[i] = R[p] + X * f; R[i + 1] = R[p + 1] + Y * f; R[i + 2] = R[p + 2] + Z * f; } }
     for (let j = 0; j < KN; j++) { const i = o + j * 6, e = at + (k * KN + j) * 4, X = (R[i] - x) / s, Z = (R[i + 2] - z) / s; data[e] = c * X - q * Z; data[e + 1] = (R[i + 1] - y) / s; data[e + 2] = q * X + c * Z; } }
 }
 function leg(b, x, y, z, pitch, yaw) {
