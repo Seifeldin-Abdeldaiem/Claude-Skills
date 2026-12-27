@@ -6,6 +6,7 @@ import { HEARTH } from './eggs.js';
 import { HALL } from './inside.js';
 import { SPOTS } from './spots.js';
 import { hyp } from './mb.js';
+import { SPOT } from './folk.js';
 
 const spot = id => { const s = SPOTS.find(q => q.id === id); return s ? [s.x, s.z] : null; };
 export function initQuests(G) {
@@ -29,6 +30,7 @@ export function initQuests(G) {
     { const e = G.shops?.task(); if (e) all.push(row('shop', 'For a friend', e.q, 'bag', () => e.at)); }
     all.push(row('main', 'The island', main, m[0], m[1])); { const e = G.lairs?.task(); if (e) all.push(row('lair', 'Lairs', e.q, 'lair', () => e.at)); } if (kitchen) all.push(row(...kitchen)); const p = G.person?.(); if (p) all.push(row('who', 'Somebody', [`Find ${p.f.n}`, p.hidden ? 'Not about at this hour.' : `${p.f.job}. ${'Follow the marker.'}`], 'pals', () => p.hidden ? null : [p.x, p.z, 3.2]));
     const hq = main[0] !== 'A place of your own' && G.homely?.quest(); if (hq) all.push(row('home', 'Your house', hq, 'home', G.homely.goal));
+    { const a = G.armory?.way(); if (a && (S.intro ?? 9) > 8 && (S.deepest > 0 || S.track === 'arm:' + a.id || S.time > 960)) all.push(row('arm:' + a.id, 'A weapon', a.q, a.id, () => { const p = a.at(); return p === 'wood' ? [W.WOOD.x, W.WOOD.z, 3.6] : p === 'cave' ? [W.CAVE.x, W.CAVE.z, 3.6] : p === 'smithy' ? [...SPOT.smithy, 3.2] : p; })); }
     const r = G.night?.list?.length ? G.night.rec : null; if (r) G.night.list.forEach((w, i) => { const q = WISHES[w.id]; if (r.g[i] < w.n) all.push(row('w:' + w.id, 'Today', [q.t(w.n), (w.id === 'fest' ? G.fest.where() : q.w) + (w.n > 1 ? ` (${r.g[i]}/${w.n})` : '')], q.i, SEEK[w.id] || (() => [W.CAVE.x, W.CAVE.z, 3.6]))); });
     const want = S.track && all.find(q => q.id === S.track); if (S.track && !want && !here) S.track = null; now = urgent ? all[0] : want || all[0];
     if (here && !urgent) { here = story || nettle || first || here; now = { t: here[0], d: here[1], i: 'star' }; return here; } return [now.t, now.d];
