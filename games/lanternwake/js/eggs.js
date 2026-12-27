@@ -12,7 +12,7 @@ import { Pen, PAL, tone } from './brush.js';
 
 export const HEARTH = { x: -10, z: 15.5 }, WARM = 45;
 export const freshEggs = () => ({ got: {}, bag: [], fire: null, pals: {}, out: null, spot: KINDS.map(() => Math.random() * 60 | 0), far: 1, dig: null, digs: 0 });
-export function mendEggs(S) { const old = S.eggs?.far === 1, f = freshEggs(), e = S.eggs = Object.assign(f, S.eggs && typeof S.eggs === 'object' ? S.eggs : {}); /* a save from the days when nests lay in the open: what is not found yet moves to a better place */ if (!old) { e.spot = f.spot; e.far = 1; } e.bag = e.bag.filter(kindOf); if (e.out && !e.pals[e.out]) e.out = null; if (e.fire && !kindOf(e.fire.k)) e.fire = null; }
+export function mendEggs(S) { const old = S.eggs?.far === 1, f = freshEggs(), e = S.eggs = Object.assign(f, S.eggs && typeof S.eggs === 'object' ? S.eggs : {}); /* a save from the days when nests lay in the open: what is not found yet moves to a better place */ if (!old) { e.spot = freshEggs().spot; e.far = 1; } e.bag = e.bag.filter(kindOf); if (e.out && !e.pals[e.out]) e.out = null; if (e.fire && !kindOf(e.fire.k)) e.fire = null; }
 const SIZE = .60, PET = .60;
 
 /* freshly turned earth: a low heap and the clods that rolled off it */
