@@ -30,7 +30,7 @@ const MOVE = {
   },
   /* only the leaf shows, and two eyes, until it is close enough */
   dig(z, dt, t, go, k) {
-    const want = k < 0 && z.state !== 'recover' && go > .25 ? 1 : 0; z.dug = (z.dug || 0) + (want - (z.dug || 0)) * Math.min(1, dt * (want ? 5 : 15)); O.y = -.36 * z.dug + (k >= 0 ? .16 * abs(sin(Math.min(1, k * 2.2) * 3.1416)) : 0); O.roll = sin(z.ph * .9) * .16 * z.dug + sin(t * 2.3 + z.id) * .04;
+    const want = k < 0 && z.state !== 'recover' && go > .25 ? 1 : 0; z.dug = (z.dug || 0) + (want - (z.dug || 0)) * Math.min(1, dt * (want ? 5 : 15)); O.y = -.25 * z.dug + (k >= 0 ? .16 * abs(sin(Math.min(1, k * 2.2) * 3.1416)) : 0); O.roll = sin(z.ph * .9) * .16 * z.dug + sin(t * 2.3 + z.id) * .04;
     if (k >= 0) { O.lean = mix(-.34, -.44, k) + (k > .85 ? .2 : 0); O.s = 1.03; O.roll = sin(t * 30) * .04 * k; } O.stride = go * (1 - z.dug);
   },
   /* a ball goes as far as it turns. For the warning it stops with its face up, and trembles */
