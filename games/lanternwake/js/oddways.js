@@ -6,7 +6,7 @@ export const ODDS = {
   briarball: { n: 'Briarball', hp: 16, speed: 3.7, dmg: 8, scale: .95, xp: 7, reach: 4.2, rest: 1.5, odd: 'roll', top: .68, atk: [{ s: 'line', r: 5.6, w: .45, wind: .80, leap: 17 }] },
   simmerling: { n: 'Simmerling', hp: 24, speed: 2.0, dmg: 9, scale: .95, xp: 8, reach: 2.8, rest: 1.1, odd: 'trot', top: .72, c: 0xffe8d0, atk: [{ s: 'cone', r: 3.7, arc: .34, wind: .85 }] },
   sourwick: { n: 'Sourwick', hp: 13, speed: 2.2, dmg: 6, scale: .92, xp: 8, reach: 7, keep: 4.2, rest: 1.9, odd: 'drift', top: 1.3, shot: 0xb8f03c, atk: [{ s: 'bolt', r: 8, w: .22, wind: .90, n: 3, gap: .42 }] },
-  wardmoth: { n: 'Wardmoth', hp: 12, speed: 2.9, dmg: 7, scale: .95, xp: 8, reach: 2.6, rest: 1.4, odd: 'flutter', top: 1.35, c: 0xffd0d8, atk: [{ s: 'line', r: 3.4, w: .32, wind: .95, n: 4, gap: 1.5708 }] },
+  wardmoth: { n: 'Wardmoth', hp: 12, speed: 2.9, dmg: 7, scale: .95, xp: 8, reach: 2.6, rest: 1.4, odd: 'flutter', top: 1.35, c: 0xffd0d8, atk: [{ s: 'line', r: 3.4, w: .28, wind: .95, n: 5, gap: 1.2566 }] },
   grumbell: { n: 'Grumbell', hp: 36, speed: 1.5, dmg: 13, scale: .98, xp: 12, reach: 2.2, rest: 1.35, odd: 'waddle', top: .86, c: 0xffd070, atk: [{ s: 'disc', r: 3.0, wind: 1.25 }] },
 };
 /* who goes about together, and from which depth on: below ground, and among the trees */
@@ -44,7 +44,7 @@ const MOVE = {
   },
   /* it hangs in the air and goes where the draught goes; before it spits it takes a breath */
   drift(z, dt, t, go, k) { O.y = .26 + sin(t * 2.2 + z.id) * .09; O.roll = sin(t * 1.5 + z.id * 2) * .15; O.x = sin(t * 1.1 + z.id) * .10; O.lean = .06 + go * .12; if (k >= 0) { O.lean = -.34 * k; O.s = 1 + .18 * k; O.roll = sin(t * 40) * .04 * k; } else if (z.state === 'recover') { O.lean = .22; O.s = .97; } },
-  /* never in a straight line. The wings open wide before the four slips fly */
+  /* never in a straight line. The wings open wide before the five slips fly */
   flutter(z, dt, t, go, k) { const w = k >= 0 ? 1 - Math.min(1, k * 4) : 1; O.x = sin(t * 2.3 + z.id * 2) * .26 * w; O.y = .24 + (sin(t * 3.1 + z.id) * .13 + sin(t * 7.3 + z.id) * .05) * w + (k > 0 ? .20 * Math.min(1, k * 3) : 0); O.roll = cos(t * 2.3 + z.id * 2) * -.24 * w; O.lean = .16 * go; if (k >= 0) { O.lean = -.50 * Math.min(1, k * 2.5) + (k > .9 ? .35 : 0); O.s = 1 + .14 * k; } },
   /* from one foot to the other, and before it rings it swings */
   waddle(z, dt, t, go, k) { O.roll = sin(z.ph * .9) * .17 * go; O.y = abs(sin(z.ph * .9)) * .03 * go; O.stride = go * .45; if (k >= 0) { O.roll = sin(k * k * 24) * (.10 + .24 * k); O.lean = -.10 * k; O.y = .04 * k; } else if (z.state === 'recover') O.roll = sin(t * 16) * .10 * Math.max(0, 1 - (z.rest || 0) * 1.2); },
