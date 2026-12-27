@@ -606,7 +606,7 @@ addEventListener('keydown', e => {
   if (k.startsWith('arrow') || k === ' ') e.preventDefault();
   keys.add(k);
   if (e.repeat) return;
-  if (k === 'x' && !paused) armory.next(1); if (k === 'e') { labor.tap(); useNow(); } if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === ' ' || k === 'f') hopUp(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
+  if (k === 'y' && !paused && !people.cur && !build.on) net.joinNow(); if (k === 'x' && !paused) armory.next(1); if (k === 'e') { labor.tap(); useNow(); } if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === ' ' || k === 'f') hopUp(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
   if (+k > 0 && !paused) { if ($('emotes').classList.contains('on') && EM[k - 1]) { act(EM[k - 1]); stopGestures(); } else if (mode === 'cave' && k < 5) fight.use(k - 1); else ui.key(+k); }
   { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is on the headland, along the coast road from the harbour. Build there.'); }
 });

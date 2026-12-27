@@ -37,7 +37,7 @@ kbd{display:inline-block;font:800 14px/24px var(--zen);min-width:26px;padding:0 
 
 /* top left: the day, the clock, the weather, the purse. Health only when it matters */
 @keyframes hop{0%,100%{transform:none}25%{transform:translateY(-9px) rotate(-7deg)}55%{transform:translateY(-3px) rotate(6deg)}80%{transform:translateY(-6px)}}#tools .hop{animation:hop .5s ease 2}
-#tl,#right>*,#dock,#goal{transition:opacity .5s ease}.calm #dock{opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}.calm #tl{opacity:.0}.calm:not(.newcomer) #quest{opacity:0}.calm.newcomer #quest{opacity:.8}.calm #qd{max-height:0!important;opacity:0!important}#mini{transform-origin:100% 0}.calm #mini{opacity:.6;transform:scale(.54);transition:opacity .9s ease,transform .9s cubic-bezier(.3,0,.2,1)}.calm #mini:hover{opacity:1;transform:none}#use{transition:opacity .35s ease}#use.quiet{opacity:0;pointer-events:none}.calm #goal{opacity:.55}
+#tl,#right>*,#dock,#goal{transition:opacity .5s ease}.calm #dock{opacity:0;transform:translateY(14px);transition:opacity .9s ease,transform .9s ease}#tl>*{transition:opacity .5s ease}.calm #tl>:not(#join.live){opacity:0}.calm:not(.newcomer) #quest{opacity:0}.calm.newcomer #quest{opacity:.8}.calm #qd{max-height:0!important;opacity:0!important}#mini{transform-origin:100% 0}.calm #mini{opacity:.6;transform:scale(.54);transition:opacity .9s ease,transform .9s cubic-bezier(.3,0,.2,1)}.calm #mini:hover{opacity:1;transform:none}#use{transition:opacity .35s ease}#use.quiet{opacity:0;pointer-events:none}.calm #goal{opacity:.55}
 #tl{left:calc(var(--edge) + var(--l));top:calc(var(--edge) + var(--t));display:grid;gap:8px;justify-items:start;transition:opacity .18s}
 #when{display:grid;grid-template-columns:auto auto;gap:0 9px;align-items:center;padding:0 6px 0 2px;min-height:34px}
 #when>div{display:flex;align-items:center;gap:8px}
@@ -48,6 +48,8 @@ kbd{display:inline-block;font:800 14px/24px var(--zen);min-width:26px;padding:0 
 #hpbar{position:relative;width:150px;height:12px;background:var(--well);border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px rgba(219,165,78,.5)}
 #hpfill{height:100%;border-radius:7px;background:linear-gradient(#f0745c,#d8442f);width:100%;transition:width .16s}#hpghost{position:absolute;inset:0;background:#ffdfae;border-radius:7px;transition:width .5s .2s}#hpfill{position:relative}
 #lvl{font-weight:800;color:var(--gold)}#xp{width:44px;height:6px;border-radius:3px;background:var(--well);overflow:hidden}#xp i{display:block;height:100%;background:var(--gold)}
+#join{display:none;align-items:center;gap:9px;padding:1px 4px 1px 2px;text-align:left;cursor:pointer;color:var(--cream);background:none}#join.on{display:flex}#join .ic{width:28px;height:28px;margin:0;flex:none}#join b{display:block;font:900 16px/1.15 var(--zen)}#join small{display:block;font:600 14px/1.2 var(--zen);color:var(--dim)}#join:hover{filter:brightness(1.15)}#join.live{border-image:var(--f-red) 18 fill/12px}#join.live small{color:#ffe3c0}.early #join.live{visibility:visible}.fight #join:not(.live){display:none}
+.steps{margin:6px 0 12px;padding-left:24px;line-height:1.45}.steps li{margin:5px 0}#who .two{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 6px}#linkline{user-select:all;overflow-wrap:anywhere}#linkline:empty{display:none}
 body:not(.hurt):not(.fight) #vit,body:not(.fight) #lvl,body:not(.fight) #xp,.inside #vit{display:none}
 
 /* top right: the small map, and one thing to do */
@@ -333,7 +335,7 @@ details{border-top:1.5px solid var(--rule)}details:first-of-type{border-top:0}su
 <canvas id="c"></canvas><div id="bubs"></div><div id="inb"></div><div id="dot"></div><div id="meter"></div>
 <div id="goal"><i></i><u></u><b></b></div><div id="pip"></div>
 <div id="tl" class="hud"><div id="when" class="chip"><span id="day"></span><div><span id="clock">08:00</span><span id="dayn">Day 1</span></div><i class="ic" id="coinI"></i><div><span id="coins">0</span></div></div>
-<div id="vit" class="chip"><i class="ic" id="hpI"></i><div id="hpbar"><div id="hpghost"></div><div id="hpfill"></div></div><span id="lvl"></span><span id="xp"><i></i></span></div></div>
+<div id="vit" class="chip"><i class="ic" id="hpI"></i><div id="hpbar"><div id="hpghost"></div><div id="hpfill"></div></div><span id="lvl"></span><span id="xp"><i></i></span></div><button id="join" class="chip" aria-label="Join friend"><i class="ic"></i><span><b>Join friend</b><small>Connecting</small></span><kbd class="desk">Y</kbd></button></div>
 <div id="pals"></div><div id="log" role="log" aria-live="polite"></div><form id="chat" class="chip"><input maxlength="120" aria-label="Say something" placeholder="Say something" autocomplete="off"><button>Say</button></form><button id="say" aria-label="Talk to friends"></button>
 <div id="right" class="hud"><div id="mini" role="button" aria-label="Map"><canvas id="miniC" width="400" height="400"></canvas></div><div id="place"></div><div id="quest" class="chip" role="button" tabindex="0"><div id="qi"></div><h4 id="qt"></h4><div id="qd"></div><button id="qskip">Skip the introduction</button></div></div>
 <div id="nums"></div><div id="foe"><div></div><div><i></i><b></b></div></div>
