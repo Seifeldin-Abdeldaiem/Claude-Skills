@@ -99,6 +99,10 @@ export function surf(mode, o = {}) {
 #ifdef USE_INSTANCING
  { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); transformed.y*=mix(.40,1.,smoothstep(.7,1.9,nr)); }
 #endif
+` : ''} ${mode === 'leaf' && o.nocut && !o.whole ? `
+#ifdef USE_INSTANCING
+ /* a clump of tall grass right at the lens ducks away, or one plume of it fills half the picture */ transformed*=smoothstep(1.3,2.7,distance((modelMatrix*vec4(io,1.)).xz,uCamP.xz));
+#endif
 ` : ''} ${leaf && !o.still ? `{ float k=aux.z*mix(1.,uWind,.8); float g=gust(io.xz+position.xz); vec2 ph=(io.xz+position.xz)*.8; vec2 bo=k*vec2(sin(uTime*1.7+ph.x)*(.05+.03*g)+g*.24+sin(uTime*8.+ph.x*5.)*.035*g,cos(uTime*1.4+ph.y)*.05+g*.10); /* a blade bends, it does not grow */ float bl=length(bo),bh=max(position.y,.02); bo*=bh/(bh+bl*.8); transformed.xz+=bo; transformed.y+=k*(sin(uTime*3.1+ph.x*3.)*.015-g*.05)*min(1.,bh)-min(bh*.5,dot(bo,bo)/(bh*2.+.1)); vColor.rgb*=1.+${mode === 'grass' ? '.55*min(k,.8)' : '.10'}*g;
         #ifdef USE_INSTANCING
           vec3 wq=(instanceMatrix*vec4(transformed,1.)).xyz; /* a single plant leans as one piece from its root, a patch of grass blade by blade */ vec2 rt=${mode === 'grass' ? 'wq.xz' : 'mix(wq.xz,io.xz,.88)'},hd=rt-uHero.xz; float pr=smoothstep(1.15,.2,length(hd))*smoothstep(1.4,.6,wq.y-uHero.y+.4)*min(1.,k*2.5); if(pr>.002) transformed+=(vec3(normalize(hd+.001)*.42,-.30).xzy*pr)*mat3(instanceMatrix)/dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz);
