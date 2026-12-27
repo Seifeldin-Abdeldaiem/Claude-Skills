@@ -71,6 +71,7 @@ import { initCookbook } from './cookbook.js';
 import { initFirst } from './first.js';
 import { initTitle } from './title.js';
 import { initPad } from './pad.js';
+import { work, rush } from './ahead.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -728,6 +729,8 @@ function stepInside(dt, ix, iz) {
   current = paused || inner.decor.on ? null : interaction(); ui.update(dt, current, 0); first.update(dt);
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
+/* what will be needed further along the way is made ahead: behind the title, while you stand and look or read, and in thin slices on the walk */
+let calm = 0; function prepare(dt) { calm = started && !paused && (player.go > .05 || people.cur || mode === 'cave') ? 0 : calm + dt; work(started ? 2 : 8, player.x, player.z, !started ? (calmN ^= 1) : calm > 1.2); } let calmN = 0;
 const sole = (x, z) => { if (mode === 'cave') return 0; const y = world.groundY(x, z); return y < player.y - .30 ? player.y : y; };
 function step(dt) {
   const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
@@ -782,7 +785,7 @@ function step(dt) {
   if (mode === 'cave') people.voices(dt, player, !paused);
   tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt); lairs.update(paused ? 0 : dt); if (mode !== 'inside') cookbook.update(paused ? 0 : dt);
   eerie.update(paused ? 0 : dt, !paused && !build.on && !rest);
-  evening.update(paused ? 0 : dt, clock, !paused && !build.on); if (!started) shops.ready(); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
+  evening.update(paused ? 0 : dt, clock, !paused && !build.on); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
   if (mode === 'surface') { dogs.friends(net.live()); dogs.tick(dt); dogs.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); }
   if (mode === 'cave') vault.update(paused ? 0 : dt); eggs.update(dt, clock, paused); motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
   if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); armory.update(paused ? 0 : dt); odd.update(paused ? 0 : dt, clock, paused);
@@ -802,7 +805,7 @@ function step(dt) {
   const g2 = camGoal(dt), scene = people.cur || rest || build.on || eggs.show || fest.on || homely.show; view.tie = scene ? 0 : Math.min(1, view.tie + dt / .9); const pull = scene ? 3.4 : 3.4 + view.tie ** 2 * 40, kk = view.tie >= 1 ? 1 : 1 - Math.exp(-dt * pull); camPos.lerp(g2, kk); camAt.lerp(look, kk);
   nudge.update(dt); litter.update(dt); shake = Math.max(0, shake - dt * 1.4); hurtK = Math.max(0, hurtK - dt * 3.5);
   camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.position.x += nudge.x; camera.position.y += nudge.y; camera.position.z += nudge.z; camera.lookAt(camAt); camera.updateMatrixWorld();
-  soundscape(paused ? 0 : dt); net.tick(dt, clock);
+  soundscape(paused ? 0 : dt); net.tick(dt, clock); prepare(real);
   drawSpirits();
 
   current = paused || build.on || people.cur ? null : interaction() || (mode === 'surface' ? people.cat(player) : null);
@@ -831,12 +834,12 @@ function draw() {
 /* the small number in the corner, for whoever wants it */
 let mEl = null, mAt = 0; function meter(raw) { if (!S.meter) { if (mEl) mEl.hidden = true; return; } if (!mEl) { mEl = document.createElement('div'); mEl.id = 'rate'; document.body.append(mEl); } mEl.hidden = false; if ((mAt += raw) < .5 && raw) return; mAt = 0; mEl.textContent = `${Math.round(pace.fps) || '…'} a second · slowest ${pace.slowest} ms · ${pace.level.n}`; }
 function loop(now) {
-  pace.rest = paused && started;
+  pace.rest = paused && started; pace.still = paused || !(player.go > .05);
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);
-  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw); meter(raw);
+  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw, pace.beat)); draw(); pace.tick(raw); meter(raw);
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
-hud(); step(.016); gfx.warm(world.scene, world.detail); people.face('haru'); draw(); document.body.classList.add('ready');
+hud(); step(.016); rush(700, W.SPAWN.x, W.SPAWN.z); gfx.warm(world.scene, world.detail); people.face('haru'); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && world.open(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 else if (homely.at.on && !S.landAt) { homely.stand(2.2); snapCamera(); }

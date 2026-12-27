@@ -7,6 +7,7 @@ import { D } from './decals.js';
 import { ic } from './icons.js';
 import { KINDS, kindOf, eggGeo, shellGeo, nestGeo, flameGeo, petGeo } from './critters.js';
 import { hyp } from './mb.js';
+import { ahead } from './ahead.js';
 import { Pen, PAL, tone } from './brush.js';
 
 export const HEARTH = { x: -10, z: 15.5 }, WARM = 45;
@@ -72,12 +73,13 @@ export function initEggs(G) {
   function dig() { const [x, z] = E().dig, y = world.groundY(x, z), n = ++E().digs, c = Math.round((30 + Math.random() * 40 + Math.min(60, n * 3)) * (perk('coral') ? 1.5 : 1) * (1 + G.trades.lv('hunt') * .1)); E().dig = null; digT = 70 + Math.random() * 50; mound.visible = false; sfx.dig(); setTimeout(() => sfx.chest(), 260); decals.play(D.puff, x, y + .3, z, 1.3, 0x9a7a50, .7); sparks.burst(x, y + .5, z, 0xffd060, 50, 5, 1, .24, 5); S.coins += c; toast(`${ic('coin')} +${c} buried coins`); const it = ['ember', 'herb', 'rice', 'fish'][Math.random() * 4 | 0]; G.give(it, 1 + (Math.random() * 3 | 0)); G.trades.did('hunt', 3); if (pet) { pet.hop = 1.2; sfx.pet(pet.k.v); } G.save(); G.hud(); }
 
   const perk = id => E().out === id && !!E().pals[id];
+  const heap = () => { if (!mound) { mound = mk(clods(), world.scene); mound.visible = false; } }; ahead(heap, 0, 18);
   function update(dt, clock, paused) {
     const surface = G.mode === 'surface'; if (show) scene(dt, clock);
     if (surface) {
       const f = E().fire; flame.rotation.y = clock * .4; const q = 1 + Math.sin(clock * 11) * .06 + Math.sin(clock * 17) * .04; flame.scale.set(1, q, 1); const d = hyp(player.x - HEARTH.x, player.z - HEARTH.z); if (d < 34 && Math.random() < dt * 26) { const a = Math.random() * 6.283; sparks.burst(HEARTH.x + Math.cos(a) * .6, base + 1.0, HEARTH.z + Math.sin(a) * .6, Math.random() < .3 ? 0x8fe4ff : 0x1f7dff, 1, .35, .8, .55, -2.6); }
       if (!show) { hot.visible = !!f; if (f) { const r = left(); setHot(f.k, r > 0 ? r < WARM * .33 ? 1 : 0 : 2); const w = r > 0 ? (Math.sin(clock * .9) > .86 ? .07 : 0) : .10; hot.position.set(HEARTH.x, base + .92, HEARTH.z); hot.rotation.set(Math.sin(clock * 21) * w, clock * .1, Math.cos(clock * 17) * w); if (r <= 0) { if (d < 26) decals.hold(D.mark, HEARTH.x, base + .16, HEARTH.z, 2.3, 0x9ff0ff, .5, 0, 0, .8); if (!f.told) { f.told = 1; toast(`${ic('egg')} The ${kindOf(f.k).egg} is ready to hatch`); if (d < 30) audio.from(HEARTH.x, HEARTH.z, () => sfx.crack()); } } } }
-      if (!paused) { if (!E().dig) { if ((digT -= dt) < 0) { digT = 9; bury(); } } else { const [x, z] = E().dig, r = hyp(player.x - x, player.z - z), y = world.groundY(x, z); mound ??= mk(clods(), world.scene); mound.visible = r < 40; if (mound.position.x !== x || mound.position.z !== z) { mound.position.set(x, y, z); mound.quaternion.setFromUnitVectors(UP, new THREE.Vector3(world.groundY(x - .5, z) - world.groundY(x + .5, z), 1, world.groundY(x, z - .5) - world.groundY(x, z + .5)).normalize()); } if (r < 22 && Math.random() < dt * 4) sparks.burst(x + (Math.random() - .5) * .6, y + .3, z + (Math.random() - .5) * .6, 0xffe08a, 1, .3, 1.2, .24, -.8); } }
+      if (!paused) { if (!E().dig) { if ((digT -= dt) < 0) { digT = 9; bury(); } } else { const [x, z] = E().dig, r = hyp(player.x - x, player.z - z), y = world.groundY(x, z); heap(); mound.visible = r < 40; if (mound.position.x !== x || mound.position.z !== z) { mound.position.set(x, y, z); mound.quaternion.setFromUnitVectors(UP, new THREE.Vector3(world.groundY(x - .5, z) - world.groundY(x + .5, z), 1, world.groundY(x, z - .5) - world.groundY(x, z + .5)).normalize()); } if (r < 22 && Math.random() < dt * 4) sparks.burst(x + (Math.random() - .5) * .6, y + .3, z + (Math.random() - .5) * .6, 0xffe08a, 1, .3, 1.2, .24, -.8); } }
     }
     for (const w of wild) { if (w.cave !== (G.mode === 'cave')) continue; const d = hyp(w.x - player.x, w.z - player.z), seen = w.cave || d < 58; if (w.g.visible !== seen) w.g.visible = seen; if (d > 34) continue; w.t += dt; const j = Math.max(0, Math.sin(w.t * 1.1) - .82) * 5; w.e.rotation.set(Math.sin(w.t * 26) * .07 * j, w.t * .15, Math.cos(w.t * 23) * .07 * j); if (d < 22) { decals.hold(D.ring, w.x, w.y + .10, w.z, 1.25, w.k.c, .22 + (w.t * .4 % 1) * .6, 0, 0, .8); if (Math.random() < dt * 5) sparks.burst(w.x + (Math.random() - .5) * .9, w.y + .3 + Math.random() * .6, w.z + (Math.random() - .5) * .9, w.k.c, 1, .3, 1.4, .24, -.9); } }
     if (!pet && E().out) follow(); if (!pet) return; if (G.mode === 'inside') { pet.crowd.m.visible = false; return; }

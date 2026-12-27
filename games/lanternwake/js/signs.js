@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { L } from './mb.js';
 import { Pen, PAL, HUE, pair, mixp, tone, nz, rng, tuft, min, max, sin, cos } from './craft.js';
 import { surf } from './gfx.js';
+import { ahead } from './ahead.js';
 
 const hyp = Math.hypot, STEP = 2;
 /* gates of the city: the streets between them are one square */
@@ -82,7 +83,7 @@ export function initSigns(scene, list, hAt) {
     const g = new THREE.BufferGeometry(), v = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(v * 3).fill(1), 3)); g.setAttribute('aux', new THREE.Float32BufferAttribute(new Float32Array(v * 4).map((_, i) => i % 4 === 3 ? 1 : i % 4 === 0 ? L.plain : 0), 4)); g.setIndex(I);
     const o = new THREE.Group(), a = new THREE.Mesh(m.geo(), wood), b = new THREE.Mesh(g, face); a.castShadow = a.receiveShadow = b.receiveShadow = true; o.add(a, b); o.position.set(s.x, hAt(s.x, s.z), s.z); o.updateMatrixWorld(true); for (const q of [o, a, b]) q.matrixAutoUpdate = false; return o;
   }
-  const made = new Map();
+  const made = new Map(); for (const s of list) ahead(() => { if (!made.has(s)) made.set(s, build(s)); }, s.x, s.z); ahead(() => { if (!drawn) { drawn = 1; paint(); } });
   /* called now and then: at most one new post is built each time */
   function tick(x, z) { let one = false; for (const s of list) { const d = hyp(s.x - x, s.z - z), on = d < 62; let o = made.get(s); if (on && !o && !one) { one = true; if (!drawn) { drawn = 1; paint(); } made.set(s, o = build(s)); } if (!o) continue; if (on && !o.parent) scene.add(o); else if (!on && o.parent) o.removeFromParent(); } }
   /* the first one is carved before anybody sets out, so that no step on the road has to wait for it */ if (list[0]) { const o = build(list[0]); made.set(list[0], o); scene.add(o); }

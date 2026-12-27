@@ -193,17 +193,22 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     const FU = { ...airU, tB: { value: null }, tF: { value: null }, uR: { value: new THREE.Vector2() }, uDof: { value: 0 }, uNear: { value: 0 }, uTilt: { value: 0 }, uF: { value: 30 }, uTime: U.uTime, uSat: { value: 1 }, uHurt: { value: 0 }, uN: { value: Q.dof }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: new THREE.Vector4() } }; P.final = last(false); P.soft = last(true);
     this.pr = 1;
   }
-  /* Shadows. Things that stand still are drawn into a picture of their own, only when the square around the player moves on. Every other frame
-     that picture is copied and whoever walks about is drawn on top. Depth is compared by the graphics chip, so each surface needs four reads, not sixteen. */
+  /* Shadows. Things that stand still are drawn into a picture of their own, only when the square around the player moves on. That is as much work as
+     the whole view, and on a walk or a turn of the head it came three times a second, all in one frame. So the next picture grows beside the one in use, a slice
+     in every frame, and the two change places when it is done. Every other frame the finished picture is copied and whoever walks about is drawn on top. Depth is compared by the graphics chip, so each surface needs four reads, not sixteen. */
   slim() {
     const r = this.r, m = r.shadowMap, was = m.render, clear = r.clear, target = n => { const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return new THREE.WebGLRenderTarget(n, n, { depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); };
-    const kept = target(Q.shadow), live = target(Q.shadow), gl = r.getContext(); let ready = false;
+    let kept = target(Q.shadow), spare = target(Q.shadow), ready = false, grow = null; const live = target(Q.shadow), gl = r.getContext(), root = new THREE.Group(), leave = () => {};
     const copy = () => { const fb = t => r.properties.get(t).__webglFramebuffer; r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(kept)); gl.blitFramebuffer(0, 0, Q.shadow, Q.shadow, 0, 0, Q.shadow, Q.shadow, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); };
     m.render = (lights, scene, cam) => {
-      if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod; if (!sh) { m.needsUpdate = false; return; }
-      if (!L?.refill) { if (!sh.map) { sh.map = target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
-      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } if (!on && (ready || !L.stale)) return; /* what stands still waits for the next shadow frame, so that it never falls together with the mirror */
-      if (L.stale || !ready) { L.refill(); sh.map = kept; m.needsUpdate = true; was.call(m, lights, L.shade, cam); ready = true; }
+      if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod?.refill && lights[0] !== this.lod.moon ? null : this.lod; /* a room has a lamp of its own: nothing of the town may fall into it */ if (!sh) { m.needsUpdate = false; return; }
+      if (!L?.refill) { if (!sh.map) { sh.map = !L && sh.mapSize.x === Q.shadow ? live : target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
+      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } const now = !ready || L.hurry || this.cut && L.stale; /* after a cut to another place nothing may still be old */ if (!on && !now && (this.mirrored || !L.stale && !grow)) return; /* a frame that has just drawn the mirror has done enough */
+      const slice = (what, first) => { sh.map = spare; m.needsUpdate = true; r.clear = first ? clear : leave; root.children = what; was.call(m, lights, root, cam); r.clear = clear; };
+      let done = false; if (now) { grow = null; L.refill(); L.aim(); slice(L.shade.children, true); done = true; }
+      else if (!this.mirrored) { if (L.stale && !grow) grow = { list: L.refill(), k: 0 };
+        if (grow) { const back = L.aim(), l = grow.list; let what = l[grow.k], n = 1; /* the view turns away quickly: two at a time */ if (L.behind() > 11 && l[grow.k + 1]) { what = what.concat(l[grow.k + 1]); n = 2; } slice(what, !grow.k); if ((grow.k += n) >= l.length) { grow = null; done = true; } else { back(); sh.updateMatrices(lights[0]); } } }
+      if (done) { ready = true; [kept, spare] = [spare, kept]; } else if (!on) { sh.map = live; return; }
       sh.map = live; m.needsUpdate = true; r.clear = copy; L.light(); was.call(m, lights, scene, cam); L.back(); r.clear = clear;
     };
   }
@@ -241,9 +246,9 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     const cut = U.uCut.value; U.uCut.value = 0; water.visible = false; this.lod?.mirrorOn?.(r); this.lean = true; this.r.setRenderTarget(this.refl); this.r.render(scene, r); this.lean = false; this.lod?.mirrorOff?.(); water.visible = true; U.uCut.value = cut; water.uniforms.tR.value = this.refl.texture;
   }
   render(scene, focus, fx = {}) {
-    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
-    if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
-    c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); scene.matrixWorldAutoUpdate = true;
+    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; this.cut = all; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
+    if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { this.mirrored = true; const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
+    c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); this.mirrored = false; scene.matrixWorldAutoUpdate = true;
     P.aux.uniforms.uIVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); const F = P.final.uniforms, soft = F.uDof.value > .02 || F.uNear.value > .02 || F.uTilt.value > .02;
     P.aux.uniforms.tD.value = F.tD.value = this.main.depthTexture; const air = U.uLit.value > 0 || P.aux.uniforms.uLow.value > .01 || U.uEer.value.w > .002; if (air) { this.fs(P.aux, this.aux); P.blur.uniforms.tA.value = this.aux.texture; P.blur.uniforms.uR.value.set(this.aux.width, this.aux.height); this.fs(P.blur, this.aux2); this.clean = false; } else if (!this.clean) { const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.aux2); r.clear(); r.setClearColor(cc, ca); this.clean = true; }
     F.tC.value = this.main.texture; F.tX.value = this.aux2.texture; F.uFog.value.copy(fx.fog); F.uFogR.value.set(...fx.range); if (soft) { this.cmp ??= new THREE.WebGLRenderTarget(this.W, this.H, { type: THREE.HalfFloatType, depthBuffer: false }); this.fs(P.comp, this.cmp); F.tF.value = this.cmp.texture; }
