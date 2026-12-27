@@ -4,7 +4,7 @@
 import { PLAN } from './day.js';
 import { LAND } from './ground.js';
 export const SPOT = {
-  smithy: [20.2, -2.2], bench: [33, -2.2], tea: [-6.4, -1.8], cherry: [3, 1.4], stage: [-2.8, 7.4], square: [3.4, 13], temple: [-29.4, -16.4], bell: [-23, -20.4], pond: [-29.8, -9.4], dock: [1, 112], quay: [-9, 87.6], harbor: [2.6, 91], light: [40.6, 90.6], farm: [73, 20.6], hamlet: [66, -6.6], gate: [41.4, 1.4], hollow: [73, -68], grave: [70, -67.6], lake: [-65.6, 72], tree: [-70.6, 9], lookout: [16, -96.6], fire: [-30, 94.6], chimes: [14, 46.6], swing: [51.4, 19], falls: [-19, -60], land: [LAND.x + 12, LAND.z + 12.6], north: [1.4, -27], stairs: [1, -56],
+  smithy: [20.2, -2.2], bench: [33, -2.2], tea: [-6.4, -1.8], cherry: [3, 1.4], stage: [-2.8, 7.4], square: [3.4, 13], temple: [-29.4, -16.4], bell: [-23, -20.4], pond: [-29.8, -9.4], dock: [1, 112], quay: [-9, 87.6], harbor: [2.6, 91], light: [40.6, 90.6], farm: [73, 20.6], hamlet: [66, -6.6], gate: [41.4, 1.4], hollow: [73, -68], grave: [70, -67.6], lake: [-65.6, 72], tree: [-70.6, 9], lookout: [16, -96.6], fire: [-30, 94.6], chimes: [14, 46.6], swing: [51.4, 19], falls: [-19, -60], land: [LAND.x - 3.8, LAND.z + 12.4], north: [1.4, -27], stairs: [1, -56],
 };
 export const FOLK = {
   haru: { n: 'Haru', job: 'Smith', col: 0xff8a50, look: ['tanuki', { robe: 0x8a3f2a, pat: 'stripe', sash: 0x2c2a34, cord: 0xe0933a, trim: 0xe8c79a, apron: 0x5a4034, hold: 'hammer', hat: 'goggles', brow: 0x3c2c24, scarf: 0xe0933a, noBow: true }], love: 'ember', like: ['stone', 'wood'], serve: ['smith', 'Show me what you can sharpen'],
