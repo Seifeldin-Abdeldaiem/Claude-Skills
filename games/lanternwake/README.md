@@ -62,6 +62,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 ## Your house
 
+- Your land is a headland in the harbour bay (`LAND` in `ground.js`), reached by a lane off the coast road. What was the land in earlier versions is a meadow (`MEADOW`). Things on the land are stored relative to it.
 - A new world starts on your land beside a small cottage with a mat and a chest. The house grows in six stages: small cottage, side room, porch, pantry, guest room, tower lamp. `homes.js` holds what each stage needs, its footprint and what it opens. Bring wood, stone and coins to the board next to it, do one other thing (meet neighbours, open the restaurant, earn stars, friendship, shrines), then sleep: the neighbours build it by morning.
 - Stages: a parcel in the chest each morning; breakfast that helps all day; evening visitors on the porch and cushions for the dogs; a pantry that sends food to the restaurant and a garden that gives more; a guest; a lamp that can be seen from anywhere.
 - The house is an item on the land (`home0` to `home5`), its room is `S.rooms[999999]`, the rest is `S.home`. `mendHome` gives older worlds a small cottage on free squares. It cannot be let or sold. Furniture stays where it was when the room grows.

@@ -72,11 +72,11 @@ export function openTown(K, bridge) {
 const WEEDS = [
   /* lamps, posts and stones that stood in the lens where people stop: by the rice, the swing, the cottage, the long beach, the steps */
   [68.8, 22.2, .4, /^toro/], [51.4, 16.9, .4, /^andon/], [54.4, 15.9, .4, /^fern/], [53.6, 18.5, .4, /^fern/], [51.1, 15.1, .4, /^fern/], [104.6, -146.2, .5, /^face0/],
-  /* before the pagoda one sees the gate and the way up to it, not a hedge; on the square nothing green right by the lens */ [-29.6, -4.6, .9, /^(bush|redbush|azalea)/], [-32.2, -5.6, .4, /^bush/], [-33.7, -8.2, .4, /^bush/], [-28, -6.6, .4, /^bush/], [-27.9, -3.9, .4, /^barrel/], [13.2, 9.2, .8, /^(fern|bush|flower)/], [13.9, 11.8, .4, /^azalea/], [28.1, 93.7, .4, /^bush/], [111.3, -48.1, .4, /^lamp/], [104.1, -41.6, .4, /^lamp/], [69.6, 91.5, .4, /^ropepost/], [71.9, 91.1, .5, /^flower2/], [106.1, -159.6, .5, /^ledges/], [-31, -13, 8, /^redbush/],
-  [-124.6, -108.2, 4, /^rope/], [13.5, 152.5, .3, /^ropepost/], [12.4, 152.1, 1.4, /^rope0/], [11.3, 151.7, .3, /^ropepost/], [10.1, 151.9, .6, /^fern0/], [10.1, 151.7, 1.4, /^rope0/], [71.6, 91.8, .3, /^ropepost/], [70.6, 91.6, 1.3, /^rope0/], [74.3, 92.3, .4, /^ropepost/], [109.6, -41, 2.6, /^toro/],
-  [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
+  /* before the pagoda one sees the gate and the way up to it, not a hedge; on the square nothing green right by the lens */ [-29.6, -4.6, .9, /^(bush|redbush|azalea)/], [-32.2, -5.6, .4, /^bush/], [-33.7, -8.2, .4, /^bush/], [-28, -6.6, .4, /^bush/], [-27.9, -3.9, .4, /^barrel/], [13.2, 9.2, .8, /^(fern|bush|flower)/], [13.9, 11.8, .4, /^azalea/], [28.1, 93.7, .4, /^bush/], [111.3, -48.1, .4, /^lamp/], [104.1, -41.6, .4, /^lamp/], [106.1, -159.6, .5, /^ledges/], [-31, -13, 8, /^redbush/],
+  [-124.6, -108.2, 4, /^rope/], [13.5, 152.5, .3, /^ropepost/], [12.4, 152.1, 1.4, /^rope0/], [11.3, 151.7, .3, /^ropepost/], [10.1, 151.9, .6, /^fern0/], [10.1, 151.7, 1.4, /^rope0/], [109.6, -41, 2.6, /^toro/],
+  [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
   /* lanterns and posts right before the thing one came to see: the lighthouse, the square, the pagoda, the Maple Shrine, the rice */ [31.9, 94.5, .3, /^toro/], [33.47, 94.28, .3, /^toro/], [11.8, 4.9, .3, /^lamp/], [4.4, 6.6, .3, /^para/], [-25.95, -2.38, .3, /^lamp/], [-80.83, 66.88, .3, /^toro/], [70.0, 21.4, .3, /^lamp/], [205.6, 93.2, .3, /^lamp/], [19.45, -17.61, .3, /^andon/],
-  [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/], [-207.6, 83.5, .5, /^toro/],
+  [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/], [-207.6, 83.5, .5, /^toro/],
   /* one thing to look at and air round it: two lanterns too many by the bath, one under the signpost of the giants, posts and rope behind whoever walks out of the bamboo, a lantern hung before the crown of the old cherry */
   [-44.76, -63.56, .3, /^toro/], [-55.4, -50.9, .3, /^andon/], [-138.17, -103.54, .3, /^toro/], [-61.37, -98.09, .3, /^rope/], [-60.57, -99.7, .3, /^rope/], [-63.52, -95.62, .3, /^rope0/], [8.4, 8.13, .3, /^lant/],
 ];
@@ -107,7 +107,7 @@ export function weed(K) {
 }
 const THERE = [
   /* turf and low bushes hang over the edge of the cutting by the copper smith */ ['redbush0', 103.4, -146.5, .8, 1], ['fern1', 102.4, -146.6, .8, 2], ['redbush1', 104.7, -146.3, .75, 4], ['fern1', 105.4, -146.2, .9, 3], ['redbush0', 105.8, -145.7, .65, 5], ['fern1', 104.1, -145.9, .7, 0],
-  ['skiff', 80.6, 99.7, .95, 2.2, 1.8], ['drift', 77.6, 98.7, .9, .4], ['shell', 76.6, 97.0, 1.2, 1], ['shell', 78.3, 96.6, 1, 4],
+  /* on the beach before your land */ ['skiff', 57.7, 131.6, .95, 1.2, 1.8], ['drift', 57.6, 103.4, .9, .4], ['shell', 58.4, 119.4, 1.2, 1], ['shell', 57.0, 128.8, 1, 4],
   ['snowman', 8.9, -183.5, 1, .9, .8], ['icelamp', 9.7, -184.5, .5, 0], ['brazier', 9.8, -189.8, .8, 0, .7], ['log', 10.3, -190.5, .6, .5],
   ['snowbank', 8.9, -183.5, .95, 1], ['snowbank', 9.8, -189.8, .8, 3], ['snowbank', 10.4, -190.7, .9, 5], ['icelamp', -16.4, -198.2, .5, 0], ['logs', -17.4, -199.4, .9, .5, 1.6],
   /* below the lighthouse, by the reed bridge, in the orchard, on the island, and on the dune under the beacon */
@@ -145,7 +145,6 @@ const MOVED = [
   [/^kv0/, 29.1, 81.2, 27.7, 81.2, 4.4, .6], /* the corner of its roof hung in to the picture of the lighthouse */
   [/^toro/, -54.6, -164.4, -49.7, -161.7, 1.2, .6], /* beside the pool, so that the white water falls free */
   [/^hv4/, 21.66, -13.99, 23.7, -13.4, 4.4, 1.6], /* a step back from the crossing: the whole house is seen */
-  [/^pots/, 48.9, -32.4, 48.7, -24.5, .3, .8], /* jars by the letter box */
   [/^pine/, 6.5, -179.3, 1.0, -176.5, .3, 1.0], /* beside the long stairs in the snow: its boughs hung before the moon */
   [/^pine/, -63.5, -164.8, -70.5, -163.0, .3, 1.0], /* by the Long White Fall: one bough hung in to the corner of the picture */
 ];

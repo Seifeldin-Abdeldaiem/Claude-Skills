@@ -2,6 +2,8 @@
    and a dozen quiet things that happen only to somebody who stops walking for a while. Nothing here says a word about itself. */
 import * as THREE from 'three';
 import { MB, L, C, rng, noise, smooth, clamp, hyp } from './mb.js';
+import { resown, SHORE_ROAD, PATHS } from './lands.js';
+import { HELD } from './held.js';
 import { U, surf } from './gfx.js';
 import { TONE, EYE } from './paint.js';
 import { HUE, PAL, skin, pole, tone, turn, slab, stone, jar } from './houses.js';
@@ -30,17 +32,18 @@ function paling(K, Z, P, side, lazy, red) {
 /* ---- one look over everything that has been planted ----
    Scatter gives a little of every colour everywhere, all of one size. A place has stands: mostly one kind, one old tree that shades the rest, a few of its
    children, and then open grass. Whatever somebody can cut, sit under or remembers by name stays where it is. */
-const AWAY = [[/^nobori/, 169, 21, 5], [/^(oak|maple|gold|sakura|pine)/, 168, 28.5, 5.5], [/^toro/, 48.9, -26.9, 2], [/^(crag|redbush|heap|rock|cairn)/, 107.5, -140.5, 2.6], [/^bush/, -209.2, 125.1, 1], [/^bloom/, 194.5, 84.5, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^palm/, 106.6, 119.4, 5], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1], [/^(oak|fruit)/, 195.2, 91.0, 2.2], [/^(oak|fruit)/, 193.9, 87.6, 2.4], [/^crate/, 195.5, 88.3, 1.6], [/^(bush|redbush|azalea)/, -147.5, 58.4, 2.2]];
+const AWAY = [[/^nobori/, 169, 21, 5], [/^(oak|maple|gold|sakura|pine)/, 168, 28.5, 5.5], [/^(crag|redbush|heap|rock|cairn)/, 107.5, -140.5, 2.6], [/^bush/, -209.2, 125.1, 1], [/^bloom/, 194.5, 84.5, 5], [/^(oak|fruit)/, 199.7, 87.2, 1.4], [/^(oak|fruit)/, 203.8, 88, 1.4], [/^(rib|face|crag)/, 110.5, -187, 7], [/^(bush|azalea|redbush)/, 173.2, 51, 2.6], [/^flower2/, 144.2, 63.4, 3.6], [/^logs/, -151.1, 108.1, 1], [/^azalea/, -213.5, 121.9, 1], [/^(oak|fruit)/, 195.2, 91.0, 2.2], [/^(oak|fruit)/, 193.9, 87.6, 2.4], [/^crate/, 195.5, 88.3, 1.6], [/^(bush|redbush|azalea)/, -147.5, 58.4, 2.2]];
 const KIND = /^(oak|maple|gold|sakura|pine)(\d)$/, CELL = 27;
 export function compose(K) {
-  const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501), stands = new Map();
+  const { B, F, hAt, get, T, solid, own, idx, shapes, nodes, inTown, landAt, far, land, roads, free, roadDist, shape } = K, held = new Set(nodes.flatMap(n => n.handles)), Z = rng(5501, HELD.stands), stands = new Map();
   const cellAt = (i, j) => [(i + .15 + .7 * noise(i * 7.3 + 2, j * 3.1)) * CELL, (j + .15 + .7 * noise(i * 2.9, j * 8.7 + 6)) * CELL];
   const standOf = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); let b = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const [u, v] = cellAt(i + a, j + c), d = (u - x) ** 2 + (v - z) ** 2 + 160 * noise(x * .13 + a, z * .13 + c); if (d < bd) { bd = d; b = (i + a) + ',' + (j + c); } } return b; };
   for (const list of B.items.values()) for (const h of list) { const k = KIND.exec(h.name); if (!k) continue; const e = h.m.elements, x = e[12], z = e[14]; if (far(x, z) || land(x, z)) continue; const t = { h, k: k[1], x, z, s: hyp(hyp(e[4], e[6]), e[5]), q: noise(x * 5.3, z * 5.3), keep: held.has(h) }, id = standOf(x, z); (stands.get(id) || stands.set(id, []).get(id)).push(t); }
   const gone = new Set(), cells = (x, z, f) => { const a = Math.floor(x / 4), b = Math.floor(z / 4); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = shapes.get((a + i) * 1000 + b + j); if (l) f(l); } };
   const grow = (t, k) => { const e = t.h.m.elements; for (let i = 0; i < 11; i++) e[i] *= k; t.s *= k; const done = new Set(); cells(t.x, t.z, l => { for (const s of l) if (s.r && !done.has(s) && Math.abs(s.x - t.x) < .02 && Math.abs(s.z - t.z) < .02) { done.add(s); s.r *= k; } }); };
   const fell = (t, hard) => { if (t.h.fix && !hard) return; gone.add(t.h); cells(t.x, t.z, l => { for (let i = l.length - 1; i >= 0; i--) if (l[i].r && Math.abs(l[i].x - t.x) < .02 && Math.abs(l[i].z - t.z) < .02) l.splice(i, 1); }); let other = false; cells(t.x, t.z, l => { for (const s of l) if (hyp(s.x - t.x, s.z - t.z) < 1.2 + Math.max(s.hw, s.hd, s.r)) other = true; }); if (!other) for (const a of [-.45, .45]) for (const b of [-.45, .45]) if (!own[idx(t.x + a, t.z + b)]) solid[idx(t.x + a, t.z + b)] = 0; };
-  for (const l of stands.values()) {
+  let nth = 0; for (const [id, l] of stands) {
+    if (resown(...cellAt(...id.split(',').map(Number)))) Z.off(); else { Z.on(true); if (HELD.gaps[nth]) Z.to(HELD.gaps[nth]); nth++; }
     const votes = {}; for (const t of l) votes[t.k] = (votes[t.k] || 0) + 1 + .3 * t.q; const main = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0], town = inTown(l[0].x, l[0].z), g = landAt(l[0].x, l[0].z), wood = g === 'oldroot' || g === 'giants' || get(l[0].x, l[0].z) === T.forest;
     l.sort((a, b) => b.s * (.8 + b.q * .5) - a.s * (.8 + a.q * .5)); let n = 0; const most = town ? 99 : wood ? 20 : g === 'snow' ? 13 : 7, C = [];
     l.forEach((t, i) => {
@@ -51,6 +54,7 @@ export function compose(K) {
       const big = i === 0 && (l.length > 2 || Z() < .5) || n === 11, rank = Z(); let to = big ? 1.75 + Z() * .45 : rank < .28 ? 1.05 + Z() * .25 : .56 + Z() * .30; if (g === 'coast' || g === 'isles') to = Math.min(to, 1.5); if (g === 'snow' || t.k === 'pine') to *= 1.12; if (big && roadDist(t.x, t.z) < 4.4) to = 1.35; if (t.keep) to = clamp(to, .8, 1.4); if (!t.h.fix) grow(t, to / t.s); n++;
     });
   }
+  Z.on(true);
   /* the sea leaves its wood on open sand, not in a trunk; and nobody scares crows off a cliff */
   { const trunks = []; for (const l of B.items.values()) for (const h of l) if (/^(oak|maple|gold|sakura|pine|palm)\d+$/.test(h.name) && !gone.has(h)) trunks.push(h.m.elements);
     const cliff = (x, z) => { const y = hAt(x, z); for (let a = 0; a < 6.2; a += .4) for (const r of [3, 6, 9]) if (Math.abs(hAt(x + cos(a) * r, z + sin(a) * r) - y) > r * .6) return true; return false; };
@@ -74,11 +78,11 @@ export function compose(K) {
   const UNDER = { sakura: 'azalea', maple: 'redbush', gold: 'bush', oak: 'bush', pine: 'bush' }, mains = new Map([...stands].map(([id, l]) => [id, l.find(t => !gone.has(t.h))?.k])); let bushes = 0;
   for (const list of B.items.values()) for (const h of list) { const k = /^(bush|azalea|redbush)\d/.exec(h.name); if (!k || held.has(h)) continue; const e = h.m.elements, x = e[12], z = e[14]; if (land(x, z) || far(x, z) || inTown(x, z)) continue; const to = UNDER[mains.get(standOf(x, z))]; if (!to || to === k[1] || noise(x * 3.1, z * 3.7) > .80) continue; h.name = to + (Z() * F[to].length | 0); bushes++; }
   /* ---- fences of rope, where a road bends or somebody once feared for a child ---- posts as they were found, ropes that sag, and an end that nobody finished */
-  let runs = 0; const last = []; for (const r of roads) for (let i = 2; i < r.length - 3; i++) {
+  let runs = 0; const last = []; for (const r of roads) { Z.sync(); if (r === PATHS[SHORE_ROAD]) Z.off(); for (let i = 2; i < r.length - 3; i++) {
     const [x, z] = r[i], [px, pz] = r[i - 2], [nx, nz] = r[i + 2], ax = x - px, az = z - pz, bx = nx - x, bz = nz - z, la = hyp(ax, az) || 1, lb = hyp(bx, bz) || 1, turn = (ax * bz - az * bx) / la / lb; if (Math.abs(turn) < .16 || hyp(x, z) < 46 || land(x, z) || get(x, z) !== T.road || last.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < 900)) continue;
     const side = (turn > 0 ? 1 : -1) * (Z() < .7 ? 1 : -1), P = []; let d = 0, k = i, n = 4 + (Z() * 3 | 0), off = 2.3 + Z() * .5; while (P.length < n && k < r.length - 1) { const [u, v] = r[k], [u1, v1] = r[k + 1], l = hyp(u1 - u, v1 - v) || 1; if (d < l) { const f = d / l, o = side * (off + .5 * sin(P.length * 1.3 + x)), a = u + (u1 - u) * f + (v1 - v) / l * o, b = v + (v1 - v) * f - (u1 - u) / l * o; if (!free(a, b, 0) || roadDist(a, b) < 1.85 || hAt(a, b) < .5) break; P.push([a, b]); d += 1.5 + Z() * 1.2; } else { d -= l; k++; } }
     if (P.length < 3) continue; last.push([x, z]); runs++; paling(K, Z, P, side, Z() < .5, !/snow|copper|coast/.test(landAt(x, z)));
-  }
+  } }
   return { felled: gone.size, bushes, stands: stands.size, runs };
 }
 
@@ -90,7 +94,7 @@ export const HOMES = [
   [-53.4, 46.2, -51, 59, 0, 'oldmaple', 1, ['shoes', 'teaset']], /* an old couple: two cups, one chair pulled closer */
   [38, -54.5, 45, -42, 2, 'oldoak', -1, ['basket', 'ladder']], /* the picker, ladder still against the tree */
   [114, -54, 107, -42, 0, 'oldsakura', 1, ['ladder', 'basket', 'hay']], /* first fruit of the year, and the ladder left where it stood */
-  [117.6, 107.8, 110.6, 119.8, 1, 'oldgold', 1, ['rod', 'basket']], /* gone in the moment the light went on */
+  [113, 87.6, 111.4, 97, 1, 'oldgold', 1, ['rod', 'basket']], /* gone in the moment the light went on */
   [-92.6, 86.7, -89.1, 98.7, 2, 'oldmaple', 1, ['shoes', 'rod']], /* the reed cutter and a very small helper */
   [-140.2, 145.5, -133.2, 156, 1, 'oldsakura', -1, ['teaset', 'skiff']], /* a visitor is expected: the second cup is still upside down */
   [-7.1, 145.5, -14.1, 156, 1, null, 1, ['shoes', 'rod', 'skiff']], /* the only house on the first island; the boat is in, so everybody is home */
@@ -118,9 +122,13 @@ const COTS = [
 ];
 const WORN = new Set(), wk = (x, z) => Math.floor((x + 300) * 2) * 2000 + Math.floor((z + 300) * 2);
 export const worn = (x, z) => WORN.has(wk(x, z));
+/* where feet have worn a line L in to the grass, about w0 metres to either side */
+export function tread({ sa, sb, SN, H, get, T }, L, w0) {
+  for (let i = 0; i < L.length - 1; i++) for (let t = 0; t < 1; t += .06) { const a = L[i][0] + (L[i + 1][0] - L[i][0]) * t, b = L[i][1] + (L[i + 1][1] - L[i][1]) * t; for (let u = -1.5; u <= 1.5; u += .25) for (let v = -1.5; v <= 1.5; v += .25) { const X = a + u, Y = b + v, d = hyp(u, v) + (noise(X * 1.3, Y * 1.3) - .5) * .7, e = smooth(w0 + .45, w0 - .15, d); if (e < .05 || get(X, Y) !== T.grass) continue; const q = (Math.floor((Y + H) * 2) * SN + Math.floor((X + H) * 2)) * 4, n = 250 * e; if (sa[q + 3] >= n) continue; const g = sa[q] >= sa[q + 1] ? 0 : 1; sa[q] = sa[q + 1] = sa[q + 2] = 0; sb[q] = sb[q + 1] = sb[q + 2] = sb[q + 3] = 0; sa[q + g] = 250 - n; sa[q + 3] = n; if (e > .45) WORN.add(wk(X, Y)); } }
+}
 export function hearths(K) {
-  const { B, F, kind, house, place, light, lamp, hAt, idx, nodes, solid, own, shapes, shape, sa, sb, SN, H, roadDist, free, get, T, slope } = K, Z = rng(7703), held = new Set(nodes.flatMap(n => n.handles)), specs = COTS.map(([w, d, o], i) => { const h = house(720 + i, w, d, 1, o); kind('cot' + i, h.geo); return h; }), wood = surf('solid', { double: true }); for (const k of ['shoes', 'teaset', 'basket', 'ladder', 'rod', 'felt']) kind(k, prop(k), wood); let made = 0, moved = 0;
-  for (const [x_, z_, px, pz, k, tree, side_, with_] of HOMES) {
+  const { B, F, kind, house, place, light, lamp, hAt, idx, nodes, solid, own, shapes, shape, sa, sb, SN, H, roadDist, free, get, T, slope } = K, Z = rng(7703, HELD.hearths), held = new Set(nodes.flatMap(n => n.handles)), specs = COTS.map(([w, d, o], i) => { const h = house(720 + i, w, d, 1, o); kind('cot' + i, h.geo); return h; }), wood = surf('solid', { double: true }); for (const k of ['shoes', 'teaset', 'basket', 'ladder', 'rod', 'felt']) kind(k, prop(k), wood); let made = 0, moved = 0;
+  for (const [x_, z_, px, pz, k, tree, side_, with_] of HOMES) { Z.sync(); if (x_ === 113) Z.off();
     const far = x_ === -125.8 ? 1 : 0, net = x_ === 86.1 ? 1 : 0, side = net ? 1 : side_ /* the net mender lives a few steps further along the beach than the list says, the old tree behind the house: from both ends of the bay one sees all of it */, x = x_ - far * 5.2 - (x_ === 114 ? 2.4 : 0) + net * 5.7, z = z_ + far * 2.4 + net * 3.6; /* the small house under the giants stands on the brow, so that its window is seen from both roads. Moved here, not in the list: what grows is laid out by the list */
     const l = hyp(px - x, pz - z), fx = (px - x) / l, fz = (pz - z) / l, rx = fz, rz = -fx, ry = Math.atan2(fx, fz) - side * .22, at = (r, f) => [x + rx * r + fx * f, z + rz * r + fz * f], T0 = at(side * 6.4, 3.4);
     for (let i = nodes.length - 1; i >= 0; i--) { const n = nodes[i]; if (hyp(n.x - x, n.z - z) < 4.6 || hyp(n.x - T0[0], n.z - T0[1]) < 1.6) { n.handles.forEach(h => held.delete(h)); nodes.splice(i, 1); moved++; } }
@@ -141,7 +149,7 @@ export function hearths(K) {
     const w = specs[k].w / 2, front = specs[k].d / 2; with_.forEach(n => { const [r, f, t, s] = n === 'shoes' ? [side * .35, front - .55, 0, 1] : n === 'teaset' ? [-side * (w * .9), front + 1.2, .5, 1] : n === 'basket' ? [-side * (w * .62), front + .5, Z() * 6, 1] : n === 'rod' ? [-side * (w - .55), front - .35, 0, 1] : n === 'ladder' ? tree ? [side * 6.4 + (fx * .2), 4.25, 0, 1] : [side * (w - .3), front - .2, 0, 1] : n === 'skiff' ? [-side * (w + 1.9), .6, 1.2, .8] : [side * (w + 1.4), -.4, 1, 1], [a, b] = at(r, f); B.add(n, a, hAt(a, b) + (n === 'shoes' ? .28 : 0), b, s, ry + t); if (/skiff|hay/.test(n)) { shape(a, b, 0, 0, .9); solid[idx(a, b)] = 1; } else if (/tea|basket/.test(n)) shape(a, b, 0, 0, .35); });
   }
   /* a trodden way to the heron pool, and one on from the heron stones to a red gate with a small shrine behind it */
-  for (const [L, w0] of [[[[-197.5, 113.6], [-201.5, 117.6], [-205.2, 120.6], [-207.6, 123.8], [-209.4, 126.6]], .62], [[[-167.5, 161.7], [-171.5, 161.9], [-175.5, 162.4]], .8]]) for (let i = 0; i < L.length - 1; i++) for (let t = 0; t < 1; t += .06) { const a = L[i][0] + (L[i + 1][0] - L[i][0]) * t, b = L[i][1] + (L[i + 1][1] - L[i][1]) * t; for (let u = -1.5; u <= 1.5; u += .25) for (let v = -1.5; v <= 1.5; v += .25) { const X = a + u, Y = b + v, d = hyp(u, v) + (noise(X * 1.3, Y * 1.3) - .5) * .7, e = smooth(w0 + .45, w0 - .15, d); if (e < .05 || get(X, Y) !== T.grass) continue; const q = (Math.floor((Y + H) * 2) * SN + Math.floor((X + H) * 2)) * 4, n = 250 * e; if (sa[q + 3] >= n) continue; const g = sa[q] >= sa[q + 1] ? 0 : 1; sa[q] = sa[q + 1] = sa[q + 2] = 0; sb[q] = sb[q + 1] = sb[q + 2] = sb[q + 3] = 0; sa[q + g] = 250 - n; sa[q + 3] = n; if (e > .45) WORN.add(wk(X, Y)); } }
+  for (const [L, w0] of [[[[-197.5, 113.6], [-201.5, 117.6], [-205.2, 120.6], [-207.6, 123.8], [-209.4, 126.6]], .62], [[[-167.5, 161.7], [-171.5, 161.9], [-175.5, 162.4]], .8]]) tread(K, L, w0);
   B.add('torii', -171.6, hAt(-171.6, 161.9), 161.9, .8, PI / 2); for (const s of [-1, 1]) shape(-171.6, 161.9 + s * 1.7, 0, 0, .3); B.add('shrinelet', -176.6, hAt(-176.6, 162.5), 162.5, 1.5, PI / 2 + .1); shape(-176.6, 162.5, 0, 0, .8); lamp(-173.2, 164.4, hAt(-173.2, 164.4), 2.9);
   /* two open meadows where one's eye had nothing to rest on: a cloth laid out below the windmill, a lamp and hay on the green above the village */
   for (const [n, x, z, s, r] of [/* a hedge at the foot of the bank behind the orchard */ ['gold1', 224.2, 88.2, 1.1, 1], ['sakura0', 224.6, 99.5, 1.15, 2], ['gold0', 224.4, 108.5, 1.0, 4], ['oak1', 224.9, 103.8, 1.05, 3], ['oak2', 225.2, 93.8, 1.0, 5], ...[84.5, 87.6, 90.4, 93.2, 96.4, 102.4, 105.6].map((z, i) => [['azalea1', 'bush0', 'azalea0', 'bush2', 'azalea2', 'bush1', 'azalea1'][i], 226 - i % 2 * .7, z, 1.9 - i % 3 * .2, i]), ['picnic', 210.2, -20.9, 1.1, .5], ['hay', 214.2, -23.4, 1, .9], ['hay', 177.6, 43.6, 1, .6], ['hay', 178.9, 44.6, .8, 1.9], ['flower0', 208.6, -18.9, 1.1, 0], ['flower1', 209.4, -18.4, 1, 1], ['flower0', 212.2, -21.4, 1.1, 2], ['flower0', 176.2, 46.6, 1.1, 1], ['flower1', 175.3, 47.2, 1, 3], /* and a stand of trees on the bare back of the hill west of the heron stones */ ['maple1', -236.6, 184, 1.7, 1], ['pine0', -236.2, 191, 1.6, 2], ['pine2', -237.4, 195.5, 1.2, 3]]) { if (get(x, z) === T.road) continue; B.add(n, x, hAt(x, z), z, s, r); if (/hay/.test(n)) shape(x, z, 0, 0, 1); }

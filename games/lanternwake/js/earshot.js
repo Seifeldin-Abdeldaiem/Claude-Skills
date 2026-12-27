@@ -1,13 +1,14 @@
 /* What is within earshot, worked out about three times a second: which piece of music belongs here, how many people are near, how far the sea is and on which side. */
 import { country } from './lands.js';
+import { LAND } from './ground.js';
 import { hyp } from './mb.js';
 
 /* the old island, place by place: name, x, z, how far it reaches */
-const NEAR = [['none', 76, -76, 17], ['city', 0, 0, 50], ['harbour', 0, 96, 36], ['rice', 76, 22, 34], ['land', 76, -25, 30], ['shrine', 0, -72, 34], ['forest', -74, -4, 44], ['forest', -66, -72, 40], ['forest', -66, 66, 38], ['rice', 60, -7, 14], ['plain', 60, 60, 30], ['plain', 36, -84, 26]];
+const NEAR = [['none', 76, -76, 17], ['city', 0, 0, 50], ['harbour', 0, 96, 36], ['rice', 76, 22, 34], ['plain', 76, -25, 26], ['shrine', 0, -72, 34], ['forest', -74, -4, 44], ['forest', -66, -72, 40], ['forest', -66, 66, 38], ['rice', 60, -7, 14], ['plain', 60, 60, 30], ['plain', 36, -84, 26]];
 const FAR = { isles: 'coast', coast: 'coast', snow: 'snow', giants: 'forest', oldroot: 'forest', vale: 'plain', plain: 'plain', copper: 'shrine', reeds: 'marsh' }, WOODS = { oldroot: 1, giants: .9, vale: .35, reeds: .3, plain: .15, copper: .15 };
 const FALLS = [[-45.6, -180], [148, -202], [-150, -194], [-19, -62]];
 export function region(x, z) {
-  const c = country(x, z); if (c !== 'old') { if (hyp(x - 172, z - 14) < 36) return 'rice'; if (hyp(x + 178, z - 10) < 46) return 'marsh'; if (hyp(x - 190, z - 182) < 34) return 'coast'; return FAR[c] || 'plain'; }
+  if (x > LAND.x - 9 && x < LAND.x + LAND.w + 3 && z > LAND.z - 3 && z < LAND.z + LAND.d + 9) return 'land'; const c = country(x, z); if (c !== 'old') { if (hyp(x - 172, z - 14) < 36) return 'rice'; if (hyp(x + 178, z - 10) < 46) return 'marsh'; if (hyp(x - 190, z - 182) < 34) return 'coast'; return FAR[c] || 'plain'; }
   let best = 'plain', d = 1.25; for (const [n, a, b, r] of NEAR) { const q = hyp(x - a, z - b) / r; if (q < d) { d = q; best = n; } } return best;
 }
 /* a save from before there was a third slider, or one with nonsense in it */

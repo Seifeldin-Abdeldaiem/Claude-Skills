@@ -257,7 +257,7 @@ export const PITCHES = [
   { n: 'the harbour green', x: -12.4, z: 95.4, ry: Math.PI, hint: 'It smelled of salt and pancakes down by the quay.' },
   { n: 'the mill green', x: 160.2, z: 13.8, ry: Math.PI / 2, hint: 'The miller has not slept. Something with bells is on the green at Tansy Mill.' },
   { n: 'the Reedwater road', x: -134.6, z: 104.0, ry: 0, hint: 'The herons at Reedwater are all looking the same way tonight.' },
-  { n: 'the three ways, east of your land', x: 114.0, z: -2.4, ry: Math.PI, hint: 'Three roads meet east of your land. Four, tonight, if you count the lamps.' },
+  { n: 'the three ways, past the east meadow', x: 114.0, z: -2.4, ry: Math.PI, hint: 'Three roads meet past the meadow outside the east gate. Four, tonight, if you count the lamps.' },
   { n: 'the road above the Saltglass coast', x: 180.4, z: 131.6, ry: Math.PI / 2, hint: 'Someone lit small lamps above the Saltglass coast. The fishers think it is a wedding.' },
   { n: 'the Meltwater ford', x: -32.6, z: -155.0, ry: 0, hint: 'There are wheel marks in the wet grass of the Meltwater Vale. Round ones, and very slow feet.' },
 ];
