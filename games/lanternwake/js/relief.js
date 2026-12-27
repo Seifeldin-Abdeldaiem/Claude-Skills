@@ -28,6 +28,10 @@ export function reshape({ HG, roads }, K) {
   /* the long string of islands: the first beach bulges out in to the shallow, it does not run dead straight */
   for (const [cx, cz, rx, rz, up] of [[47, 151.6, 11, 6, .62], [56, 153, 7, 5, .4], [42, 186.5, 7, 5, .75], [32.5, 178, 5, 4, -.6]]) box(cx - rx, cz - rz, cx + rx, cz + rz, (x, z, h) => Math.min(Math.max(h, .75), h + up * smooth(1, .1, Math.hypot((x - cx) / rx, (z - cz) / rz)) * (.7 + .6 * noise(x * .3, z * .3))), 1);
   if (!K) return was;
+  /* the worn hill over the Copper Steps: turf climbs it from the foot in long tongues that lean with the slope, and thins out to bare earth on the crown. Grass and sand used to meet there along one straight line */
+  { const { sa, sb, SN } = K, [cx, cz, rx, rz] = [194, -91, 34, 21]; for (let j = (cz - rz + H) * 2; j < (cz + rz + H) * 2; j++) for (let i = (cx - rx + H) * 2; i < (cx + rx + H) * 2; i++) {
+    const x = i / 2 - H + .25, z = j / 2 - H + .25, q = (j * SN + i) * 4, s = sa[q] + sa[q + 1] + sa[q + 2]; if (s < 200 || sb[q] + sb[q + 1] + sb[q + 2] > 20) continue; const m = Math.hypot((x - cx) / rx, (z - cz) / rz), k = smooth(1, .8, m) * smooth(2, 4.5, roads.d[Math.round((z + H) * 2) * HN + Math.round((x + H) * 2)]); if (k <= 0) continue;
+    const n = noise((x + z * .5) * .075 + 11, z * .10 + 3) * .62 + noise(x * .24 + 5, z * .19) * .28 + noise(x * .8, z * .8) * .10, g = smooth(.45, .57, n + (m - .62) * .42); sa[q] = lerp(sa[q], s * g, k); sa[q + 1] = lerp(sa[q + 1], 0, k); sa[q + 2] = lerp(sa[q + 2], s * (1 - g), k); } }
   const { B, statics, hAt, tile, solid, own, T } = K, before = HG.slice(); for (const [k, h] of was) before[k] = h;
   const old = (x, z) => { const u = clamp((x + H) * 2, 0, HN - 1.001), v = clamp((z + H) * 2, 0, HN - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * HN + i; return lerp(lerp(before[k], before[k + 1], f), lerp(before[k + HN], before[k + HN + 1], f), g); }, by = (x, z) => hAt(x, z) - old(x, z);
   /* the stones that were set against those walls go with the walls */
