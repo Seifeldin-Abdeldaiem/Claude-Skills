@@ -8,6 +8,8 @@ import { lods, CROWDS, detailK } from './speed.js';
 import { hyp } from './mb.js';
 
 const CELL = 16, NONE = 1e9;
+/* metres to the first and to the second lighter copy, through a lens of 1 */
+const NEAR = 25, MID = 56;
 /* leaves for far off: every other card, drawn larger */
 const thin = new WeakMap();
 function fewer(geo, every, grow) {
@@ -67,7 +69,7 @@ export class Herd {
       const tri = q => L.reduce((s, l) => s + l[q].index.count / 3, 0), T = [tri(0), tri(1), tri(2)], few = Math.min(cap, cap > 300 ? 60 : cap > 100 ? 40 : 20), least = cap < 4 ? 1500 : 5000 /* of a thing that stands only once or twice just one copy is ever drawn, so that a light one costs no extra call */, same1 = L.every(l => l[1] === l[0]) || (!vary && (T[0] - T[1]) * few < least), same2 = !vary && (L.every(l => l[2] === l[1]) && !(same1 && cap < 4) || ((same1 && cap < 4 ? T[0] : T[1]) - T[2]) * few < least), heavy = T[0] > 14000, odd = o.vary > 1 ? st + (+k.slice(st.length) % 2) : k, main = scene;
       const near = meshes.some(([, m]) => swap.has(m)) ? lane(k + '|cut', main, meshes, cap, { color, layer: 1, order: -6, set: 0 }) : null;
       const a = lane(k + '|0', main, one(meshes.map(([g, m]) => [g, far(m)])), cap, { color, layer: 1, order: -5, set: 0 }), b = same1 ? a : lane(odd + '|1', main, one((odd === k ? L : kinds[odd].meshes.map(([g, m]) => copies(g, leafy(m)))).map((l, i) => [l[1], far(meshes[i][1])])), odd === k ? cap : all, { color, layer: 1, order: -4, set: 0 }), c = same2 ? b : lane(st + '|2', main, one(Z.map((l, i) => [l[2], far(meshes[i][1])])), all, { color, layer: 1, order: -3, set: 0 });
-      const mirror = o.mirror === false ? null : lane(st + '|m', main, crown(one(Z.map((l, i) => [l[2], far(meshes[i][1])]))), all, { color, layer: 2, order: -3, set: 1 }), cast = o.cast === false ? null : lane(st + '|s', shade, Z.map((l, i) => [l[2], meshes[i][1]]), all, { cast: true, set: 2 });
+      const mirror = o.mirror === false ? null : lane(st + '|m', main, crown(one(Z.map((l, i) => [l[3] || l[2], far(meshes[i][1])]))), all, { color, layer: 2, order: -3, set: 1 }), cast = o.cast === false ? null : lane(st + '|s', shade, Z.map((l, i) => [l[3] || l[2], meshes[i][1]]), all, { cast: true, set: 2 });
       const sph = new THREE.Sphere(); meshes.forEach(([g], i) => { g.boundingSphere || g.computeBoundingSphere(); i ? sph.union(g.boundingSphere) : sph.copy(g.boundingSphere); }); num.set(k, this.kinds.length); this.kinds.push({ name: k, near: near || a, a, b, c, mirror, cast, far: o.far || Math.min(142, 56 + sph.radius * 95), sph, q1: heavy ? .74 : /^(flower|herb|heap)/.test(k) ? .62 : 1, q2: heavy ? .84 : 1 });
     }
     /* sort everything into squares of ground */
@@ -85,7 +87,7 @@ export class Herd {
   close(s) { for (const l of this.sets[s]) l.end(this.M, this.C); }
   /* what the camera sees, near things first so that they hide the rest */
   look(cam, hero) {
-    planes(cam); const p = cam.position, cx = p.x, cy = p.y, cz = p.z, { x, y, z, r, k, off, lod, kinds } = this, T1 = 22 * detailK.v * detailK.lens, T2 = 44 * detailK.v * detailK.lens, FAR = detailK.far, hx = hero.x - cx, hy = hero.y - cy, hz = hero.z - cz, hq = hx * hx + hy * hy + hz * hz || 1; this.open(0); this.seen = 0;
+    planes(cam); const p = cam.position, cx = p.x, cy = p.y, cz = p.z, { x, y, z, r, k, off, lod, kinds } = this, T1 = NEAR * detailK.v * detailK.lens, T2 = MID * detailK.v * detailK.lens, FAR = detailK.far, hx = hero.x - cx, hy = hero.y - cy, hz = hero.z - cz, hq = hx * hx + hy * hy + hz * hz || 1; this.open(0); this.seen = 0;
     /* only squares within reach are looked at; the list changes when the camera enters another square */
     const hub = Math.floor(cx / CELL) * 1000 + Math.floor(cz / CELL); if (hub !== this.hub) { this.hub = hub; this.byD = this.cells.filter(c => (c.x - cx) * (c.x - cx) + (c.z - cz) * (c.z - cz) < 32400); }
     for (const c of this.byD) c.d = Math.round((hyp(c.x - cx, c.z - cz)) / 9); this.byD.sort((a, b) => a.d - b.d || a.a - b.a);
@@ -148,7 +150,7 @@ export class Stage {
   rouse(at, all) { const L = this.asleep; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (hyp(q.c.x - at.x, q.c.z - at.z) - q.o.geometry.boundingSphere.radius > SLEEP) continue; L[i] = L[L.length - 1]; L.pop(); q.par?.add(q.o); q.o.visible = q.on; this.wake(q.o); this.stale = true; if (!all) return; } }
   wake(o) {
     o.updateMatrixWorld(true); o.matrixAutoUpdate = false; const cast = o.castShadow; o.castShadow = false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const l = g.attributes.aux && g.index && g.index.count > 780 ? lods(g) : [g, g, g], c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), e = { o, l, c, par: o.parent, on: o.visible, r: g.boundingSphere.radius, mat: o.material, plain: this.swap.get(o.material), s: null };
-    if (cast) { const s = e.s = new THREE.Mesh(l[2], o.material); s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.matrixWorld.copy(o.matrixWorld); s.castShadow = true; this.shade.add(s); } if (e.plain) { this.afar ??= new Afar(this.scene, e.plain); if (this.afar.m.material === e.plain) this.afar.add(e); } this.one.push(e); return o;
+    if (cast) { const s = e.s = new THREE.Mesh(l[3] || l[2], o.material); s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.matrixWorld.copy(o.matrixWorld); s.castShadow = true; this.shade.add(s); } if (e.plain) { this.afar ??= new Afar(this.scene, e.plain); if (this.afar.m.material === e.plain) this.afar.add(e); } this.one.push(e); return o;
   }
   /* grass stays in patches; far patches have simpler blades and fewer of them */
   blades(o) { const g = o.geometry; this.grass.push({ o, c: o.boundingSphere.center, n: o.count, l: [g, ...g.userData.blades] }); o.matrixAutoUpdate = false; o.renderOrder = 1; }
@@ -157,14 +159,14 @@ export class Stage {
     const cam = this.cam; cam.getWorldDirection(D3); for (const h of this.herds) if (h.dirty) { h.dirty = false; this.dirty = true; } if (this.herds.some(h => h.castDirty)) this.stale = true; this.t -= dt;
     if (!all && !this.dirty && !(this.due && this.t <= 0) && this.fov === cam.projectionMatrix.elements[5] && this.at.distanceToSquared(at) < .36 && this.spun.dot(D3) > .9993) return; this.dirty = false; this.fov = cam.projectionMatrix.elements[5]; this.at.copy(at); this.spun.copy(D3); for (const h of this.herds) h.look(cam, hero); for (const p of this.parts) p.turn?.(cam); if (this.t > 0 && !all) { this.due = true; return; } this.due = false; this.t = .15; const k = detailK.v * detailK.lens, jump = hyp(at.x - this.lx, at.z - this.lz) > 30; this.lx = at.x; this.lz = at.z; this.rouse(at, all || jump);
     for (const p of this.parts) { p.look(at); p.turn?.(cam); }
-    this.afar?.begin(); for (const e of this.one) { const d = Math.hypot(e.c.x - at.x, e.c.y - at.y, e.c.z - at.z) - Math.min(e.r, 17), v = e.on && d - e.r < (e.r < 2 ? 90 : 150) * detailK.far; if (e.o.visible !== v) e.o.visible = v; if (!v !== !e.o.parent) v ? e.par.add(e.o) : e.o.removeFromParent(); if (!v) continue; const g = d < 22 * k ? e.l[0] : d < 44 * k ? e.l[1] : e.l[2]; if (e.o.geometry !== g) e.o.geometry = g; e.now = g; if (e.plain) { const m = d < 26 && this.between(e.c, at, hero) < e.r + 4 ? e.mat : e.plain; if (e.o.material !== m) e.o.material = m; if (e.ix && g === e.l[2] && m === e.plain && this.afar.take(e)) e.o.visible = false; } } this.afar?.end();
+    this.afar?.begin(); for (const e of this.one) { const d = Math.hypot(e.c.x - at.x, e.c.y - at.y, e.c.z - at.z) - Math.min(e.r, 17), v = e.on && d - e.r < (e.r < 2 ? 90 : 150) * detailK.far; if (e.o.visible !== v) e.o.visible = v; if (!v !== !e.o.parent) v ? e.par.add(e.o) : e.o.removeFromParent(); if (!v) continue; const g = d < NEAR * k ? e.l[0] : d < MID * k ? e.l[1] : e.l[2]; if (e.o.geometry !== g) e.o.geometry = g; e.now = g; if (e.plain) { const m = d < 26 && this.between(e.c, at, hero) < e.r + 4 ? e.mat : e.plain; if (e.o.material !== m) e.o.material = m; if (e.ix && g === e.l[2] && m === e.plain && this.afar.take(e)) e.o.visible = false; } } this.afar?.end();
     for (const e of this.grass) { if (!e.o.visible) continue; const d = Math.max(0, hyp(e.c.x - at.x, e.c.z - at.z) - 14), g = e.l[d < 8 * k ? 0 : d < 22 * k ? 1 : 2]; if (e.o.geometry !== g) e.o.geometry = g; e.o.count = Math.ceil(e.n * detailK.grass * Math.max(.34, Math.min(1, 1.16 - d / 42))); }
   }
   between(c, a, h) { const dx = h.x - a.x, dy = h.y - a.y, dz = h.z - a.z, q = dx * dx + dy * dy + dz * dz || 1, x = c.x - a.x, y = c.y - a.y, z = c.z - a.z, t = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) / q)); return Math.hypot(x - dx * t, y - dy * t, z - dz * t); }
   /* the mirror gets its own lists, the lightest models, and only people who stand near water */
   mirrorOn(cam) {
     const p = this.cam.position; cam.getWorldDirection(D3); if (this.mAt.distanceToSquared(p) > .3 || this.mSpun.dot(D3) < .9993) { this.mAt.copy(p); this.mSpun.copy(D3); for (const h of this.herds) h.mirror(cam, p); } for (const q of this.parts) q.mirrorOn?.(cam);
-    for (const e of this.one) if (e.o.visible) { e.o.geometry = e.l[2]; if (e.plain) { e.m = e.o.material; e.o.material = e.plain; } } for (const c of CROWDS) if (c.m.visible && c.m.parent) { if (c.wet) c.light(); else { c.dry = true; c.m.visible = false; } }
+    for (const e of this.one) if (e.o.visible) { e.o.geometry = e.l[3] || e.l[2]; if (e.plain) { e.m = e.o.material; e.o.material = e.plain; } } for (const c of CROWDS) if (c.m.visible && c.m.parent) { if (c.wet) c.light(); else { c.dry = true; c.m.visible = false; } }
   }
   mirrorOff() { for (const q of this.parts) q.mirrorOff?.(); for (const e of this.one) if (e.o.visible) { e.o.geometry = e.now || e.l[0]; if (e.plain) e.o.material = e.m; } for (const c of CROWDS) { if (c.dry) { c.dry = false; c.m.visible = true; } c.back(); } }
   /* for the moon and the sun: nobody far off, and the townsfolk through the plain bodies they share */

@@ -3,7 +3,7 @@
 import { def, play, osc, hiss, up, thud, hz, rnd, bow } from './sound.js';
 
 const clampv = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
-const UI = -33, STEP = -29, SOFT = -26, MID = -22.5, BLOW = -19, BIG = -15.5;
+const UI = -33, STEP = -39, SOFT = -26, MID = -22.5, BLOW = -19, BIG = -15.5;
 
 /* ---------- on foot ---------- seven kinds of ground, four takes each */
 const GROUND = {
@@ -155,11 +155,11 @@ export const sfx = {
   hit: (w = .6, crit, arm, what) => { const m = STUFF[what] || (HURT[what] ? what : 'flesh'); play('blow_' + m + (w > .75 ? '2' : ''), { v: .55 + w * .45 }); if (arm) play('edge_' + (EDGE[arm] ? arm : 'staff')); if (crit) play('crit', { w: .02 }); },
   claw: (s = 1) => play('claw', { rate: deep(s) }), groan: (s = 1) => play('groan', { rate: deep(s) * rnd(.92, 1.08) }), fall: (s = 1) => play('fall', { rate: deep(s) }), star: () => { play('star'); bow(1.6); }, level: () => { play('level'); bow(2.2); },
   /* on foot. g: stone grass wood sand snow water cave soil. v: 0.4 a slow walk, 1 a run */
-  step: (g = 'stone', v = 1) => { play('step_' + ground(g), { v: Math.min(1.2, .35 + v * .65), rate: .93 + v * .08, pan: (lastStep ^= 1) ? .10 : -.10 }); if (v > .8 && lastStep) play('cloth', { v: .8 }); },
+  step: (g = 'stone', v = 1) => { play('step_' + ground(g), { v: Math.min(1.2, .35 + v * .65), rate: .93 + v * .08, pan: (lastStep ^= 1) ? .10 : -.10 }); if (v > .8 && lastStep) play('cloth', { v: .3 }); },
   jump: (g = 'grass', v = 1) => { play('jump_' + ground(g), { v }); play('cloth', { w: .03 }); },
   /* weight: 0 a hop, 1 a fall from a wall, above 1.2 it hurts */
   land: (g = 'grass', weight = .5) => { const w = clampv(weight, 0, 2); play('land_' + ground(g), { v: .35 + Math.min(1, w) * .65, rate: 1.12 - Math.min(1, w) * .18 }); if (w > .9) play('land_heavy', { v: .5 + (w - .9) * .5 }); play('cloth', { w: .02 }); },
-  slide: (g = 'grass', v = 1) => play('slide', { v, rate: g === 'snow' ? 1.2 : g === 'sand' ? .9 : 1 }), rustle: at('rustle'), cloth: at('cloth'), swim: at('swim'), wade: (v = 1) => play('step_water', { v, rate: .85 }), plunge: at('plunge'),
+  slide: (g = 'grass', v = 1) => play('slide', { v, rate: g === 'snow' ? 1.2 : g === 'sand' ? .9 : 1 }), rustle: at('rustle'), cloth: at('cloth'), swim: at('swim'), wade: (v = 1) => play('step_water', { v: v * 1.6, rate: .85 }), plunge: at('plunge'),
   /* loose things. kind: pumpkin barrel bucket ball fruit crate snowball pot log stone. v: how hard, 0 to 1 */
   kick: (kind = 'ball', v = 1) => { play('kick', { v }); play('hit_' + (THING[kind] ? kind : 'ball'), { v: v * .8, w: .012 }); }, bump: (kind = 'crate', v = 1) => { if (v > .04) play('hit_' + (THING[kind] ? kind : 'crate'), { v: Math.min(1, .15 + v * .85), rate: 1.08 - Math.min(1, v) * .1 }); }, toss: at('throw'), grab: at('grab'), put: at('put'),
   /* trade. n: how many coins, if you know */

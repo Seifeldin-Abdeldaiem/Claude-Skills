@@ -60,7 +60,7 @@ export class Throng {
     for (let e = 0; e < m; e++) {
       const n = npcs[on[e]], dx = n.tx - n.x, dz = n.tz - n.z, d = hyp(dx, dz); n.go = 0;
       if (n.hold > 0) { n.hold -= dt; n.ry += turn(Math.atan2(px - n.x, pz - n.z) - n.ry) * Math.min(1, dt * 7); } else if (d < .2) { if (n.wait > 0) n.wait -= dt; else this.stroll(n); const c = n.mate; if (c) { const q = hyp(c.x - n.x, c.z - n.z); if (q < 3.4 && q > .1) n.ry += turn(Math.atan2(c.x - n.x, c.z - n.z) - n.ry) * Math.min(1, dt * 3); } }
-      else { const s = Math.min(d, n.sp * dt); n.x += dx / d * s; n.z += dz / d * s; n.ry += turn(Math.atan2(dx, dz) - n.ry) * Math.min(1, dt * 8); n.go = 1; n.ph += dt * n.sp * 5.2; }
+      else { const s = Math.min(d, n.sp * .88 * dt); n.x += dx / d * s; n.z += dz / d * s; n.ry += turn(Math.atan2(dx, dz) - n.ry) * Math.min(1, dt * 8); n.go = 1; n.ph += dt * n.sp * 4.6; }
       if (n.cd < 1024) this.apart(n, px, pz, dt);
       const pd = hyp(n.x - px, n.z - pz); if ((view.hush && pd < 4.2) || n.cd > 3364 || n.cd < (n.hold > 0 ? 3.6 : 12) || (!(n.hold > 0) && pd > .3 && between(n, px, pz, view))) continue; /* nobody strolls right past the lens, unless one is talking to them */ sb.center.set(n.x, this.hAt(n.x, n.z) + 1, n.z); if (!see.intersectsSphere(sb)) continue;
       const cd = Math.sqrt(n.cd), k = cd < NEAR + (n.tier === 0 ? .6 : -.6) ? 0 : cd < MID + (n.tier < 2 ? .8 : -.8) ? 1 : 2; n.tier = k; num[k][n.g]++; n.pd = pd; on[seen++] = on[e];

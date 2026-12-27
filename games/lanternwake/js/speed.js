@@ -27,9 +27,10 @@ export function lite(geo, cell, keep = .82) {
   g.setIndex(new THREE.BufferAttribute(vn < 65536 ? Uint16Array.from(out.subarray(0, o)) : out.slice(0, o), 1)); geo.computeBoundingSphere(); g.boundingSphere = geo.boundingSphere; return g;
 }
 
-/* [near, middle, far, shadow] */
+/* [near, middle, far, shadow]. The middle and the far copy are never more than about two dots off on the screen where they are used, so nobody sees them change;
+   what only throws a shadow or shows in the water may be far rougher */
 const cache = new WeakMap();
-export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = geo.userData.mid || lite(geo, small ? .035 : .075), b = geo.userData.far || lite(a, small ? .075 : a.index.count > 8000 ? .42 : .2); l = [geo, a, b]; cache.set(geo, l); } return l; }
+export function lods(geo, small = false) { let l = cache.get(geo); if (!l) { const a = geo.userData.mid || lite(geo, small ? .035 : .05, .9), b = geo.userData.far || lite(a, small ? .075 : .13, .9), c = small || geo.userData.far ? b : lite(b, b.index.count > 4500 ? .42 : .2); l = [geo, a, b, c]; cache.set(geo, l); } return l; }
 
 /* every crowd, so that shadows can use their light copies */
 export const CROWDS = new Set();
@@ -40,8 +41,8 @@ export const caveLod = { light() { for (const c of CROWDS) if (c.m.visible && c.
 
 /* ---- picture quality ---- megapixels, blur samples, shadow and reflection pacing. Steps down until the frame rate holds, and remembers where it settled. */
 export const LEVELS = [
-  { n: 'High', mp: 3.4, dof: 1, near: 1.25, grass: 1, every: 2, refl: .5 }, { n: 'Good', mp: 2.3, dof: .75, near: 1, grass: .92, every: 2, refl: .42 }, { n: 'Balanced', mp: 1.6, dof: .55, near: .85, grass: .75, every: 2, refl: .34 },
-  { n: 'Fast', mp: 1.05, dof: .4, near: .7, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .68, dof: .25, near: .55, grass: .38, every: 3, refl: .2 }];
+  { n: 'High', mp: 3.4, dof: 1, near: 1.2, grass: 1, every: 2, refl: .5 }, { n: 'Good', mp: 2.3, dof: .75, near: 1, grass: .92, every: 2, refl: .42 }, { n: 'Balanced', mp: 1.6, dof: .55, near: .95, grass: .75, every: 2, refl: .34 },
+  { n: 'Fast', mp: 1.05, dof: .4, near: .88, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .68, dof: .25, near: .8, grass: .38, every: 3, refl: .2 }];
 const KEY = 'lanternwake-speed';
 export function pacer(apply, first = 1) {
   let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first, full = false, top = 0, calm = 0, trying = false, rest = false, seen = 0, worst = 0, W = 0, shown = 0;

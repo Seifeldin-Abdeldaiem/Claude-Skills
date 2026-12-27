@@ -746,7 +746,7 @@ function step(dt) {
     if (keys.has('q')) turnView(-2.4 * dt * S.cam.speed, 0); if (keys.has('r')) turnView(2.4 * dt * S.cam.speed, 0); view.idle += dt;
     if (S.cam.follow && view.idle > .8 && len > .2 && !orb) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
     { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
-    const speed = RUN * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1) * (spoil(S, 'oldroot') ? 1.08 : 1) * (homely.fed('broth') ? 1.1 : 1) * shops.pace();
+    /* above ground there is time to look around; only underground does one hurry */ const speed = RUN * (mode === 'cave' ? 1 : .84) * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1) * (spoil(S, 'oldroot') ? 1.08 : 1) * (homely.fed('broth') ? 1.1 : 1) * shops.pace();
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
     if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; } else if (toys.aiming && orb?.mouse) player.ry = view.yaw + Math.PI; /* standing still, one throws where one looks */
     if (player.dash > 0 && (player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; if (mode !== 'surface') decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); else breath(1, player.x - Math.sin(player.ry) * .2, player.y, player.z - Math.cos(player.ry) * .2, .10, .3, -Math.sin(player.ry) * .8, -Math.cos(player.ry) * .8, .20 + player.dash * 1.2, weight.soil.name, .5, .6); } feel.still(dt);
