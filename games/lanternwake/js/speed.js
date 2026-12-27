@@ -85,4 +85,6 @@ export function steady() {
 /* The order things are drawn in: by material as always, and within one material the instanced, the dyed and the plain ones each together.
    Each change between those three kinds makes the renderer look its program up anew, which used to happen fifteen times a frame. */
 const sort3 = o => (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0);
-export const inOrder = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || sort3(a.object) - sort3(b.object) || a.z - b.z || a.id - b.id;
+/* leaves have holes, so the graphics chip cannot tell beforehand what they hide: they come after everything solid (and before the lawn), and whatever of them is covered costs nothing */
+const turn = o => o.material.alphaTest > 0 && o.renderOrder < 1.5 ? 1.5 + o.renderOrder * .001 : o.renderOrder;
+export const inOrder = (a, b) => a.groupOrder - b.groupOrder || turn(a) - turn(b) || a.material.id - b.material.id || sort3(a.object) - sort3(b.object) || a.z - b.z || a.id - b.id;
