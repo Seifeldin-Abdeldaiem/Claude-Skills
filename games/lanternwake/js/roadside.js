@@ -2,8 +2,9 @@
    Then the walk along every new road that sets them out, with trees close by, and the stone that dresses every cliff. */
 import { MB, C, L, rng, noise, clamp, smooth, lerp, tint } from './mb.js';
 import { chunk, face, heap, rib } from './rocks.js';
-import { T, H, N, LAND, riverX } from './ground.js';
-import { PATHS, POURS } from './lands.js';
+import { T, H, N, riverX, onMeadow, openShore } from './ground.js';
+import { PATHS, POURS, dicing, SHORE_ROAD, SHORE_END } from './lands.js';
+import { HELD } from './held.js';
 import { SPOTS } from './spots.js';
 import { calm } from './soul.js';
 
@@ -51,7 +52,7 @@ const GROW = {
 };
 
 export function dress(K, { big, white }) {
-  const { B, F, kind, hAt, slope, get, idx, solid, inside, roadDist, landAt, solidM, light, shade, block, shape, free } = K, R = rng(4177), pick = l => l[R() * l.length | 0], jit = (a = .4, b = .22) => { const v = 1 - a / 2 + R() * a, w = (R() - .5) * b; return [v * (1 + w), v, v * (1 - w)]; };
+  const { B, F, kind, hAt, slope, get, idx, solid, inside, roadDist, landAt, solidM, light, shade, block, shape, free } = K, R = rng(4177, HELD.roadside), pick = l => l[R() * l.length | 0], jit = (a = .4, b = .22) => { const v = 1 - a / 2 + R() * a, w = (R() - .5) * b; return [v * (1 + w), v, v * (1 - w)]; };
   for (const [k, f] of Object.entries(MODELS)) kind(k, geo(1600 + k.length * 7 + k.charCodeAt(0), f)); [0, 1, 2, 3].forEach(k => kind('face' + k, face(k), F.mats.rockM, { tinted: true })); [0, 1].forEach(k => kind('heap' + k, heap(k), F.mats.rockM, { tinted: true })); [0, 1, 2].forEach(k => kind('rib' + k, rib(k), F.mats.rockM, { tinted: true }));
   const name = k => F[k] ? k + (R() * F[k].length | 0) : k === 'palm' ? 'palm' + (R() * 3 | 0) : k, quiet = (x, z, r = 121) => { for (const s of SPOTS) if ((x - s.x) ** 2 + (z - s.z) ** 2 < r) return false; return true; };
   const put = (k, x, z, s = 1, ry = R() * 6.283, c = null, dy = 0) => B.add(name(k), x, hAt(x, z) + dy, z, s, ry, F[k] && !c ? jit() : c), snowy = (x, z) => z < -128 && white(x, z) > .4;
@@ -89,11 +90,11 @@ export function dress(K, { big, white }) {
   /* ---- along the roads ---- */
   /* sometimes two things within a few steps, then a long stretch with nothing but grass and sky */
   const crowded = (x, z) => { const q = 17 + 26 * noise(x * .021 + 8, z * .021 + 3); for (const p of done) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < q * q) return true; return false; }, done = []; let turn = 0;
-  const walk = (step, f) => { for (const r of PATHS) { let run = step * .4; for (let i = 0; i < r.length - 1; i++) { const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += step) f(ax + dx * run, az + dz * run, dx, dz); run -= l; } } };
+  let walks = 0, legs = 0; const walk = (step, f) => { for (const r of PATHS) { const moved = r === PATHS[SHORE_ROAD]; R.sync(); turn = HELD.turns[legs++] ?? turn; if (moved) R.off(); let run = step * .4; for (let i = 0; i < r.length - 1; i++) { if (moved && i === SHORE_END) { R.on(); [run, turn] = HELD.walks[walks]; } const [ax, az] = r[i], [bx, bz] = r[i + 1], l = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / l, dz = (bz - az) / l; for (; run < l; run += step) f(ax + dx * run, az + dz * run, dx, dz); run -= l; } } R.sync(); walks++; };
   const flat = (x, z, r) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.abs(hAt(x + a, z + b) - hAt(x, z)) > .34) return false; return true; };
   walk(5, (px, pz, dx, dz) => {
     const g = landAt(px, pz); if (!SETS[g] || crowded(px, pz)) return; const first = R() < .5 ? 1 : -1;
-    for (const side of [first, -first]) for (const d of [4.7, 5.4, 6.4]) { const x = px - dz * d * side, z = pz + dx * d * side; if (!free(x, z, 1) || !free(x, z, 2) || !flat(x, z, 1) || !quiet(x, z, 72) || roadDist(x, z) < 4.2 || landAt(x, z) !== g) continue;
+    for (const side of [first, -first]) for (const d of [4.7, 5.4, 6.4]) { const x = px - dz * d * side, z = pz + dx * d * side; if (!free(x, z, 1) || !free(x, z, 2) || !flat(x, z, 1) || !quiet(x, z, 72) || openShore(x, z) || roadDist(x, z) < 4.2 || landAt(x, z) !== g) continue;
       if (g === 'copper' && !flat(px, pz, 2)) return; const S = SETS[g], set = S[turn++ % S.length], ry = Math.atan2(dz * side, -dx * side) + (R() - .5) * .5, c = Math.cos(ry), s = Math.sin(ry); done.push([px, pz]); set.forEach((e, n) => { const [k, ox = 0, oz = 0, t = 0, z2 = 1] = n ? e : [e], a = x + c * ox + s * oz, b = z - s * ox + c * oz; if (n && (get(a, b) === T.water || get(a, b) === T.road)) return; const tall = /^(ledges|pillar)/.test(k); put(k, a, b, z2 * (tall ? 1 : .96 + R() * .1), n ? R() * 6.283 : ry + t); if (!F[k] && !/shroom|shell|picnic/.test(k)) block(a, b, n ? .9 : 1.9, n ? .9 : 1.3, n ? .45 : 0); if (LIT[k]) light(a, hAt(a, b) + LIT[k][0], b, WARM, LIT[k][1], LIT[k][2], true); }); shade(x, z, 2.2, 1.8, .55); return; }
   });
   /* one looks from the south-east: on that side the trees stand further back, or they would hide the road */
@@ -101,22 +102,22 @@ export function dress(K, { big, white }) {
   /* trees near enough to walk under, and undergrowth at their feet */
   walk(1.7, (px, pz, dx, dz) => {
     const g = landAt(px, pz), W = GROW[g]; if (!W) return; for (const side of [-1, 1]) {
-      const d = (toCam(-dz * side, dx * side) ? 8.6 : 4.5) + R() * R() * 8, x = px - dz * d * side + (R() - .5), z = pz + dx * d * side + (R() - .5), clump = smooth(.46, .60, noise(x * .06 + 11, z * .06)); if (R() < W.t * (g === 'oldroot' || g === 'giants' ? .8 : clump * 1.1) && free(x, z, 1) && roadDist(x, z) > 4.1 && quiet(x, z, 90) && slope(x, z) < .6) { const s = lerp(W.s[0], W.s[1], R()), k = pick(W.k); put(k, x, z, s, R() * 6.283, k === 'palm' ? jit(.2) : null); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); }
+      const d = (toCam(-dz * side, dx * side) ? 8.6 : 4.5) + R() * R() * 8, x = px - dz * d * side + (R() - .5), z = pz + dx * d * side + (R() - .5), clump = smooth(.46, .60, noise(x * .06 + 11, z * .06)); if (R() < W.t * (g === 'oldroot' || g === 'giants' ? .8 : clump * 1.1) && free(x, z, 1) && !openShore(x, z) && roadDist(x, z) > 4.1 && quiet(x, z, 90) && slope(x, z) < .6) { const s = lerp(W.s[0], W.s[1], R()), k = pick(W.k); put(k, x, z, s, R() * 6.283, k === 'palm' ? jit(.2) : null); block(x, z, .9, .9, .26 * s + .04); shade(x, z, .8, .8, .5); }
       if (R() < W.l * (1 - .85 * calm(px, pz))) { const e = 2.7 + R() * R() * 4, a = px - dz * e * side, b = pz + dx * e * side; if (free(a, b, 0) && roadDist(a, b) > 2.5 && !snowy(a, b) && hAt(a, b) > .4) put(pick(W.low), a, b, .75 + R() * .65); }
     }
   });
   /* the giants of the old forest stand close to the road */
   walk(15, (px, pz, dx, dz) => { const g = landAt(px, pz); if (g !== 'oldroot' && g !== 'giants') return; for (const side of [1, -1]) { if (toCam(-dz * side, dx * side)) continue; const d = 6.6 + R() * 3, x = px - dz * d * side, z = pz + dx * d * side; if (free(x, z, 2) && roadDist(x, z) > 5.6 && quiet(x, z, 130) && slope(x, z) < .5) { big(x, z); return; } } });
   /* ---- the open country between the roads ---- drifts of flowers that follow the ground, little islands of stone and shrub, and copses to walk towards */
-  const keep = (x, z) => x > LAND.x - 3 && x < LAND.x + LAND.w + 3 && z > LAND.z - 3 && z < LAND.z + LAND.d + 3;
+  const keep = (x, z) => onMeadow(x, z, 3) || openShore(x, z);
   const DRIFT = { plain: ['flower', .50, 1], vale: ['flower', .42, 1], reeds: ['flower', .34, .9], giants: ['fern', .40, 1.1], oldroot: ['fern', .40, 1.1], coast: ['flower', .14, .8], copper: ['redbush', .10, .7], isles: ['flower', .3, .9], old: ['flower', .22, .9] }, TINT = [[1.25, .72, .80], [1.2, 1.02, .55], [.84, .80, 1.3], [1.15, 1.12, 1.1], [1.3, .86, .52]];
   for (let j = 6; j < N - 6; j++) for (let i = 6; i < N - 6; i++) {
-    const x = i - H + R(), z = j - H + R(), t = get(x, z); if (t !== T.grass && t !== T.forest) continue; const g = landAt(x, z), W = DRIFT[g]; if (!W) continue; const a = noise(x * .075 + 31, z * .075 + 7), q = noise(x * .31 + 3, z * .31); if (a + q * .16 < (g === 'reeds' ? .64 : .70)) continue;
+    dicing(i - H + .5, j - H + .5, R); const x = i - H + R(), z = j - H + R(), t = get(x, z); if (t !== T.grass && t !== T.forest) continue; const g = landAt(x, z), W = DRIFT[g]; if (!W) continue; const a = noise(x * .075 + 31, z * .075 + 7), q = noise(x * .31 + 3, z * .31); if (a + q * .16 < (g === 'reeds' ? .64 : .70)) continue;
     if (R() > W[1] || calm(x, z) > .5 || solid[idx(x, z)] || roadDist(x, z) < 2.4 || snowy(x, z) || hAt(x, z) < .5 || (g === 'old' && Math.abs(x + 2) < 48 && Math.abs(z - 2) < 42) || keep(x, z)) continue;
     if (g === 'reeds' && q > .56) { put('reed', x, z, .8 + R() * .6); continue; } if (W[0] !== 'flower') { put(W[0], x, z, W[2] * (.6 + R() * .5)); continue; } const c = TINT[Math.floor(noise(x * .028 + 60, z * .028 + 12) * 9.7) % 5], v = .86 + R() * .28; B.add('flower' + (c[2] < .6 || c[0] > 1.28 ? 1 : 0), x, hAt(x, z), z, W[2] * (.72 + R() * .55), R() * 6.283, [c[0] * v, c[1] * v, c[2] * v]);
   }
   const G2 = 11; for (let j = Math.floor(-H / G2); j < H / G2; j++) for (let i = Math.floor(-H / G2); i < H / G2; i++) {
-    const x = (i + .2 + R() * .6) * G2, z = (j + .2 + R() * .6) * G2, u = R(), n = 3 + (R() * 3 | 0), turnA = R() * 6.283; if (!inside(x, z)) continue; const g = landAt(x, z), W = GROW[g]; if (!W || g === 'old' || snowy(x, z) || !free(x, z, 2) || roadDist(x, z) < 5 || !flat(x, z, 1) || !quiet(x, z, 60) || keep(x, z)) continue;
+    dicing((i + .5) * G2, (j + .5) * G2, R); const x = (i + .2 + R() * .6) * G2, z = (j + .2 + R() * .6) * G2, u = R(), n = 3 + (R() * 3 | 0), turnA = R() * 6.283; if (!inside(x, z)) continue; const g = landAt(x, z), W = GROW[g]; if (!W || g === 'old' || snowy(x, z) || !free(x, z, 2) || roadDist(x, z) < 5 || !flat(x, z, 1) || !quiet(x, z, 60) || keep(x, z)) continue;
     const far = roadDist(x, z); if (u < .34 && far > 11) { for (let k = 0; k < n; k++) { const a = turnA + k * 2.4, d = .4 + k * 1.05, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (!free(px, pz, 1)) continue; const s = lerp(W.s[0], W.s[1], R()) * (k ? .82 : 1.12), kd = k ? W.k[(k + (turnA * 3 | 0)) % W.k.length] : pick(W.k); put(kd, px, pz, s, R() * 6.283, kd === 'palm' ? jit(.2) : null); block(px, pz, .9, .9, .26 * s + .04); shade(px, pz, .8, .8, .5); } }
     else if (u < .34 + .40 * (1 - calm(x, z))) { const hu = HUES[g] || HUES.old, s = .5 + R() * .5; for (let k = 0; k < 2 + n / 2; k++) { const a = turnA + k * 2.2, d = k ? .7 + R() * .7 : 0, c = s * (k ? .55 : 1), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; B.add('heap' + (R() * 2 | 0), px, hAt(px, pz) - .06, pz, c, R() * 6.283, hu.map(q => q * (.84 + R() * .26))); shape(px, pz, 0, 0, .8 * c); } for (let k = 0; k < n + 2; k++) { const a = R() * 6.283, d = 1.2 + R() * 1.4; put(pick(W.low), x + Math.cos(a) * d, z + Math.sin(a) * d, .7 + R() * .6); } }
   }

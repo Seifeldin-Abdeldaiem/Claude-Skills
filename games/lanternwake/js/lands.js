@@ -28,8 +28,8 @@ export const NEW_ROADS = [
   [[170, -8], [184, -11], [196, -18, .7], [201, -21.5, 3.4], [206, -25, 5.8]],
   [[172, 14], [172, 44], [176, 70], [186, 98], [186, 128], [188, 150], [190, 168, 2], [193, 184, 5.6]],
   [[196, 12], [200, 34], [196, 58], [176, 70]],
-  /* the coast road, back to the quay */
-  [[36, 91], [58, 92], [80, 95], [98, 108], [112, 128], [128, 140], [158, 140], [174, 142], [188, 150]],
+  /* the coast road, back to the quay. It swings round your land by the bay on the north and the east */
+  [[36, 91], [58, 92], [80, 95], [93, 96.5], [108, 97], [119.5, 102.5], [125.6, 113], [126, 126], [128, 140], [158, 140], [174, 142], [188, 150]],
   /* out over the islands */
   [[0, 116], [0, 138], [0, 150], [16, 156], [36, 164], [50, 168], [66, 166], [104, 152], [124, 140]],
   [[50, 168], [62, 180], [80, 200], [92, 207]], [[-48, 170], [-60, 182], [-80, 196], [-92, 201]],
@@ -43,6 +43,10 @@ export const NEW_ROADS = [
   [[-192, 118], [-206, 100], [-206, 70], [-194, 54]],
   [[-192, 118], [-194, 140], [-188, 158], [-174, 162], [-146, 160], [-128, 146], [-126, 112]],
 ];
+/* the corner of the map that was sown anew when your land was laid out there (see `rng` in mb.js), and the road that was moved for it */
+export const resown = (x, z) => x >= 44 && x < 131 && z >= 90 && z < 154, SHORE_ROAD = NEW_ROADS.findIndex(r => r[0][0] === 36), SHORE_END = NEW_ROADS[SHORE_ROAD].findIndex(p => p[0] === 128) * 4;
+/* going row by row: which dice are thrown at x, z. A few paces past the corner the first ones are set right once more, for what stands at its edge may differ too */
+export const dicing = (x, z, ...dice) => { const near = z >= 90 && z < 154 && x >= 44 && x < 135, q = near ? x < 131 ? 2 : 1 : 0; for (const d of dice) { if (q === d.zone) continue; if (q === 2) d.off(); else if (q === 1 || d.zone === 2) d.on(); else if (d.zone) d.sync(); d.zone = q; } };
 /* every water a road meets has its own bridge. s: style, a, b: the banks, y: metres above the plain, w: half the walking width */
 export const BRIDGES = [
   { n: 'Weir Lane Bridge', s: 'red', a: [-25.6, 19.8], b: [-37.4, 19.8], w: 1.7 },
@@ -95,12 +99,15 @@ export const KNOLLS = [[150, 62, 22, 5.4], [212, -30, 24, 6.2], [146, -34, 17, 3
 /* ---- the sea ---- */
 const SHORE = [[-240, 220], [-214, 212], [-190, 204], [-158, 200], [-138, 190], [-122, 164], [-104, 132], [-88, 112], [-74, 102.5], [74, 102.5], [88, 112], [102, 130], [114, 152], [130, 164], [150, 168], [170, 178], [182, 200], [193, 210], [205, 200], [214, 188], [228, 184], [240, 188]];
 const at = (l, x) => { let i = 0; while (i < l.length - 2 && x > l[i + 1][0]) i++; const a = l[i], b = l[i + 1]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
+/* the headland in the harbour bay where your land lies, as somebody would draw it walking round it: a cove here, a spit there, and no side of it straight. x, z of its shore, from the quay round to the pier */
+const HEAD = (p => { const o = []; for (let i = 0; i < p.length; i++) { const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length], d = p[(i + 2) % p.length]; for (let s = 0; s < 6; s++) { const t = s / 6, f = k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); o.push([f(0), f(1)]); } } return o; })([[46, 90], [49.5, 99], [54.5, 103], [56.6, 108], [55.2, 113.5], [53.4, 118.5], [55.4, 124], [53.2, 129.5], [51.8, 134], [56, 139.4], [63, 141.6], [69.5, 140.2], [76, 142.8], [84, 144.4], [90.5, 141.4], [97, 141.8], [103, 144], [108.5, 145.4], [116, 146], [122, 138], [122, 96], [100, 90]]);
+export const headland = (x, z) => { if (x < 46 || x > 122 || z < 90 || z > 147) return false; x += (noise(x * .24 + 9, z * .24) - .5) * 2.6; z += (noise(x * .24, z * .24 + 40) - .5) * 2.6; let c = false; for (let i = 0, j = HEAD.length - 1; i < HEAD.length; j = i++) { const [a, b] = HEAD[i], [d, e] = HEAD[j]; if ((b > z) !== (e > z) && x < (d - a) * (z - b) / (e - b) + a) c = !c; } return c; };
 const oldCoast = (x, z) => Math.pow(Math.pow(x / 112, 4) + Math.pow(z / 108, 4), .25) + (noise(x * .08, z * .08) - .5) * .11;
 export const isle = (x, z) => { let m = 9; for (const [a, b, c, d] of ISLES) { const q = Math.hypot((x - a) / c, (z - b) / d); if (q < m) m = q; } return m > 1.6 ? m : m + (noise(x * .13 + 7, z * .13) - .5) * .34; };
 /* > 0 in the sea, < 0 on land, in metres */
-function seaField() {
+function seaField(head = true) {
   const M = H + 1, w = M, f = new Float32Array(w * w), a = new Float32Array(w * w), b = new Float32Array(w * w);
-  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = i * 2 - H, z = j * 2 - H; let s = z > 60 && ((Math.abs(x) < 74 && oldCoast(x, z) > 1) || z > at(SHORE, x) + (noise(x * .05, z * .05) - .5) * 14); if (s && z > 128 && isle(x, z) < 1) s = false; a[j * w + i] = s ? 0 : 999; b[j * w + i] = s ? 999 : 0; }
+  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = i * 2 - H, z = j * 2 - H; let s = z > 60 && ((Math.abs(x) < 74 && oldCoast(x, z) > 1) || z > at(SHORE, x) + (noise(x * .05, z * .05) - .5) * 14); if (s && (z > 128 && isle(x, z) < 1 || head && headland(x, z))) s = false; a[j * w + i] = s ? 0 : 999; b[j * w + i] = s ? 999 : 0; }
   for (const d of [a, b]) { const go = (k, q, c) => { const v = d[q] + c; if (v < d[k]) d[k] = v; }; for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const k = j * w + i; if (i) go(k, k - 1, 2); if (j) { go(k, k - w, 2); if (i) go(k, k - w - 1, 2.83); if (i < w - 1) go(k, k - w + 1, 2.83); } } for (let j = w - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { const k = j * w + i; if (i < w - 1) go(k, k + 1, 2); if (j < w - 1) { go(k, k + w, 2); if (i < w - 1) go(k, k + w + 1, 2.83); if (i) go(k, k + w - 1, 2.83); } } }
   for (let k = 0; k < f.length; k++) f[k] = b[k] > 0 ? b[k] - 1 : 1 - a[k];
   return (x, z) => { const u = clamp((x + H) / 2, 0, w - 1.001), v = clamp((z + H) / 2, 0, w - 1.001), i = u | 0, j = v | 0, p = u - i, q = v - j, k = j * w + i; return (f[k] * (1 - p) + f[k + 1] * p) * (1 - q) + (f[k + w] * (1 - p) + f[k + w + 1] * p) * q; };
@@ -144,6 +151,7 @@ export function paintCountry(sea) {
 /* what kind of country this is */
 export function country(x, z) {
   if (old4(x, z) < .7807) return 'old';
+  /* green to the last step before the sand */ if (x > 44 && x < 122 && z > 94 && z < 150 && x + z * .2 < 145 + 6 * noise(x * .1, z * .1)) return 'plain';
   if (z > 128 && x > -110 && x < 100 && isle(x, z) < 1.4) return 'isles'; const w = (noise(x * .03 + 20, z * .03) - .5) * 24;
   if (z < -118 + w && x < 92 + w) return z < -158 + w * .5 + (noise(x * .11, z * .11 + 8) - .5) * 9 ? 'snow' : x < -92 + (noise(z * .045, 31) - .5) * 26 ? 'giants' : 'vale';
   if (x > 84 + w * .4 && z < -76 + w * .5) return z < -190 + w * .4 ? 'snow' : 'copper';
@@ -165,14 +173,19 @@ const span = (x, z, more = 0) => { for (let i = 0; i < BRIDGES.length; i++) { co
 const PINS = [...LEVEL.map(([x, z, r]) => [x, z, r - 2]), ...BRIDGES.flatMap(({ a, b }) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); return Array.from({ length: n + 3 }, (_, i) => [a[0] + (b[0] - a[0]) * (i - 1) / n, a[1] + (b[1] - a[1]) * (i - 1) / n, 3]); }), [111, -2.6, 5], [-134.6, 104, 5], [180.4, 131.6, 5], [-32.6, -155, 5], [-121.2, 116, 4], [187, 84.4, 5], [-24, -206, 4], [212, 18, 6], [27.6, -167.3, 5], [93.4, -146.7, 5]];
 const drift = r => r.map(([x, z, ...y]) => { let a = smooth(.62, .86, old4(x, z)) * 8.5; for (const [u, v, q] of PINS) a *= smooth(q, q + 6, Math.hypot(x - u, z - v)); return [x + (noise(x * .062 + 13, z * .062 + 3) + .34 * noise(x * .17 + 5, z * .17) - .67) * a, z + (noise(x * .062 + 57, z * .062 + 41) + .34 * noise(x * .17, z * .17 + 9) - .67) * a, ...y]; });
 export const PATHS = NEW_ROADS.map(r => drift(bend(r, 4, (x, z) => span(x, z, 1)))), RIVERS = BROOKS.map(r => bend(r, 6));
+/* behind the quay the coast road still lies where it lay when it ran straight on over the beach: the bank above it was cut for that line */
+PATHS[SHORE_ROAD].splice(0, 8, ...drift(bend([[36, 91], [58, 92], [80, 95], [98, 108]], 4)).slice(0, 8));
 
 /* the whole surface. old: how the old island was shaped, as a function of place and what the arrays already know. */
 export function survey(oldRoads) {
-  const sea = seaField(), roads = new Lines(), water = new Lines(); for (const r of oldRoads) roads.add(r); for (const r of PATHS) roads.add(r); for (const b of RIVERS) water.add(b, 3);
+  const sea = seaField(), before = seaField(false), roads = new Lines(), water = new Lines(); for (const r of oldRoads) roads.add(r); for (const r of PATHS) roads.add(r); for (const b of RIVERS) water.add(b, 3);
   /* 1 on the old island, 0 out in the new country */
   const home = (x, z) => { const q = old4(x, z); return q < .6561 ? 1 : q > 1.1699 ? 0 : 1 - smooth(.90, 1.04, Math.sqrt(Math.sqrt(q))); };
   /* the old coast function, but only the harbour bay still has a coast */
-  const coast = (x, z) => { const n = 1 + sea(x, z) / 110; if (z < 66 || z > 126 || x > 78 || x < -78) return n; const w = smooth(78, 68, Math.abs(x)) * smooth(66, 78, z) * smooth(126, 116, z); return w > 0 ? lerp(n, oldCoast(x, z), w) : n; };
+  const coastOf = (sea, x, z, w0) => { const n = 1 + sea(x, z) / 110; if (z < 66 || z > 126 || x > 78 || x < -78) return n; const w = w0 * smooth(66, 78, z) * smooth(126, 116, z); return w > 0 ? lerp(n, oldCoast(x, z), w) : n; };
+  const coast = (x, z) => coastOf(sea, x, z, x > 0 ? smooth(55, 45, x) : smooth(-78, -68, x));
+  /* the hills behind the bay were shaped when the sea still came up to the foot of them, and so they stay */
+  const shore = (x, z) => x > 40 && x < 130 && z > 60 && z < 100 ? coastOf(before, x, z, smooth(78, 68, x)) : 0;
   function relief(x, z, k) {
     const n1 = noise(x * .018 + 50, z * .018), n2 = noise(x * .06, z * .06 + 30); let e = (n2 - .5) * .5;
     /* white mountains */
@@ -206,5 +219,5 @@ export function survey(oldRoads) {
     return h;
   }
   const wet = (x, z, k) => { if (water.d[k] < water.v[k]) return true; if (z < -100 && z > RISE_Z && Math.abs(x - riverX(z)) < 3.2) return true; for (const p of POOLS) if (Math.abs(x - p.x) < p.rx * 1.3 && Math.abs(z - p.z) < p.rz * 1.3) { if (p === STILLMERE && Math.hypot((x - LAKE_ISLE[0]) / LAKE_ISLE[2], (z - LAKE_ISLE[1]) / LAKE_ISLE[3]) < .92) continue; if (pond(p, x, z) < 1) return true; } return false; };
-  return { roads, water, sea, coast, home, height, wet, span };
+  return { roads, water, sea, coast, shore, home, height, wet, span };
 }
