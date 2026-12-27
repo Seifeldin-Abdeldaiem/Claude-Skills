@@ -143,7 +143,7 @@ export class Palms {
     /* nothing to do: they hang low, backs up, a little turned in, and swing against each other with the steps */
     const w = this.wide, b = sin(t * 1.25), c = sin(t * 1.25 - .9), sw = sin(bob * .5) * go, up = abs(cos(bob * .5)) * go;
     /* they stay down out of the way until there is something before you that can be used: then the right one comes up for it, the left a little */
-    this.up = (this.up || 0) + ((this.ready ? 1 : 0) - (this.up || 0)) * (1 - Math.exp(-dt * (this.ready ? 9 : 4))); const dr = (1 - this.up) * .050, dl = (1 - this.up * .45) * .050;
+    this.up = (this.up || 0) + ((this.ready ? 1 : 0) - (this.up || 0)) * (1 - Math.exp(-dt * (this.ready ? 9 : 4))); const dr = (1 - this.up) * .064, dl = (1 - this.up * .45) * .064;
     if (!R.job) { R.ease = b * .030; R.near('rest', 'rest', max(w * .305, this.free) + sw * .010, -.236 - this.low - dr + b * .0026 + up * .010 - go * .012, -.470 - sw * .040, -.40 - sw * .05, .02 + sw * .10 - dr * 5, -.90, .42, .90, .12); } else R.ease = 0;
     if (!L.job) { L.ease = c * .035; L.near('rest', 'lax', -max(w * .325, this.free) + sw * .012, -.252 - this.low - dl + c * .0030 + (go - up) * .010 - go * .010, -.445 + sw * .046, .30 - sw * .06, -.10 - sw * .12 - dl * 4, -.94, -.62, .76, .16); } else L.ease = 0;
     R.settle(dt, this.down ? 20 : 0); L.settle(dt);

@@ -65,6 +65,18 @@ export const TUNES = {
   marsh: T({ bpm: 63, key: -7, mode: 'min', arp: 'slow', rest: [48, 84], lead: { morning: ['flute', 'kalimba'], day: ['low', 'kalimba'], dusk: ['low', 'reed'], night: ['kalimba', 'low'] } },
     'A4 D5:2 E5 | F#5:1.5 E5:.5 D5:2 | B4 A4:3 | r:2 D5 E5 | F#5:2 A5 F#5 | E5:3 D5 | B4:1.5 D5:.5 E5:2 | A4:3 r', 'Dm7 Dm7 Am7 Dm7 F C G Dm7',
     'A5:2 B5 A5 | F#5:3 E5 | D5 E5 F#5:2 | A4:3 r | B4 D5 E5 F#5 | A5:1.5 F#5:.5 E5:2 | D5 B4 D5:2 | E5:3 r', 'F Dm7 G Am7 C F G Am7', 'F#5:1.5 E5:.5 D5:2'),
+  /* Lanterns on the water: the song of the evening, and the one people go home humming. Four chords that lean and never quite sit down */
+  lantern: T({ bpm: 66, arp: 'cradle', soft: 1, rest: [16, 30], lead: { morning: ['piano', 'flute'], day: ['piano', 'flute'], dusk: ['piano', 'hum'], night: ['piano', 'low'] }, comp: 'lute' },
+    'A4:.5 B4:.5 D5:2 E5 | F#5:3 E5 | D5:1.5 E5:.5 B4:2 | A4:3 r | A4:.5 B4:.5 D5:2 F#5 | A5:3 F#5 | E5:1.5 F#5:.5 D5 B4 | D5:3 r', 'Gmaj7 F#m7 Bm7 D Gmaj7 F#m7 Em7 D',
+    'B5:2 A5 F#5 | A5:3 E5 | F#5:1.5 E5:.5 D5 E5 | F#5:3 r | B5:2 D6 B5 | A5:2 F#5:2 | E5 F#5:.5 A5:.5 F#5 E5 | E5:3 r', 'Gmaj7 D/F# Em7 Bm7 Gmaj7 D/F# Em7 A7sus', 'F#5:.5 E5:.5 D5:3'),
+  /* Nowhere to be: for walking slowly */
+  drift: T({ bpm: 74, key: 3, arp: 'cradle', soft: 1, rest: [20, 36], lead: { morning: ['kalimba', 'flute'], day: ['kalimba', 'flute'], dusk: ['koto', 'hum'], night: ['kalimba', 'low'] }, comp: 'piano' },
+    'D5 A5:2 F#5 | E5:3 D5 | B4 F#5:2 E5 | D5:3 r | D5 A5:2 B5 | A5:2 F#5:2 | E5 D5:.5 E5:.5 F#5 B4 | A4:3 r', 'D Em7 Gmaj7 Bm7 D F#m7 Em7 Dadd9',
+    'D6:1.5 B5:.5 A5:2 | F#5 A5 B5:2 | A5:1.5 F#5:.5 E5:2 | D5 E5 F#5:2 | D6:1.5 B5:.5 A5 F#5 | E5 F#5 A5:2 | B5 A5 F#5 D5 | E5:3 r', 'Gmaj7 D/F# Em7 Bm7 Gmaj7 F#m7 Gmaj7 A7sus', 'F#5 E5:.5 D5:2.5'),
+  /* Embers: the last hour, when nobody wants to be the first to go in */
+  embers: T({ bpm: 62, m: 3, key: -2, arp: 'waltz', soft: 1, rest: [24, 40], lead: { morning: ['piano', 'flute'], day: ['lute', 'flute'], dusk: ['lute', 'hum'], night: ['piano', 'hum'] }, comp: 'piano' },
+    'F#5:2 E5 | D5:2 A4 | B4:1.5 D5:.5 E5 | F#5:3 | A5:2 F#5 | E5:2 D5 | E5:1.5 D5:.5 B4 | D5:3', 'Dadd9 F#m7 Gmaj7 D/F# Bm7 F#m7 Em7 D',
+    'B4 D5 F#5 | E5:2 D5 | A4 D5 F#5 | A5:3 | B5:2 A5 | F#5:1.5 E5:.5 D5 | E5 F#5 B4 | E5:3', 'Gmaj7 A7sus D/F# F#m7 Gmaj7 D/F# Em7 A7sus', 'F#5:.5 E5:.5 D5:2'),
 };
 /* ---------- each hour has its own hands ---------- */
 const HANDS = {
@@ -80,6 +92,7 @@ const ARPS = {
   still: [[[0, 0, 1], [1, 2, .7], [2, 1, .6]], [[0, 1, .9], [1.5, 3, .6]], [[0, 0, 1], [2, 2, .6]]],
   waltz: [[[0, 0, .8], [1, 1, .6], [1, 2, .5], [2, 1, .55], [2, 3, .5]], [[0, 0, .8], [1, 2, .6], [2, 3, .6]], [[1, 1, .6], [1, 3, .5], [2, 2, .6]]],
   lilt: [[[0, 0, 1], [.5, 1, .55], [1, 2, .6], [1.5, 3, .8], [2, 2, .55], [2.5, 1, .55]], [[0, 0, 1], [1, 2, .6], [1.5, 1, .8], [2.5, 3, .55]], [[0, 1, .9], [.5, 2, .55], [1.5, 3, .8], [2, 2, .5]]],
+  cradle: [[[0, 0, 1], [.5, 1, .55], [1, 2, .65], [1.5, 3, .7], [2, 4, .6], [2.5, 3, .5], [3, 2, .55], [3.5, 1, .45]], [[0, 0, 1], [.5, 2, .6], [1, 3, .7], [2, 4, .6], [2.5, 3, .5], [3.5, 2, .5]], [[0, 0, 1], [1, 2, .65], [1.5, 3, .65], [2.5, 4, .55], [3, 3, .5]]],
   skip: [[[.5, 1, .8], [.5, 2, .7], [1.5, 2, .7], [1.5, 3, .6], [2.5, 1, .8], [2.5, 3, .6], [3.5, 2, .6]], [[.5, 1, .8], [.5, 3, .6], [1.5, 2, .7], [2.5, 2, .8], [3, 1, .5], [3.5, 3, .6]]],
 };
 /* how a piece is built: which half, which of the two leads, and what else is playing. p pad, b bass, c chords, d drums, s second voice. - is a stretch without the tune */
@@ -107,7 +120,7 @@ export function compose(name, colour, seed, o = {}) {
       if (on.includes('c') && !fin) { const l = ARPS[R.arp], hand = l[r() * l.length | 0]; for (const [b, i, v] of hand) { if (r() > H.busy + (b ? 0 : .3)) continue; const c = C[1], m = c[i % c.length] + 12 * (i / c.length | 0); add(sw(b) + (r() - .5) * .02, comp, m, 1.5, .30 * v * (tune ? 1 : 1.2)); } }
       if (fin) { C[1].slice(0, 3).forEach((m, i) => add(i * .5, comp, m, 3, .30)); add(0, 'bass', C[0], R.m, .32); }
       if (on.includes('b')) { add(0, 'bass', C[0], R.m * .8, .44 * H.bass); if (r() < .5 * H.bass && R.m === 4) add(2.5, 'bass', C[0] + 7, 1, .26 * H.bass); }
-      if (on.includes('p') && (long > 2 || j % 2 === 0)) { const d = R.m * (long > 2 ? 1 : 2) * .92; add(0, 'pad', C[1][0], d, .26 * H.pad); add(0, 'pad', C[1][C[1].length > 3 ? 3 : 2], d, .22 * H.pad); }
+      if (on.includes('p') && (long > 2 || j % 2 === 0)) { const d = R.m * (long > 2 ? 1 : 2) * .92; add(0, 'pad', C[1][0], d, .26 * H.pad * (R.soft ? 1.25 : 1)); add(0, 'pad', C[1][C[1].length > 3 ? 3 : 2], d, .22 * H.pad * (R.soft ? 1.25 : 1)); }
       if (on.includes('d') && R.drum && H.drum) { const v = R.drum * H.drum; add(0, 'soft', 0, 1, .42 * v); if (j % 2) add(2.5, 'soft', 0, 1, .26 * v); for (const b of j % 4 === 3 ? [1, 3, 3.5] : [1, 3]) add(sw(b), colour === 'dusk' ? 'brush' : 'shake', 0, 1, (b === 3 ? .5 : .38) * v); if (j % 4 === 1) add(3, 'block', 0, 1, .26 * v); }
       if (R.bells && tune && j % 4 === 3) { const c = C[1]; add(R.m - 1.5, 'bell', c.at(-1) + 12, 1, .20); if (r() < .6) add(R.m - 1, 'bell', c[0] + 24, 1, .16); }
       out.push(N.sort((x, y) => x[0] - y[0]));
@@ -157,9 +170,12 @@ export const setWhole = w => { M.whole = w; };
 /* no music for a while, and then a fresh start */
 export const quiet = secs => { M.hold = Math.max(M.hold, secs); };
 const keysOf = p => { const s = new Set(); for (const b of p) for (const [, k, m] of b) s.add(k + '/' + m); return [...s].map(x => x.split('/')).filter(([k, m]) => !ready(k, +m)).map(([k, m]) => [k, +m]); };
+/* the quiet songs belong to every place. On your own land the evening song comes first; anywhere else every other piece is one of them, and never the same one twice running */
+const QUIET = { land: ['lantern', 'land', 'embers', 'lantern', 'drift'], city: ['city', 'lantern', 'city', 'drift'], harbour: ['harbour', 'drift', 'harbour', 'lantern'], rice: ['rice', 'drift'], forest: ['forest', 'embers'], plain: ['plain', 'drift', 'plain', 'lantern'], coast: ['coast', 'lantern', 'coast', 'embers'], snow: ['snow', 'embers'] }, turn = {};
+function tell(n, colour) { const l = QUIET[n]; if (!l || M.fix !== undefined || M.whole && n === 'city' && colour === 'night') return n; let k = turn[n] = (turn[n] ?? -1) + 1, p = l[k % l.length]; if (p === M.told && p !== n) p = l[(turn[n] = k + 1) % l.length]; return p; }
 function begin(offline) {
   M.cur = M.want; M.i = 0; M.Q = []; M.q = 0; M.piece = null; if (!M.cur || M.cur === 'none') { return; } const L = LIVE[M.cur]; M.heat = L ? M.goal : 0;
-  if (L) { const l = []; for (const h of [0, .5, 1]) for (let i = 0; i < 32; i++) { const N = []; L.bar(i, h, N, h > .9); l.push(N); } M.todo = keysOf(l.slice(0, M.goal > .35 ? 96 : 40)); M.later = keysOf(l); } else { M.piece = compose(M.cur, M.colour, M.seed = M.fix ?? (Math.random() * 1e9 | 0), { whole: M.whole, form: M.form }); M.todo = keysOf(M.piece.bars); M.later = []; }
+  if (L) { const l = []; for (const h of [0, .5, 1]) for (let i = 0; i < 32; i++) { const N = []; L.bar(i, h, N, h > .9); l.push(N); } M.todo = keysOf(l.slice(0, M.goal > .35 ? 96 : 40)); M.later = keysOf(l); } else { M.told = tell(M.cur, M.colour); M.piece = compose(M.told, M.colour, M.seed = M.fix ?? (Math.random() * 1e9 | 0), { whole: M.whole, form: M.form }); M.todo = keysOf(M.piece.bars); M.later = []; }
   /* a thin flute over a bell is quieter than a whole band: every piece is brought to the same loudness, the night a little softer */
   M.even = L ? { fest: .68, cave: .9 }[M.cur] || 1 : Math.max(.5, Math.min(2.2, db((M.colour === 'night' ? -28.5 : -27) - weigh(M.piece.bars, 60 / M.piece.bpm, M.piece.bars.length * M.piece.m * 60 / M.piece.bpm))));
   if (offline) { for (const [k, m] of [...M.todo, ...M.later]) if (m) sample(k, m); M.todo = []; M.later = []; }
@@ -169,7 +185,7 @@ function bar() { /* what the next bar holds. false: the piece is over */
   M.i++; M.Q = N.sort((a, b) => a[0] - b[0]); M.q = 0; return true;
 }
 /* a last chord on the way out, so that nothing stops in mid air */
-function close() { const R = TUNES[M.cur], C = R ? R.ac[0] : null; if (C) { M.Q = [[0, 'bass', C[0], 3, .34], ...C[1].slice(0, 3).map((m, i) => [i * .4, 'lute', m, 3, .30])]; M.q = 0; } }
+function close() { const R = TUNES[LIVE[M.cur] ? M.cur : M.told], C = R ? R.ac[0] : null; if (C) { M.Q = [[0, 'bass', C[0], 3, .34], ...C[1].slice(0, 3).map((m, i) => [i * .4, 'lute', m, 3, .30])]; M.q = 0; } }
 const span = ([a, b]) => a + Math.random() * (b - a);
 /* M.t is where the next bar, or the next bit of silence, begins */
 function next(offline) {

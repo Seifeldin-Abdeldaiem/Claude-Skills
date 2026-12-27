@@ -22,16 +22,16 @@ export function initQuests(G) {
   let all = [], now = null;
   const row = (id, kind, q, i, goal) => ({ id, kind, t: q[0], d: q[1], i, goal });
   /* main: the island's own next step. first: the introduction, while it lasts. here: what a closed-in place says about itself */
-  function pick({ main, first, here, story, nettle, kitchen }) {
-    all = []; if (first) all.push(row('first', 'First steps', first, 'lantern', G.first.goal));
+  function pick({ main, first, here, story, nettle, kitchen, morning, urgent }) {
+    all = []; if (morning) all.push(row('morning', 'This morning', morning, 'sound', () => { const g = G.mourn.goal(); return g && [g[0], g[1], 3.2]; })); if (first) all.push(row('first', 'First steps', first, 'lantern', G.first.goal));
     const m = MAIN[main[0]] || (/^Relight/.test(main[0]) ? ['torii', () => { const s = W.SHRINES[S.lit.indexOf(false)]; return s && [s.x, s.z, 4]; }] : ['lantern', () => { const g = G.tale.goal(); return g && [g[0], g[1]]; }]);
     if (story) all.push(row('story', 'The long story', story, 'lantern', () => { const g = G.tale.goal(); return g && [g[0], g[1]]; })); if (nettle) all.push(row('nettle', 'Nettle', nettle, 'witch', () => { const g = G.witch.dots()[0]; return g && [g[0], g[1]]; }));
     { const e = G.shops?.task(); if (e) all.push(row('shop', 'For a friend', e.q, 'bag', () => e.at)); }
     all.push(row('main', 'The island', main, m[0], m[1])); { const e = G.lairs?.task(); if (e) all.push(row('lair', 'Lairs', e.q, 'lair', () => e.at)); } if (kitchen) all.push(row(...kitchen)); const p = G.person?.(); if (p) all.push(row('who', 'Somebody', [`Find ${p.f.n}`, p.hidden ? 'Not about at this hour.' : `${p.f.job}. ${'Follow the marker.'}`], 'pals', () => p.hidden ? null : [p.x, p.z, 3.2]));
     const hq = main[0] !== 'A place of your own' && G.homely?.quest(); if (hq) all.push(row('home', 'Your house', hq, 'home', G.homely.goal));
     const r = G.night?.list?.length ? G.night.rec : null; if (r) G.night.list.forEach((w, i) => { const q = WISHES[w.id]; if (r.g[i] < w.n) all.push(row('w:' + w.id, 'Today', [q.t(w.n), (w.id === 'fest' ? G.fest.where() : q.w) + (w.n > 1 ? ` (${r.g[i]}/${w.n})` : '')], q.i, SEEK[w.id] || (() => [W.CAVE.x, W.CAVE.z, 3.6]))); });
-    const want = S.track && all.find(q => q.id === S.track); if (S.track && !want && !here) S.track = null; now = want || all[0];
-    if (here) { here = story || nettle || first || here; now = { t: here[0], d: here[1], i: 'star' }; return here; } return [now.t, now.d];
+    const want = S.track && all.find(q => q.id === S.track); if (S.track && !want && !here) S.track = null; now = urgent ? all[0] : want || all[0];
+    if (here && !urgent) { here = story || nettle || first || here; now = { t: here[0], d: here[1], i: 'star' }; return here; } return [now.t, now.d];
   }
   const goal = () => { const g = now?.goal?.(); return g && Number.isFinite(g[0]) ? g : null; };
   /* the page in the journal */

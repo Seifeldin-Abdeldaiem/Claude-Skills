@@ -64,6 +64,7 @@ export function initTale(G) {
     names: a => { const n = a.map(i => FOLK[i].n); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n.at(-1) : n[0] || 'The neighbours'; },
     choose: (text, title, list, f) => G.openPanel(title, `<p>${text}</p>${list.map((n, i) => `<button class="big" data-n="${i}">${n}</button>`).join('')}`, () => document.querySelectorAll('#panelBox [data-n]').forEach(b => b.onclick = () => { G.closePanel(); f(T, list[+b.dataset.n]); })),
     read: () => { T.next(); G.openPanel('A biscuit tin', `<p>Inside: a pencil, a very old biscuit, and a notebook.</p>${PAGES.map(p => `<p>${p}</p>`).join('')}`); },
+    M, sheet: (title, html, label) => G.openPanel(title, `${html}<button class="big" id="tok">${label}</button>`, () => document.getElementById('tok').onclick = () => G.closePanel()),
     next, finish,
   };
   function next(id, then) { const i = STEPS.findIndex(s => s.id === Z.at); let s = id ? byId[id] : STEPS[i + 1]; while (s?.skip) s = STEPS[STEPS.indexOf(s) + 1]; if (!s) return; const ch = byId[Z.at]?.ch; Z.at = s.id; Z.on = null; Z.wait = S.time + (s.rest || 0); T.step = null; if (ch !== s.ch && ch !== undefined) { sfx.shrine(); toast(`${CHAPTERS[ch]}: written in your journal`); } then?.(); save(); hud(); }
@@ -72,7 +73,8 @@ export function initTale(G) {
   /* ---- the king knows the song ---- */
   let hums = 0, humT = 0, floor = null; const king = () => G.level?.boss && G.level.zombies.find(z => z.type === 'king');
   function hum() { const z = king(); hums++; humT = 6.5; audio.lullaby({ voice: 'hum', from: [0, 16, 24][hums - 1] || 24, to: hums < 3 ? [8, 24][hums - 1] : 0, end: hums >= 3, v: .2, dry: 1 }); player.inv = Math.max(player.inv, 2.2); z.state = 'recover'; z.timer = 4.2; z.slowT = 7; sparks.burst(z.x, 2.6, z.z, 0xffd890, 24, 1.2, 1.6, .24, -.5); toast(['He stops, and listens', 'He lowers his hands', ''][hums - 1] || 'He is almost asleep');
-    if (hums >= 3 && !G.level.slave) T.after(3.4, () => { const l = G.level, i = l?.zombies.indexOf(z); if (i >= 0) { Z.f.lull = 1; G.kill(z, i); toast('He puts his head down like a child. He is asleep'); } }); }
+    if (hums >= 3 && Z.f.tsune) { z.timer = 10; const at = { x: z.x, z: z.z, y: .6, s: 1.5 }; T.after(1.6, () => people.say(player, 'Tsune. Everyone is home.', 2.8)); T.after(4.8, () => people.say(at, '...All of them?', 2.4)); T.after(7.4, () => people.say(player, 'All of them. You can put the light out.', 2.6)); }
+    if (hums >= 3 && !G.level.slave) T.after(Z.f.tsune ? 9.6 : 3.4, () => { const l = G.level, i = l?.zombies.indexOf(z); if (i >= 0) { Z.f.lull = 1; G.kill(z, i); toast(Z.f.tsune ? 'He puts out his lamp. Then he puts his head down like a child, and he is asleep' : 'He puts his head down like a child. He is asleep'); } }); }
 
   /* ---- each frame ---- */
   let slow = 0, seat = null, meetAt = null;

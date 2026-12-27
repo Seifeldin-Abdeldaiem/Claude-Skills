@@ -98,8 +98,10 @@ export function initHud(G) {
 
   /* ---- the marker: over the place itself, or at the edge of the screen on the way to it ---- */
   const mark = $('goal'), arrow = mark.querySelector('u'), far = mark.querySelector('b'); let goal = null, goalT = 0, shown = false, off = null, said = '';
+  const clampTo = (x, a) => Math.max(-a, Math.min(a, x));
   function lead(dt, live) {
     if ((goalT -= dt) < 0) { goalT = .3; goal = live && S.mark !== false && G.mode === 'surface' ? G.goal() : null; }
+    if (G.mode === 'inside') { const g = live && S.mark !== false && G.apron?.goal(); if (!!g !== shown) { shown = !!g; mark.style.display = g ? 'block' : 'none'; } if (!g) return; if (off !== false) { off = false; mark.classList.remove('off'); } if (said) far.textContent = said = ''; const W1 = W0, H1 = H0; v.set(...g).project(camera); const b = v.z > 1, x = clampTo(b ? v.x > 0 ? -1 : 1 : v.x, .9), y = clampTo(b ? 0 : v.y, .62); mark.style.transform = `translate(${((x * .5 + .5) * W1).toFixed(1)}px,${((.5 - y * .5) * H1).toFixed(1)}px)`; return; }
     const d = goal ? hyp(goal[0] - player.x, goal[1] - player.z) : 0, on = !!goal && live && d > 3.6; if (on !== shown) { shown = on; mark.style.display = on ? 'block' : 'none'; } if (!on) return;
     const H = H0, WW = W0, tall = H > WW; v.set(goal[0], world.groundY(goal[0], goal[1]) + (goal[2] || 3), goal[1]).project(camera); let x = (v.x * .5 + .5) * WW, y = (.5 - v.y * .5) * H; const cx = WW / 2, cy = H * (tall ? .53 : .5), rx = WW / 2 - 40, ry = H * (tall ? .24 : .5) - (tall ? 0 : 112);
     const out = v.z > 1 || ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1; if (out) { const yaw = G.view.sy, dx = goal[0] - player.x, dz = goal[1] - player.z, sx = dx * Math.cos(yaw) - dz * Math.sin(yaw), sy = dx * Math.sin(yaw) + dz * Math.cos(yaw), a = Math.atan2(sy, sx); x = cx + Math.cos(a) * rx; y = cy + Math.sin(a) * ry; arrow.style.setProperty('--a', (a + Math.PI / 2).toFixed(3) + 'rad'); }

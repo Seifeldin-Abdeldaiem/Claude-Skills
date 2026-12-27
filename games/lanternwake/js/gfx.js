@@ -11,7 +11,7 @@ const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const DYN = 6;
 export const U = {
   uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uMean: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
-  uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uCutR: { value: 1.5 },
+  uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uTalk: { value: 0 }, uCutR: { value: 1.5 },
   uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, /* one thing that shudders or topples: where it stands, and how far it leans which way */ uKick: { value: new THREE.Vector4(0, 0, 0, 0) }, /* bend.js: which way the ground cover leans round the player, and how it swings */ uBend: { value: null }, uBendK: { value: new THREE.Vector2(0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
   /* uDay: how much daylight there is. uLit: how many of the lanterns are burning. uCld: how dark the shadows of passing clouds are */
   uDay: { value: 0 }, uLit: { value: 1 }, uCld: { value: 0 },
@@ -88,7 +88,7 @@ export function surf(mode, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
+      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut, uTalk; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -125,7 +125,7 @@ export function surf(mode, o = {}) {
  if(abs(uKick.z)+abs(uKick.w)>.0002&&distance(io.xz,uKick.xy)<.12){ mat3 im=mat3(instanceMatrix); vec3 kp=im*transformed; float ka=length(uKick.zw)*(1.+${leaf ? '.35*aux.z' : '0.'}); vec2 kd=normalize(uKick.zw); float kh=dot(kp.xz,kd); vec3 kq=kp; kq.xz+=kd*(kh*(cos(ka)-1.)+kp.y*sin(ka)); kq.y=kp.y*cos(ka)-kh*sin(ka); transformed+=(kq-kp)*im/dot(im[0],im[0]); }
 #endif
 ` : ''}
-      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<3.3) transformed*=0.;\n#endif\n' : ''}`)
+      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<mix(3.3,1.1,uTalk)) transformed*=0.;\n#endif\n' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp=vec4(transformed,1.);
       #ifdef USE_INSTANCING
