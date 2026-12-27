@@ -8,6 +8,7 @@ import { lods, CROWDS, detailK } from './speed.js';
 import { hyp } from './mb.js';
 import { ahead } from './ahead.js';
 import { aim, hidden, cover, uncover } from './cover.js';
+import { eaves, uneaves } from './eaves.js';
 
 const CELL = 16, NONE = 1e9;
 /* metres to the first and to the second lighter copy, through a lens of 1 */
@@ -81,10 +82,10 @@ export class Herd {
     L.forEach((h, i) => { h.herd = this; h.i = i; M.set(h.m.elements, i * 16); if (h.color) C.set(h.color, i * 3); const k = this.k[i] = num.get(h.name), s = this.kinds[k].sph; v.copy(s.center).applyMatrix4(h.m); this.x[i] = v.x; this.y[i] = v.y; this.z[i] = v.z; const r = this.r[i] = s.radius * h.m.getMaxScaleOnAxis(); this.wet[i] = wetAt(v.x, v.z); this.top[i] = Math.max(.5, v.y + r);
       if (!cell || cell.sq !== h.sq) this.cells.push(cell = { sq: h.sq, x: (Math.floor(h.m.elements[12] / CELL) + .5) * CELL, z: (Math.floor(h.m.elements[14] / CELL) + .5) * CELL, y0: 1e9, y1: -1e9, a: i, b: i, grow: 0, y: 0, r: 0 }); cell.b = i + 1; cell.y0 = Math.min(cell.y0, v.y - r); cell.y1 = Math.max(cell.y1, v.y + r); cell.grow = Math.max(cell.grow, Math.abs(v.x - cell.x) + r - CELL / 2, Math.abs(v.z - cell.z) + r - CELL / 2); });
     for (const c of this.cells) { const e = CELL / 2 + Math.max(0, c.grow); c.y = (c.y0 + c.y1) / 2; c.r = Math.hypot(e, e, (c.y1 - c.y0) / 2); c.d = 0; }
-    this.covers = new Map(); L.forEach((h, i) => { const c = kinds[h.name].meshes[0][0].userData.cores; if (c) this.covers.set(i, c.map(q => cover(q, h.m, scene)).filter(Boolean)); });
+    this.covers = new Map(); this.eaves = new Map(); L.forEach((h, i) => { const { cores: c, roofs } = kinds[h.name].meshes[0][0].userData; if (roofs) this.eaves.set(i, roofs.flatMap(q => eaves(q, h.m))); if (c) { this.covers.set(i, c.map(q => cover(q, h.m, scene)).filter(Boolean)); this.eaves.set(i, eaves(c, h.m)); } });
     this.byD = this.cells; this.hub = 1e9; this.sets = [0, 1, 2].map(s => this.lanes.filter(l => l.set === s));
   }
-  show(i, on) { const v = on ? 0 : 1; if (this.off[i] === v) return; this.off[i] = v; for (const c of this.covers.get(i) || []) c.on = !!on; this.dirty = this.castDirty = true; }
+  show(i, on) { const v = on ? 0 : 1; if (this.off[i] === v) return; this.off[i] = v; for (const c of this.covers.get(i) || []) c.on = !!on; for (const c of this.eaves.get(i) || []) c.on = !!on; this.dirty = this.castDirty = true; }
   /* recolour one thing, for instance a street lamp that has gone out. Its kind must be `tinted`. */
   tint(i, r, g, b) { this.C[i * 3] = r; this.C[i * 3 + 1] = g; this.C[i * 3 + 2] = b; for (const l of this.lanes) if (l.ic) l.ids.fill(-1); this.dirty = this.castDirty = true; }
   open(s) { for (const l of this.sets[s]) l.n = 0; }
@@ -117,7 +118,7 @@ export class Herd {
     for (const c of this.cells) { if (Math.abs(c.x * X.x + c.y * X.y + c.z * X.z - a0) > half + c.r || Math.abs(c.x * Y.x + c.y * Y.y + c.z * Y.z - b0) > half + c.r) continue; for (let i = c.a; i < c.b; i++) { const K = kinds[k[i]]; if (!K.cast || off[i]) continue; const e = half + r[i]; if (Math.abs(x[i] * X.x + y[i] * X.y + z[i] * X.z - a0) > e || Math.abs(x[i] * Y.x + y[i] * Y.y + z[i] * Y.z - b0) > e) continue; K.cast.push(i); } }
     this.close(2); this.castDirty = false;
   }
-  dispose() { for (const l of this.covers.values()) uncover(l); for (const l of this.lanes) for (const m of l.meshes) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } }
+  dispose() { for (const l of this.covers.values()) uncover(l); for (const l of this.eaves.values()) uneaves(l); for (const l of this.lanes) for (const m of l.meshes) { m.removeFromParent(); m.geometry.dispose(); m.dispose(); } }
 }
 
 /* single models that are far off lie together in one mesh, already set down in the world; only its list of corners changes */
