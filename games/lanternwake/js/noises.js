@@ -55,10 +55,11 @@ const ARM = {
 };
 for (const id in ARM) for (let k = 0; k < 3; k++) def(`arm_${id}${k}`, MID + (k === 2 ? 1.5 : 0), 2, 1, id === 'chime' || id === 'hammer' ? 2 : 0, () => ARM[id](k === 2, k));
 /* a blow has two halves: what it lands on, and what it was struck with */
-const HURT = { flesh: [150, 2300], bone: [230, 2900], stone: [118, 1700], ghost: [300, 1200], shell: [260, 3200], jelly: [120, 800] };
+const HURT = { flesh: [150, 2300], bone: [230, 2900], stone: [118, 1700], ghost: [300, 1200], shell: [260, 3200], jelly: [120, 800], paper: [340, 2500], clay: [205, 2300], bell: [165, 2100] };
 for (const [k, [f, h]] of Object.entries(HURT)) for (const [n, w] of [['', .5], ['2', 1]]) def('blow_' + k + n, w > .5 ? BLOW + 1.5 : BLOW - 1, .6, 2, k === 'ghost' ? 2 : 0, () => {
   osc(f, .10 + w * .07, .6, { f2: f * .38, sl: .07 }); osc(f * 2.2, .05, .2, { type: 'triangle', f2: f }); hiss(.045, .40, { type: 'lowpass', f: h }); hiss(.018, .22, { f: 3000, q: .6 });
   if (k === 'bone') for (let i = 0; i < 2 + w * 2; i++) osc(rnd(700, 1300), .03, .16, { w: .02 + i * .028 }); if (k === 'stone') { hiss(.03, .4, { f: 1900, q: 1.2 }); for (let i = 0; i < 4; i++) hiss(.014, .14, { f: rnd(1100, 2400), q: 3, w: rnd(.05, .22) }); } if (k === 'ghost') { osc(520, .3, .2, { f2: 260, a: .02 }); hiss(.3, .16, { f: 1400, f2: 500, a: .03 }); } if (k === 'shell') osc(840, .10, .24, { f2: 790 }); if (k === 'jelly') { osc(300, .16, .3, { f2: 130, w: .02 }); osc(210, .12, .2, { f2: 420, w: .06 }); }
+  if (k === 'paper') { hiss(.16, .34, { f: 1500, f2: 700, q: .8, w: .01 }); osc(410, .05, .16, { f2: 330, w: .03 }); } if (k === 'clay') { osc(620, .12, .26, { f2: 600 }); osc(1130, .06, .10, { w: .01 }); osc(560, .05, .12, { w: .07 }); } if (k === 'bell') { osc(392, .55, .30); osc(784 * 1.19, .34, .11); osc(196, .5, .2); }
 });
 const EDGE = { staff: () => { osc(310, .05, .4, { f2: 270 }); }, twins: () => { osc(2350, .10, .10); hiss(.05, .3, { f: 3200, q: 1.2 }); }, harpoon: () => { hiss(.05, .3, { f: 1300 }); osc(420, .06, .24, { f2: 240 }); }, hammer: () => { osc(208, .5, .4); osc(330, .35, .2); osc(556, .2, .1); }, fan: () => { hiss(.06, .4, { f: 1900, q: .6 }); }, bow: () => { hiss(.03, .4, { f: 2400 }); osc(640, .05, .2, { f2: 480 }); }, flail: () => { for (let i = 0; i < 3; i++) osc(rnd(1300, 2200), .05, .12, { w: i * .02 }); }, scythe: () => { hiss(.10, .3, { f: 2600, f2: 1200 }); osc(1480, .12, .06); }, chime: () => { osc(1175, .4, .2); osc(3240, .15, .05); } };
 for (const k in EDGE) def('edge_' + k, MID - 3, .8, 1, 0, EDGE[k]); def('crit', MID - 2, .8, 1, 1, () => { osc(1760, .35, .2); osc(2637, .3, .13, { w: .02 }); osc(880, .2, .1); hiss(.10, .16, { f: 4200, q: .6 }); });
@@ -147,7 +148,7 @@ def('firework', MID, 1.8, 3, 1, () => { osc(130, .24, .7, { f2: 60 }); hiss(.18,
 /* ================= the names the rest of the game calls ================= */
 const at = (k, o = {}) => (v = 1) => play(k, { ...o, v: typeof v === 'number' ? v : 1 }), ground = g => GROUND[g] ? g : 'stone', deep = s => Math.pow(1 / (s || 1), .55); let lastStep = 0;
 /* what each kind of foe is made of, for the sound of hitting it */
-const STUFF = { walker: 'bone', runner: 'bone', crawler: 'shell', wisp: 'ghost', brute: 'stone', puff: 'jelly', warden: 'shell', king: 'bone', enju: 'flesh' };
+const STUFF = { walker: 'bone', runner: 'bone', crawler: 'shell', wisp: 'ghost', brute: 'stone', puff: 'jelly', warden: 'shell', king: 'bone', enju: 'flesh', brolly: 'paper', clodkin: 'jelly', briarball: 'flesh', simmerling: 'clay', sourwick: 'paper', wardmoth: 'paper', grumbell: 'bell' };
 export const sfx = {
   /* fighting. k: step of the chain */
   swing: (k = 0) => play('swing' + (k % 3 || 0)), arm: (id, k = 0) => play(`arm_${id}${k}`),
