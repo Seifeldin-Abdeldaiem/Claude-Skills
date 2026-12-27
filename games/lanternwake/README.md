@@ -23,6 +23,13 @@ Run: `python3 -m http.server -d games/lanternwake` and open http://localhost:800
 - "The Two Hundred and Seventh Lamp" is one story in ten short chapters. It starts at Shio's lighthouse after three customers served and three neighbours met. Progress is each player's own and is kept in the journal under Story.
 - A few nights have something slightly wrong in them, at most two small events a night. `S.spook = false` turns all of them off and the story still works from start to end.
 
+## The mornings (story spoilers live in the code, not here)
+
+- `mourning.js`: from the second day on, travellers come to the island and can be met. Some mornings the bell rings early, the light is grey, and everybody stands in a ring by the great tree and talks about what happened. What you say is remembered, and it changes what follows. Progress is each player's own; friends hear the bell if they have come as far.
+- It runs beside Nettle's story (`witch.js`) and ends with it. A player who ignores that story sees three mornings at most.
+- `people.ring` gives each neighbour a place, `people.still` holds small talk and moves the talk camera close to whoever is speaking.
+- `apron.js`: the first evening in the kitchen, taught by doing it. `S.apron` 0 to 9, 9 is done. The first guest orders the dish just learned and does not run out of patience.
+
 ## The cooking journey
 
 - Fifteen dishes in five tiers. You start with three; the rest are taught by neighbours who like you, wait on a stump in a beautiful place (High Windmill, Bamboo Hot Spring, Old Row Orchard, Shepherd's Fire), or lie in the Gloamwood. The last one closes the long story.
