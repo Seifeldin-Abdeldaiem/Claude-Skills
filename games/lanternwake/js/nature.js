@@ -5,7 +5,7 @@ import { cellUV, CELL } from './tex.js';
 
 export const LEAVES = {
   pine: [pair('#7d9a5e', '#2f5254'), pair('#aeb866', '#4b6c58'), pair('#5b8062', '#274650')],
-  maple: [pair('#f59a4d', '#8d3f50'), pair('#fdc067', '#a9544d'), pair('#dc6640', '#6b2f4a')], gold: [pair('#f0c558', '#8f6a48'), pair('#fbdc83', '#a88152'), pair('#d79a45', '#76504a')],
+  maple: [pair('#ee9150', '#8d3f50'), pair('#f8b86a', '#a9544d'), pair('#d8623f', '#6b2f4a')], /* the old maples by the houses, rose and plum as in the first picture */ crimson: [pair('#e08660', '#86405a'), pair('#f2ae74', '#a05258'), pair('#c96352', '#663050')], gold: [pair('#f0c558', '#8f6a48'), pair('#fbdc83', '#a88152'), pair('#d79a45', '#76504a')],
   oak: [pair('#a9b45c', '#3f5f55'), pair('#cdc870', '#5a7758'), pair('#7f9a55', '#2f4c50')], sakura: [pair('#fbc5a8', '#a86a7c'), pair('#ffe0c2', '#c08a8c'), pair('#ee9f86', '#8a4f68')],
   bush: [pair('#9aac58', '#39584f'), pair('#bcc06a', '#527056'), pair('#75914f', '#2b484c')], redbush: [pair('#e5814a', '#7d3a4c'), pair('#f5a95c', '#9a4b4c'), pair('#c25a40', '#5e2a46')], azalea: [pair('#f2a088', '#97586c'), pair('#ffceb0', '#b4787c'), pair('#dd7d6c', '#7a4460')],
 };
@@ -57,7 +57,7 @@ export const sedge = seed => { const P = new Pen(), R = rng(seed + 900); for (le
 export const boulder = (seed, moss = .7) => { const P = new Pen(); P.fx = [0, 0, .7, .3]; P.rock(0, .1, 0, [.60, .50, .56], seed, PAL.stone, moss, .60, 4); return P.geo(); };
 /* The old maple of the player's land, limb for limb the one of the first dusk picture: a fat leaning trunk, a crown like a cloud, one long bough with a swing on it and a paper lamp */
 const paperLamp = (P, h, r, ry = r * 1.15) => { const k0 = P.fx; P.sheet(14, 10, (u, v) => { const a = -u * 6.283, k = pow(max(0, sin(v * PI)), .55), q = max(.32 * r, r * k) * (1 + .035 * sin(v * 14 * PI)); return [cos(a) * q, h + (v - .5) * 2 * ry, sin(a) * q]; }, (u, v) => { const t = abs(v - .42) * 1.7; return [[1, lerp(.86, .52, t), lerp(.52, .20, t)], [1, .7, .4]]; }, { fx: (u, v) => [0, 1.5 - abs(v - .45) * 1.1, 1, 0] }); for (const s of [-1, 1]) P.tube([[0, h + s * (ry * .93), 0, r * .42], [0, h + s * (ry * 1.08), 0, r * .40]], PAL.dark, { nu: 9, nv: 1 }); P.fx = k0; };
-export function oldMaple(leaf = 'maple') {
+export function oldMaple(leaf = 'crimson') {
   const P = new Pen(), R = rng(404), w = bark(PAL.bark), limb = (L, o) => P.tube(L, w, { nu: 8, nv: L.length * 4, rough: .35, flute: .07, twist: 1.6, ...o }); P.fx = [0, 0, 1, .6];
   limb([[0, -.4, 0, .80], [.10, .45, .02, .52], [-.36, 1.5, .08, .43], [-.05, 2.7, .14, .40], [.70, 3.7, .06, .34], [1.55, 4.7, -.1, .25], [2.1, 5.8, -.25, .13]], { nu: 13, nv: 28 });
   for (const [a, l] of [[.3, 1.5], [1.5, 1.2], [2.6, 1.6], [3.9, 1.3], [5.1, 1.7]]) limb([[sin(a) * .22, .55, cos(a) * .22, .26], [sin(a) * .62, .16, cos(a) * .62, .20], [sin(a + .2) * l, -.02, cos(a + .2) * l, .11], [sin(a + .5) * l * 1.35, -.24, cos(a + .5) * l * 1.35, .05]], { nu: 7 });
