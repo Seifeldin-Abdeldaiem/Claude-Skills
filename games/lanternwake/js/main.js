@@ -198,7 +198,6 @@ function hud() {
   else if (mode === 'cave') here = [`Floor ${level.depth}: ${level.theme.name}`, level.boss && level.zombies.some(z => z.type === 'king') ? 'Defeat the Hollow King to open the way down.' : (level.mod ? level.mod.d : 'Find the green stairs to go deeper.') + trip.line()];
   else if (mode === 'inside') here = inner.status();
   if (S.served < 3 && !net.share.eatery().nights) q = ['Open for business', `Serve spirits at your stall in the city square (${S.served}/3). The bubble shows what each one would like.`];
-  else if (!Object.keys(S.eggs.got).length) q = ['Something in the leaves', 'There is a nest in the woods west of the city. The marker shows the way.'];
   else if (S.eggs.bag.length && !S.eggs.fire && !Object.keys(S.eggs.pals).length) q = ['Keep it warm', 'Bring the egg to the blue hearth in the city square.'];
   else if (!net.share.eatery().nights) q = ['A kitchen of your own', `The long hall on the north side of the square is yours to run. Go inside, cook, and open the doors.`];
   else if (people.met() < 3) q = ['Meet the neighbours', `Say hello to three people with a name above their head (${people.met()}/3).`];
@@ -434,9 +433,9 @@ function openChest() {
 }
 const nodesBy = closeBy(world.nodes, 5, player), spotsBy = closeBy(SPOTS, 12, player), waiting = s => s.state === 'wait', grown = n => !n.until;
 /* with the rod in hand one may fish wherever one stands: in the nearest water ahead, or for luck in the grass. The blue ripples are still where they bite soonest */
+const waterAhead = () => { for (const o of [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]) for (let r = 2.4; r < 9.5; r += .5) { const sx = Math.sin(player.ry + o), sz = Math.cos(player.ry + o), x = player.x + sx * r, z = player.z + sz * r; if (world.isWater(x, z) && world.groundY(x, z) < .3) return { wx: x + sx * .5, wz: z + sz * .5 }; } return null; };
 function castHere() {
-  const wide = [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1]; let at = null; for (const o of wide) { for (let r = 2.4; r < 9.5 && !at; r += .5) { const x = player.x + Math.sin(player.ry + o) * r, z = player.z + Math.cos(player.ry + o) * r; if (world.isWater(x, z) && world.groundY(x, z) < .3) at = { wx: x + Math.sin(player.ry + o) * .5, wz: z + Math.cos(player.ry + o) * .5 }; } if (at) break; }
-  ui.hold('rod'); if (at) return angle.cast(at, biteIn() * 1.5); const x = player.x + Math.sin(player.ry) * 4, z = player.z + Math.cos(player.ry) * 4; angle.cast({ wx: x, wz: z, dry: world.groundY(x, z) }, 1.6 + Math.random() * 2.2);
+  const at = waterAhead(); ui.hold('rod'); if (at) return angle.cast(at, biteIn() * 1.5); const x = player.x + Math.sin(player.ry) * 4, z = player.z + Math.cos(player.ry) * 4; angle.cast({ wx: x, wz: z, dry: world.groundY(x, z) }, 1.6 + Math.random() * 2.2);
 }
 const biteIn = () => (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1) * (owns(S, 'float') ? .67 : 1) * (spoil(S, 'vale') ? .67 : 1);
 function interaction() {
@@ -509,7 +508,7 @@ function interaction() {
     }, true];
   }
   const lift = toys.prompt(); if (lift) return lift; const pal = net.prompt(player.x, player.z); if (pal) return pal; const hi = feel.calm && people.passer(player); if (hi) return hi; if (atHome && net.view) return [`This is ${net.viewed.name}'s land`, () => toast('Only the owner can build here')];
-  if (S.tool === 'rod' && !weight.swimming) return ['Cast your line', castHere];
+  if (S.tool === 'rod' && !weight.swimming && (!(atHome && S.intro > 2) || waterAhead())) return ['Cast your line', castHere];
   if (bare) { const t = NEEDS[bare.type], touch = document.body.classList.contains('touch'), w = bare.type === 'wood'; return [ic(t) + (touch ? w ? 'Chop wood: tap the axe first' : 'Mine stone: tap the pickaxe first' : w ? 'Take the axe to chop wood' : 'Take the pickaxe to mine stone'), () => ui.nudge(t), false, touch ? '' : w ? '2' : '3']; }
   if (atHome && S.intro > 2) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;

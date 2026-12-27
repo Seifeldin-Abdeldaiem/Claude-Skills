@@ -13,7 +13,7 @@ import { eaves, uneaves } from './eaves.js';
 
 const CELL = 16, NONE = 1e9;
 /* metres to the first and to the second lighter copy, through a lens of 1 */
-const NEAR = 22, MID = 50;
+const NEAR = 20, MID = 44;
 /* leaves for far off: every other card, drawn larger */
 const thin = new WeakMap();
 function fewer(geo, every, grow) {

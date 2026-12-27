@@ -83,8 +83,8 @@ export function pacer(apply, first = 1) {
       /* room to spare for a while: try the sharper picture once. If it does not hold, come back and remember that it did not */
       if (trying) { trying = false; if (f < G * .95) { top = lv + 1; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } else keep(); return; }
       if (f > G * .975 && lv > top && !before) { if (++calm >= need && still) { calm = 0; held = false; lv--; trying = true; wait = .5; apply(LEVELS[lv]); return; } } else calm = 0; if (held) return;
-      /* a screen may round slow frames up, so one step can seem to buy nothing. Two in a row mean the picture is not what is slow: go back and stay there. */
-      if (before && f < before * 1.06) { if (++dud >= 2 || lv >= LEVELS.length - 1) { lv = from; before = 0; held = true; keep(); apply(LEVELS[lv]); return; } lv++; wait = 1.2; keep(); apply(LEVELS[lv]); return; }
+      /* a screen may round slow frames up, so one step can seem to buy nothing. Only when no step at all buys anything is the picture not what is slow: go back and stay there. */
+      if (before && f < before * 1.06) { if (++dud && lv >= LEVELS.length - 1) { lv = from; before = 0; held = true; keep(); apply(LEVELS[lv]); return; } lv++; wait = 1.2; keep(); apply(LEVELS[lv]); return; }
       before = dud = 0; if (f < G * .92) { if (++slow >= 2 && lv < LEVELS.length - 1) { slow = 0; /* no going up and down all evening: each time, the next try is twice as far off */ need = Math.min(240, need * 2); before = f; from = lv; lv++; top = lv; wait = 1.2; keep(); apply(LEVELS[lv]); } } else slow = 0;
     },
   };
