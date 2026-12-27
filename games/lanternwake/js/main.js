@@ -8,6 +8,7 @@ import { initToys } from './toys.js';
 import { makeBend } from './bend.js';
 import { makeLabor, makeNudge } from './labor.js';
 import { guide } from './guide.js';
+import { initAngling } from './angling.js';
 import { caveLod, pacer, steady, detailK, LEVELS, inOrder } from './speed.js';
 import { Gfx, U, Q, surf } from './gfx.js';
 import * as W from './world.js';
@@ -16,7 +17,7 @@ import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
 import { freshLook, mendLook, wardrobe, heroGeo } from './look.js';
-import { armed, armN, mendArms } from './arms.js';
+import { armed, armN, mendArms, ROD } from './arms.js'; import { heldAt } from './rig.js'; import { SHIFT } from './cast.js'; import { GRIP } from './body.js';
 import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
 import { ic, I } from './icons.js';
@@ -326,7 +327,7 @@ function fadeSwap(fn) {
   if (travelling) return; if (book.on) closePanel(); travelling = true; paused = true; $('fade').style.opacity = 1;
   setTimeout(() => { try { fn(); } finally { $('fade').style.opacity = 0; paused = !started || book.on; travelling = false; } }, 380);
 }
-inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, cook: { book: () => cookbook.book(), next: () => cookbook.next(), gives: k => cookbook.gives(k), medal: k => cookbook.medal(k), boardHtml: (...a) => cookbook.boardHtml(...a), boardWire: (...a) => cookbook.boardWire(...a) }, net: () => net, rest: () => restPanel(), home: () => homely, swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
+inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, cook: { book: () => cookbook.book(), next: () => cookbook.next(), gives: k => cookbook.gives(k), medal: k => cookbook.medal(k), boardHtml: (...a) => cookbook.boardHtml(...a), boardWire: (...a) => cookbook.boardWire(...a) }, net: () => net, rest: () => restPanel(), home: () => homely, swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); angle.stop(); net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
 /* leave whatever closed-in place the player is in, without a fade of its own */
 function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.dispose(); level = null; setCave(false); fight.leave(); vault.leave(); eggs.leaveCave(); } backOutside(); }
@@ -365,7 +366,7 @@ function die() {
 const hop = (x, z, name, by) => fadeSwap(() => { if (mode === 'cave') { trip.home(); gloam.home(); } stand(); people.stop(); toTown(); let a = x, b = z; for (let r = by ? 1.3 : 0, t = 0; r < 12 && !canStand(a = x + Math.sin(t) * r, b = z + Math.cos(t) * r); t += .9, r += .12); player.x = a; player.z = b; player.y = world.groundY(a, b); player.ry = player.face = Math.atan2(x - a, z - b) || 0; eggs.warp(); snapCamera(); if (name) banner(name); hud(); });
 const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, sparks, toast, banner, openPanel, closePanel, save, hud, give, ITEMS, player, kill: (z, i) => kill(z, i), land: (...a) => fight.land(...a), fx: (...a) => fight.friend(...a), toss: (...a) => toys.friend(...a), goDown, ring: ringSpot,
   bed: () => bed, get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
-  busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !fishing && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
+  busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !angle.on && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
   moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
   fest: (...a) => fest?.heard(...a),
   get dog() { return dogs.card(); },
@@ -373,7 +374,7 @@ const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, s
   enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = build.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
   hop,
   lamp: (i, p) => { const q = U.uDynP.value[i]; if (!p) { q.w = 0; return; } q.set(p.x, p.y + 1.9, p.z, level ? 11 : 7.5); level ? U.uDynC.value[i].set(2.7, 1.62, .73, 0) : U.uDynC.value[i].set(.95, .52, .19, 0); },
-  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: armN(S.arm) << 4, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0) | armN(S.arm) << 4, held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
+  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: armN(S.arm) << 4, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (angle.on ? 4 : 0) | (hurtK > .05 ? 8 : 0) | armN(S.arm) << 4, held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
 if (S.landAt) build.use(net.share.home(), net.share.split());
 let bed = null, homely = { sleep: () => false, faint: () => false, fed: () => false, prompt: () => null, quest: () => null, tick() {}, show: null };
 
@@ -389,7 +390,7 @@ function brush(dt) {
   bend.tick(dt);
 }
 const doing = (k, d) => { player.doK = k; player.doD = d; player.doT = d * .86; };
-function deed(dt) { player.doT = Math.max(0, (player.doT || 0) - dt); if (player.swing <= 0 && player.dash <= 0 && !fishing) { if (player.doT > 0) return Object.assign(DEED, { act: player.doK, e: 1 - player.doT / player.doD, n: 0 }); if (ramble.on || (weight.air && weight.flown > .02)) { const v = weight.vy; DEED.act = 'jump'; DEED.e = ramble.on ? ramble.k : v > 0 ? .5 - v / 13.5 : Math.min(1, .5 - v / 15); DEED.n = Math.max(.25, Math.min(1.2, (-v - 1) / 8)); return DEED; } if (toys.after > 0 && !ramble.on) { const k = toys.after; DEED.act = 'carry'; DEED.e = k < .2 ? 1 - k * 10 : -(1 - (k - .2) / .8); DEED.n = .8; return DEED; } if (toys.held && !ramble.on) { DEED.act = 'carry'; DEED.e = toys.power; DEED.n = toys.size; return DEED; } if (weight.swimming) { DEED.act = 'swim'; DEED.n = 0; DEED.e = (DEED.e + dt * (.42 + feel.v * .16)) % 1; return DEED; } if (feel.skid || weight.slip > 1.4) return Object.assign(DEED, { act: 'skid', e: 0, n: 0 }); } const a = busy(player.swing, player.swingD, player.swingK, player.dash > 0, fishing ? Math.min(1, .001 + (fishing.t += dt) / .6) : 0); if (a && fishing?.bite > 0) a.n = 1; return a; }
+function deed(dt) { player.doT = Math.max(0, (player.doT || 0) - dt); if (player.swing <= 0 && player.dash <= 0 && !angle.on) { if (player.doT > 0) return Object.assign(DEED, { act: player.doK, e: 1 - player.doT / player.doD, n: 0 }); if (ramble.on || (weight.air && weight.flown > .02)) { const v = weight.vy; DEED.act = 'jump'; DEED.e = ramble.on ? ramble.k : v > 0 ? .5 - v / 13.5 : Math.min(1, .5 - v / 15); DEED.n = Math.max(.25, Math.min(1.2, (-v - 1) / 8)); return DEED; } if (toys.after > 0 && !ramble.on) { const k = toys.after; DEED.act = 'carry'; DEED.e = k < .2 ? 1 - k * 10 : -(1 - (k - .2) / .8); DEED.n = .8; return DEED; } if (toys.held && !ramble.on) { DEED.act = 'carry'; DEED.e = toys.power; DEED.n = toys.size; return DEED; } if (weight.swimming) { DEED.act = 'swim'; DEED.n = 0; DEED.e = (DEED.e + dt * (.42 + feel.v * .16)) % 1; return DEED; } if (feel.skid || weight.slip > 1.4) return Object.assign(DEED, { act: 'skid', e: 0, n: 0 }); } const a = busy(player.swing, player.swingD, player.swingK, player.dash > 0, angle.on ? Math.min(1, .001 + (angle.on.t += dt) / .6) : 0); if (a && (angle.on?.bite > 0 || angle.fight)) a.n = 1; return a; }
 const DEED = { act: '', e: 0, n: 0 };
 /* a foot meets the ground: its sound, and whatever it kicks up */
 function footfall(side) {
@@ -421,9 +422,10 @@ function breath(n, x, y, z, r, push, dx, dz, size, on, strong, life) { if (!DUST
 function took(on) { sfx.jump(on === 'shallow' || on === 'deep' ? 'water' : on, .8); breath(3, player.x - Math.sin(feel.way) * .15, player.y, player.z - Math.cos(feel.way) * .15, .14, .7, 0, 0, .20, on, .42, .5); }
 function landed(k, on) { player.lens = player.y; view.y -= .20 * k; sfx.land(on === 'shallow' ? 'water' : on, .25 + k * .6); if (k > .9) shake = Math.max(shake, .05); breath(4 + k * 5 | 0, player.x, player.y, player.z, .20, 1.1 + k * 1.3, 0, 0, .20 + k * .12, on, .40 + k * .18, .6); nudge.push(0, -.35 * k, 0); if (mode === 'surface') { if (on === 'grass') { const l = LEAFY[world.landAt(player.x, player.z)] || LEAFY.old; litter.spray(LEAF, 3 + k * 7 | 0, player.x, player.y + .06, player.z, 0, .9, 0, 1, 1.5 + k, .10, l[0], l[1]); } else if (on === 'snow') litter.spray(CLOD, 6 + k * 10 | 0, player.x, player.y + .05, player.z, 0, .8, 0, .9, 1.6 + k, .06, 0xf0f6ff); bend.press(player.x, player.z, .7, 0, 0, 1); bend.knock(player.x, player.z, 1.4, 0, 0); } }
 function splashed(k) { k > .4 ? sfx.plunge(.5 + k * .5) : sfx.splash(); wetFeet = 16; litter.spray(DROP, 10 + k * 26 | 0, player.x, .06, player.z, 0, 1.1, 0, .62, 2.2 + k * 2.8, .075, 0xbfe4f4); const y = .05; decals.play(D.ring, player.x, y, player.z, .7 + k * 1.3, 0xd8f4ff, .7 + k * .4, 0, 0, .8, .5); decals.play(D.ring, player.x, y, player.z, .4 + k * .8, 0xffffff, .5 + k * .3, 0, 0, .7, .6); }
-const freeFeet = () => started && !paused && !people.cur && !rest && !build.on && !fishing && !eggs.show && !fest.on && mode !== 'inside' && !travelling;
+const freeFeet = () => started && !paused && !people.cur && !rest && !build.on && !angle.on && !eggs.show && !fest.on && mode !== 'inside' && !travelling;
 function hopUp() { if (freeFeet()) weight.press(); }
-let fishing = null;
+const TIP = [SHIFT - GRIP[0], GRIP[1] + ROD[0], GRIP[2] + ROD[1]]; /* the end of the rod, as the hand holds it */
+const angle = initAngling({ tip: v => heldAt(hero.b0?.row || 0, TIP, player.x, player.y, player.z, player.face, 1.12, v), S, player, sfx, sparks, camera, toast, ic, get scene() { return world.scene; }, touch: coarse, dark: () => sky.dark ?? U.uDay.value < .3, wet: () => !!sky.wetNow, face: (x, z) => feel.face(x, z), doing: (k, t) => doing(k, t), still: () => { keys.clear(); stick.x = stick.y = 0; orb = null; }, got: n => { give('fish', n + (Math.random() < S.up.rod * .2 ? 1 : 0) + trades.extra('fish') + shops.bait()); trades.did('fish', n > 2 ? 4 : 2); } });
 const near = (p, r) => hyp(player.x - p.x, player.z - p.z) < r;
 function openChest() {
   level.chest.open = true; level.chest.m.scale.y = .6; sparks.burst(level.chest.x, 1, level.chest.z, 0xffc040, 40, 4, .9, .3);
@@ -431,7 +433,7 @@ function openChest() {
 }
 const nodesBy = closeBy(world.nodes, 5, player), spotsBy = closeBy(SPOTS, 12, player), waiting = s => s.state === 'wait', grown = n => !n.until;
 function interaction() {
-  const thread = mode !== 'inside' && !rest && !fishing && !eggs.show && (tale.prompt() || witch.prompt() || cookbook.prompt()); if (thread) return thread;
+  const thread = mode !== 'inside' && !rest && !angle.on && !eggs.show && (tale.prompt() || witch.prompt() || cookbook.prompt()); if (thread) return thread;
   if (mode === 'inside') return inner.target ? [inner.target.label, () => {}] : null;
   if (level?.lair) return lairs.prompt() || trip.prompt(); if (level?.wild) return gloam.prompt();
   if (mode === 'cave') {
@@ -445,7 +447,7 @@ function interaction() {
     return null;
   }
   if (homely.show) return null; if (eggs.show) return null; if (rest) return ['Stand up', stand];
-  if (fishing) return [fishing.bite > 0 ? ic('bite') + 'Pull now!' : 'Waiting for a bite…', reel];
+  if (angle.on) return angle.prompt();
   if (fest.on) return null; const event = fest.prompt(), pup = dogs.prompt(); if (event && !(pup && event[0].startsWith('Read'))) return event;
   const best = nearest(spirits, player.x, player.z, 3.2, waiting);
   if (best) {
@@ -485,7 +487,7 @@ function interaction() {
     }];
   }
   const spot = world.fishing.find(f => near(f, 2.6));
-  if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1) * (owns(S, 'float') ? .67 : 1) * (spoil(S, 'vale') ? .67 : 1), bite: 0, t: 0 }; feel.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); }];
+  if (spot) return ['Cast your line', () => { ui.hold('rod'); angle.cast(spot, (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1) * (owns(S, 'float') ? .67 : 1) * (spoil(S, 'vale') ? .67 : 1)); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
   /* trees only give wood to somebody with the axe in hand, and stone only breaks under the pickaxe; without them, whatever else is close comes first */
   const NEEDS = { wood: 'axe', stone: 'pick' }, armed = n => !NEEDS[n.type] || NEEDS[n.type] === S.tool, node = nearest(nodesBy(), player.x, player.z, 0, n => armed(n) && grown(n)), bare = !node && nearest(nodesBy(), player.x, player.z, 0, n => !armed(n) && grown(n));
@@ -505,12 +507,6 @@ function interaction() {
   if (atHome && S.intro > 2) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
-}
-function reel() {
-  if (!fishing) return;
-  if (fishing.bite > 0) { give('fish', 1 + (Math.random() < S.up.rod * .2 ? 1 : 0) + trades.extra('fish') + shops.bait()); trades.did('fish', 2); }
-  else toast('Too soon, it slipped away');
-  fishing = null; doing('reel', .5);
 }
 function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; sh.orb.cage.visible = !on; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
@@ -551,10 +547,10 @@ const quests = initQuests({ S, W, shops, lairs, world, player, spirits, tale, wi
 const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on || homely.show), wear: () => armory.dress(), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 const armory = initArmory({ S, world, player, sparks, sfx, toast, banner, save, hud, COIN, hero, fight, has, pay, costText, get mode() { return mode; }, get live() { return started && !paused; } });
-ui.handed = () => armory.dress(); if (S.tool === 'axe' || S.tool === 'pick') armory.dress();
+ui.handed = () => armory.dress(); if (S.tool !== 'staff') armory.dress();
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
-  if (fishing) return reel(); if (mode === 'surface' && toys.held) { if (orb?.mouse) toys.draw(); else toys.loose(.55); return; } if (mode === 'cave') ui.hold('staff');
+  if (angle.on) return angle.strike(); if (mode === 'surface' && toys.held) { if (orb?.mouse) toys.draw(); else toys.loose(.55); return; } if (mode === 'cave') ui.hold('staff');
   if (mode === 'surface' && S.tool !== 'staff' && current && (current[2] || /^Cast/.test(current[0]))) { labor.tap(); return useNow(); }
   if (mode === 'surface' && feel.beside(people.V, world.npcs)) return player.emT > 0 ? null : act('wave');
   const was = player.swing; fight.swing(); if (mode === 'surface' && player.swing > was) blowT = player.swingD * .38;
@@ -646,7 +642,7 @@ addEventListener('wheel', e => {
 }, { passive: false });
 function dressUp(first) { wardrobe({ S, gfx, openPanel, sfx, first, form: (l, r) => heroGeo(l, r, true), wear: () => { armory.dress(); save(); } }); }
 const EM = Object.keys(EMOTES);
-function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
+function act(k) { if (paused || rest || people.cur || build.on || angle.on) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
 $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
 $('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { act(b.dataset.e); $('emotes').classList.remove('on'); } };
 let mute = false;
@@ -748,24 +744,21 @@ function step(dt) {
     if (fest.on || homely.show) ix = iz = 0;
     if (rest && hyp(ix, iz) > .3 && rest.t > .5) stand();
     if (rest) { ix = iz = 0; player.x = rest.x; player.z = rest.z; }
-    const len = hyp(ix, iz);
+    if (angle.fight) ix = iz = 0; const len = hyp(ix, iz);
     if (len > 1) { ix /= len; iz /= len; }
     if (keys.has('q')) turnView(-2.4 * dt * S.cam.speed, 0); if (keys.has('r')) turnView(2.4 * dt * S.cam.speed, 0); view.idle += dt;
     if (S.cam.follow && view.idle > .8 && len > .2 && !orb) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
     { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
     /* above ground there is time to look around; only underground does one hurry */ const speed = RUN * (mode === 'cave' ? 1 : .84) * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1) * (spoil(S, 'oldroot') ? 1.08 : 1) * (homely.fed('broth') ? 1.1 : 1) * shops.pace();
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
-    if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; } else if (toys.aiming && orb?.mouse) player.ry = view.yaw + Math.PI; /* standing still, one throws where one looks */
+    if (len > .1) { player.ry = Math.atan2(ix, iz); if (angle.on && !angle.fight) angle.stop(); } else if (toys.aiming && orb?.mouse) player.ry = view.yaw + Math.PI; /* standing still, one throws where one looks */
     if (player.dash > 0 && (player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; if (mode !== 'surface') decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); else breath(1, player.x - Math.sin(player.ry) * .2, player.y, player.z - Math.cos(player.ry) * .2, .10, .3, -Math.sin(player.ry) * .8, -Math.cos(player.ry) * .8, .20 + player.dash * 1.2, weight.soil.name, .5, .6); } feel.still(dt);
     /* weight.js moves the body; what it runs into for a while, ramble.js climbs over */
     const ox = player.x, oz = player.z; if (!rest) { if (ramble.on) { ramble.fly(dt); weight.moved(); } else { BODY.top = speed; BODY.slow = (mode === 'cave' && player.swing > .05) || player.doT > .1 ? .45 : toys.aiming ? .5 : toys.held ? .86 : 1; BODY.eager = mode === 'cave' || stick.id !== null ? 1 : 0; BODY.clock = clock; const go = mode === 'surface' && len > .3 ? ramble.steer(ix, iz, dt) : null; weight.tick(dt, go ? go.x : ix, go ? go.z : iz, BODY); if (mode === 'surface' && player.dash <= 0 && !build.on && !weight.air) ramble.push(len > .1 ? ix / Math.min(1, len) : 0, len > .1 ? iz / Math.min(1, len) : 0, len > .4 ? speed * weight.soil.top * dt * .5 : 0, player.x - ox, player.z - oz, dt); } }
     const moved = hyp(player.x - ox, player.z - oz); if (mode === 'surface' && player.dash > 0 && moved < 4 * dt && dt > 0 && labor.rattle(player.ry, 1.3, 1.5)) { player.dash = 0; feel.jolt(.1); }
     pressed(real); labor.tick(dt); if (mode === 'surface') { if (blowT > 0 && (blowT -= dt) <= 0) { const s = Math.sin(player.ry), c = Math.cos(player.ry), k = player.swingK === 1 ? -1 : 1; toys.strike(player.swingK === 2); labor.rattle(player.ry, 1.9, player.swingK === 2 ? 1.4 : 1); bend.knock(player.x + s * 1.1, player.z + c * 1.1, 1.5, (s * .5 - c * k) * 5, (c * .5 + s * k) * 5); } toys.tick(dt, !weight.swimming && !people.cur && !rest && !build.on); brush(dt); } else toys.leave(); if (dt > 0) { const k = Math.min(1, dt * 14), c = Math.min(1, 6.6 / Math.max(.1, moved / dt)) / dt; player.vx = (player.vx || 0) + ((player.x - ox) * c - (player.vx || 0)) * k; player.vz = (player.vz || 0) + ((player.z - oz) * c - (player.vz || 0)) * k; } dust(dt);
     player.step += moved * 2.1; player.go += ((moved > dt ? 1 : 0) - player.go) * Math.min(1, dt * 12);
-    if (fishing) {
-      if (fishing.wait > 0) { if ((fishing.wait -= dt) <= 0) { fishing.bite = .9 + S.up.rod * .15; sfx.bite(); sparks.burst(fishing.spot.wx, .2, fishing.spot.wz, 0xa0e8ff, 24, 3, .6, .2, 8); } }
-      else if ((fishing.bite -= dt) <= 0) { fishing = null; toast('The fish got away'); }
-    }
+    if (angle.on) mode === 'surface' ? angle.tick(dt) : angle.stop();
     if (mode === 'cave') level.update(dt, clock, player, hurt, net.mates(), fight.struck);
     else updateMarket(dt);
     build.tick(dt);
@@ -781,7 +774,7 @@ function step(dt) {
     if (!paused) travel.tick(dt);
     if (!paused) for (const s of spotsBy()) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
-  world.soul.update(mode === 'surface' && !paused ? dt : 0, player.x, player.y, player.z, sky, camera, mode === 'surface' && !paused && !build.on && !people.cur && !fishing, world.quiet);
+  world.soul.update(mode === 'surface' && !paused ? dt : 0, player.x, player.y, player.z, sky, camera, mode === 'surface' && !paused && !build.on && !people.cur && !angle.on, world.quiet);
   if (mode === 'cave') people.voices(dt, player, !paused);
   tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt); lairs.update(paused ? 0 : dt); if (mode !== 'inside') cookbook.update(paused ? 0 : dt);
   eerie.update(paused ? 0 : dt, !paused && !build.on && !rest);
@@ -853,4 +846,4 @@ window.__lw = { shops, lairs, get homely() { return homely; }, get bed() { retur
   night, fest, odd, trip, feel, keys, act, maxHp,
   gloam, witch, maps, interaction,
   travel, onPlot,
-  setDist: d => { S.cam.dist = dist = d; }, pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, cookbook, gloam, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+  setDist: d => { S.cam.dist = dist = d; }, angle, pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, cookbook, gloam, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };

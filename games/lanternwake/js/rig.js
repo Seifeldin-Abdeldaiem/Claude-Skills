@@ -212,6 +212,8 @@ export function pose(r, st, piv, x, y, z, ry, s, now, phase, stride, right, lean
   /* a foot has just come down: whoever asked gets told (dust, splashes, sounds) */
   const side = ph < .5 ? 0 : 1; st.hit = 0; if (side !== st.foot) { st.foot = side; st.hit = m > .5 && act !== 'dash' ? side + 1 : 0; } poses.needsUpdate = true;
 }
+/* where a point of the thing in somebody's hand is in the world. p is in the geometry's own measure */
+export function heldAt(r, p, x, y, z, ry, s, out) { const d = data, o = r * TW * 4 + ITEM * 8, X = d[o], Y = d[o + 1], Z = d[o + 2], W = d[o + 3], ux = 2 * (Y * p[2] - Z * p[1]), uy = 2 * (Z * p[0] - X * p[2]), uz = 2 * (X * p[1] - Y * p[0]), a = p[0] + W * ux + Y * uz - Z * uy + d[o + 4], b = p[1] + W * uy + Z * ux - X * uz + d[o + 5], c = p[2] + W * uz + X * uy - Y * ux + d[o + 6], q = S(ry), k = K(ry); return out.set(x + (k * a + q * c) * s, y + b * s, z + (k * c - q * a) * s); }
 /* the two tails of a scarf: ropes of six knots each, that hang, blow and are dragged along. Kept in the world, handed over in the body's own measure */
 const KN = 6, HANG = [.030 * .935, 1.235 * .935, -.108 * .935], GAP = .05 * .935, LONG = [.50 * .935, .41 * .935];
 function ropes(st, at, x, y, z, ry, s, now, dt) {
