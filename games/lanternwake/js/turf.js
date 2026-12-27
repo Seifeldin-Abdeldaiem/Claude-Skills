@@ -40,7 +40,7 @@ export class Turf {
     const L = this.list, ix = L[0].geo[2].index.array, on = [...new Set(ix)].sort((a, b) => a - b), at = new Map(on.map((v, i) => [v, i])), m = on.length, p = new Float32Array(L.length * m * 3), n = new Int16Array(L.length * m * 4);
     this.ix = Uint16Array.from(ix, v => at.get(v)); L.forEach((q, k) => { const P = q.geo[2].attributes.position.array, Q = q.geo[2].attributes.normal.array; q.k = k; on.forEach((v, i) => { const o = k * m + i; for (let j = 0; j < 3; j++) p[o * 3 + j] = P[v * 3 + j]; for (let j = 0; j < 4; j++) n[o * 4 + j] = Q[v * 4 + j]; }); });
     const A = new THREE.BufferAttribute(p, 3), B = new THREE.BufferAttribute(n, 4, true), C = new THREE.BufferAttribute(new Float32Array(L.length * m * 2), 2), most = Math.min(L.length, 81); this.m = m;
-    const sheet = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', A); g.setAttribute('normal', B); g.setAttribute('uv', C); const I = new THREE.BufferAttribute(new Uint32Array(most * ix.length), 1); I.setUsage(THREE.DynamicDrawUsage); g.setIndex(I); g.setDrawRange(0, 0); const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.receiveShadow = true; o.visible = false; o.userData.has = new Int16Array(most).fill(-1); o.userData.n = 0; this.scene.add(o); return o; };
+    const sheet = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', A); g.setAttribute('normal', B); g.setAttribute('uv', C); const I = new THREE.BufferAttribute(new Uint32Array(most * ix.length), 1); I.setUsage(THREE.DynamicDrawUsage); g.setIndex(I); g.setDrawRange(0, 0); const o = new THREE.Mesh(g, mat); o.frustumCulled = false; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.receiveShadow = true; o.visible = false; o.renderOrder = 1.9; o.userData.has = new Int16Array(most).fill(-1); o.userData.n = 0; this.scene.add(o); return o; };
     this.far = sheet(); this.glass = sheet();
   }
   lay(o, cam, all) {
@@ -49,7 +49,7 @@ export class Turf {
     if (from >= 0) { I.addUpdateRange(from * E.length, (n - from) * E.length); I.needsUpdate = true; } if (n !== o.userData.n) { o.userData.n = n; o.geometry.setDrawRange(0, n * E.length); }
     return n > 0;
   }
-  look(at) { const k = detailK.v; for (const q of this.list) { const d = Math.max(0, Math.max(Math.abs(q.c.x - at.x), Math.abs(q.c.z - at.z)) - 20), g = q.geo[d < 16 * k ? 0 : d < 46 * k ? 1 : 2]; q.on = d < 145; q.g = g; const own = q.on && g !== q.geo[2]; if (own !== !!q.m.parent) own ? this.scene.add(q.m) : q.m.removeFromParent(); if (own && q.m.geometry !== g) q.m.geometry = g; } }
+  look(at) { const k = detailK.v; for (const q of this.list) { const d = Math.max(0, Math.max(Math.abs(q.c.x - at.x), Math.abs(q.c.z - at.z)) - 20), g = q.geo[d < 16 * k ? 0 : d < 46 * k ? 1 : 2]; q.on = d < 145; q.g = g; const own = q.on && g !== q.geo[2]; /* the ground is the dearest thing to paint, and houses, trees and grass hide most of it: it comes after them, the near before the far */ q.m.renderOrder = 1.6 + d * .001; if (own !== !!q.m.parent) own ? this.scene.add(q.m) : q.m.removeFromParent(); if (own && q.m.geometry !== g) q.m.geometry = g; } }
   turn(cam) { cam.updateMatrixWorld(); this.far.visible = this.lay(this.far, cam, false); }
   /* the water mirrors a simpler sheet */
   mirrorOn(cam) { this.was = this.far.visible; this.far.visible = false; for (const q of this.list) q.m.visible = false; this.glass.visible = this.lay(this.glass, cam, true); }

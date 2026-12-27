@@ -2,7 +2,7 @@
    ambient occlusion, volumetric haze, bloom, depth of field and film grade. */
 import * as THREE from 'three';
 import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
-import { TONE, SKY, FAR, EYE, fragment, light, within } from './paint.js';
+import { TONE, SKY, FAR, EYE, MEADOW, fragment, light, within } from './paint.js';
 import { RIG_FN, poses, portrait } from './rig.js';
 
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
@@ -30,12 +30,13 @@ float lampOn(vec2 p){ return uLit>=1.?1.:uLit<=0.?0.:smoothstep(0.,.10,uLit*1.12
 /* gusts that travel over the land, so that one hears, sees and feels the same wind cross the grass and then the trees */
 const GUST = /* glsl */`
 float gust(vec2 p){ float a=dot(p,vec2(.092,.056))-uTime*.62+sin(dot(p,vec2(-.05,.083))+uTime*.05)*1.1; return smoothstep(.45,1.,sin(a)*.5+.5)*min(1.5,.30+uWind*.45); }`;
+const CLOUDS = /* glsl */`float cloudShade(vec2 p){ /* a cloud dims the ground, it does not put it out: half the sun still comes through */ return uCld<=0.?1.:1.-uCld*.47*smoothstep(.555,.635,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }`;
 const COMMON = /* glsl */`
 uniform highp sampler2DArray uA; uniform vec3 uMean[23]; uniform sampler2D uLFA, uLFB, uOcc, uHgt, uSplA, uSplB; uniform float uTime, uSize, uCutR, uCut, uCave, uWet, uSnow; uniform vec3 uHero, uCamP, uAmb;
 uniform vec4 uDynP[${DYN}], uDynC[${DYN}]; uniform float uDay,uLit,uCld; uniform sampler2D uNz,uLand; uniform highp sampler2DShadow uSh; uniform float uShR,uLan; uniform vec4 uEer;
 varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn;
 ${NOISE} ${VT} ${EER} ${LAMP}
-float cloudShade(vec2 p){ /* a cloud dims the ground, it does not put it out: half the sun still comes through */ return uCld<=0.?1.:1.-uCld*.47*smoothstep(.555,.635,vt(p*.034+uTime*vec2(.044,.017))*.70+vt(p*.105+uTime*vec2(.050,.03))*.30); }
+${CLOUDS}
 /* moon shadow: four soft samples, compared by the graphics chip itself */
 float moonShade(vec4 c){ vec3 p=c.xyz/c.w; if(p.x<=0.||p.y<=0.||p.x>=1.||p.y>=1.||p.z>=1.) return 1.; p.z-=.0003; vec2 ed=min(p.xy,1.-p.xy); float rim=smoothstep(0.,.09,min(ed.x,ed.y)); /* towards the end of the map shade lets go softly, not along a ruler */ vec2 a=vec2(1.05,.42)*uShR*(uCave>.6&&uCave<.8?7.:1.),b=vec2(-a.y,a.x); return 1.-rim+rim*.25*(texture(uSh,vec3(p.xy+a,p.z))+texture(uSh,vec3(p.xy-a,p.z))+texture(uSh,vec3(p.xy+b,p.z))+texture(uSh,vec3(p.xy-b,p.z))); }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -74,7 +75,7 @@ const SHADES = /* glsl */`
 float windowShade(vec2 u,float s){ float on=step(.56,s); if(on<.5) return 1.; float t=uTime*(.045+.05*fract(s*37.))+s*91.; float k=fract(t),x=abs(k*2.-1.)*2.6-.8,far=.75+.25*fract(s*17.); vec2 p=vec2((u.x-x)*.82,u.y-.02*abs(sin(uTime*3.))*step(.1,fract(t*.5)))/far;
   float head=length(p-vec2(0.,.52))-.115,body=length((p-vec2(0.,.08))*vec2(1.,.62))-.21,ear=min(length((p-vec2(-.075,.65))*vec2(1.,.55))-.035,length((p-vec2(.075,.65))*vec2(1.,.55))-.035); if(fract(s*7.)<.6) head=min(head,ear); float d=min(head,body); return mix(1.,.30,smoothstep(.05,-.035,d)); }`;
 /* light for leaves and grass, worked out at the corners */
-const LEAFLIT = /* glsl */`uniform float uLit; uniform sampler2D uLFA,uLFB,uHgt,uNz; ${VT} ${LAMP} uniform float uSize,uLan; uniform vec4 uDynP[${DYN}],uDynC[${DYN}]; varying vec3 vE;
+const LEAFLIT = /* glsl */`uniform float uLit; uniform sampler2D uLFA,uLFB,uHgt; ${LAMP} uniform float uSize,uLan; uniform vec4 uDynP[${DYN}],uDynC[${DYN}]; varying vec3 vE;
   vec3 leafLit(vec3 p,vec3 N){ if(uLit<=0.) return vec3(0.); vec2 q=(p.xz+N.xz*.5)/uSize+.5; vec4 B=texture2D(uLFB,q); vec3 E=texture2D(uLFA,q).rgb*uLan; if(uEer.w>.002) E*=1.-.78*eer(p.xz); E/=1.+.26*max(E.r,E.g); float w=max(B.w,1e-4),up=B.z/w-(p.y-texture2D(uHgt,q).r); vec3 Ld=normalize(vec3(B.x/w,up+.001,B.y/w)); float nl=dot(N,Ld); vec3 d=E*(.29+.50*nl+.21*abs(nl))/(1.+.16*max(0.,-up)*max(0.,-up)+.02*up*up);
     for(int i=0;i<${DYN};i++){ float R=uDynP[i].w; if(R<=0.)continue; vec3 l=uDynP[i].xyz-p; float r2=dot(l,l); if(r2>R*R)continue; float at=1.-r2/(R*R); at=at*at/(1.+r2*.22); nl=dot(N,normalize(l)); d+=uDynC[i].rgb*at*(.20+.55*nl+.25*abs(nl)); } return d*lampOn(p.xz); }`;
 /* Patches MeshStandardMaterial. mode: solid | leaf | grass | ground | crowd */
@@ -86,7 +87,7 @@ export function surf(mode, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand; uniform float uCave; ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
+      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -136,7 +137,7 @@ export function surf(mode, o = {}) {
       #else
       { vec3 ce=modelMatrix[3].xyz+vec3(0.,1.7,0.)-uCamP,ax=uHero-uCamP; float at=dot(ce,ax)/dot(ax,ax); if(at>0.&&at<.97) vHide=1.-smoothstep(1.7,2.2,length(ce-ax*at)); vHide=max(vHide,1.-smoothstep(3.0,3.5,length(ce.xz))); }
       #endif` : ''}
-      vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} }`);
+      vW=(modelMatrix*wp).xyz; vSn=uCave<.5&&uSize>479.?texture2D(uLand,vW.xz/uSize+.5).a:0.; ${leaf ? 'vE=leafLit(vW,inverseTransformDirection(transformedNormal,viewMatrix));' : ''} ${mode === 'ground' ? '' : 'vG=vec3(.5,cloudShade(vW.xz),0.);'} ${mode === 'grass' ? `/* wide, slow things hardly change across a blade: its colour in the light and in the shade, the drift it stands in and its brushwork are asked at its corners */ { vec3 ct=uSize>479.&&uCave<.5?texture2D(uLand,vW.xz/uSize+.5).rgb:vec3(.5); vMC=meadowCol(vW.xz,ct); vMS=meadowShade(vW.xz,ct); float md=distance(vW,uCamP); vG.x=.5; if(md<70.&&uCave<.6){ /* the standing grass wears the same three greens as the lawn below it */ float la0=vt(vW.xz*1.4+7.),la=vt(vW.xz*.36+13.)*.74+la0*.26,l1=smoothstep(.54,.58,la),l2=smoothstep(.44,.40,la),mk=smoothstep(70.,34.,md); vG.x=la*.5+la0*.5; vMC*=mix(vec3(1.),mix(mix(vec3(1.),mix(vec3(1.10,1.06,.88),vec3(1.06,1.06,1.01),highSun()),l1),vec3(.82,.895,.97),l2),mk); vMS*=1.+mk*(l1*.14-l2*.14); } vG.z=(vt(vW.xz*2.6)*.6+vt(vW.xz*vec2(9.,5.)+17.)*.4-.5)*(1.-.68*step(.6,uCave)*step(uCave,.8)); }` : ''} }`);
     s.fragmentShader = fragment(mode, o, COMMON, SHADES);
   };
   return m;
