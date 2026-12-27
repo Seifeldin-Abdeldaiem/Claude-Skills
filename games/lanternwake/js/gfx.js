@@ -98,7 +98,7 @@ export function surf(mode, o = {}) {
       #endif
       ${mode === 'grass' || (leaf && o.low) ? `
 #ifdef USE_INSTANCING
- { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); transformed.y*=mix(.40,1.,smoothstep(.7,1.9,nr)); }
+ { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); /* what stands at the lens keeps low, so that it never hides the hero's feet */ transformed.y*=mix(.34,1.,smoothstep(.9,3.4,nr)); }
 #endif
 ` : ''} ${mode === 'leaf' && o.nocut && !o.whole ? `
 #ifdef USE_INSTANCING
