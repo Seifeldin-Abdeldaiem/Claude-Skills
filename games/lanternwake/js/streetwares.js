@@ -179,7 +179,7 @@ export const plotMark = () => draw(95, (P, R) => {
   P.tube([[0, -.10, .24, .052], [.012, .60, .235, .046], [.01, 1.24, .22, .040]], (u, v) => tone(HUE.wood, .84 + .3 * nz(u * 5, v * 9)), { nu: 8, nv: 8, rough: .07, end: HUE.cut }); for (const [y, r] of [[1.10, -.035], [.875, .010]]) board(P, .01, y, .285, .98, .215, .042, HUE.honey, R, { rz: r, bev: .014 });
   P.at(.01, .985, .312, 0, 0, -.03); P.sheet(7, 5, (u, v) => [(u - .5) * .64, (v - .5) * .36, .004 + .03 * pow(max(0, abs(u - .5) * 2 - .6), 2) * (1 - v)], (u, v) => tone(HUE.cream, .96 + .07 * nz(u * 5, v * 5)), {}); const INK = pair('#8f4038', '#5a2c3c'), st = (p, r) => P.tube(p.map(([x, y, k]) => [x, y, .011, r * k]), INK, { nu: 4, nv: p.length * 3 });
   /* a little stall in five strokes, and the words nobody can read from afar */ st([[-.25, .04, .5], [-.17, .125, 1], [-.03, .04, .5]], .011); for (const x of [-.225, -.06]) st([[x, .04, 1], [x + .004, -.10, .6]], .008); st([[-.24, -.03, .6], [-.05, -.028, 1]], .009); for (let i = 0; i < 4; i++) { let x = .02; for (let k = 0; k < 3; k++) { const l = .05 + R() * .03; st([[x, .10 - i * .068, .5], [x + l * .5, .105 - i * .068, 1], [x + l, .096 - i * .068, .4]], .0075); x += l + .022; } } P.rock(0, .165, .012, [.017, .017, .011], 1, HUE.lac, 0, 1, 1); P.out();
-  crate(P, .68, 0, -.72, .5, .4, R); tuft(P, R, -1.24, .30, 6, .28); tuft(P, R, 1.32, -1.42, 6, .26); tuft(P, R, .08, .34, 5, .2);
+  tuft(P, R, -1.24, .30, 6, .28); tuft(P, R, 1.32, -1.42, 6, .26); tuft(P, R, .08, .34, 5, .2);
 });
 
 /* steps up a bank: every tread laid from three or four worn slabs with moss in the joints, boulders at the sides, a rail of bent bamboo */

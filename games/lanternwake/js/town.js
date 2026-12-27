@@ -77,9 +77,11 @@ const WEEDS = [
   [113.6, 130.6, .5, /^palm/], [115.4, 129.9, 1.4, /^(azalea|bush|toro)/], [116.2, 130.3, .8, /^azalea/], [112.8, 130.9, 1.6, /^(reed|bush|azalea)/], [206.4, 151.8, 1.0, /^bluff/], [193.1, 187.1, .5, /^palm/], [189.7, 174.9, 1.3, /^(reed|toro)/],
   /* lanterns and posts right before the thing one came to see: the lighthouse, the square, the pagoda, the Maple Shrine, the rice */ [31.9, 94.5, .3, /^toro/], [33.47, 94.28, .3, /^toro/], [11.8, 4.9, .3, /^lamp/], [4.4, 6.6, .3, /^para/], [-25.95, -2.38, .3, /^lamp/], [-80.83, 66.88, .3, /^toro/], [70.0, 21.4, .3, /^lamp/], [205.6, 93.2, .3, /^lamp/], [19.45, -17.61, .3, /^andon/],
   [-48.3, 184.7, .5, /^palm/], [-43.6, 178.4, 1.6, /^azalea/], [16.4, 149.8, .5, /^palm/], [81.8, 94.8, .3, /^toro/], [32.2, 92.5, .3, /^toro/], [-56.4, 62.4, .3, /^toro/], [-207.6, 83.5, .5, /^toro/],
+  /* one thing to look at and air round it: two lanterns too many by the bath, one under the signpost of the giants, posts and rope behind whoever walks out of the bamboo, a lantern hung before the crown of the old cherry */
+  [-44.76, -63.56, .3, /^toro/], [-55.4, -50.9, .3, /^andon/], [-138.17, -103.54, .3, /^toro/], [-61.37, -98.09, .3, /^rope/], [-60.57, -99.7, .3, /^rope/], [-63.52, -95.62, .3, /^rope0/], [8.4, 8.13, .3, /^lant/],
 ];
 /* and a few things that stood in the way of a view are carried a few steps: from x z, to x z, how wide */
-const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.2, .5, .5, .16], [-61.5, -80.5, -62, -74.6, 1.4, 1.4, .8], /* the waystone in the snow stood right before the hut */ [-8.5, -200.5, -4.5, -203.5, 1.4, 1.4, .8]];
+const CARRY = [[-56.9, -48.4, -54.6, -44.9, 2.1, 1.7, 0], [-30.5, -3.5, -27, -4.2, .5, .5, .16], [-61.5, -80.5, -62, -74.6, 1.4, 1.4, .8], /* the waystone in the snow stood right before the hut */ [-8.5, -200.5, -4.5, -203.5, 1.4, 1.4, .8], /* and the one above the Hollow right before its mouth: it goes down to the road */ [70.5, -55.5, 76.4, -60.4, 1.4, 1.4, .8]];
 export function weed(K) {
   /* the one stone by the tide pools that could be split fills the lower corner of the picture there */ { const n = K.nodes, i = n.findIndex(q => q.handles.some(h => /^bluff/.test(h.name) && Math.hypot(h.m.elements[12] - 206.4, h.m.elements[14] - 151.8) < 1)); if (i >= 0) n.splice(i, 1); }
   const { B, hAt, shapes, solid, own, idx, lights, nodes, block, ways } = K, held = new Set(nodes.flatMap(n => n.handles)), drop = new Set(), at = [];
@@ -109,7 +111,7 @@ const THERE = [
   ['snowman', 8.9, -183.5, 1, .9, .8], ['icelamp', 9.7, -184.5, .5, 0], ['brazier', 9.8, -189.8, .8, 0, .7], ['log', 10.3, -190.5, .6, .5],
   ['snowbank', 8.9, -183.5, .95, 1], ['snowbank', 9.8, -189.8, .8, 3], ['snowbank', 10.4, -190.7, .9, 5], ['icelamp', -16.4, -198.2, .5, 0], ['logs', -17.4, -199.4, .9, .5, 1.6],
   /* below the lighthouse, by the reed bridge, in the orchard, on the island, and on the dune under the beacon */
-  ['nets', 36.2, 86.1, 1, 2.4, 1.2], ['flower0', 35.0, 86.6, 1, 0], ['flower1', 37.6, 85.6, 1, 2],
+  ['nets', 33.7, 84.8, 1, 2.4, 1.2], ['flower0', 35.0, 86.6, 1, 0], ['flower1', 37.6, 85.6, 1, 2],
   ['cart', -153.8, 108.3, 1, 2.2, 1.5], ['flower0', -152.6, 109.3, 1.1, 0], ['flower1', -153.4, 109.9, .9, 1], ['azalea1', -155.4, 107.6, .7, 2], ['flower1', -150.4, 114.8, 1.1, 0], ['flower0', -151.2, 115.6, 1, 2],
   ['flower0', -121.3, -109.3, 1.1, 0], ['flower1', -120.6, -108.7, 1, 2], ['flower0', -121.0, -108.2, .9, 4], ['fern2', -121.8, -109.2, .9, 1], ['fern2', -121.7, -108.0, 1, 3], ['fern2', -123.2, -109.2, .8, 5], ['azalea2', -120.6, -110.2, .8, 1], ['fern2', -123.2, -107.6, .8, 2],
   ['skiff', 121.4, 140.6, .95, 2.0, 1.8], ['nets', 118.6, 139.8, .9, 1.2, 1.1], ['reed0', 120.2, 141.6, .9, 1],
@@ -133,6 +135,9 @@ export function tidy(K) {
 /* A few single things stand somewhere else than their dice said, each moved by hand with all that belongs to it: what one bumps into, its light, its place in the harvest.
    what, from x z, to x z, how far round it lights and shapes go along, how much small green makes room where it arrives, how it is turned */
 const MOVED = [
+  [/^andon/, -48.6, -50.9, -47.5, -55.5, 1.2, .5], /* behind the bath, where it shines on the water, not before it */
+  [/^lamp/, 84.0, 27.4, 83.2, 31.4, 1.2, .5], /* it stood in the middle of the road's own line of sight */
+  [/^toro/, -79.9, 74.5, -80.2, 80.2, 1.2, .5], /* down by the pond, clear of the gate of the Maple Shrine */
   [/^tv/, 85.3, 15.5, 87.6, 22.2, 4.4, 3.6], /* the last farmhouse by the rice looks out over the big field */
   [/^oak/, -25.0, 93.3, -28.8, 100.8, .3, 1.0], /* by the landing: a tree beside the water, not over the lens */
   [/^lamp/, 106.0, -46.4, 104.3, -49.4, 1.2, .5], /* it hung before the roof of the cottage behind it */
