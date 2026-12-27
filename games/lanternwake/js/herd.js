@@ -137,7 +137,7 @@ export class Stage {
   constructor(scene, gfx, moon, dir, swap, wetAt) {
     this.scene = scene; this.gfx = gfx; this.cam = gfx.cam; this.moon = moon; this.swap = swap; this.wetAt = wetAt; this.herds = []; this.parts = []; this.asleep = []; this.near = { x: 0, z: 18 }; this.lx = this.lz = 0; this.grass = []; this.one = []; this.t = 0; this.spun = new THREE.Vector3(); this.at = new THREE.Vector3(1e6, 0, 0); this.fov = 0; this.mAt = new THREE.Vector3(1e6, 0, 0); this.mSpun = new THREE.Vector3();
     /* still things throw their shadows from here */
-    this.shade = new THREE.Group(); this.stale = true; this.n = dir.clone().normalize(); this.X = new THREE.Vector3(0, 1, 0).cross(this.n).normalize(); this.Y = new THREE.Vector3().crossVectors(this.n, this.X); this.half = HALF; this.a = this.b = 1e9; this.spot = new THREE.Vector3();
+    this.shade = new THREE.Group(); this.stale = true; this.n = dir.clone().normalize(); this.X = new THREE.Vector3(0, 1, 0).cross(this.n).normalize(); this.Y = new THREE.Vector3().crossVectors(this.n, this.X); this.half = HALF; this.a = this.b = 1e9; this.spot = new THREE.Vector3(); /* the place, and the way of the light, that the picture in use or in the making belongs to */ this.fill = new THREE.Vector3(1e6, 0, 0); this.way = this.n.clone(); this.hurry = true;
   }
   add(list, kinds) { const h = new Herd(this.scene, this.shade, list, kinds, this.swap, this.wetAt); this.herds.push(h); this.stale = this.dirty = true; return h; }
   drop(h) { h.dispose(); this.herds.splice(this.herds.indexOf(h), 1); this.stale = this.dirty = true; }
@@ -150,7 +150,7 @@ export class Stage {
   rouse(at, all) { const L = this.asleep; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (hyp(q.c.x - at.x, q.c.z - at.z) - q.o.geometry.boundingSphere.radius > SLEEP) continue; L[i] = L[L.length - 1]; L.pop(); q.par?.add(q.o); q.o.visible = q.on; this.wake(q.o); this.stale = true; if (!all) return; } }
   wake(o) {
     o.updateMatrixWorld(true); o.matrixAutoUpdate = false; const cast = o.castShadow; o.castShadow = false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const l = light(g) ? lods(g) : [g, g, g], c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), e = { o, l, c, par: o.parent, on: o.visible, r: g.boundingSphere.radius, mat: o.material, plain: this.swap.get(o.material), s: null };
-    if (cast) { const s = e.s = new THREE.Mesh(l[2], o.material); s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.matrixWorld.copy(o.matrixWorld); s.castShadow = true; this.shade.add(s); } if (e.plain) { this.afar ??= new Afar(this.scene, e.plain); if (this.afar.m.material === e.plain) this.afar.add(e); } this.one.push(e); return o;
+    if (cast) { const s = e.s = new THREE.Mesh(l[2], o.material); s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.matrixWorld.copy(o.matrixWorld); s.castShadow = true; s.userData.at = c; s.userData.r = g.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); this.shade.add(s); } if (e.plain) { this.afar ??= new Afar(this.scene, e.plain); if (this.afar.m.material === e.plain) this.afar.add(e); } this.one.push(e); return o;
   }
   /* grass stays in patches; far patches have simpler blades and fewer of them */
   blades(o) { const g = o.geometry; this.grass.push({ o, c: o.boundingSphere.center, n: o.count, l: [g, ...g.userData.blades] }); o.matrixAutoUpdate = false; o.renderOrder = 1; }
@@ -172,10 +172,18 @@ export class Stage {
   /* for the moon and the sun: nobody far off, and the townsfolk through the plain bodies they share */
   light() { for (const c of CROWDS) { if (c.shade) c.m.visible = c.n > 0; else if (c.m.visible && c.m.parent) { if (c.lit || c.near > 1296) { c.dim = true; c.m.visible = false; } else c.light(); } } }
   back() { for (const c of CROWDS) { if (c.shade) c.m.visible = false; else if (c.dim) { c.dim = false; c.m.visible = true; } c.back(); } }
-  /* keep the shadow square around the player, moving in whole steps so that edges never crawl */
+  /* keep the shadow square around the player, moving in whole steps so that edges never crawl. The light itself follows once the picture for the new place is ready (gfx.js, slim) */
   frame(x, z, size) {
     const tx = HALF * 2 / size, st = Math.round(PAD / tx) * tx, n = this.n, a = Math.round((x * this.X.x + z * this.X.z) / st) * st, b = Math.round((x * this.Y.x + z * this.Y.z) / st) * st; if (a === this.a && b === this.b) return; this.a = a; this.b = b; this.stale = true;
-    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); this.moon.target.position.copy(this.spot); this.moon.position.copy(this.spot).addScaledVector(n, 70); /* the lower the light, the further a surface must be from its own shadow */ this.moon.shadow.normalBias = .045 + .016 / Math.max(.09, n.y); this.moon.updateMatrixWorld(); this.moon.target.updateMatrixWorld();
+    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); /* a leap, or the very first time: no waiting */ if (this.behind() > 32) { this.hurry = true; this.fill.copy(this.spot); this.way.copy(n); this.aim(); }
   }
-  refill() { this.stale = false; for (const h of this.herds) h.cast(this.X, this.Y, this.spot, HALF); }
+  behind() { D3.subVectors(this.spot, this.fill); return hyp(D3.dot(this.X), D3.dot(this.Y)); }
+  /* point the light at the place the next picture is for; what comes back undoes it */
+  aim() { const m = this.moon, was = m.target.position.clone(), from = m.position.clone(), set = (p, q) => { m.target.position.copy(p); m.position.copy(q); m.updateMatrixWorld(); m.target.updateMatrixWorld(); }; /* the lower the light, the further a surface must be from its own shadow */ m.shadow.normalBias = .045 + .016 / Math.max(.09, this.n.y); set(this.fill, D3.copy(this.fill).addScaledVector(this.way, 70)); return () => set(was, from); }
+  /* choose what throws a shadow around the new place, and lay it out in slices of about the same number of triangles: many when there is time, few when the view has run ahead */
+  refill() {
+    this.stale = this.hurry = false; const far = this.behind(); this.fill.copy(this.spot); this.way.copy(this.n); for (const h of this.herds) h.cast(this.X, this.Y, this.spot, HALF);
+    const L = [], tri = o => o.geometry.index ? o.geometry.index.count * (o.isInstancedMesh ? o.count : 1) : 0; const { X, Y, spot } = this, a0 = spot.dot(X), b0 = spot.dot(Y); for (const o of this.shade.children) { if (!o.visible) continue; const { at, r } = o.userData; if (at && (Math.abs(at.dot(X) - a0) > HALF + r + .5 || Math.abs(at.dot(Y) - b0) > HALF + r + .5)) continue; L.push([o, tri(o)]); }
+    L.sort((p, q) => q[1] - p[1]); const n = far < 8 ? 8 : far < 13 ? 5 : 3, out = Array.from({ length: n }, () => ({ l: [], t: 0 })); for (const [o, t] of L) { let b = out[0]; for (const s of out) if (s.t < b.t) b = s; b.l.push(o); b.t += t; } const parts = out.filter(s => s.l.length).map(s => s.l.sort((p, q) => q.isInstancedMesh - p.isInstancedMesh)); return parts.length ? parts : [[]];
+  }
 }
