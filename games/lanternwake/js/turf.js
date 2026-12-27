@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { H, HN } from './lands.js';
 import { detailK } from './speed.js';
-import { hyp } from './mb.js';
+import { hyp, smooth } from './mb.js';
 
 const CH = 80, W = CH + 1, SKIRT = 1.4, EYE = new THREE.Frustum(), BALL = new THREE.Sphere(), MAT = new THREE.Matrix4();
 /* the same corners joined up coarsely or finely, shared by every square */
@@ -18,12 +18,17 @@ function folded(base, st, p) {
   const ix = base.array.slice(); let n = 0, o = 0; for (let j = 0; j < CH; j += st) for (let i = 0; i < CH; i += st, o += 6) { const q = j * W + i, d = st * W, a = p[q * 3 + 1], b = p[(q + st) * 3 + 1], c = p[(q + d) * 3 + 1], e = p[(q + d + st) * 3 + 1]; if (Math.abs(a - e) < Math.abs(b - c) - .04) { ix[o + 2] = q + d + st; ix[o + 3] = q; ix[o + 4] = q + d + st; ix[o + 5] = q + st; n++; } }
   return n > 12 ? new THREE.BufferAttribute(ix, 1) : base;
 }
+/* a wall takes the light as a painter lays it on, in broad planes: which way it faces is asked over five metres, not from one point to the next, so its shade ends in a long line and not in teeth. The hills along the rim, only ever seen from far off, are asked over twice as much: their gullies drew a zigzag across every view */
+function broad(HG, a, b, nx, nz) {
+  const at = (i, j) => HG[Math.min(HN - 1, Math.max(0, b + j)) * HN + Math.min(HN - 1, Math.max(0, a + i))]; const far = smooth(64, 44, Math.min(a, b, HN - 1 - a, HN - 1 - b)), g = 1 + 1.4 * far; let u = 0, v = 0; for (let i = -2; i <= 2; i++) for (const e of [3, 5]) { const s = Math.round(i * 2 * g), d = Math.round(e * g), w = (5 - Math.abs(i) * 1.5) / d / 32; /* over 32: all the weights together, for both reaches */ u += w * (at(-d, s) - at(d, s)); v += w * (at(s, -d) - at(s, d)); }
+  const m = Math.hypot(nx, nz), M = Math.hypot(u, v); if (M < .2) return [nx, nz]; const k = smooth(.5 - .2 * far, 1 - .4 * far, m) * smooth(.2, .6, M), q = Math.exp(Math.log(m) * .45 + Math.log(M) * .55) / M; return [nx + (u * q - nx) * k, nz + (v * q - nz) * k];
+}
 export class Turf {
   constructor(scene, shade, HG, mat) {
     this.scene = scene; const lv = [1, 2, 4].map(joints), nv = W * W + 4 * W, uv = new THREE.BufferAttribute(new Float32Array(nv * 2), 2); this.list = [];
     for (let cj = 0; cj < HN - 1; cj += CH) for (let ci = 0; ci < HN - 1; ci += CH) {
       const p = new Float32Array(nv * 3), nn = new Int16Array(nv * 4); let lo = 1e9, hi = -1e9;
-      const put = (k, a, b, drop) => { const h = HG[b * HN + a], x0 = a ? a - 1 : a, x1 = a < HN - 1 ? a + 1 : a, z0 = b ? b - 1 : b, z1 = b < HN - 1 ? b + 1 : b, x2 = a > 1 ? a - 2 : 0, x3 = a < HN - 2 ? a + 2 : HN - 1, z2 = b > 1 ? b - 2 : 0, z3 = b < HN - 2 ? b + 2 : HN - 1, nx = .4 * (HG[b * HN + x0] - HG[b * HN + x1]) + .3 * (HG[b * HN + x2] - HG[b * HN + x3]), nz = .4 * (HG[z0 * HN + a] - HG[z1 * HN + a]) + .3 * (HG[z2 * HN + a] - HG[z3 * HN + a]), l = 32767 / Math.sqrt(nx * nx + 1 + nz * nz); p[k * 3] = a / 2 - H; p[k * 3 + 1] = h - drop; p[k * 3 + 2] = b / 2 - H; nn[k * 4] = nx * l; nn[k * 4 + 1] = l; nn[k * 4 + 2] = nz * l; if (h < lo) lo = h; if (h > hi) hi = h; };
+      const put = (k, a, b, drop) => { const h = HG[b * HN + a], x0 = a ? a - 1 : a, x1 = a < HN - 1 ? a + 1 : a, z0 = b ? b - 1 : b, z1 = b < HN - 1 ? b + 1 : b, x2 = a > 1 ? a - 2 : 0, x3 = a < HN - 2 ? a + 2 : HN - 1, z2 = b > 1 ? b - 2 : 0, z3 = b < HN - 2 ? b + 2 : HN - 1, nx0 = .4 * (HG[b * HN + x0] - HG[b * HN + x1]) + .3 * (HG[b * HN + x2] - HG[b * HN + x3]), nz0 = .4 * (HG[z0 * HN + a] - HG[z1 * HN + a]) + .3 * (HG[z2 * HN + a] - HG[z3 * HN + a]), [nx, nz] = nx0 * nx0 + nz0 * nz0 > .09 ? broad(HG, a, b, nx0, nz0) : [nx0, nz0], l = 32767 / Math.sqrt(nx * nx + 1 + nz * nz); p[k * 3] = a / 2 - H; p[k * 3 + 1] = h - drop; p[k * 3 + 2] = b / 2 - H; nn[k * 4] = nx * l; nn[k * 4 + 1] = l; nn[k * 4 + 2] = nz * l; if (h < lo) lo = h; if (h > hi) hi = h; };
       for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) put(j * W + i, ci + i, cj + j, 0); for (let i = 0; i < W; i++) { const e = W * W; put(e + i, ci + i, cj, SKIRT); put(e + W + i, ci + i, cj + CH, SKIRT); put(e + 2 * W + i, ci, cj + i, SKIRT); put(e + 3 * W + i, ci + CH, cj + i, SKIRT); }
       const P = new THREE.BufferAttribute(p, 3), Q = new THREE.BufferAttribute(nn, 4, true), c = new THREE.Vector3((ci + CH / 2) / 2 - H, (lo + hi) / 2, (cj + CH / 2) / 2 - H), r = Math.hypot(20, 20, (hi - lo) / 2 + SKIRT), geo = lv.map((ix, l) => { if (l < 2 && hi - lo > 1.2) ix = folded(ix, l + 1, p); const g = new THREE.BufferGeometry(); g.setAttribute('position', P); g.setAttribute('normal', Q); g.setAttribute('uv', uv); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(c, r); return g; });
       const still = m => { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; return m; }, m = still(new THREE.Mesh(geo[0], mat)), s = still(new THREE.Mesh(geo[hi - lo < .35 ? 2 : hi - lo < 1.6 ? 1 : 0], mat)); /* level ground hardly throws a shadow */ m.receiveShadow = true; m.castShadow = false; s.castShadow = true; if (hyp(c.x, c.z - 18) < 40) scene.add(m); shade.add(s); this.list.push({ m, geo, c, r, g: geo[0], deep: hi < -1.2 });
