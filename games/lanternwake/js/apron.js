@@ -14,18 +14,18 @@ export function initApron(G) {
     { get d() { return inner.P.z < -2.4 ? `The picture over a guest is what they want, and the ring around it is how long they will wait. ${touch ? 'Tap' : 'Press'} ${press} at the counter to go out to them.` : `Walk up to them and ${touch ? 'tap' : 'press'} ${press} to serve it.`; }, ok: () => served > 0 || inner.guests.some(g => g.st === 'eat'), goal: () => { const g = waiting(); return g && [g.x, 1.95 + (g.s.up || 0), g.z]; } },
     { d: 'That is all there is to it: read, cook, carry. The pantry shows what you have left, and the ledger buys more and teaches you new dishes.', ok: () => (rest -= .1) < 0, goal: () => null },
   ];
-  let shown = '', served = 0, rest = 9, slow = 0, on = false;
+  let shown = '', served = 0, rest = 9, slow = 0, on = false, patience = 240;
   const here = () => S.apron < STEPS.length && G.mode === 'inside' && inner.room.eat && !inner.own && !inner.boss && !G.net?.partners?.();
   function draw() { const t = STEPS[S.apron]?.d; if (!t) return; if (t === shown) return; shown = t; el.innerHTML = `<b>${t}</b><button type="button">Skip</button>`; el.querySelector('button').onclick = end; }
   function end() { S.apron = 9; el.classList.remove('on'); on = false; save(); hud(); }
   return {
     update(dt) {
-      if (S.apron > 8) return; const h = here() && !G.paused && !inner.decor.on && !inner.star.on; if (h !== on) { on = h; el.classList.toggle('on', h); } if (!h || (slow -= dt) > 0) return; slow = .1;
+      if (S.apron > 8) return; const h = here() && !G.paused && !inner.decor.on && !inner.star.on; if (h !== on) { on = h; el.classList.toggle('on', h); } if (!h || (slow -= dt) > 0) return; slow = .1; if (inner.shift) patience -= .1;
       /* somebody who already knows their way runs ahead: the steps they have done are passed over together */
       let n = 0; while (S.apron < STEPS.length && STEPS[S.apron].ok()) { S.apron++; n++; } if (n) { if (S.apron >= STEPS.length) return end(); sfx.tile?.(2 + S.apron); if (S.apron === STEPS.length - 1) { sfx.shrine(); rest = 9; } save(); } draw();
     },
     /* the first guest wants what you can already make, and waits as long as it takes */
-    want: can => S.apron < 6 && !inner.guests.length && can.includes(FIRST) ? FIRST : null, calm: () => S.apron < 6 && here(), served() { served++; },
-    goal: () => on && STEPS[S.apron]?.goal?.() || null, again() { S.apron = 0; shown = ''; served = 0; rest = 9; }, skip: end, get on() { return on; }, get step() { return S.apron; },
+    want: can => S.apron < 6 && !inner.guests.length && can.includes(FIRST) ? FIRST : null, calm: () => S.apron < 6 && patience > 0 && inner.guests.length < 2 && !(inner.shift?.n > 0) && here(), served() { served++; },
+    goal: () => on && STEPS[S.apron]?.goal?.() || null, again() { S.apron = 0; shown = ''; served = 0; rest = 9; patience = 240; }, skip: end, get on() { return on; }, get step() { return S.apron; },
   };
 }
