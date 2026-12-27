@@ -105,9 +105,9 @@ function hide(rig) {
 }
 
 export const DOGS = [
-  { id: 'heidi', n: 'Heidi', they: 'she', rig: 'dach', s: 1.30, v: 1.45, pace: 1.35, top: 6.4, step: 8.6, make: () => { const m = dach({ seed: 801, c: 0x8a4a24, tan: 0xd39a62 }); collar(m, [0, .375, .415], [0, .46, .50], .098, 0x2f7f86, 0xf0c860, .020); return m; } },
-  { id: 'ketchup', n: 'Ketchup', they: 'he', rig: 'lab', s: 1.12, v: 1, pace: 1.7, top: 7.4, step: 5.0, make: () => { const m = lab({ seed: 802, c: 0x2a2130, sheen: 0x5d4d68 }); bandana(m, [0, .675, .335], .134, .62, 0xc42f26); return m; } },
-  { id: 'murphy', n: 'Murphy', they: 'he', rig: 'lab', s: 1.22, v: .82, pace: 1.15, top: 6.0, step: 4.6, make: () => { const m = lab({ seed: 803, c: 0x2d2430, sheen: 0x62526a, grey: .95, fat: 1.07, iris: 0x6a4220 }); collar(m, [0, .690, .345], [0, .80, .44], .133, 0x3a6a9c, 0xe8d9b0, .027); return m; } },
+  { id: 'heidi', n: 'Heidi', they: 'she', rig: 'dach', s: 1.06, v: 1.45, pace: 1.35, top: 6.4, step: 8.6, make: () => { const m = dach({ seed: 801, c: 0x8a4a24, tan: 0xd39a62 }); collar(m, [0, .375, .415], [0, .46, .50], .098, 0x2f7f86, 0xf0c860, .020); return m; } },
+  { id: 'ketchup', n: 'Ketchup', they: 'he', rig: 'lab', s: .90, v: 1, pace: 1.7, top: 7.4, step: 5.0, make: () => { const m = lab({ seed: 802, c: 0x2a2130, sheen: 0x5d4d68 }); bandana(m, [0, .675, .335], .134, .62, 0xc42f26); return m; } },
+  { id: 'murphy', n: 'Murphy', they: 'he', rig: 'lab', s: .98, v: .82, pace: 1.15, top: 6.0, step: 4.6, make: () => { const m = lab({ seed: 803, c: 0x2d2430, sheen: 0x62526a, grey: .95, fat: 1.07, iris: 0x6a4220 }); collar(m, [0, .690, .345], [0, .80, .44], .133, 0x3a6a9c, 0xe8d9b0, .027); return m; } },
 ];
 export const dogGeo = d => d.geo ??= repaint(d.make().geo(), { stroke: .30, black: true });
 /* one dog, ready to draw */
