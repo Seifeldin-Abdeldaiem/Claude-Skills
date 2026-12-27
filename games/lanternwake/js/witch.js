@@ -83,7 +83,10 @@ export function initWitch(G) {
     N.on = !Z.done && Z.at >= 7; if (!z || !z.calm) return; const d = dist(z.x, z.z);
     if (Z.at === 7 && !talked && d < 9.5 && !people.cur) { talked = true; player.inv = Math.max(player.inv, 2); E.x = z.x; E.z = z.z; audio.hush(20);
       const fight = () => { stop(); L.rouse(); sfx.slam(); banner('Enju, the tea seller'); };
-      const end = () => say(E, 'Everyone loves me, you see. That is the whole trick. Who would you tell? They would only say you had been listening to Nettle.', [['I believe Nettle.', () => say(E, 'Yes. That is the trouble with you. ...Your tea is getting cold, friend.', [['(Raise your lantern)', fight]])]]);
+      const shoes = S.mourn?.named?.includes('pim') || S.mourn?.met?.includes('pim'), last = () => say(E, 'They were. And in all that time I was the only one on this island who asked them a single question. Do think about that, when you are home in the warm.', [...(shoes ? [['You set her shoes side by side.', () => say(E, 'One does not put somebody to bed in their shoes. ...Pim. Yes. She told me her name, too. I tell them all goodnight by name. Which of you did that?', [['(Raise your lantern)', fight]])]] : []), ['(Raise your lantern)', fight]]);
+      const cost = () => say(E, 'I took him some company. Only one. Somebody nobody was waiting for. I always ask first. Who knows that you are here? Who will miss you? And the lamps stayed lit. You are all so proud of your quiet nights. You might have wondered what they cost.', [['They were people.', last]]);
+      const why = () => say(E, 'You sleep well here, do you not? Everyone does. It was not always so. There is somebody under the hill who shouts when he is lonely. The autumn I came, the lamps went out street by street, and nobody closed their eyes for a month.', [['What did you do?', cost]]);
+      const end = () => say(E, 'Everyone loves me, you see. That is the whole trick. Who would you tell? They would only say you had been listening to Nettle.', [['I believe Nettle.', () => say(E, 'Yes. That is the trouble with you. ...Your tea is getting cold, friend.', [['Why? Why them?', why], ['(Raise your lantern)', fight]])], ['Why did you do it?', why]]);
       say(E, 'You came all this way. In the dark! And I had only just put the kettle on.', [['Where is Nettle?', () => say(E, 'Resting. She was so tired of nobody believing her. They are all so tired, the ones who travel alone. I help them sleep.', [['There is no early ferry.', end]])], ['It was you.', end]]);
     } else if (Z.at !== 7 && d < 6) L.rouse();
   }
@@ -106,17 +109,18 @@ export function initWitch(G) {
       v.c.put(v.x, v.y + (loud ? Math.abs(Math.sin(t * 8)) * .07 : 0), v.z, v.face, v.s, t * .3, 0, v.arm, 0, wild ? Math.sin(t * 1.9) * .05 : .02, o);
     } v.c.end();
   }
+  let api = {};
   function update(dt, t, live) {
     const L = G.level; if (L !== floor) { floor = L; clues.length = 0; if (L?.wild) lay(L); }
     if (L) { E.on = false; N.on = false; if (L.wild === 'heart') clearing(dt); }
-    else { N.on = Z.at < 6 || !!Z.done; E.on = Z.at < 6; if (!people.cur) { [N.x, N.z] = Z.done ? TEA : SQ; [E.x, E.z] = TEA; } left.visible = !Z.done && Z.at >= 6 && Z.at < 8; cart.visible = dist(...cartAt) < 70;
+    else { N.on = Z.at < 6 || !!Z.done; E.on = Z.at < 6; if (!people.cur) { [N.x, N.z] = Z.done ? TEA : SQ; [E.x, E.z] = TEA; } api.stand?.(); left.visible = !Z.done && Z.at >= 6 && Z.at < 8; cart.visible = dist(...cartAt) < 70;
       /* she shouts, somebody answers her, nobody stops */
-      if (live && N.on && !Z.done && !people.cur && dist(N.x, N.z) < 17 && (call -= dt) < 0) { call = 9 + Math.random() * 5; N.em = 1.9; people.say(N, pick(SHOUT), 4); if (dist(N.x, N.z) < 12) audio.from(N.x, N.z, () => sfx.tick(), 14); const p = world.npcs.filter(n => hyp(n.x - N.x, n.z - N.z) < 9 && !n.hold)[0]; if (p) G.after(3.4, () => { if (!people.cur && G.mode === 'surface') { p.hold = 2.6; people.say(p, pick(PASS), 3); } }); } }
+      if (live && N.on && !Z.done && !people.cur && !people.still && dist(N.x, N.z) < 17 && (call -= dt) < 0) { call = 9 + Math.random() * 5; N.em = 1.9; people.say(N, pick(SHOUT), 4); if (dist(N.x, N.z) < 12) audio.from(N.x, N.z, () => sfx.tick(), 14); const p = world.npcs.filter(n => hyp(n.x - N.x, n.z - N.z) < 9 && !n.hold)[0]; if (p) G.after(3.4, () => { if (!people.cur && G.mode === 'surface') { p.hold = 2.6; people.say(p, pick(PASS), 3); } }); } }
     if (people.cur === N || people.cur === E) player.inv = Math.max(player.inv, 1);
     if (dt) for (const v of ACT) draw(v, dt, t);
     for (const v of ACT) { const near = v.on && G.mode === 'surface', k = v.f.n + (want(v) ? '!' : ''); if (near && v.tk !== k) { v.tk = k; v.el.innerHTML = `${want(v) ? '<i>!</i>' : ''}${v.f.n}`; } people.pin(v.el, v.x, v.y + 1.75 * v.s + (v === N ? .62 : .28), v.z, near && live && !people.cur && dist(v.x, v.z) < 13 && !people.busy(v)); }
   }
-  const want = v => v === N ? [0, 2].includes(Z.at) : Z.at === 5;
+  const want = v => v !== N && v !== E ? !v.f.n || v.f.n === 'A traveller' : v === N ? [0, 2].includes(Z.at) : Z.at === 5;
   function prompt() {
     if (people.cur) return null; const L = G.level;
     if (L) { if (Z.at === 8 && N.on && dist(N.x, N.z) < 3) return ['Untie Nettle', free]; const c = clues.find(c => dist(c.x, c.z) < 1.9); if (c) return [`Look at ${CLUE[c.i][0]}`, () => find(c)];
@@ -142,5 +146,5 @@ export function initWitch(G) {
     if (Z.done || !Z.at) return null; const n = items(); return [null, ['Three explanations', `Ask three neighbours where the travellers went (${Math.min(3, Z.asked.length)}/3).`], ['Tell Nettle', 'Three people, three different stories. Nettle is in the square.'], ['What does not belong to a tree', `Search the Gloamwood, off the forest road in the west, for what the travellers left behind (${n}/3).`], ['Lost property', 'Show the three things to Toku, the gate warden.'], ['Somebody who listens', 'Toku says to ask Enju, the tea seller on the main street. Everybody likes Enju.'], ['Find Nettle', 'Something was wrong with that. Go back to the square. Hurry.'], ['The early ferry', G.level?.wild === 'heart' ? 'There is a lantern in the clearing, and somebody pouring tea.' : G.level?.wild ? 'Two sets of footprints follow the candles to the far end of the wood.' : 'Two sets of footprints go west, into the Gloamwood.'], ['Nettle', 'She is at the back of the clearing. Untie her.']][Z.at]; }
   const toka = () => { const v = people.by.toku; return v.hidden ? null : [v.x, v.z]; };
   function goal() { const L = G.level; if (Z.done) return null; if (L) { if (L.wild === 'wood' && Z.at === 7) return [L.down.x, L.down.z]; if (Z.at === 8) return [N.x, N.z]; if (L.wild === 'wood' && clues.length) { const c = clues.reduce((a, b) => dist(a.x, a.z) < dist(b.x, b.z) ? a : b); return [c.x, c.z]; } return null; } const g = G.W.WOOD; return [null, null, SQ, [g.x, g.z], toka(), TEA, SQ, [g.x, g.z], [g.x, g.z]][Z.at] || null; }
-  return { prompt, update, won, quest, Z, N, E, SQ, TEA, get clues() { return clues; }, step, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#c48bff']] : []; }, blessed: () => !!Z.done, foe };
+  return api = { cast: { actor, ACT }, stand: null, prompt, update, won, quest, Z, N, E, SQ, TEA, get clues() { return clues; }, step, dots: () => { const g = goal(); return g ? [[g[0], g[1], '#c48bff']] : []; }, blessed: () => !!Z.done, foe };
 }

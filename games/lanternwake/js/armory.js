@@ -4,7 +4,7 @@ import { hyp } from './mb.js';
 import { cabbageCart as cartGeo } from './festwares.js';
 import { surf } from './gfx.js';
 import { I, ic } from './icons.js';
-import { ARMS, IDS, armGeo, armed } from './arms.js';
+import { ARMS, IDS, WORK, armGeo, armed } from './arms.js';
 
 const $ = id => document.getElementById(id);
 /* what the smithy makes, and how deep you must have been before it knows how */
@@ -16,7 +16,7 @@ export function initArmory(G) {
   const has = id => S.arms.includes(id), near = (o, r) => hyp(player.x - o.x, player.z - o.z) < r;
 
   /* ---- in the hand and on the bar ---- */
-  const dress = () => G.hero.swap(armed(S.look, S.tool === 'axe' || S.tool === 'pick' ? S.tool : S.arm));
+  const dress = () => G.hero.swap(armed(S.look, WORK[S.tool] ? S.tool : S.arm));
   function show() {
     const a = ARMS[S.arm], slot = document.querySelector('#tools [data-t=staff]'); slot.querySelector('svg').outerHTML = I[S.arm]; slot.dataset.tip = a.n; slot.setAttribute('aria-label', a.n); $('atk').innerHTML = I[S.arm];
     /* the small button shows what you would get */ const b = $('arm'), then = S.arms[(S.arms.indexOf(S.arm) + 1) % S.arms.length]; b.innerHTML = I[then] + (touch ? '' : '<kbd>X</kbd>'); b.setAttribute('aria-label', `Change to ${ARMS[then].n}`); b.dataset.tip = ARMS[then].n; document.body.classList.toggle('armed', S.arms.length > 1);
@@ -45,9 +45,11 @@ export function initArmory(G) {
   function page() {
     const id = page.pick && ARMS[page.pick] ? page.pick : S.arm, a = ARMS[id], own = has(id);
     return `<section class="arms"><h3>Weapons</h3><div class="armrow">${IDS.map(k => `<button class="slot${has(k) ? '' : ' unknown'}${k === id ? ' sel' : ''}${k === S.arm ? ' held' : ''}" data-w="${k}" aria-label="${has(k) ? ARMS[k].n + (k === S.arm ? ', in your hand' : '') : 'Not found yet'}">${ic(k)}</button>`).join('')}</div>
-<div class="armsay"><b>${a.n}</b>${own ? `<p>${a.d}</p>` : `<p><b>Not yours yet.</b> ${a.at}.</p>`}<div class="armstat"><span>Strength ${pips(a.stat[0], 'Strength')}</span><span>Speed ${pips(a.stat[1], 'Speed')}</span><span>Reach ${pips(a.stat[2], 'Reach')}</span></div><p class="dim">${a.good}.${own ? id === S.arm ? ' It is in your hand.' : '' : ''}</p></div></section>`;
+<div class="armsay"><b>${a.n}</b>${own ? `<p>${a.d}</p>` : `<p><b>Not yours yet.</b> ${a.at}.</p>${S.track === 'arm:' + id ? '<p class="dim">The marker shows the way.</p>' : `<button class="btn" data-seek="${id}">Show me the way</button>`}`}<div class="armstat"><span>Strength ${pips(a.stat[0], 'Strength')}</span><span>Speed ${pips(a.stat[1], 'Speed')}</span><span>Reach ${pips(a.stat[2], 'Reach')}</span></div><p class="dim">${a.good}.${own ? id === S.arm ? ' It is in your hand.' : '' : ''}</p></div></section>`;
   }
-  page.wire = (box, again) => box.querySelectorAll('.armrow [data-w]').forEach(b => b.onclick = () => { page.pick = b.dataset.w; if (has(page.pick)) equip(page.pick); else sfx.tick(); again(); box.querySelector(`.armrow [data-w=${page.pick}]`)?.focus({ preventScroll: true, focusVisible: false }); });
+  page.wire = (box, again) => { box.querySelector('[data-seek]')?.addEventListener('click', e => { S.track = 'arm:' + e.currentTarget.dataset.seek; sfx.get(); toast(`${ic(page.pick)} The marker shows the way`); save(); hud(); again(); }); box.querySelectorAll('.armrow [data-w]').forEach(b => b.onclick = () => { page.pick = b.dataset.w; if (has(page.pick)) equip(page.pick); else sfx.tick(); again(); box.querySelector(`.armrow [data-w=${page.pick}]`)?.focus({ preventScroll: true, focusVisible: false }); }); };
+  /* the next one worth having, or the one you asked the way to: a line in the list of things to do */
+  const ORDER = ['twins', 'scythe', 'harpoon', 'fan', 'flail', 'hammer', 'bow', 'chime'], way = () => { const w = /^arm:(.+)$/.exec(S.track || '')?.[1], id = w && ARMS[w] && !has(w) ? w : ORDER.find(k => ARMS[k] && !has(k)); if (!id) return null; const f = FORGE[id], shy = f && S.deepest < f.deep; return { id, q: [ARMS[id].n, ARMS[id].at + (f && !shy ? '. Haru will tell you what it costs.' : '.')], at: () => id === 'harpoon' ? [HULL.x, HULL.z] : id === 'scythe' ? [CART.x, CART.z] : id === 'bow' ? 'wood' : f && !shy ? 'smithy' : id === 'fan' ? null : 'cave' }; };
 
   /* ---- two that wait in the world ---- */
   const put = (geo, o, y, rx, ry, rz) => { const m = new THREE.Mesh(geo, solid); m.position.set(o.x, world.groundY(o.x, o.z) + y, o.z); m.rotation.set(rx, ry, rz, 'YXZ'); m.castShadow = m.receiveShadow = true; m.visible = false; world.scene.add(m); return m; };
@@ -62,5 +64,5 @@ export function initArmory(G) {
     cart.visible = on && near(CART, 60); blade.visible = cart.visible && !has('scythe'); spear.visible = on && !has('harpoon') && near(HULL, 60); if (spear.visible && Math.random() < .5) sparks.burst(HULL.x, spear.position.y + .5, HULL.z, 0x9fe8ff, 3, .7, .9, .09, -.4);
     if (on && G.live && (S.stamps || 0) >= 3 && !has('fan')) gain('fan', 'From the town, for three stamps');
   }
-  show(); return { gain, equip, next, open, chest, king, smith, smithWire, page, prompt, update, dress, show, has, CART, HULL, get strip() { return stripT > 0; } };
+  show(); return { gain, equip, next, open, chest, king, smith, smithWire, page, way, prompt, update, dress, show, has, CART, HULL, get strip() { return stripT > 0; } };
 }

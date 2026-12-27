@@ -4,14 +4,21 @@ import * as THREE from 'three';
 
 export const L = { plain: 0, cobble: 1, dirt: 2, grass: 3, forest: 4, sand: 5, rock: 6, wood: 7, plaster: 8, tile: 9, soil: 10, thatch: 11, cloth: 12, bark: 13, wave: 14, star: 15, blossom: 16, stripe: 17, check: 18, arrow: 19, knit: 20, fur: 21 };
 
-export function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
+/* Dice that can be laid aside. The land by the bay was put there long after everything else had been sown, and nothing else was to move for it: between off() and on() other dice
+   are thrown, and then the first ones go on from where they once stood by then. `held` tells how often they had been thrown at each return, in base 36. */
+export function rng(seed, held) {
+  let a = seed >>> 0, b = 0, away = false, i = 0; const l = held?.split(' ');
+  const roll = () => {
     a = (a + 0x6D2B79F5) >>> 0;
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  roll.off = () => { if (away) return; away = true; b = a; a = (a ^ 0x5bd1e995) >>> 0; };
+  roll.to = n => { a = (seed + n * 0x6D2B79F5 % 4294967296) >>> 0; };
+  roll.on = same => { if (!away) return; away = false; a = b; if (same) return; const n = parseInt(l?.[i++], 36); if (n) roll.to(n); };
+  roll.sync = () => { roll.on(); roll.off(); roll.on(); };
+  return roll;
 }
 const sinHash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 /* the same numbers, remembered: a big island asks for them millions of times */

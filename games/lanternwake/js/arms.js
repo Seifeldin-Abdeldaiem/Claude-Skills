@@ -114,8 +114,11 @@ export function armGeo(id, lo = false, flat = false) { return kept[id + lo + fla
 /* ---- a body and a weapon as one model ---- the body is kept, so another weapon is only a matter of joining lists */
 /* tools for work: no weapons, but carried in the same hand */
 const haft = (m, lo) => { pipe(m, [[0, -.44, .01], [0, -.30, -.012], [0, .05, .004], [0, .34, -.004], [0, .52, 0]], t => .0215 - t * .004, C(0x8a5c38), L.wood, lo ? 5 : 8); m.lathe(0, -.475, .012, [[.014, 0], [.028, .018], [.021, .05]], 8, 0x6a4028, L.wood); wrap(m, -.12, .07, .0245, 0xb23a34, 6, lo); };
+export const ROD = [1.34, .125];
 export const WORK = {
   axe: (m, lo) => { haft(m, lo); /* a broad bearded head with a bright edge */ blade(m, arcs(lo ? 5 : 10, t => { const a = (t - .5) * 1.25; return [.445 + Math.sin(a) * .155 - .02, .215 + Math.cos(a) * .035, .445 + (t - .5) * .085, .02]; }), .021, 0x6f7d92, 0xf2f6fa, .3, .3); m.box(0, .405, -.022, .05, .08, .085, 0x566278, L.plain); m.lathe(0, .50, 0, [[.020, 0], [.024, .012], [.010, .03]], 7, 0xd9a850, L.plain); },
+  /* cork, a long bamboo that gives towards the tip, rings for the line and a small reel */
+  rod: (m, lo) => { pipe(m, [[0, -.36, -.01], [0, 0, 0], [0, .50, .012], [0, 1.00, .055], [0, ...ROD]], t => .0150 - t * .0115, C(0xb98a4a), L.wood, lo ? 5 : 8); wrap(m, -.30, -.08, .0200, 0x8a4a2c, 6, lo); wrap(m, .10, .22, .0165, 0xb23a34, 4, lo); m.lathe(0, -.385, -.01, [[0, 0], [.021, .010], [.016, .035]], 8, BRASS, L.plain); if (!lo) for (const [y, z, r] of [[.46, .022, .016], [.80, .050, .013], [1.10, .082, .010]]) ring(m, 0, y, z + .008, r, .0028, BRASS, 8, .1, 1.571); m.push(0, .05, .045, 0, 1, 0, Math.PI / 2); m.lathe(0, -.028, 0, [[0, 0], [.040, .003], [.040, .010], [.024, .014], [.024, .042], [.040, .046], [.040, .053], [0, .056]], lo ? 8 : 14, 0x59606c, L.plain); m.pop(); },
   pick: (m, lo) => { haft(m, lo); for (const s of [-1, 1]) pipe(m, [[0, .455, 0], [0, .47, s * .13], [0, .425, s * .27], [0, .35, s * .36]], t => .030 - t * .025, C(0x74839a), L.plain, lo ? 5 : 8); m.box(0, .415, -.032, .062, .08, .064, 0x566278, L.plain); },
 };
 for (const k in WORK) { SHAPE[k] = WORK[k]; HANG[k] = [0, .4, 0]; }

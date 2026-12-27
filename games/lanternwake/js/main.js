@@ -8,6 +8,7 @@ import { initToys } from './toys.js';
 import { makeBend } from './bend.js';
 import { makeLabor, makeNudge } from './labor.js';
 import { guide } from './guide.js';
+import { initAngling } from './angling.js';
 import { caveLod, pacer, steady, detailK, LEVELS, inOrder } from './speed.js';
 import { Gfx, U, Q, surf } from './gfx.js';
 import * as W from './world.js';
@@ -16,7 +17,7 @@ import { buildLevel } from './cave.js';
 import { Crowd, emote, EMOTES, swingTurn, busy } from './chars.js';
 import { Batcher, hyp } from './mb.js';
 import { freshLook, mendLook, wardrobe, heroGeo } from './look.js';
-import { armed, armN, mendArms } from './arms.js';
+import { armed, armN, mendArms, ROD } from './arms.js'; import { heldAt } from './rig.js'; import { SHIFT } from './cast.js'; import { GRIP } from './body.js';
 import { initArmory } from './armory.js';
 import { Motes, Sparks } from './fx.js';
 import { ic, I } from './icons.js';
@@ -28,7 +29,9 @@ import { SPOTS } from './spots.js';
 import { closeBy, nearest } from './near.js';
 import * as audio from './audio.js';
 import { initEarshot, mendVol } from './earshot.js';
-import { freshHome, mendHome, boon } from './homes.js';
+import { freshHome, mendHome, boon, honour } from './homes.js';
+import { onMeadow } from './ground.js';
+import { resown } from './lands.js';
 import { initHome } from './homelife.js';
 import { initBed } from './bed.js';
 import { initInside, freshEat, HALL, freshRoom } from './inside.js';
@@ -56,7 +59,7 @@ import { initShops, freshShop, mendShops, owns, glow } from './shops.js';
 import { initGloam, kindOf, depthOf } from './gloam.js';
 import { initLairs } from './lairs.js';
 import { LAIRS, lairOf, mendLairs, spoil } from './lairdata.js';
-import { initWitch, mendWitch } from './witch.js';
+import { initWitch, mendWitch } from './witch.js'; import { initMourning } from './mourning.js';
 import { RK, nameOf } from './rare.js';
 import './type.js';
 import { TOOL_OF } from './wares.js';
@@ -66,9 +69,10 @@ import { initPages } from './pages.js';
 import { initQuests } from './quests.js';
 import { mendCook } from './cookery.js';
 import { initCookbook } from './cookbook.js';
-import { initFirst } from './first.js';
+import { initFirst } from './first.js'; import { initApron } from './apron.js';
 import { initTitle } from './title.js';
 import { initPad } from './pad.js';
+import { work, rush } from './ahead.js';
 const { startAudio, setMuted, setCave, sfx } = audio;
 
 const $ = id => document.getElementById(id);
@@ -88,6 +92,8 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {}); S.begun = data ? data.begun ?? 1 : 0; /* 0 until the first step in to this world: a look may be kept before that */
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
+/* once, for worlds in which the land still lay beside the town: whoever stood there, or where the bay has a shore now, wakes at home */
+if (data && !S.bay) { honour(S.land); const [x, z] = Array.isArray(S.where) ? S.where : [0, 0]; if (onMeadow(+x, +z, 2) || resown(+x, +z) && z > 94) S.where = null; } S.bay = 1;
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); if (!S.eat.room || !Array.isArray(S.eat.room.items)) S.eat.room = freshEat().room; S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); mendShops(S); mendLairs(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 mendHome(S);
@@ -115,7 +121,7 @@ const sky = new Sky(world, S, audio);
 let inner = null;
 function resize() {
   const w = innerWidth, h = innerHeight;
-  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 60 : 44; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr); inner?.resize();
+  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 60 : 44; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr, coarse ? pr : Math.min(devicePixelRatio, Math.sqrt(4.6e6 / (w * h))));  inner?.resize();
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
@@ -200,7 +206,7 @@ function hud() {
   else if (S.deepest < 10) q = ['Into the dark', `The island glows again. Reach floor 10 of the Hollow (best: ${S.deepest}).`];
   else if (S.seen.length < SPOTS.length) q = ['See everything', `Find the quiet places of the land (${S.seen.length}/${SPOTS.length}). Hints are in your journal.`];
   else q = ['Keeper of the island', `Deepest floor ${S.deepest}. Spirits served ${S.served}.`];
-  q = quests.pick({ main: q, first: first.quest(), here, kitchen: cookbook.quest(), story: tale.now(), nettle: mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest() }); night?.news(); $('quest').classList.toggle('first', !!first.quest());
+  q = quests.pick({ main: q, first: first.quest(), here, kitchen: cookbook.quest(), story: tale.now(), nettle: mode !== 'inside' && (!level || level.wild) && !(level && [1, 2, 4, 5, 6].includes(S.witch.at)) && witch.quest(), morning: mode !== 'cave' && mourn.quest(), urgent: mode !== 'cave' && mourn.urgent }); night?.news(); $('quest').classList.toggle('first', !!first.quest());
   if (q[0] + q[1] !== questHtml) { if (q[0] !== $('qt').textContent) { questT = performance.now() + (coarse && innerWidth < innerHeight ? 6000 : 14000); $('qi').innerHTML = quests.icon(); $('qi').classList.toggle('pic', !!quests.now?.pic); } questHtml = q[0] + q[1]; $('qt').textContent = q[0]; $('qd').innerHTML = q[1]; } $('quest').classList.toggle('open', (first.on && !(coarse && innerWidth < innerHeight)) || (mode === 'inside' && !coarse) || performance.now() < questT);
   if ($('dayn').textContent !== `Day ${sky.night}`) $('dayn').textContent = `Day ${sky.night}`;
   const m = 480 + (S.time % NIGHT) * 1.5, hh = Math.floor(m / 60) % 24; const ck = `${String(hh).padStart(2, '0')}:${String(Math.floor(m % 60 / 10) * 10).padStart(2, '0')}`; if ($('clock').textContent !== ck) $('clock').textContent = ck; if ($('day').dataset.k !== sky.kind + sky.dark) { $('day').dataset.k = sky.kind + sky.dark; $('day').innerHTML = sky.kind === 'clear' && !sky.dark ? `<i class="ic">${SUN}</i>` : ic('w_' + sky.kind); $('day').title = WEATHER[sky.kind].n; }
@@ -214,7 +220,7 @@ const trades = initTrades({ S, toast, banner, sfx, save });
 trades.on = (k, sub) => night?.did(sub || k);
 function openPanel(title, html, wire) { book.open(title, html, wire); }
 function closePanel() { book.close(); }
-const ui = initHud({ S, ITEMS, camera, world, player, sfx, W, SPOTS, spirits, maxHp, toastless: false, goal: () => quests.goal(), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), get mode() { return mode; }, get level() { return level; }, get inner() { return inner; }, rearm: () => armory.next(1), get paused() { return paused; }, get people() { return people; }, get homely() { return homely; }, get eggs() { return eggs; }, get dogs() { return dogs; }, get view() { return view; }, get scene() { return rest || build.on || eggs.show || fest.on; } });
+const ui = initHud({ S, ITEMS, camera, world, player, sfx, W, SPOTS, spirits, maxHp, toastless: false, goal: () => quests.goal(), say: (...a) => fight.say(...a), hud: () => hud(), save: () => save(), get mode() { return mode; }, get level() { return level; }, get inner() { return inner; }, rearm: () => armory.next(1), get paused() { return paused; }, get people() { return people; }, get homely() { return homely; }, get eggs() { return eggs; }, get apron() { return apron; }, get dogs() { return dogs; }, get view() { return view; }, get scene() { return rest || build.on || eggs.show || fest.on; } });
 const pages = initPages({ S, get arms() { return armory; }, keep, sfx, COIN, maxHp, open: openPanel, close: closePanel, hud: () => hud(), begin: () => $('start').click(), act: k => act(k), folk: () => people.page(S.track === 'who' && S.who), find: id => { S.who = id; quests.follow('who'); hud(); }, gestures: () => mode === 'surface' ? `<div class="gest">${EM.map((k, i) => `<button class="btn alt" data-e="${k}">${EMOTES[k]}</button>`).join('')}</div><p class="dim">Wave, and whoever is near will answer.${coarse ? '' : ' V does it without the book.'}</p>` : '', get started() { return started; } });
 const book = initBook({ sfx, get started() { return started; }, free: () => started && !paused && !people.cur && !build.on && !travelling && !inner.decor?.on, still: () => { paused = true; stick.x = stick.y = 0; keys.clear(); document.exitPointerLock?.(); }, closed: () => { paused = !started; eggs?.closed(); hud(); save(); }, drawMap: () => drawMap($('bigC'), true), pages: { bag: pages.bag, journal: () => journal(), people: pages.people, trades: () => openPanel('Skills', trades.html()), eggs: () => eggs.book(), pals: () => net.panel(), save: pages.worlds, set: () => settings(), look: () => dressUp(), help: () => helpPanel() } });
 const menu = () => book.menu();
@@ -321,7 +327,7 @@ function fadeSwap(fn) {
   if (travelling) return; if (book.on) closePanel(); travelling = true; paused = true; $('fade').style.opacity = 1;
   setTimeout(() => { try { fn(); } finally { $('fade').style.opacity = 0; paused = !started || book.on; travelling = false; } }, 380);
 }
-inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, cook: { book: () => cookbook.book(), next: () => cookbook.next(), gives: k => cookbook.gives(k), medal: k => cookbook.medal(k), boardHtml: (...a) => cookbook.boardHtml(...a), boardWire: (...a) => cookbook.boardWire(...a) }, net: () => net, rest: () => restPanel(), home: () => homely, swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); fishing = null; net.arrived(); } hud(); }) });
+inner = initInside({ trades, S, world, gfx, camera, canvas: $('c'), sparks, ITEMS, COIN, has, pay, toast, banner, save, hud, openPanel, closePanel, sfx, audio, sky, people, cook: { book: () => cookbook.book(), next: () => cookbook.next(), gives: k => cookbook.gives(k), medal: k => cookbook.medal(k), boardHtml: (...a) => cookbook.boardHtml(...a), boardWire: (...a) => cookbook.boardWire(...a) }, net: () => net, rest: () => restPanel(), home: () => homely, swap: (fn, out) => fadeSwap(() => { if (!out) { stand(); people.stop(); if (level) { toTown(); player.x = HALL.x; player.z = HALL.z + 1.4; } } fn(); if (out) { backOutside(); player.go = 0; snapCamera(); } else { mode = 'inside'; keys.clear(); angle.stop(); net.arrived(); } hud(); }) });
 function backOutside() { mode = 'surface'; resize(); world.enter(); world.scene.add(hero.m, slash, motes.m, sparks.m); U.uCut.value = 1; }
 /* leave whatever closed-in place the player is in, without a fade of its own */
 function toTown() { if (mode === 'inside') inner.quit(); if (level) { level.dispose(); level = null; setCave(false); fight.leave(); vault.leave(); eggs.leaveCave(); } backOutside(); }
@@ -359,16 +365,16 @@ function die() {
 /* ---------- friends ---------- */
 const hop = (x, z, name, by) => fadeSwap(() => { if (mode === 'cave') { trip.home(); gloam.home(); } stand(); people.stop(); toTown(); let a = x, b = z; for (let r = by ? 1.3 : 0, t = 0; r < 12 && !canStand(a = x + Math.sin(t) * r, b = z + Math.cos(t) * r); t += .9, r += .12); player.x = a; player.z = b; player.y = world.groundY(a, b); player.ry = player.face = Math.atan2(x - a, z - b) || 0; eggs.warp(); snapCamera(); if (name) banner(name); hud(); });
 const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, sparks, toast, banner, openPanel, closePanel, save, hud, give, ITEMS, player, kill: (z, i) => kill(z, i), land: (...a) => fight.land(...a), fx: (...a) => fight.friend(...a), toss: (...a) => toys.friend(...a), goDown, ring: ringSpot,
-  bed: () => bed, get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
-  busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !fishing && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
+  bed: () => bed, mourn: () => mourn, get mode() { return mode; }, get level() { return level; }, inner, showLand: l => build.show(l), freshRoom, newKey, town: townNews, townState: () => [S.stalls, S.lit.reduce((a, l, i) => a | (l ? 1 << i : 0), 0)], market, folk: () => people.where(),
+  busy: () => build.busy || inner.busy, idle: () => !paused && !$('panel').classList.contains('on') && !build.on && !people.cur && !rest && !angle.on && (mode === 'surface' || (mode === 'inside' && !inner.shift && !inner.decor.on && inner.lean < .3)),
   moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
   fest: (...a) => fest?.heard(...a),
   get dog() { return dogs.card(); },
-  get pets() { return eggs; }, toLand: n => { if (net.view) net.seeLand(null); const { LAND } = W; hop(LAND.x - 1.5, LAND.z + LAND.d / 2, n); }, jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
+  get pets() { return eggs; }, toLand: n => { if (net.view) net.seeLand(null); const { LAND } = W; hop(LAND.x - 1.5, LAND.z + 11, n); }, jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
   enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = build.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
   hop,
   lamp: (i, p) => { const q = U.uDynP.value[i]; if (!p) { q.w = 0; return; } q.set(p.x, p.y + 1.9, p.z, level ? 11 : 7.5); level ? U.uDynC.value[i].set(2.7, 1.62, .73, 0) : U.uDynC.value[i].set(.95, .52, .19, 0); },
-  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: armN(S.arm) << 4, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (fishing ? 4 : 0) | (hurtK > .05 ? 8 : 0) | armN(S.arm) << 4, held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
+  motion: () => mode === 'inside' ? { x: inner.P.x, z: inner.P.z, y: 0, ry: inner.P.yaw + Math.PI, flag: armN(S.arm) << 4, held: inner.heldN, talk: 0 } : { x: player.x, z: player.z, y: player.y, ry: player.face, flag: (player.dash > 0 ? 1 : 0) | (rest ? 2 : 0) | (angle.on ? 4 : 0) | (hurtK > .05 ? 8 : 0) | armN(S.arm) << 4, held: 0, talk: people.cur ? people.V.indexOf(people.cur) + 1 : 0 } });
 if (S.landAt) build.use(net.share.home(), net.share.split());
 let bed = null, homely = { sleep: () => false, faint: () => false, fed: () => false, prompt: () => null, quest: () => null, tick() {}, show: null };
 
@@ -384,7 +390,7 @@ function brush(dt) {
   bend.tick(dt);
 }
 const doing = (k, d) => { player.doK = k; player.doD = d; player.doT = d * .86; };
-function deed(dt) { player.doT = Math.max(0, (player.doT || 0) - dt); if (player.swing <= 0 && player.dash <= 0 && !fishing) { if (player.doT > 0) return Object.assign(DEED, { act: player.doK, e: 1 - player.doT / player.doD, n: 0 }); if (ramble.on || (weight.air && weight.flown > .02)) { const v = weight.vy; DEED.act = 'jump'; DEED.e = ramble.on ? ramble.k : v > 0 ? .5 - v / 13.5 : Math.min(1, .5 - v / 15); DEED.n = Math.max(.25, Math.min(1.2, (-v - 1) / 8)); return DEED; } if (toys.after > 0 && !ramble.on) { const k = toys.after; DEED.act = 'carry'; DEED.e = k < .2 ? 1 - k * 10 : -(1 - (k - .2) / .8); DEED.n = .8; return DEED; } if (toys.held && !ramble.on) { DEED.act = 'carry'; DEED.e = toys.power; DEED.n = toys.size; return DEED; } if (weight.swimming) { DEED.act = 'swim'; DEED.n = 0; DEED.e = (DEED.e + dt * (.42 + feel.v * .16)) % 1; return DEED; } if (feel.skid || weight.slip > 1.4) return Object.assign(DEED, { act: 'skid', e: 0, n: 0 }); } const a = busy(player.swing, player.swingD, player.swingK, player.dash > 0, fishing ? Math.min(1, .001 + (fishing.t += dt) / .6) : 0); if (a && fishing?.bite > 0) a.n = 1; return a; }
+function deed(dt) { player.doT = Math.max(0, (player.doT || 0) - dt); if (player.swing <= 0 && player.dash <= 0 && !angle.on) { if (player.doT > 0) return Object.assign(DEED, { act: player.doK, e: 1 - player.doT / player.doD, n: 0 }); if (ramble.on || (weight.air && weight.flown > .02)) { const v = weight.vy; DEED.act = 'jump'; DEED.e = ramble.on ? ramble.k : v > 0 ? .5 - v / 13.5 : Math.min(1, .5 - v / 15); DEED.n = Math.max(.25, Math.min(1.2, (-v - 1) / 8)); return DEED; } if (toys.after > 0 && !ramble.on) { const k = toys.after; DEED.act = 'carry'; DEED.e = k < .2 ? 1 - k * 10 : -(1 - (k - .2) / .8); DEED.n = .8; return DEED; } if (toys.held && !ramble.on) { DEED.act = 'carry'; DEED.e = toys.power; DEED.n = toys.size; return DEED; } if (weight.swimming) { DEED.act = 'swim'; DEED.n = 0; DEED.e = (DEED.e + dt * (.42 + feel.v * .16)) % 1; return DEED; } if (feel.skid || weight.slip > 1.4) return Object.assign(DEED, { act: 'skid', e: 0, n: 0 }); } const a = busy(player.swing, player.swingD, player.swingK, player.dash > 0, angle.on ? Math.min(1, .001 + (angle.on.t += dt) / .6) : 0); if (a && (angle.on?.bite > 0 || angle.fight)) a.n = 1; return a; }
 const DEED = { act: '', e: 0, n: 0 };
 /* a foot meets the ground: its sound, and whatever it kicks up */
 function footfall(side) {
@@ -416,9 +422,10 @@ function breath(n, x, y, z, r, push, dx, dz, size, on, strong, life) { if (!DUST
 function took(on) { sfx.jump(on === 'shallow' || on === 'deep' ? 'water' : on, .8); breath(3, player.x - Math.sin(feel.way) * .15, player.y, player.z - Math.cos(feel.way) * .15, .14, .7, 0, 0, .20, on, .42, .5); }
 function landed(k, on) { player.lens = player.y; view.y -= .20 * k; sfx.land(on === 'shallow' ? 'water' : on, .25 + k * .6); if (k > .9) shake = Math.max(shake, .05); breath(4 + k * 5 | 0, player.x, player.y, player.z, .20, 1.1 + k * 1.3, 0, 0, .20 + k * .12, on, .40 + k * .18, .6); nudge.push(0, -.35 * k, 0); if (mode === 'surface') { if (on === 'grass') { const l = LEAFY[world.landAt(player.x, player.z)] || LEAFY.old; litter.spray(LEAF, 3 + k * 7 | 0, player.x, player.y + .06, player.z, 0, .9, 0, 1, 1.5 + k, .10, l[0], l[1]); } else if (on === 'snow') litter.spray(CLOD, 6 + k * 10 | 0, player.x, player.y + .05, player.z, 0, .8, 0, .9, 1.6 + k, .06, 0xf0f6ff); bend.press(player.x, player.z, .7, 0, 0, 1); bend.knock(player.x, player.z, 1.4, 0, 0); } }
 function splashed(k) { k > .4 ? sfx.plunge(.5 + k * .5) : sfx.splash(); wetFeet = 16; litter.spray(DROP, 10 + k * 26 | 0, player.x, .06, player.z, 0, 1.1, 0, .62, 2.2 + k * 2.8, .075, 0xbfe4f4); const y = .05; decals.play(D.ring, player.x, y, player.z, .7 + k * 1.3, 0xd8f4ff, .7 + k * .4, 0, 0, .8, .5); decals.play(D.ring, player.x, y, player.z, .4 + k * .8, 0xffffff, .5 + k * .3, 0, 0, .7, .6); }
-const freeFeet = () => started && !paused && !people.cur && !rest && !build.on && !fishing && !eggs.show && !fest.on && mode !== 'inside' && !travelling;
+const freeFeet = () => started && !paused && !people.cur && !rest && !build.on && !angle.on && !eggs.show && !fest.on && mode !== 'inside' && !travelling;
 function hopUp() { if (freeFeet()) weight.press(); }
-let fishing = null;
+const TIP = [SHIFT - GRIP[0], GRIP[1] + ROD[0], GRIP[2] + ROD[1]]; /* the end of the rod, as the hand holds it */
+const angle = initAngling({ tip: v => heldAt(hero.b0?.row || 0, TIP, player.x, player.y, player.z, player.face, 1.12, v), S, player, sfx, sparks, camera, toast, ic, get scene() { return world.scene; }, touch: coarse, dark: () => sky.dark ?? U.uDay.value < .3, wet: () => !!sky.wetNow, face: (x, z) => feel.face(x, z), doing: (k, t) => doing(k, t), still: () => { keys.clear(); stick.x = stick.y = 0; orb = null; }, got: n => { give('fish', n + (Math.random() < S.up.rod * .2 ? 1 : 0) + trades.extra('fish') + shops.bait()); trades.did('fish', n > 2 ? 4 : 2); } });
 const near = (p, r) => hyp(player.x - p.x, player.z - p.z) < r;
 function openChest() {
   level.chest.open = true; level.chest.m.scale.y = .6; sparks.burst(level.chest.x, 1, level.chest.z, 0xffc040, 40, 4, .9, .3);
@@ -426,7 +433,7 @@ function openChest() {
 }
 const nodesBy = closeBy(world.nodes, 5, player), spotsBy = closeBy(SPOTS, 12, player), waiting = s => s.state === 'wait', grown = n => !n.until;
 function interaction() {
-  const thread = mode !== 'inside' && !rest && !fishing && !eggs.show && (tale.prompt() || witch.prompt() || cookbook.prompt()); if (thread) return thread;
+  const thread = mode !== 'inside' && !rest && !angle.on && !eggs.show && (mourn.prompt() || tale.prompt() || witch.prompt() || cookbook.prompt()); if (thread) return thread;
   if (mode === 'inside') return inner.target ? [inner.target.label, () => {}] : null;
   if (level?.lair) return lairs.prompt() || trip.prompt(); if (level?.wild) return gloam.prompt();
   if (mode === 'cave') {
@@ -440,7 +447,7 @@ function interaction() {
     return null;
   }
   if (homely.show) return null; if (eggs.show) return null; if (rest) return ['Stand up', stand];
-  if (fishing) return [fishing.bite > 0 ? ic('bite') + 'Pull now!' : 'Waiting for a bite…', reel];
+  if (angle.on) return angle.prompt();
   if (fest.on) return null; const event = fest.prompt(), pup = dogs.prompt(); if (event && !(pup && event[0].startsWith('Read'))) return event;
   const best = nearest(spirits, player.x, player.z, 3.2, waiting);
   if (best) {
@@ -480,7 +487,7 @@ function interaction() {
     }];
   }
   const spot = world.fishing.find(f => near(f, 2.6));
-  if (spot) return ['Cast your line', () => { ui.hold('rod'); fishing = { spot, wait: (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1) * (owns(S, 'float') ? .67 : 1) * (spoil(S, 'vale') ? .67 : 1), bite: 0, t: 0 }; feel.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); }];
+  if (spot) return ['Cast your line', () => { ui.hold('rod'); angle.cast(spot, (1.5 + Math.random() * 3) * (1 - S.up.rod * .15) * (sky.wetNow ? .6 : 1) * (S.flags.mended ? .75 : 1) * (perk('drip') ? .5 : 1) * (owns(S, 'float') ? .67 : 1) * (spoil(S, 'vale') ? .67 : 1)); }];
   const { LAND } = W, atHome = player.x > LAND.x - 1 && player.x < LAND.x + LAND.w && player.z > LAND.z && player.z < LAND.z + LAND.d;
   /* trees only give wood to somebody with the axe in hand, and stone only breaks under the pickaxe; without them, whatever else is close comes first */
   const NEEDS = { wood: 'axe', stone: 'pick' }, armed = n => !NEEDS[n.type] || NEEDS[n.type] === S.tool, node = nearest(nodesBy(), player.x, player.z, 0, n => armed(n) && grown(n)), bare = !node && nearest(nodesBy(), player.x, player.z, 0, n => !armed(n) && grown(n));
@@ -500,12 +507,6 @@ function interaction() {
   if (atHome && S.intro > 2) return ['Build on your land', () => build.toggle(true)];
   const pat = dogs.prompt(true); if (pat) return pat;
   return eggs.idlePrompt();
-}
-function reel() {
-  if (!fishing) return;
-  if (fishing.bite > 0) { give('fish', 1 + (Math.random() < S.up.rod * .2 ? 1 : 0) + trades.extra('fish') + shops.bait()); trades.did('fish', 2); }
-  else toast('Too soon, it slipped away');
-  fishing = null; doing('reel', .5);
 }
 function lightShrine(sh, on = true) { sh.dim ??= sh.orb.material.color.clone(); if (on) sh.orb.material.color.set(sh.color).multiplyScalar(5); else sh.orb.material.color.copy(sh.dim); sh.beam.visible = !!on; sh.orb.cage.visible = !on; }
 world.shrines.forEach(s => S.lit[s.n] && lightShrine(s));
@@ -527,6 +528,7 @@ const eerie = initEerie(Object.assign(Object.create(teller, {}), { tale }));
 const gloam = initGloam(Object.assign(Object.create(teller, {}), { W, net, decals: (...a) => decals.play(...a), goDown, goSurface, openChest, blessed: () => witch.blessed() }));
 const lairs = initLairs(Object.assign(Object.create(teller, {}), { shake: k => shake = Math.max(shake, k), net, decals: (...a) => decals.play(...a), D, goDown, goSurface, openChest, trip }));
 const witch = initWitch(Object.assign(Object.create(teller, {}), { W, gloam, goDown, goSurface }));
+const mourn = initMourning(Object.assign(Object.create(teller, {}), { witch, act: (...a) => net.act(...a) }));
 const maps = initMap({ W, world, S, player, HALL, SPOTS, people, eggs, get view() { return view; }, spirits, get shops() { return shops; }, get level() { return level; }, get mode() { return mode; }, get fest() { return fest; }, get net() { return net; }, town: () => townNow, get lairs() { return lairs; }, goals: () => level ? level.lair ? lairs.dots() : witch.dots() : quests.dots() });
 $('mapkey').innerHTML = maps.key();
 const onPlot = () => player.x > W.LAND.x - 7 && player.x < W.LAND.x + W.LAND.w + 5 && player.z > W.LAND.z - 5 && player.z < W.LAND.z + W.LAND.d + 5;
@@ -542,14 +544,15 @@ night = initNight({ S, toast, banner, sfx, save, hud, give, sparks, world, audio
 homely = initHome(Object.assign(Object.create(teller, {}), { W, build, net, inner, HALL, ITEMS, COIN, has, pay, costText, maxHp, fresh: !data, swap: f => fadeSwap(f), leaveAll: () => { stand(); people.stop(); toTown(); player.go = 0; }, snap: () => snapCamera(), warp: () => eggs.warp(), refresh: () => build.use(net.share.home(), net.share.split()), rest: () => restPanel(), sleep: () => restFor(0), follow: id => { quests.follow(id); questT = performance.now() + 14000; hud(); }, sell: () => quests.stall(), busy: () => paused || travelling || build.on || !!people.cur || !!rest || !!fest?.on || inner.decor.on || !!inner.shift || !!level }));
 bed = initBed(Object.assign(Object.create(teller, {}), { inner, net, homely, swap: f => fadeSwap(f), travelling: () => travelling, warp: () => eggs.warp(), grows: () => !!homely.plan?.ready && !inner.own, grown: () => homely.grown(), leaveAll: () => { stand(); people.stop(); toTown(); player.go = 0; }, outdoors: () => { const q = world.snap(player.x, player.z + 1); if (q) { player.x = q[0]; player.z = q[1]; } snapCamera(); }, weather: () => Math.random() * Object.keys(WEATHER).length | 0,
   morning: kd => { S.time = (Math.floor(S.time / NIGHT) + 1) * NIGHT; S.hp = maxHp(); people.reset(); sky.set(Object.keys(WEATHER)[kd], 140, true); banner(`Day ${net.night}`); sfx.get(); hud(); save(); } }));
-const quests = initQuests({ S, W, shops, lairs, world, player, spirits, tale, witch, homely, get people() { return people; }, get eggs() { return eggs; }, get night() { return night; }, get fest() { return fest; }, get first() { return first; }, face: id => people.face(id), person: () => S.track === 'who' && people.by[S.who] });
+const quests = initQuests({ get armory() { return armory; }, S, W, shops, lairs, world, player, spirits, tale, witch, mourn, homely, get people() { return people; }, get eggs() { return eggs; }, get night() { return night; }, get fest() { return fest; }, get first() { return first; }, face: id => people.face(id), person: () => S.track === 'who' && people.by[S.who] });
 const first = initFirst({ S, W, world, player, spirits, people, inner, view: null, toast, banner, sfx, save, hud, fresh: !data, get mode() { return mode; }, get yaw() { return view.yaw; }, get paused() { return paused; }, get scene() { return rest || build.on || eggs.show || fest.on || people.cur; } });
+const apron = initApron({ S, inner, toast, sfx, save, hud, get net() { return net; }, get mode() { return mode; }, get paused() { return paused; } }); inner.teach = apron;
 odd = initOdd({ S, world, player, sparks, decals, sfx, audio, toast, banner, save, hud, give, openPanel, sky, COIN, maxHp, mode: () => mode, level: () => level, night: () => net.night, busy: () => !!(paused || people.cur || rest || build.on || eggs.show || fest.on || homely.show), wear: () => armory.dress(), act: (...a) => net.act(...a), say: (...a) => fight.say(...a), shake: k => shake = Math.max(shake, k) });
 const armory = initArmory({ S, world, player, sparks, sfx, toast, banner, save, hud, COIN, hero, fight, has, pay, costText, get mode() { return mode; }, get live() { return started && !paused; } });
-ui.handed = () => armory.dress(); if (S.tool === 'axe' || S.tool === 'pick') armory.dress();
+ui.handed = () => armory.dress(); if (S.tool !== 'staff') armory.dress();
 function attack() {
   if (mode === 'inside' || build.on || people.cur || rest || paused) return;
-  if (fishing) return reel(); if (mode === 'surface' && toys.held) { if (orb?.mouse) toys.draw(); else toys.loose(.55); return; } if (mode === 'cave') ui.hold('staff');
+  if (angle.on) return angle.strike(); if (mode === 'surface' && toys.held) { if (orb?.mouse) toys.draw(); else toys.loose(.55); return; } if (mode === 'cave') ui.hold('staff');
   if (mode === 'surface' && S.tool !== 'staff' && current && (current[2] || /^Cast/.test(current[0]))) { labor.tap(); return useNow(); }
   if (mode === 'surface' && feel.beside(people.V, world.npcs)) return player.emT > 0 ? null : act('wave');
   const was = player.swing; fight.swing(); if (mode === 'surface' && player.swing > was) blowT = player.swingD * .38;
@@ -598,7 +601,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === 'x' && !paused) armory.next(1); if (k === 'e') { labor.tap(); useNow(); } if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === ' ' || k === 'f') hopUp(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
   if (+k > 0 && !paused) { if ($('emotes').classList.contains('on') && EM[k - 1]) { act(EM[k - 1]); stopGestures(); } else if (mode === 'cave' && k < 5) fight.use(k - 1); else ui.key(+k); }
-  { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is past the east gate. Build there.'); }
+  { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is on the headland, along the coast road from the harbour. Build there.'); }
 });
 const stopGestures = () => { const on = $('emotes').classList.contains('on'); $('emotes').classList.remove('on'); return on; };
 addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); if (q === 'f' || q === ' ') weight.release(); });
@@ -641,7 +644,7 @@ addEventListener('wheel', e => {
 }, { passive: false });
 function dressUp(first) { wardrobe({ S, gfx, openPanel, sfx, first, form: (l, r) => heroGeo(l, r, true), wear: () => { armory.dress(); save(); } }); }
 const EM = Object.keys(EMOTES);
-function act(k) { if (paused || rest || people.cur || build.on || fishing) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
+function act(k) { if (paused || rest || people.cur || build.on || angle.on) return; player.em = k; player.emT = player.emD = k === 'dance' ? 4 : 1.9; net.act('e', EM.indexOf(k)); if (mode === 'surface') { people.greet(player, k); if (k === 'dance') { audio.drum(1); setTimeout(() => audio.drum(0), 300); } } sfx.get(); }
 $('emotes').innerHTML = EM.map((k, i) => `<button data-e="${k}"><kbd>${i + 1}</kbd>${EMOTES[k]}</button>`).join('');
 $('emotes').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { act(b.dataset.e); $('emotes').classList.remove('on'); } };
 let mute = false;
@@ -672,7 +675,7 @@ function camGoal(dt = 1) {
   const snap = dt === 1, glide = k => snap ? 1 : 1 - Math.exp(-dt * k); view.sy += (view.yaw - view.sy) * glide(38); view.sp += (view.pitch - view.sp) * glide(38); view.dz = view.dz === undefined || snap ? dist : view.dz + (dist - view.dz) * glide(9);
   let yaw = view.sy, pitch = view.sp, d = view.dz * LENS * (innerWidth < innerHeight ? 1.1 : 1);
   if (homely.show) { const f = homely.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); } else
-  if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .62; pitch = .13; d = 4.4 * LENS; tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
+  if (people.cur) { const v = people.cur, a = Math.atan2(player.x - v.x, player.z - v.z); yaw = a + talkSide * .70; pitch = .12; d = 6.0 * LENS; if (people.still) { /* everybody stands round: over your shoulder, and close enough to see who is speaking */ const k = .86; yaw = a + talkSide * .30; pitch = .10; d = 3.7 * LENS; tgt.set(player.x + (v.x - player.x) * k, player.y + (v.f.n === 'Yuzu' ? .85 : 1.12), player.z + (v.z - player.z) * k); } else tgt.set((player.x + v.x * 1.6) / 2.6, player.y + (innerWidth < innerHeight ? .2 : .62), (player.z + v.z * 1.6) / 2.6); }
   else if (eggs?.show) { const s = eggs.show, g = eggs.base; yaw = s.a + .55 + Math.sin(s.t * .3) * .12; pitch = .22; d = (s.t < 2.9 ? 5.6 - s.t * .45 : 4.6) * LENS; tgt.set((-10 + s.x) / 2, g + (s.t < 3.6 ? 1.25 : .95), (15.5 + s.z) / 2); }
   else if (fest?.on) { const f = fest.cam(); yaw = f.yaw; pitch = f.pitch; d = f.d; tgt.set(f.x, f.y, f.z); }
   else if (rest) { const [a, b, e] = rest.s.view; yaw = a + Math.sin(rest.t * .05) * .5 + (view.yaw - view.yaw0); pitch = Math.max(.03, b + (view.pitch - view.pitch0)); d = e * .92; tgt.set(rest.x, player.y + 1.55, rest.z); }
@@ -721,9 +724,11 @@ function soundscape(dt) {
 function stepInside(dt, ix, iz) {
   world.mood.place('cave'); world.mood.update(dt, 0, 0, sky.hour, null);
   inner.step(dt, ix, iz, clock, paused); soundscape(dt); net.tick(dt, clock); sky.changed = false; sky.update(paused ? 0 : dt, camera, false, () => {}); sparks.update(dt); shake = hurtK = 0;
-  current = paused || inner.decor.on ? null : interaction(); ui.update(dt, current, 0); first.update(dt);
+  current = paused || inner.decor.on ? null : interaction(); ui.update(dt, current, 0); first.update(dt); apron.update(dt);
   if ((hudT -= dt) < 0) { hudT = .2; place = ''; $('place').textContent = inner.room.eat ? inner.E.name : inner.room.name || ''; hud(); }
 }
+/* what will be needed further along the way is made ahead: behind the title, while you stand and look or read, and in thin slices on the walk */
+let calm = 0; function prepare(dt) { calm = started && !paused && (player.go > .05 || people.cur || mode === 'cave') ? 0 : calm + dt; work(started ? 2 : 8, player.x, player.z, !started ? (calmN ^= 1) : calm > 1.2); } let calmN = 0;
 const sole = (x, z) => { if (mode === 'cave') return 0; const y = world.groundY(x, z); return y < player.y - .30 ? player.y : y; };
 function step(dt) {
   const real = dt; if (!paused) dt = fight.slow(dt); clock += dt; U.uTime.value = clock % 3600; if (paused && net.on && net.live().length) S.time += dt;
@@ -741,24 +746,21 @@ function step(dt) {
     if (fest.on || homely.show) ix = iz = 0;
     if (rest && hyp(ix, iz) > .3 && rest.t > .5) stand();
     if (rest) { ix = iz = 0; player.x = rest.x; player.z = rest.z; }
-    const len = hyp(ix, iz);
+    if (angle.fight) ix = iz = 0; const len = hyp(ix, iz);
     if (len > 1) { ix /= len; iz /= len; }
     if (keys.has('q')) turnView(-2.4 * dt * S.cam.speed, 0); if (keys.has('r')) turnView(2.4 * dt * S.cam.speed, 0); view.idle += dt;
     if (S.cam.follow && view.idle > .8 && len > .2 && !orb) view.yaw -= ix * dt * (.55 + Math.abs(ix) * .5);
     { const c = Math.cos(view.yaw), q = Math.sin(view.yaw), a = ix * c + iz * q; iz = -ix * q + iz * c; ix = a; }
     /* above ground there is time to look around; only underground does one hurry */ const speed = RUN * (mode === 'cave' ? 1 : .84) * (1 + S.up.boots * .1) * (perk('cloud') ? 1.08 : 1) * (spoil(S, 'oldroot') ? 1.08 : 1) * (homely.fed('broth') ? 1.1 : 1) * shops.pace();
     player.cool -= dt; player.dashCool -= dt; player.inv -= dt; player.swing = Math.max(0, player.swing - dt);
-    if (len > .1) { player.ry = Math.atan2(ix, iz); if (fishing) fishing = null; } else if (toys.aiming && orb?.mouse) player.ry = view.yaw + Math.PI; /* standing still, one throws where one looks */
+    if (len > .1) { player.ry = Math.atan2(ix, iz); if (angle.on && !angle.fight) angle.stop(); } else if (toys.aiming && orb?.mouse) player.ry = view.yaw + Math.PI; /* standing still, one throws where one looks */
     if (player.dash > 0 && (player.trail = (player.trail || 0) - dt) < 0) { player.trail = .03; if (mode !== 'surface') decals.play(D.puff, player.x, player.y + .5, player.z, .55, 0xa8dcea, .3, player.dash * 40, player.dash * 9, .8, .5); else breath(1, player.x - Math.sin(player.ry) * .2, player.y, player.z - Math.cos(player.ry) * .2, .10, .3, -Math.sin(player.ry) * .8, -Math.cos(player.ry) * .8, .20 + player.dash * 1.2, weight.soil.name, .5, .6); } feel.still(dt);
     /* weight.js moves the body; what it runs into for a while, ramble.js climbs over */
     const ox = player.x, oz = player.z; if (!rest) { if (ramble.on) { ramble.fly(dt); weight.moved(); } else { BODY.top = speed; BODY.slow = (mode === 'cave' && player.swing > .05) || player.doT > .1 ? .45 : toys.aiming ? .5 : toys.held ? .86 : 1; BODY.eager = mode === 'cave' || stick.id !== null ? 1 : 0; BODY.clock = clock; const go = mode === 'surface' && len > .3 ? ramble.steer(ix, iz, dt) : null; weight.tick(dt, go ? go.x : ix, go ? go.z : iz, BODY); if (mode === 'surface' && player.dash <= 0 && !build.on && !weight.air) ramble.push(len > .1 ? ix / Math.min(1, len) : 0, len > .1 ? iz / Math.min(1, len) : 0, len > .4 ? speed * weight.soil.top * dt * .5 : 0, player.x - ox, player.z - oz, dt); } }
     const moved = hyp(player.x - ox, player.z - oz); if (mode === 'surface' && player.dash > 0 && moved < 4 * dt && dt > 0 && labor.rattle(player.ry, 1.3, 1.5)) { player.dash = 0; feel.jolt(.1); }
     pressed(real); labor.tick(dt); if (mode === 'surface') { if (blowT > 0 && (blowT -= dt) <= 0) { const s = Math.sin(player.ry), c = Math.cos(player.ry), k = player.swingK === 1 ? -1 : 1; toys.strike(player.swingK === 2); labor.rattle(player.ry, 1.9, player.swingK === 2 ? 1.4 : 1); bend.knock(player.x + s * 1.1, player.z + c * 1.1, 1.5, (s * .5 - c * k) * 5, (c * .5 + s * k) * 5); } toys.tick(dt, !weight.swimming && !people.cur && !rest && !build.on); brush(dt); } else toys.leave(); if (dt > 0) { const k = Math.min(1, dt * 14), c = Math.min(1, 6.6 / Math.max(.1, moved / dt)) / dt; player.vx = (player.vx || 0) + ((player.x - ox) * c - (player.vx || 0)) * k; player.vz = (player.vz || 0) + ((player.z - oz) * c - (player.vz || 0)) * k; } dust(dt);
     player.step += moved * 2.1; player.go += ((moved > dt ? 1 : 0) - player.go) * Math.min(1, dt * 12);
-    if (fishing) {
-      if (fishing.wait > 0) { if ((fishing.wait -= dt) <= 0) { fishing.bite = .9 + S.up.rod * .15; sfx.bite(); sparks.burst(fishing.spot.wx, .2, fishing.spot.wz, 0xa0e8ff, 24, 3, .6, .2, 8); } }
-      else if ((fishing.bite -= dt) <= 0) { fishing = null; toast('The fish got away'); }
-    }
+    if (angle.on) mode === 'surface' ? angle.tick(dt) : angle.stop();
     if (mode === 'cave') level.update(dt, clock, player, hurt, net.mates(), fight.struck);
     else updateMarket(dt);
     build.tick(dt);
@@ -774,11 +776,11 @@ function step(dt) {
     if (!paused) travel.tick(dt);
     if (!paused) for (const s of spotsBy()) if (!S.seen.includes(s.id) && near(s, Math.max(6, s.r + 3))) { S.seen.push(s.id); banner(s.n); spotAt = clock; audio.chime(); S.coins += 20; toast(`${COIN} +20 for a new place`); save(); } }
   sky.update(paused && !build.on ? 0 : dt, camera, mode === 'surface', d => { shake = Math.max(shake, .1 / d); });
-  world.soul.update(mode === 'surface' && !paused ? dt : 0, player.x, player.y, player.z, sky, camera, mode === 'surface' && !paused && !build.on && !people.cur && !fishing, world.quiet);
+  world.soul.update(mode === 'surface' && !paused ? dt : 0, player.x, player.y, player.z, sky, camera, mode === 'surface' && !paused && !build.on && !people.cur && !angle.on, world.quiet);
   if (mode === 'cave') people.voices(dt, player, !paused);
-  tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt); lairs.update(paused ? 0 : dt); if (mode !== 'inside') cookbook.update(paused ? 0 : dt);
+  tale.update(paused ? 0 : dt, clock, !paused && !build.on); witch.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); mourn.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); gloam.update(paused ? 0 : dt); lairs.update(paused ? 0 : dt); if (mode !== 'inside') cookbook.update(paused ? 0 : dt);
   eerie.update(paused ? 0 : dt, !paused && !build.on && !rest);
-  evening.update(paused ? 0 : dt, clock, !paused && !build.on); if (!started) shops.ready(); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
+  evening.update(paused ? 0 : dt, clock, !paused && !build.on); shops.update(paused ? 0 : dt, clock, !paused && !build.on);
   if (mode === 'surface') { dogs.friends(net.live()); dogs.tick(dt); dogs.update(paused ? 0 : dt, clock, !paused && !build.on && !rest); }
   if (mode === 'cave') vault.update(paused ? 0 : dt); eggs.update(dt, clock, paused); motes.update(dt); sparks.update(dt); fight.update(paused ? 0 : dt, real); decals.update(dt);
   if (mode === 'surface') fest.update(paused ? 0 : dt, clock, paused); night.update(dt, paused); armory.update(paused ? 0 : dt); odd.update(paused ? 0 : dt, clock, paused);
@@ -798,12 +800,12 @@ function step(dt) {
   const g2 = camGoal(dt), scene = people.cur || rest || build.on || eggs.show || fest.on || homely.show; view.tie = scene ? 0 : Math.min(1, view.tie + dt / .9); const pull = scene ? 3.4 : 3.4 + view.tie ** 2 * 40, kk = view.tie >= 1 ? 1 : 1 - Math.exp(-dt * pull); camPos.lerp(g2, kk); camAt.lerp(look, kk);
   nudge.update(dt); litter.update(dt); shake = Math.max(0, shake - dt * 1.4); hurtK = Math.max(0, hurtK - dt * 3.5);
   camera.position.copy(camPos); camera.position.x += Math.sin(clock * 71) * shake * .5; camera.position.y += Math.sin(clock * 83) * shake * .4; camera.position.x += nudge.x; camera.position.y += nudge.y; camera.position.z += nudge.z; camera.lookAt(camAt); camera.updateMatrixWorld();
-  soundscape(paused ? 0 : dt); net.tick(dt, clock);
+  soundscape(paused ? 0 : dt); net.tick(dt, clock); prepare(real);
   drawSpirits();
 
   current = paused || build.on || people.cur ? null : interaction() || (mode === 'surface' ? people.cat(player) : null);
   feel.hold(dt, keys.has('e'), current, useNow);
-  ui.update(dt, current, feel.ring); first.update(dt);
+  ui.update(dt, current, feel.ring); first.update(dt); apron.update(dt);
 
   /* the arrow turns with you, so the small map keeps up while you move */
   if ((mapT -= dt) < 0 && !$('bigmap').classList.contains('on')) { mapT = player.go > .05 || Math.abs(view.sy - mapY) > .02 ? .1 : .3; mapY = view.sy; drawMap($('miniC'), false); }
@@ -817,7 +819,7 @@ function step(dt) {
 }
 function draw() {
   if (mode === 'inside') { const F = gfx.P.final.uniforms, d = inner.decor.on; F.uSat.value = 1; F.uDof.value = d ? 0 : inner.lean > .3 ? .5 : 0; F.uNear.value = d ? 0 : inner.lean > .3 ? .9 : 0; F.uTilt.value = 0; F.uHurt.value = 0; const t = inner.target; return gfx.render(inner.scene, d ? 14 : inner.lean > .3 ? .40 : t ? Math.max(.7, Math.hypot(t.x - camera.position.x, t.y - camera.position.y, t.z - camera.position.z)) : 3, { fog: inner.fog, range: inner.range }); }
-  gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 0; gfx.P.final.uniforms.uSat.value = 1 + (world.mood.sat - 1.2) * .5;
+  U.uTalk.value = people.cur ? 1 : 0; gfx.P.final.uniforms.uNear.value = people.cur ? 2.2 : 0; gfx.P.final.uniforms.uSat.value = (1 + (world.mood.sat - 1.2) * .5) * (1 - .42 * mourn.gloom);
   gfx.P.final.uniforms.uDof.value = people.cur ? .5 : 0; gfx.P.final.uniforms.uTilt.value = people.cur ? .1 : 0;
   const cave = mode === 'cave', src = cave ? level : world;
   gfx.P.final.uniforms.uHurt.value = Math.max(hurtK, S.hp < maxHp() * .25 ? .35 + Math.sin(clock * 5) * .12 : 0);
@@ -827,12 +829,12 @@ function draw() {
 /* the small number in the corner, for whoever wants it */
 let mEl = null, mAt = 0; function meter(raw) { if (!S.meter) { if (mEl) mEl.hidden = true; return; } if (!mEl) { mEl = document.createElement('div'); mEl.id = 'rate'; document.body.append(mEl); } mEl.hidden = false; if ((mAt += raw) < .5 && raw) return; mAt = 0; mEl.textContent = `${Math.round(pace.fps) || '…'} a second · slowest ${pace.slowest} ms · ${pace.level.n}`; }
 function loop(now) {
-  pace.rest = paused && started;
+  pace.rest = paused && started; pace.still = paused || !(player.go > .05);
   if (!self.__lwManual && pace.skip(now)) return requestAnimationFrame(loop);
-  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw)); draw(); pace.tick(raw); meter(raw);
+  const t = now / 1000, raw = Math.max(0, t - last); last = t; pad(raw); step(even(raw, pace.beat)); draw(); pace.tick(raw); meter(raw);
   if (!self.__lwManual) requestAnimationFrame(loop);
 }
-hud(); step(.016); gfx.warm(world.scene, world.detail); people.face('haru'); draw(); document.body.classList.add('ready');
+hud(); step(.016); rush(700, W.SPAWN.x, W.SPAWN.z); gfx.warm(world.scene, world.detail); people.face('haru'); draw(); document.body.classList.add('ready');
 requestAnimationFrame(loop);
 if (Array.isArray(S.where) && world.open(+S.where[0], +S.where[1])) { player.x = +S.where[0]; player.z = +S.where[1]; player.y = world.groundY(player.x, player.z); snapCamera(); }
 else if (homely.at.on && !S.landAt) { homely.stand(2.2); snapCamera(); }
@@ -844,6 +846,6 @@ setInterval(() => { if (S.roads || !started || paused || S.intro !== 9 || mode !
 window.__lw = { shops, lairs, get homely() { return homely; }, get bed() { return bed; }, armory, hero, weight, ramble, labor, litter, nudge, toys, bend,
   panels: { smith: smithPanel, bench: benchPanel, shop: shopPanel, rest: restPanel, cave: cavePanel },
   night, fest, odd, trip, feel, keys, act, maxHp,
-  gloam, witch, maps, interaction,
+  gloam, witch, mourn, maps, interaction,
   travel, onPlot,
-  setDist: d => { S.cam.dist = dist = d; }, pad, ui, book, quests, first, keep, dogs, tale, eerie, evening, cookbook, gloam, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };
+  setDist: d => { S.cam.dist = dist = d; }, angle, pad, ui, book, quests, first, apron, keep, dogs, tale, eerie, evening, cookbook, gloam, eggs, vault, trades, KINDS, net, fight, decals, kill, inner, get paused() { return paused; }, S, player, world, spirits, gfx, build, people, sky, view, SPOTS, useSpot, stand, journal, get rest() { return rest; }, get current() { return current; }, use: () => useNow(), set dist(v) { dist = v; }, camera, get level() { return level; }, get mode() { return mode; }, goDown, goSurface, attack, hurt, step, draw, hud, snapCamera, get pr() { return pr; } };

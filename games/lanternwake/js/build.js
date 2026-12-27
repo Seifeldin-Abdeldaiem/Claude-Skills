@@ -41,7 +41,7 @@ export function raise(m, seed, w, d, floors, o) {
   const ns = round(w / (floors > 1 ? 1.2 : .9)); for (let i = 0; i < ns; i++) stone(m, -w / 2 + (i + .5) * w / ns, .08, d / 2 + .02, [.40 + R() * .06, .25, .2], seed + i, .3, PAL.stone, floors > 1 && i % 3 ? 0 : 1); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) stone(m, s * (w / 2 + .02), .08, -d / 2 + (i + .5) * d / 2.2, [.22, .26, .46 + R() * .1], seed + i * 3 + s, .45, PAL.stone, 0);
   const pw = w - .1, bays = fr[0] || guess(w, 0), sum = [...bays].reduce((q, c) => q + WIDE[c], 0); let dx = 0, ax = -w / 2; for (const c of bays) { const bw = WIDE[c] / sum * w; if (/[DdS]/.test(c)) dx = ax + bw / 2; ax += bw; }
   if (o.porch !== false) { planks(m, 0, F - .03, d / 2 + .47, pw, .78, 4, o.deck || HUE.wood); for (const x of [-.46, -.15, .16, .45]) pole(m, [[x * pw, -.4, d / 2 + .74, .07], [x * pw, F - .05, d / 2 + .74, .065]], HUE.dark, 6, { cap: false }); } stone(m, dx, .08, d / 2 + 1.08, [.52, .13, .24], seed + 3, .15); stone(m, dx + .05, -.02, d / 2 + 1.42, [.44, .09, .22], seed + 4, .1);
-  let y = F, W = w, D = d;
+  let y = F, W = w, D = d; const cores = []; /* what nobody can look through (cover.js) */
   for (let f = 0; f < floors; f++) {
     const h = S ? f ? 1.60 : 2.08 : f ? 1.95 : 2.25, last = f === floors - 1, up = f > 0, win = o.win;
     SIDES.forEach(([ry, sx, sz], i) => { const fw = sx ? D : W, spec = sz === 1 ? fr[f] || (f ? fr[1] : null) || guess(W, f) : sz === -1 ? (o.back?.[f] ?? (up ? 'PWP' : 'PKP')) : (o.sides?.[f] ?? (up ? 'W' : i === 2 ? 'PW' : 'KP')), wv = win ?? (sz === 1 ? .85 : .5), pi = .9 * wv * min(3, fw / 2.2);
@@ -49,7 +49,7 @@ export function raise(m, seed, w, d, floors, o) {
     for (const x of [-1, 1]) for (const z of [-1, 1]) beam(m, [x * W / 2, y - .1, z * D / 2], [x * W / 2, y + h + .10, z * D / 2], (o.r ?? .078) * 1.15, post, 6, .03, false);
     /* porch posts and the beam they carry */
     if (!f && o.porch !== false) { const z = d / 2 + .78, n = w > 6.5 ? 4 : w > 4.9 && floors > 1 ? 3 : 2, hy = y + h - (last ? .42 : .20); for (let i = 0; i < n; i++) { const x = (i / (n - 1) - .5) * (w - .35); beam(m, [x, -.1, z], [x + (R() - .5) * .06, hy + .06, z - .05], .064, o.post || HUE.wood, 6, .03, false); } beam(m, [-w / 2 - .1, hy, z - .05], [w / 2 + .1, hy, z - .05], .06, o.post || HUE.wood); }
-    y += h; const T = y; li.push({ x: 0, y: y - .4, z: D / 2 + 1.1, c: WARM, i: 1.7, r: 8.5 }); if (!f) for (const s of [-1, 1]) li.push({ x: s * (W / 2 + .7), y: y - .3, z: D / 2 + .9, c: WARM, i: .8, r: 6 });
+    y += h; const T = y; cores.push([W / 2, D / 2, 0, T]); li.push({ x: 0, y: y - .4, z: D / 2 + 1.1, c: WARM, i: 1.7, r: 8.5 }); if (!f) for (const s of [-1, 1]) li.push({ x: s * (W / 2 + .7), y: y - .3, z: D / 2 + .9, c: WARM, i: .8, r: 6 });
     if (last) top(m, W, D, T + .12, { ...o, strand: o.strand ?? (!S ? undefined : floors > 1 ? (w > 6 ? .060 : .050) : .044), col, S, wall, post, seed });
     else { const ev = o.eave ?? .98; skirt(m, { a: W / 2 + ev, b: D / 2 + .98, a2: W * .4 + .03, b2: D * .4 + .03, yr: y + .74, ye: y - .20, col: o.skirtCol || col, straw: S, curl: S ? .10 : .20, p: 1.2, n: S ? 2 : 3, w: S ? o.strand2 ?? (w > 6 ? .062 : .052) : o.tw, seed, rib: .07 }); if (o.rail) { const z = D * .4 + .30, x = W * .4 + .30, yy = y + .62, c = o.rail; for (const q of f ? [z] : [z]) { pole(m, [[-x - .1, yy + .52, q, .04], [x + .1, yy + .52, q, .04]], c, 5); pole(m, [[-x, yy + .26, q, .026], [x, yy + .26, q, .026]], c, 5); const k = max(3, round(x / .42)); for (let i = 0; i <= k; i++) pole(m, [[(i / k * 2 - 1) * x, yy - .1, q, .032], [(i / k * 2 - 1) * x, yy + .56, q, .032]], c, 5); } } }
     /* lanterns: few, and where the light falls from */
@@ -63,7 +63,7 @@ export function raise(m, seed, w, d, floors, o) {
   if (ex.chimney) { /* it starts under the thatch, close behind the ridge, and comes out through it */ const cx = ex.chimney[0], cz = ex.chimney[1] * .55, ch = o.ch ?? 2.6; chimney(m, cx, y - .25, cz, ch + .8); } const smoke = ex.chimney ? [ex.chimney[0], y + .65 + (o.ch ?? 2.6), ex.chimney[1] * .55] : ex.smoke ? [ex.smoke[0], y + 1.5, ex.smoke[1]] : o.thatch && !o.part ? [w * .22, y + 2.1, 0] : null; /* no chimney: it finds its way out through the straw */
   /* nothing on this island was ever quite straight */
   const s0 = seed * 1.7, ln = (R() - .5) * (o.lean ?? .10), H = y; m.warp((X, Y, Z) => { const t = clamp(Y / H, 0, 1.4); return [X + ln * t * t + sin(Y * 1.4 + Z * .8 + s0) * .022, Y + sin(X * 1.0 + Z * .7 + s0) * .028 * t, Z + sin(Y * 1.6 + X * .7 + s0) * .022]; }, n0);
-  const out = { geo: o.part ? null : m.geo(), li, w: w + 1.6, d: d + 1.8, h: y, smoke }; if (out.geo && smoke) out.geo.userData.smoke = smoke; return out;
+  const out = { geo: o.part ? null : m.geo(), li, w: w + 1.6, d: d + 1.8, h: y, smoke }; if (out.geo && !o.bare) out.geo.userData.cores = cores; if (out.geo && smoke) out.geo.userData.smoke = smoke; return out;
 }
 /* ---- who lives in the city ---- One roof makes the island: brown straw in thick courses over cream walls. Heights, windows and small things take turns; only the tall house of the merchants has tiles */
 /* straw goes from gold to brown to silver as it ages, and no two roofs were laid in the same year */

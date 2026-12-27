@@ -24,7 +24,7 @@ export const WISHES = {
   ember: { t: n => `Break ${n} ember crystals`, n: [2, 4, 6], i: 'ember', w: 'they burn in the Hollow' },
   sit: { t: () => 'Rest a while somewhere quiet', n: [1], i: 'tea', w: 'a bench, the swing, the hot spring, the fire' },
   dig: { t: () => 'Open a chest or dig one up', n: [1], i: 'chest', w: 'the Hollow has one on every floor' },
-  build: { t: n => `Add ${n} ${n > 1 ? 'things' : 'thing'} to your land`, n: [1, 2, 3], i: 'home', w: 'past the east gate, press B there' },
+  build: { t: n => `Add ${n} ${n > 1 ? 'things' : 'thing'} to your land`, n: [1, 2, 3], i: 'home', w: 'on the headland across the harbour, press B there' },
   fest: { t: () => 'Take part in the festival', n: [1], i: 'star', w: '' },
 };
 const SETS = [['talk', 'sell', 'cat', 'bell', 'dance', 'drum', 'cook', 'chimes'], ['herb', 'fish', 'wood', 'rice', 'stone'], ['kill', 'sit', 'stairs', 'build', 'ember', 'dig']];

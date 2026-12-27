@@ -62,6 +62,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 
 ## Your house
 
+- Your land is a headland in the harbour bay (`LAND` in `ground.js`), reached by a lane off the coast road. What was the land in earlier versions is a meadow (`MEADOW`). Things on the land are stored relative to it.
 - A new world starts on your land beside a small cottage with a mat and a chest. The house grows in six stages: small cottage, side room, porch, pantry, guest room, tower lamp. `homes.js` holds what each stage needs, its footprint and what it opens. Bring wood, stone and coins to the board next to it, do one other thing (meet neighbours, open the restaurant, earn stars, friendship, shrines), then sleep: the neighbours build it by morning.
 - Stages: a parcel in the chest each morning; breakfast that helps all day; evening visitors on the porch and cushions for the dogs; a pantry that sends food to the restaurant and a garden that gives more; a guest; a lamp that can be seen from anywhere.
 - The house is an item on the land (`home0` to `home5`), its room is `S.rooms[999999]`, the rest is `S.home`. `mendHome` gives older worlds a small cottage on free squares. It cannot be let or sold. Furniture stays where it was when the room grows.
@@ -79,6 +80,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - Every day has three small wishes, taken from the shared day number, shown under Journal, Today, where any one of them can be followed. A finished list earns a stamp; 2, 5, 9, 14 and 20 stamps give something lasting.
 - Festivals come every third evening, starting on the second: goldfish scooping, lantern boats, ring toss, drums. Each is a game of about a minute at the booth in the square or on the pier.
 - The Hollow: foes walk in packs and only two or three swing at once. Wardens block from the front (finish the chain, or get behind them), puffcaps burst. An elder guards each chest from floor 3 on. Most floors from 3 on have a mood read from the floor's seed (`MODS` in `foes.js`); every third has a spring.
+- The oddlings are seven small foes that mix with the old packs from floor 1, in the Gloamwood and beside the creature of seven lairs (`also` in `lairdata.js`): Brollyhop (leaps, ring), Clodkin (burrows, wide cone), Briarball (rolls, long line), Simmerling (steam, narrow cone), Sourwick (three bolts), Wardmoth (five lines, stand between them), Grumbell (large slow ring). `oddways.js` has numbers, packs and movement, `oddlings.js` the bodies, each drawn twice: near and light. `gang` swaps them in with dice of their own after the floor is laid, and extra ones stand at the end of the roster, so a friend with an older version still shares the same floor.
 - The purse grows with every kill, faster the more floors one trip has seen. Climbing out pays it; falling loses it.
 - Saved fields added for this: `wish, stamps, fest, odd, uggs, purse`, and `look.uggs` as the last entry of the look data.
 

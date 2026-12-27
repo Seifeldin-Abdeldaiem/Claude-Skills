@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
 import { TONE, SKY, FAR, EYE, MEADOW, fragment, light, within } from './paint.js';
 import { RIG_FN, poses, portrait } from './rig.js';
+import { KEEN } from './keen.js';
 
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const DYN = 6;
 export const U = {
   uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uMean: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
-  uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uCutR: { value: 1.5 },
+  uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uTalk: { value: 0 }, uCutR: { value: 1.5 },
   uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, /* one thing that shudders or topples: where it stands, and how far it leans which way */ uKick: { value: new THREE.Vector4(0, 0, 0, 0) }, /* bend.js: which way the ground cover leans round the player, and how it swings */ uBend: { value: null }, uBendK: { value: new THREE.Vector2(0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
   /* uDay: how much daylight there is. uLit: how many of the lanterns are burning. uCld: how dark the shadows of passing clouds are */
   uDay: { value: 0 }, uLit: { value: 1 }, uCld: { value: 0 },
@@ -87,7 +88,7 @@ export function surf(mode, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
+      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut, uTalk; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -124,7 +125,7 @@ export function surf(mode, o = {}) {
  if(abs(uKick.z)+abs(uKick.w)>.0002&&distance(io.xz,uKick.xy)<.12){ mat3 im=mat3(instanceMatrix); vec3 kp=im*transformed; float ka=length(uKick.zw)*(1.+${leaf ? '.35*aux.z' : '0.'}); vec2 kd=normalize(uKick.zw); float kh=dot(kp.xz,kd); vec3 kq=kp; kq.xz+=kd*(kh*(cos(ka)-1.)+kp.y*sin(ka)); kq.y=kp.y*cos(ka)-kh*sin(ka); transformed+=(kq-kp)*im/dot(im[0],im[0]); }
 #endif
 ` : ''}
-      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<3.3) transformed*=0.;\n#endif\n' : ''}`)
+      ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<mix(3.3,1.1,uTalk)) transformed*=0.;\n#endif\n' : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp=vec4(transformed,1.);
       #ifdef USE_INSTANCING
@@ -191,19 +192,25 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
         s=p_eye(s); vec3 b=texture2D(tB,vUv).rgb; s+=max(1.-s*.8,0.)*(1.-exp(-b*vec3(.62,.46,.34))); vec2 v=vUv-.5; s*=1.-dot(v,v)*(.30+uVig.x*1.5); float l=dot(s,vec3(.299,.587,.114)); s=mix(vec3(l),s,uSat*(1.-uVig.y*.55))*mix(vec3(1.),vec3(.96,.92,1.12),min(1.,uVig.y*1.4)); /* an eerie place is violet, not grey */ s=mix(s,s*s*(3.-2.*s),.22);
         s*=mix(vec3(1.),mix(uShade,uGlow,smoothstep(.10,.62,l)),.30); s=mix(s,vec3(.80,.16,.14),uHurt*smoothstep(.1,.5,dot(v,v)*1.6)); s+=(h(gl_FragCoord.xy)-.5)*.006; gl_FragColor=vec4(s,1.); }`, FU);
     const FU = { ...airU, tB: { value: null }, tF: { value: null }, uR: { value: new THREE.Vector2() }, uDof: { value: 0 }, uNear: { value: 0 }, uTilt: { value: 0 }, uF: { value: 30 }, uTime: U.uTime, uSat: { value: 1 }, uHurt: { value: 0 }, uN: { value: Q.dof }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: new THREE.Vector4() } }; P.final = last(false); P.soft = last(true);
+    P.keen = pass(KEEN, { tS: { value: null }, uS: { value: new THREE.Vector2(1, 1) }, uKeen: { value: .35 } });
     this.pr = 1;
   }
-  /* Shadows. Things that stand still are drawn into a picture of their own, only when the square around the player moves on. Every other frame
-     that picture is copied and whoever walks about is drawn on top. Depth is compared by the graphics chip, so each surface needs four reads, not sixteen. */
+  /* Shadows. Things that stand still are drawn into a picture of their own, only when the square around the player moves on. That is as much work as
+     the whole view, and on a walk or a turn of the head it came three times a second, all in one frame. So the next picture grows beside the one in use, a slice
+     in every frame, and the two change places when it is done. Every other frame the finished picture is copied and whoever walks about is drawn on top. Depth is compared by the graphics chip, so each surface needs four reads, not sixteen. */
   slim() {
     const r = this.r, m = r.shadowMap, was = m.render, clear = r.clear, target = n => { const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return new THREE.WebGLRenderTarget(n, n, { depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); };
-    const kept = target(Q.shadow), live = target(Q.shadow), gl = r.getContext(); let ready = false;
+    let kept = target(Q.shadow), spare = target(Q.shadow), ready = false, grow = null; const live = target(Q.shadow), gl = r.getContext(), root = new THREE.Group(), leave = () => {};
     const copy = () => { const fb = t => r.properties.get(t).__webglFramebuffer; r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(kept)); gl.blitFramebuffer(0, 0, Q.shadow, Q.shadow, 0, 0, Q.shadow, Q.shadow, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); };
     m.render = (lights, scene, cam) => {
-      if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod; if (!sh) { m.needsUpdate = false; return; }
-      if (!L?.refill) { if (!sh.map) { sh.map = target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
-      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } if (!on && (ready || !L.stale)) return; /* what stands still waits for the next shadow frame, so that it never falls together with the mirror */
-      if (L.stale || !ready) { L.refill(); sh.map = kept; m.needsUpdate = true; was.call(m, lights, L.shade, cam); ready = true; }
+      if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod?.refill && lights[0] !== this.lod.moon ? null : this.lod; /* a room has a lamp of its own: nothing of the town may fall into it */ if (!sh) { m.needsUpdate = false; return; }
+      if (!L?.refill) { if (!sh.map) { sh.map = !L && sh.mapSize.x === Q.shadow ? live : target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
+      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } const now = !ready || L.hurry || this.cut && L.stale; /* after a cut to another place nothing may still be old */ if (!on && !now && (this.mirrored || !L.stale && !grow)) return; /* a frame that has just drawn the mirror has done enough */
+      const slice = (what, first) => { sh.map = spare; m.needsUpdate = true; r.clear = first ? clear : leave; root.children = what; was.call(m, lights, root, cam); r.clear = clear; };
+      let done = false; if (now) { grow = null; L.refill(); L.aim(); slice(L.shade.children, true); done = true; }
+      else if (!this.mirrored) { if (L.stale && !grow) grow = { list: L.refill(), k: 0 };
+        if (grow) { const back = L.aim(), l = grow.list; let what = l[grow.k], n = 1; /* the view turns away quickly: two at a time */ if (L.behind() > 11 && l[grow.k + 1]) { what = what.concat(l[grow.k + 1]); n = 2; } slice(what, !grow.k); if ((grow.k += n) >= l.length) { grow = null; done = true; } else { back(); sh.updateMatrices(lights[0]); } } }
+      if (done) { ready = true; [kept, spare] = [spare, kept]; } else if (!on) { sh.map = live; return; }
       sh.map = live; m.needsUpdate = true; r.clear = copy; L.light(); was.call(m, lights, scene, cam); L.back(); r.clear = clear;
     };
   }
@@ -218,11 +225,13 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     this.main.viewport.set(0, 0, this.W, this.H);
     for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } for (const o of shut) o.visible = false; scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); this.fs(this.P.comp, this.aux); this.fs(this.P.soft, null); r.setRenderTarget(null); this.fresh = true;
   }
-  resize(w, h, pr) {
-    this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); this.r.setSize(W, H, false); this.W = W; this.H = H; this.pr = pr;
-    [this.main, this.aux, this.aux2, this.cmp, this.refl, ...(this.bl || [])].forEach(t => { t?.depthTexture?.dispose(); t?.dispose(); });
+  /* pr: how fine the world is painted, out: how fine the screen shows it (keen.js) */
+  resize(w, h, pr, out = pr) {
+    this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); if (out < pr * 1.08) out = pr; const OW = Math.max(2, Math.round(w * out)), OH = Math.max(2, Math.round(h * out)); if (this.OW !== OW || this.OH !== OH) this.r.setSize(this.OW = OW, this.OH = OH, false); this.up = OW !== W; this.W = W; this.H = H; this.pr = pr;
+    [this.main, this.flat, this.aux, this.aux2, this.cmp, this.refl, ...(this.bl || [])].forEach(t => { t?.depthTexture?.dispose(); t?.dispose(); });
     const o = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Math.min(Q.msaa, this.lv && this.lv.mp < 1.3 ? 2 : 4), depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Math.min(Q.msaa, this.lv && this.lv.mp < 1 ? 2 : 4), depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    this.flat = this.up ? new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) : null;
     const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2), w4 = Math.ceil(W / 4), h4 = Math.ceil(H / 4); this.aux = new THREE.WebGLRenderTarget(w4, h4, o); this.aux2 = new THREE.WebGLRenderTarget(w4, h4, o); this.cmp = null; this.clean = false;
     this.refl = new THREE.WebGLRenderTarget(Math.ceil(W * Math.min(Q.refl, this.lv?.refl ?? 1)), Math.ceil(H * Math.min(Q.refl, this.lv?.refl ?? 1)), { type: THREE.HalfFloatType });
     this.bl = []; let a = w2, b = h2; for (let i = 0; i < 6 && a > 8 && b > 8; i++) { this.bl.push(new THREE.WebGLRenderTarget(a, b, o)); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
@@ -241,15 +250,15 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     const cut = U.uCut.value; U.uCut.value = 0; water.visible = false; this.lod?.mirrorOn?.(r); this.lean = true; this.r.setRenderTarget(this.refl); this.r.render(scene, r); this.lean = false; this.lod?.mirrorOff?.(); water.visible = true; U.uCut.value = cut; water.uniforms.tR.value = this.refl.texture;
   }
   render(scene, focus, fx = {}) {
-    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
-    if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
-    c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); scene.matrixWorldAutoUpdate = true;
+    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; this.cut = all; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
+    if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { this.mirrored = true; const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
+    c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); this.mirrored = false; scene.matrixWorldAutoUpdate = true;
     P.aux.uniforms.uIVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); const F = P.final.uniforms, soft = F.uDof.value > .02 || F.uNear.value > .02 || F.uTilt.value > .02;
     P.aux.uniforms.tD.value = F.tD.value = this.main.depthTexture; const air = U.uLit.value > 0 || P.aux.uniforms.uLow.value > .01 || U.uEer.value.w > .002; if (air) { this.fs(P.aux, this.aux); P.blur.uniforms.tA.value = this.aux.texture; P.blur.uniforms.uR.value.set(this.aux.width, this.aux.height); this.fs(P.blur, this.aux2); this.clean = false; } else if (!this.clean) { const cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.aux2); r.clear(); r.setClearColor(cc, ca); this.clean = true; }
     F.tC.value = this.main.texture; F.tX.value = this.aux2.texture; F.uFog.value.copy(fx.fog); F.uFogR.value.set(...fx.range); if (soft) { this.cmp ??= new THREE.WebGLRenderTarget(this.W, this.H, { type: THREE.HalfFloatType, depthBuffer: false }); this.fs(P.comp, this.cmp); F.tF.value = this.cmp.texture; }
     let src = this.main; this.bl.forEach((t, i) => { P.down.uniforms.tA.value = src.texture; P.down.uniforms.uR.value.set(src.width, src.height); P.down.uniforms.uK.value = i ? 0 : 1; this.fs(P.down, t); src = t; });
     r.autoClear = false; for (let i = this.bl.length - 1; i > 0; i--) { P.up.uniforms.tA.value = this.bl[i].texture; P.up.uniforms.uR.value.set(this.bl[i].width, this.bl[i].height); P.up.uniforms.uK.value = .74; this.fs(P.up, this.bl[i - 1]); } r.autoClear = true;
-    F.tB.value = this.bl[0].texture; F.uR.value.set(this.W, this.H); F.uF.value = focus; this.fs(soft ? P.soft : P.final, null);
+    F.tB.value = this.bl[0].texture; F.uR.value.set(this.W, this.H); F.uF.value = focus; this.fs(soft ? P.soft : P.final, this.up ? this.flat : null); if (this.up) { const K = P.keen.uniforms; K.tS.value = this.flat.texture; K.uS.value.set(this.W, this.H); this.fs(P.keen, null); }
   }
   /* Studio shot of a model for the build menu. */
   thumb(parts, size = 160, face = false, yaw = 0) { const tall = face === 'full', bust = face === 'bust'; /* bust: head and shoulders, turned as asked */ if (tall || bust) face = false;
