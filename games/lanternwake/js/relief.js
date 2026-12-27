@@ -20,6 +20,9 @@ export function reshape({ HG, roads }, K) {
   /* a ledge that broke off right at the feet of whoever comes up the steps is drifted over in to a slope */
   /* 2: the hollow way by the copper smith, whose sides stood up like the edge of a plank. 3: the terrace beside the long stairs, a bare white wall */
   { const c = HG.slice(); for (const [cx, cz, r, d0, d1, s = 2] of [[11.5, -180, 7, 1.4, 3], [103.4, -142.6, 9.6, -2, -1], [16.5, -166.6, 5.6, 1.4, 3], /* 4: the red slab at the way in to the Copper Steps, two sheer steps like masonry, keeps one, low and worn round */ [115, -106.5, 14, 2.4, 5, 1]]) box(cx - r, cz - r, cx + r, cz + r, (x, z, h, k) => { const w = smooth(r, r * .5, Math.hypot(x - cx, z - cz)) * smooth(d0, d1, roads.d[k]); if (w <= 0) return h; let m = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) m += c[k + j * s * HN + i * s]; return lerp(h, m / 49, w); }); }
+  /* whole hills that stood there as if cut with a spade are worn round: the mean of a patch about ten metres wide. x, z, half widths, then how far from a road that begins and is whole, and how far apart the points of the patch lie, in half metres */
+  const worn = [/* the red rock over the Copper Steps */ [194, -91, 33, 20, 2.6, 7, 3], /* the wall behind the hut */ [-30, -223, 17, 18, 2.4, 7, 3], /* the white hills beyond the rope bridge */ [-118, -189, 32, 36, 2.4, 8, 3]];
+  for (const [cx, cz, rx, rz, d0, d1, s] of worn) { const c = HG.slice(); box(cx - rx, cz - rz, cx + rx, cz + rz, (x, z, h, k) => { const w = smooth(1, .7, Math.hypot((x - cx) / rx, (z - cz) / rz)) * smooth(d0, d1, roads.d[k]); if (w <= 0) return h; let m = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) m += c[k + j * s * HN + i * s]; return lerp(h, m / 49, w); }); }
   /* snow has blown up against the foot of the wall behind the terrace, so that floor and wall run in to each other */
   for (const [cx, cz, rx, rz, up] of [[25, -176.4, 7, 4.4, 1.15], [32.5, -173.4, 7, 4, .8], [21.8, -171.2, 3.8, 2.2, .5]]) box(cx - rx, cz - rz, cx + rx, cz + rz, (x, z, h, k) => h + up * smooth(1, 0, Math.hypot((x - cx) / rx, (z - cz) / rz)) * (.75 + .5 * noise(x * .3, z * .3)) * smooth(1.2, 3.4, roads.d[k]));
   /* the long string of islands: the first beach bulges out in to the shallow, it does not run dead straight */
@@ -27,6 +30,8 @@ export function reshape({ HG, roads }, K) {
   if (!K) return was;
   const { B, statics, hAt, tile, solid, own, T } = K, before = HG.slice(); for (const [k, h] of was) before[k] = h;
   const old = (x, z) => { const u = clamp((x + H) * 2, 0, HN - 1.001), v = clamp((z + H) * 2, 0, HN - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * HN + i; return lerp(lerp(before[k], before[k + 1], f), lerp(before[k + HN], before[k + HN + 1], f), g); }, by = (x, z) => hAt(x, z) - old(x, z);
+  /* the stones that were set against those walls go with the walls */
+  for (const [n, l] of B.items) if (/^(face|heap)/.test(l[0]?.name ?? n)) for (let i = l.length; i--;) { const e = l[i].m.elements; if (worn.some(q => Math.hypot((e[12] - q[0]) / q[2], (e[14] - q[1]) / q[3]) < .95) && Math.abs(by(e[12], e[14])) > .3) l.splice(i, 1); }
   for (const l of B.items.values()) for (const h of l) { const e = h.m.elements, d = by(e[12], e[14]); if (d) e[13] += d; }
   for (const o of statics) { const d = by(o.position.x, o.position.z); if (d) { o.position.y += d; o.updateMatrix(); } }
   /* where it is too steep to walk is asked anew */
