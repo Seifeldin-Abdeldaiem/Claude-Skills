@@ -45,28 +45,41 @@ export const LEVELS = [
 const KEY = 'lanternwake-speed';
 export function pacer(apply, first = 1) {
   let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first, full = false, top = 0, calm = 0, trying = false, rest = false, seen = 0, worst = 0, W = 0, shown = 0;
+  /* beat: how long this screen shows one picture, in ms, read off the calls themselves; best: the shortest it has been */
+  let beat = 1000 / 60, best = 1e3, prev = 0, quick = 0, long = 0, still = true, need = 8;
+  const listen = t => { const g = t - prev; prev = t; if (g < 3 || g > 45) return; if (Math.abs(g - beat) < beat * .25) { beat += (g - beat) * .04; quick = long = 0; } else if (g < beat) { long = 0; if (++quick >= 3) { beat = g; quick = 0; } } else if (++long > 90) { beat = g; long = 0; } else return; if (!quick && beat < best) best = beat; };
+  /* every how many refreshes there is a new picture: 60 a second on screens of 60 and 120, 72 on 144, 75 on 75, 90 on 90, 100 on 100 */
+  const nth = () => Math.max(1, Math.ceil((rest ? 28 : full ? 5 : beat < 9.2 ? 10.4 : 9.2) / beat - .04));
+  /* what this screen can show at most, up to 60: a screen of 50 is not a slow machine */ const goal = () => Math.min(60, 1000 / (best < 21 ? best * Math.max(1, Math.ceil((best < 9.2 ? 10.4 : 9.2) / best - .04)) : 16.6));
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) { pick = s.pick === 'auto' || LEVELS[s.pick] ? s.pick : 'auto'; if (LEVELS[s.lv]) lv = s.lv; full = s.full === true; if (LEVELS[s.top]) top = s.top; } } catch { /* storage blocked */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ pick, lv, full, top })); } catch { /* storage blocked */ } }, now = () => pick === 'auto' ? lv : pick;
   return {
+    /* seconds between two refreshes */ get beat() { return beat / 1000; },
+    /* nobody is walking: the moment to change the size of the picture, if it has to be */ set still(v) { still = v; },
     get level() { return LEVELS[now()]; }, get pick() { return pick; }, get fps() { return seen; }, get slowest() { return shown; }, get full() { return full; }, set full(v) { full = v; held = false; wait = 1.5; sum = n = 0; keep(); },
     /* a menu is open and nothing moves behind it: half the pictures will do, and the machine stays cool */ set rest(v) { if (rest !== v) { rest = v; wait = 1; sum = n = 0; } },
     set(p) { pick = p; held = false; top = 0; calm = 0; trying = false; wait = 1.5; sum = n = 0; keep(); apply(LEVELS[now()]); },
-    /* fast screens (120 Hz and up) are paced to every other refresh, which is steadier than a mix of short and long frames, unless the player asks for all of them */
-    skip(t) { if (t - last < (rest ? 28 : full ? 5 : 10.4)) return true; last = t; return false; },
+    /* fast screens (120 Hz and up) are paced to every other refresh, which is steadier than a mix of short and long frames, unless the player asks for all of them.
+       The line is drawn half way between two refreshes, so that a call a little early or late never costs a picture */
+    skip(t) { listen(t); const n = nth(); if (t - last < beat * (n < 2 ? .7 : n - .5)) return true; last = t; return false; },
     tick(raw) {
-      if (raw > .4 || document.hidden) { sum = n = slow = 0; wait = 1; return; } if (raw > worst) worst = raw; W += raw; if (W > 1) { shown = Math.round(worst * 1000); worst = W = 0; } if ((wait -= raw) > 0 || rest) return; sum += raw; n++; if (sum < 2) return;
+      if (raw > .4 || document.hidden) { sum = n = slow = 0; wait = 1; return; } if (raw > worst) worst = raw; W += raw; if (W > 1) { shown = Math.round(worst * 1000); worst = W = 0; } if ((wait -= raw) > 0 || rest) return; sum += raw; n++; const G = goal(); /* a sharper picture that is plainly too much is taken back at once */ if (sum < 2 && !(trying && n >= 20 && n / sum < G * .85)) return;
       const f = seen = n / sum; sum = n = 0; if (pick !== 'auto') return;
       /* room to spare for a while: try the sharper picture once. If it does not hold, come back and remember that it did not */
-      if (trying) { trying = false; if (f < 57) { top = lv + 1; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } else keep(); return; }
-      if (f > 58.5 && lv > top && !before) { if (++calm >= 8) { calm = 0; held = false; lv--; trying = true; wait = 2; apply(LEVELS[lv]); return; } } else calm = 0; if (held) return;
+      if (trying) { trying = false; if (f < G * .95) { top = lv + 1; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } else keep(); return; }
+      if (f > G * .975 && lv > top && !before) { if (++calm >= need && still) { calm = 0; held = false; lv--; trying = true; wait = .5; apply(LEVELS[lv]); return; } } else calm = 0; if (held) return;
       /* a screen may round slow frames up, so one step can seem to buy nothing. Two in a row mean the picture is not what is slow: go back and stay there. */
       if (before && f < before * 1.06) { if (++dud >= 2 || lv >= LEVELS.length - 1) { lv = from; before = 0; held = true; keep(); apply(LEVELS[lv]); return; } lv++; wait = 1.2; keep(); apply(LEVELS[lv]); return; }
-      before = dud = 0; if (f < 53) { if (++slow >= 2 && lv < LEVELS.length - 1) { slow = 0; before = f; from = lv; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } } else slow = 0;
+      before = dud = 0; if (f < G * .883) { if (++slow >= 2 && lv < LEVELS.length - 1) { slow = 0; /* no going up and down all evening: each time, the next try is twice as far off */ need = Math.min(240, need * 2); before = f; from = lv; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } } else slow = 0;
     },
   };
 }
-/* even out small wobbles in frame time so that movement and camera glide at one speed */
-export function steady() { let a = 1 / 60; return raw => { raw = Math.min(.05, raw); if (Math.abs(raw - a) > a * .6) a += (raw - a) * .5; else a += (raw - a) * .12; return a; }; }
+/* How far the world moves for one picture: whole refreshes of the screen, because that is how long the last picture stood there. What the clock says beyond that
+   (it is read a little early or late) is paid back in small change, so that no time is lost. A late picture moves the world once by as much as it was late;
+   spreading that over the pictures after it, as an average does, made everything run up to half again as fast for a quarter of a second. */
+export function steady() {
+  let owed = 0; return (raw, beat = 1 / 60) => { if (raw >= .05) { owed = 0; return .05; } const n = Math.max(1, Math.round(raw / beat)), even = n * beat; if (Math.abs(raw - even) > Math.min(.0025, beat * .3)) { owed = 0; return raw; } owed += raw - even; const pay = owed * .1; owed -= pay; return Math.max(0, even + pay); };
+}
 
 /* The order things are drawn in: by material as always, and within one material the instanced, the dyed and the plain ones each together.
    Each change between those three kinds makes the renderer look its program up anew, which used to happen fifteen times a frame. */
