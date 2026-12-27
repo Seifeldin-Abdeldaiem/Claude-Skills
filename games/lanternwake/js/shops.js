@@ -2,6 +2,7 @@
    Models and places are in shopfronts.js, words and prices in shopdata.js, small things and their pictures in goods.js. */
 import * as THREE from 'three';
 import { figure, Crowd } from './chars.js';
+import { ahead } from './ahead.js';
 import { surf, U } from './gfx.js';
 import { hyp, clamp } from './mb.js';
 import { I, ic } from './icons.js';
@@ -63,6 +64,7 @@ export function initShops(G) {
   function stand(M, s) { const k = s.k || [1.75, 0, 1.25], [x, z] = spotOf(s, k[0], k[2]), front = { fish: [.35, 3.05], tea: [.75, 2.15], spring: [-.55, 2.0], snow: [.2, 2.1], whet: [.25, 2.2], curio: [.1, 1.95], pets: [1.5, 1.75], lamp: [.1, 1.9], box: [.4, 1.7], tailor: [.2, 1.95], books: [.75, 2.05], pickle: [0, 1.8], seeds: [.2, 2.1], wagon: [.45, 2.15] }[M.sid]; M.x = x; M.z = z; M.y = s.y + k[1]; M.base = M.ry = s.ry; [M.cx, M.cz] = spotOf(s, ...front); }
   for (const M of K) if (M.sid !== 'wagon') { stand(M, W.sites[M.sid]); M.face = M.base; if (M.sid === 'fish') M.r = 1.35; }
   function make(M) { const f = SHOPS[M.sid].fig; if (!f || M.geo) return; M.geo = figure({ seed: 500 + IDS.indexOf(M.sid) * 17, skin: 0xf2c6a0, res: .028, ...f }); M.c = new Crowd(M.geo, 1, world.scene); }
+  /* one keeper after the other, and then the light copies of each, long before you meet them */ for (const M of K) if (SHOPS[M.sid].fig) { ahead(() => make(M), M.x, M.z); ahead(() => { make(M); M.c.copies(); }, M.x + 9, M.z); }
   const dist = (x, z) => hyp(x - player.x, z - player.z), hour = () => sky.hour;
   /* Wade, on the evenings after the nets */
   const visit = () => Z().er.cup === 3 && hour() >= 6 && hour() < 7.5, bench = spotOf(W.sites.tea, -1.62, 2.18), home = [by.fish.x, by.fish.y, by.fish.z];
@@ -80,11 +82,9 @@ export function initShops(G) {
   /* ---- small things that show up at a shop once a story is over ---- */
   const extra = {}; function keepsakes() { for (const [k, id] of [['wheel', 'whet'], ['book', 'books'], ['cup', 'tea']]) { const s = W.sites[id], m = extra[k], near = dist(s.x, s.z) < 60; if (Z().er[k] === 3 && near && !m) { const o = extra[k] = new THREE.Mesh(trifle(k), W.coat); o.position.set(s.x, s.y, s.z); o.rotation.y = s.ry; o.castShadow = false; world.scene.add(o); } else if (m) m.visible = near && Z().er[k] === 3; } }
 
-  /* behind the title there is time: one keeper every few pictures, so that nobody has to be made while you walk past */
-  let idle = 0; const ready = (n = 4) => { if (++idle % n) return; const M = K.find(M => !M.geo && SHOPS[M.sid].fig); if (M) make(M); };
   let slow = 0, wait = 0; function update(dt, t, free) {
     if (G.mode !== 'surface') { for (const M of K) if (M.c?.m.visible) { M.c.begin(); M.c.end(); } return; }
-    if (on(S, 'bath') && S.hp < G.maxHp()) S.hp = Math.min(G.maxHp(), S.hp + dt * 1.1); if (dt) bump(); /* and so is every moment of standing still: a pause of a few hundredths shows only on the move */ if (hyp(player.vx || 0, player.vz || 0) < .2) ready(9);
+    if (on(S, 'bath') && S.hp < G.maxHp()) S.hp = Math.min(G.maxHp(), S.hp + dt * 1.1); if (dt) bump();
     if ((slow -= dt) < 0) {
       slow = .4; wagon(); keepsakes(); const v = visit(); for (const M of K) { if (M.sid === 'fish') { if (v !== M.sit) { M.sit = v; if (v) { [M.x, M.z] = bench; M.y = W.sites.tea.y + .47; M.base = M.face = W.sites.tea.ry; } else { [M.x, M.y, M.z] = home; M.base = M.face = W.sites.fish.ry; } } M.on = v || openAt('fish', hour()); } else if (M.sid !== 'wagon') M.on = !!SHOPS[M.sid].fig && openAt(M.sid, hour()); }
       if (free) for (const M of K) { const s = M.sid === 'wagon' ? (wag?.visible ? wag.position : null) : W.sites[M.sid]; if (!s) continue; const d = dist(s.x, s.z), r = Z().k[M.sid]; if (d < 11 && !r?.s) { rec(M.sid).s = 1; Z().tip = Z().tip.filter(q => q !== M.sid); banner(SHOPS[M.sid].n); audio.chime(); save(); } }
@@ -188,7 +188,7 @@ export function initShops(G) {
   /* ---- what the bought things do out in the world ---- */
   const did0 = G.trades.did; G.trades.did = (k, n = 1, sub) => did0(k, on(S, 'learn') ? n * 2 : n, sub);
   const spend = k => { if (!(Z().n[k] > 0)) return 0; if (--Z().n[k] === 0) toast({ edge: 'Your edge is blunt again', bait: 'The bait tin is empty' }[k]); return 1; };
-  return { ready,
+  return {
     update, prompt, marks, names, arms, task, K, by, wagon: () => wag, call: id => call(by[id]), show, take, sell: sellOne, make: id => make(by[id]),
     /* one more for a tree, rock, herb or rice */
     more: k => k === 'herb' || k === 'rice' ? +owns(S, 'gloves') : spend('edge'), bait: () => spend('bait'), pace: () => (on(S, 'cloud') ? 1.1 : 1) * (owns(S, 'wool') && ['rain', 'storm', 'snow'].includes(sky.kind) ? 1.08 : 1),

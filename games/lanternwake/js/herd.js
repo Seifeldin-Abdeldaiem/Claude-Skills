@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { lods, CROWDS, detailK } from './speed.js';
 import { hyp } from './mb.js';
+import { ahead } from './ahead.js';
 
 const CELL = 16, NONE = 1e9;
 /* leaves for far off: every other card, drawn larger */
@@ -130,6 +131,7 @@ class Afar {
   end() { if (this.from >= 0 && this.c > this.from) { this.g.index.addUpdateRange(this.from, this.c - this.from); this.g.index.needsUpdate = true; } if (this.count !== this.c) { this.count = this.c; this.g.setDrawRange(0, this.c); this.m.visible = this.c > 0; } this.has.length = this.k; }
 }
 
+const light = g => g.attributes.aux && g.index && g.index.count > 780;
 const PAD = 5, HALF = 36, SLEEP = 165, D3 = new THREE.Vector3();
 export class Stage {
   constructor(scene, gfx, moon, dir, swap, wetAt) {
@@ -143,11 +145,11 @@ export class Stage {
   still(o) {
     o.updateMatrixWorld(true); o.matrixAutoUpdate = false; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const c = o.geometry.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
     /* what stands far from where the game begins sleeps outside the scene until somebody comes near */
-    if (hyp(c.x - this.near.x, c.z - this.near.z) - o.geometry.boundingSphere.radius > SLEEP) { this.asleep.push({ o, c, par: o.parent, on: o.visible }); o.removeFromParent(); return o; } return this.wake(o);
+    if (hyp(c.x - this.near.x, c.z - this.near.z) - o.geometry.boundingSphere.radius > SLEEP) { this.asleep.push({ o, c, par: o.parent, on: o.visible }); o.removeFromParent(); /* its light copies are worked out behind the title, not on the step that wakes it */ if (light(o.geometry)) ahead(() => lods(o.geometry), c.x, c.z); return o; } return this.wake(o);
   }
   rouse(at, all) { const L = this.asleep; for (let i = L.length - 1; i >= 0; i--) { const q = L[i]; if (hyp(q.c.x - at.x, q.c.z - at.z) - q.o.geometry.boundingSphere.radius > SLEEP) continue; L[i] = L[L.length - 1]; L.pop(); q.par?.add(q.o); q.o.visible = q.on; this.wake(q.o); this.stale = true; if (!all) return; } }
   wake(o) {
-    o.updateMatrixWorld(true); o.matrixAutoUpdate = false; const cast = o.castShadow; o.castShadow = false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const l = g.attributes.aux && g.index && g.index.count > 780 ? lods(g) : [g, g, g], c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), e = { o, l, c, par: o.parent, on: o.visible, r: g.boundingSphere.radius, mat: o.material, plain: this.swap.get(o.material), s: null };
+    o.updateMatrixWorld(true); o.matrixAutoUpdate = false; const cast = o.castShadow; o.castShadow = false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const l = light(g) ? lods(g) : [g, g, g], c = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), e = { o, l, c, par: o.parent, on: o.visible, r: g.boundingSphere.radius, mat: o.material, plain: this.swap.get(o.material), s: null };
     if (cast) { const s = e.s = new THREE.Mesh(l[2], o.material); s.matrixAutoUpdate = false; s.matrix.copy(o.matrixWorld); s.matrixWorld.copy(o.matrixWorld); s.castShadow = true; this.shade.add(s); } if (e.plain) { this.afar ??= new Afar(this.scene, e.plain); if (this.afar.m.material === e.plain) this.afar.add(e); } this.one.push(e); return o;
   }
   /* grass stays in patches; far patches have simpler blades and fewer of them */
