@@ -6,6 +6,8 @@ import { U, Q, surf, dataTex, toHalf } from './gfx.js';
 import { rockGeo } from './flora.js';
 import { zombie, Crowd } from './chars.js';
 import * as A from './build.js';
+import { ODD } from './oddlings.js';
+import { gang, ways } from './oddways.js';
 import { TYPES, STATES, hits, crawler, wisp, puff, warden, elder, NEXT, PACKS, modOf, fanned } from './foes.js';
 import { WOOD, HEART, woodKit, enjuFoe } from './wood.js';
 import { RARE } from './rare.js';
@@ -39,10 +41,13 @@ function kit() {
     tea: teaGeo(), font: fontGeo(),
     rocks: [0, 1, 2, 3].map(i => rockGeo(400 + i)),
   };
-  KIT.crowds = {}; for (const t of Object.keys(TYPES)) if (!TYPES[t].lair) KIT.crowds[t] = new Crowd(({ crawler, wisp, puff, warden, enju: enjuFoe })[t]?.() || zombie(t), TYPES[t].boss ? 2 : 44);
+  KIT.crowds = {}; for (const t of Object.keys(TYPES)) if (!TYPES[t].lair && !TYPES[t].odd) KIT.crowds[t] = new Crowd(({ crawler, wisp, puff, warden, enju: enjuFoe })[t]?.() || zombie(t), TYPES[t].boss ? 2 : 44);
   KIT.solid = surf('solid', { nocut: true }); /* a wall of rock thins out where it would stand between the lens and the hero */ KIT.wall = surf('solid'); KIT.ground = surf('ground');
   return KIT;
 }
+
+/* the oddlings are made when a floor first has them. Their light copy is drawn by hand too, so nothing has to be thinned while playing */
+const oddCrowd = t => { const c = new Crowd(ODD[t](1), 40), far = c.dress(ODD[t](.5)); c.lod = [c.m.geometry, far, far]; c.light2 = true; return c; };
 
 /* wild: null for a floor of the Hollow, 'wood' for the Gloamwood, 'heart' for the clearing in the middle of it. greens: the island's own pines, ferns and bushes */
 export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random() * 1e6 | 0), wild = null, greens = null, lair = null) {
@@ -141,8 +146,8 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const lighten = (x, z) => { for (const e of thin) { const d = hyp(e.x - x, e.z - z) - e.r * .75, k = d < (wild ? 5 : 8) ? 0 : d < (wild ? 15 : 25) ? 1 : 2; if (k !== e.at) { e.at = k; e.m.geometry = e.l[k]; } e.m.castShadow = d < 11; } }; lighten(up.x, up.z);
 
   /* zombies */
-  const zombies = [], hpMul = wild === 'heart' ? 1 + (depth - 1) * .20 : 1 + (depth - 1) * .16, dmgMul = (1 + (depth - 1) * .09) * (mod?.id === 'glass' ? 1.5 : 1); for (const c of Object.values(K.crowds)) scene.add(c.m);
-  const spawn = (type, c, old, pack = -1) => { const t = old ? elder(type) : TYPES[type]; zombies.push({ type, t, pack, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length, ak: 0, n: 0, far: 4, slowT: 0 }); };
+  const roll = R, zombies = [], hpMul = wild === 'heart' ? 1 + (depth - 1) * .20 : 1 + (depth - 1) * .16, dmgMul = (1 + (depth - 1) * .09) * (mod?.id === 'glass' ? 1.5 : 1); for (const c of Object.values(K.crowds)) scene.add(c.m);
+  const spawn = (type, c, old, pack = -1, R = roll) => { const t = old ? elder(type) : TYPES[type]; zombies.push({ type, t, pack, x: c.x, z: c.z, hp: t.hp * hpMul, max: t.hp * hpMul, dmg: t.dmg * dmgMul, state: 'idle', timer: 0, kx: 0, kz: 0, flash: 0, wx: 0, wz: 0, ph: R() * 6, ry: R() * 6, lean: 0, id: zombies.length, ak: 0, n: 0, far: 4, slowT: 0 }); };
   const spots = region.filter(k => dist[k] > (wild ? 6 : 8)), prize = forage.filter(f => f.k === 'honey'), count = wild === 'heart' || lair ? 0 : wild ? Math.min(30, 13 + depth * 2) : Math.min(34, 8 + depth * 2);
   /* the dead go about in packs of two or three, with quiet ground in between. The first one keeps an eye on the chest */
   const heart = [], free = k => !g[k], ring1 = [0, 1, -1, S, -S, S + 1, -S - 1, S - 1, 1 - S], may = PACKS.filter(q => q[0] <= depth), late = may.slice(-7);
@@ -157,6 +162,13 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   else if (boss) spawn('king', down);
   /* in the clearing somebody is pouring tea. Nobody moves until the talking is over */
   if (wild === 'heart') { const c = at(17 * S + 21); spawn('enju', c); for (const [i, j] of [[15, 15], [28, 15], [16, 22], [27, 22]]) spawn('walker', at(j * S + i), false, 1); for (const z of zombies) { z.calm = true; z.ry = z.type === 'enju' ? 0 : Math.atan2(c.x - z.x, c.z - z.z); } }
+
+  /* the oddlings come last and throw dice of their own. Everything above stays where it was, so a friend whose game does not know them yet still meets a foe in the same place;
+     those they bring along stand at the end of the roster, where an older game does not look */
+  if (wild !== 'heart') { const D = rng(seed + 137), odd = (t, c, n, late) => { D(); const k0 = Math.floor(c.z / CS + S / 2) * S + Math.floor(c.x / CS + S / 2), o = ring1.map(d => k0 + d).filter(free), p = at(o[D() * o.length | 0] ?? k0); spawn(t, { x: p.x + (D() - .5) * .8, z: p.z + (D() - .5) * .8 }, false, n, D); }; for (let i = 0; i < 5; i++) D();
+    if (lair) { if (lair.also) for (const n of [1, 2, 2, 3]) odd(lair.also, heart[n - 1], n); }
+    else { let any = 0; const N = heart.length; for (let n = 0; n < N; n++) { const m = zombies.filter(z => z.pack === n); let q = gang(m.map(z => z.type), depth, wild, D); if (!q && !any && n === N - 1) while (!(q = gang(['walker'], depth, wild, D))); if (!q) continue; any++; m.forEach((z, i) => { const t = q[i % q.length]; if (t === z.type) return; z.type = t; z.t = z.t.elder ? elder(t) : TYPES[t]; z.hp = z.max = z.t.hp * hpMul; z.dmg = z.t.dmg * dmgMul; }); for (let i = m.length; i < q.length && zombies.length < 41; i++) odd(q[i], m[0], n); } }
+    for (const z of zombies) if (z.t.odd && !K.crowds[z.type]) scene.add((K.crowds[z.type] = oddCrowd(z.type)).m); }
 
   const roster = zombies.slice(); // by id, so friends can agree on who is still up
 
@@ -180,7 +192,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const shots = [];
   /* pl: this player. others: friends on the floor. When a friend's game leads (L.slave), the dead are only moved to where that game says.
      Each game checks blows against its own player, using the shape painted on the ground. */
-  function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { for (const q of fanned(z, a)) shots.push({ x: z.x + Math.sin(q) * .7, z: z.z + Math.cos(q) * .7, vx: Math.sin(q) * 8.5, vz: Math.cos(q) * 8.5, life: 2.2, dmg: z.dmg }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
+  function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { for (const q of fanned(z, a)) shots.push({ x: z.x + Math.sin(q) * .7, z: z.z + Math.cos(q) * .7, vx: Math.sin(q) * 8.5, vz: Math.cos(q) * 8.5, life: 2.2, dmg: z.dmg, c: z.t.shot }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
   const wake = mod?.id === 'sleep' ? 3.6 : 11, pace = mod?.id === 'swift' ? 1.22 : 1;
   function update(dt, t, pl, onHit, others = [], struck) {
     shine(pl.x, pl.z); if ((thinT -= dt) < 0) { thinT = .25; lighten(pl.x, pl.z); } let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
@@ -215,9 +227,10 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   function show(z, dt, t, go, cr) {
       const T1 = z.t.atk[z.ak || 0], left = z.state === 'windup' ? Math.max(0, z.left ?? z.timer) : 9;
       /* thrown: off the ground for a moment, bent over by it, and a stagger afterwards */ const kk = hyp(z.kx || 0, z.kz || 0), up = kk > 3.5 ? Math.min(.55, (kk - 3.5) * .06) / Math.sqrt(z.t.scale) : 0, back = kk > 1 ? -Math.min(.62, kk * .06) * (z.kx * Math.sin(z.ry) + z.kz * Math.cos(z.ry) > 0 ? -1 : 1) : z.stag && z.state === 'recover' ? Math.sin(t * 11 + z.id) * .16 : null;
-      z.lean = lerp(z.lean, back !== null ? back : z.state === 'windup' ? -.30 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt;
+      z.lean = lerp(z.lean, back !== null ? back : z.state === 'windup' ? -.30 : z.state === 'recover' ? .34 : .04 + Math.sin(t * 2 + z.ph) * .03, Math.min(1, dt * 11)); z.flash -= dt; const lit = z.flash > 0 ? 1.1 : z.state === 'windup' ? left < .16 ? 1.0 : z.firm ? .42 : .16 : z.slowT > 0 ? .06 : 0;
+      if (z.t.odd) { const o = ways(z, dt, t, go, z.state === 'windup' ? 1 - left / T1.wind : -1, kk, up, back); cr[z.type].put(z.x + o.x, o.y * z.t.scale, z.z + o.z, z.ry, z.t.scale * o.s, z.ph, o.stride * .85, 0, lit, o.lean, o); return; }
       Crowd.who = z;
-      cr[z.type].put(z.x, z.type === 'wisp' || z.t.float ? .28 + Math.sin(t * 2.6 + z.id) * .12 : z.type === 'puff' && go > .1 ? Math.abs(Math.sin(z.ph * 1.6)) * .16 : up, z.z, z.ry, z.t.scale * (z.type === 'puff' && z.state === 'windup' ? 1.12 + (1 - left / T1.wind) * .34 + Math.sin(t * 34) * .03 : 1), z.ph, Math.min(1, go) * .85, 0, z.flash > 0 ? 1.1 : z.state === 'windup' ? left < .16 ? 1.0 : z.firm ? .42 : .16 : z.slowT > 0 ? .06 : 0, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.t.guard ? (z.state === 'recover' ? -.7 : .15) : z.state === 'windup' ? 1.1 : 0, dye: null });
+      cr[z.type].put(z.x, z.type === 'wisp' || z.t.float ? .28 + Math.sin(t * 2.6 + z.id) * .12 : z.type === 'puff' && go > .1 ? Math.abs(Math.sin(z.ph * 1.6)) * .16 : up, z.z, z.ry, z.t.scale * (z.type === 'puff' && z.state === 'windup' ? 1.12 + (1 - left / T1.wind) * .34 + Math.sin(t * 34) * .03 : 1), z.ph, Math.min(1, go) * .85, 0, lit, z.type === 'crawler' ? z.lean * .5 : z.lean, { left: z.t.guard ? (z.state === 'recover' ? -.7 : .15) : z.state === 'windup' ? 1.1 : 0, dye: null });
   }
   const L = { slave: false, wild: lair ? null : wild, woody: wild, lair, id: lair ? lairId(LAIRS.indexOf(lair), depth) : wild === 'heart' ? 700 + depth : wild ? 500 + depth : depth, forage, way: wild ? at(exit) : null,
     /* n open spots between two depths of the walk in, well apart */ place(n, lo, hi) { const last = Math.max(...region.map(k => dist[k])), c = region.filter(k => open(k) >= 7 && dist[k] >= last * lo && dist[k] <= last * hi).map(at).filter(p => !forage.some(f => hyp(f.x - p.x, f.z - p.z) < 3)), r = []; for (let t = 0; t < 400 && r.length < n && c.length; t++) { const p = c[Math.random() * c.length | 0]; if (!r.some(o => hyp(o.x - p.x, o.z - p.z) < 14 - t * .03)) r.push(p); } return r; },

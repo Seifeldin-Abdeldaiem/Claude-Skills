@@ -1,6 +1,7 @@
 /* What lives in the Hollow: how each foe fights, and the shape its attack covers. Three of them are sculpted here; the rest, who were people once, in spirits.js. */
 import { clamp, hyp } from './mb.js';
 import { FOES, SECOND } from './lairdata.js';
+import { ODDS } from './oddways.js';
 
 /* shape: cone (r, arc = half angle), disc (r), line (r = length, w = half width), rain (r each), bolt. wind: seconds of warning */
 export const TYPES = {
@@ -13,7 +14,7 @@ export const TYPES = {
   warden: { n: 'Gate Warden', hp: 44, speed: 1.9, dmg: 15, scale: 1.1, xp: 15, reach: 2.6, rest: 1.25, guard: 1.15, atk: [{ s: 'line', r: 3.7, w: .7, wind: .80, leap: 8 }] },
   king: { n: 'The Hollow King', hp: 420, speed: 2.5, dmg: 24, scale: 2.2, xp: 160, reach: 3.6, rest: .95, boss: true, atk: [{ s: 'cone', r: 5.2, arc: .95, wind: .85 }, { s: 'disc', r: 5.6, wind: 1.25 }, { s: 'rain', r: 1.75, wind: 1.15 }] },
   enju: { n: 'Enju, the tea seller', hp: 300, speed: 3.3, dmg: 17, scale: 1.2, xp: 150, reach: 2.9, rest: .85, boss: true, atk: [{ s: 'cone', r: 3.6, arc: .85, wind: .62 }, { s: 'disc', r: 3.4, wind: .95 }, { s: 'line', r: 7.4, w: .8, wind: .80, leap: 17 }] },
-  ...FOES,
+  ...ODDS, ...FOES,
 };
 /* past half his strength the King stops being polite: he charges, and gives you less time to breathe */
 export const KING2 = { ...TYPES.king, n: 'The Hollow King, awake', speed: 3.0, rest: .62, atk: [{ s: 'line', r: 8.2, w: 1.3, wind: .85, leap: 15 }, { s: 'disc', r: 6.2, wind: 1.05 }, { s: 'rain', r: 1.9, wind: .95 }] };

@@ -30,7 +30,7 @@ export function initEarshot(G) {
   /* below ground: how many are after you decides how hard the drums go */
   const CAVE = { cave: true, fire: .12 }, WOOD = { trees: .75, wood: true, clock: 12 };
   function below(level, dt) {
-    let k = 0, boss = false; for (const z of level.zombies) if (z.state !== 'idle' && hyp(z.x - player.x, z.z - player.z) < 15) { k++; if (z.t.boss) boss = true; if (Math.random() < .03) audio.from(z.x, z.z, () => sfx.groan(z.t.scale)); }
+    let k = 0, boss = false; for (const z of level.zombies) if (z.state !== 'idle' && hyp(z.x - player.x, z.z - player.z) < 15) { k++; if (z.t.boss) boss = true; if (Math.random() < .03) audio.from(z.x, z.z, () => z.t.odd ? sfx.pet(z.type === 'grumbell' ? .5 : .75, 0) : sfx.groan(z.t.scale)); }
     WOOD.clock = sky.clock; audio.setScene(level.woody ? 'gloam' : 'cave', boss ? 1 : k ? Math.min(.85, .42 + k * .11) : 0, boss); audio.air(level.woody ? WOOD : CAVE, dt);
   }
   /* in a room: a kitchen plays the busier the more guests are waiting; a home plays the tune of the land, more softly than outside only because there is less wind */
