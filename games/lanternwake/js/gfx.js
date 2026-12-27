@@ -203,7 +203,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     m.render = (lights, scene, cam) => {
       if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod?.refill && lights[0] !== this.lod.moon ? null : this.lod; /* a room has a lamp of its own: nothing of the town may fall into it */ if (!sh) { m.needsUpdate = false; return; }
       if (!L?.refill) { if (!sh.map) { sh.map = !L && sh.mapSize.x === Q.shadow ? live : target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
-      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } const now = !ready || L.hurry; if (!on && !now && (this.mirrored || !L.stale && !grow)) return; /* a frame that has just drawn the mirror has done enough */
+      U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } const now = !ready || L.hurry || this.cut && L.stale; /* after a cut to another place nothing may still be old */ if (!on && !now && (this.mirrored || !L.stale && !grow)) return; /* a frame that has just drawn the mirror has done enough */
       const slice = (what, first) => { sh.map = spare; m.needsUpdate = true; r.clear = first ? clear : leave; root.children = what; was.call(m, lights, root, cam); r.clear = clear; };
       let done = false; if (now) { grow = null; L.refill(); L.aim(); slice(L.shade.children, true); done = true; }
       else if (!this.mirrored) { if (L.stale && !grow) grow = { list: L.refill(), k: 0 };
@@ -246,7 +246,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     const cut = U.uCut.value; U.uCut.value = 0; water.visible = false; this.lod?.mirrorOn?.(r); this.lean = true; this.r.setRenderTarget(this.refl); this.r.render(scene, r); this.lean = false; this.lod?.mirrorOff?.(); water.visible = true; U.uCut.value = cut; water.uniforms.tR.value = this.refl.texture;
   }
   render(scene, focus, fx = {}) {
-    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
+    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; this.cut = all; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
     if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { this.mirrored = true; const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
     c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); this.mirrored = false; scene.matrixWorldAutoUpdate = true;
     P.aux.uniforms.uIVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); const F = P.final.uniforms, soft = F.uDof.value > .02 || F.uNear.value > .02 || F.uTilt.value > .02;

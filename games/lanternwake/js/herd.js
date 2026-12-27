@@ -175,7 +175,7 @@ export class Stage {
   /* keep the shadow square around the player, moving in whole steps so that edges never crawl. The light itself follows once the picture for the new place is ready (gfx.js, slim) */
   frame(x, z, size) {
     const tx = HALF * 2 / size, st = Math.round(PAD / tx) * tx, n = this.n, a = Math.round((x * this.X.x + z * this.X.z) / st) * st, b = Math.round((x * this.Y.x + z * this.Y.z) / st) * st; if (a === this.a && b === this.b) return; this.a = a; this.b = b; this.stale = true;
-    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); /* a leap, or the very first time: no waiting */ if (this.behind() > 32) { this.hurry = true; this.fill.copy(this.spot); this.way.copy(n); this.aim(); }
+    this.spot.copy(this.X).multiplyScalar(a).addScaledVector(this.Y, b); this.spot.addScaledVector(n, -this.spot.y / n.y); /* a leap, hours slept away, or the very first time: no waiting */ if (this.behind() > 32 || this.way.dot(n) < .995) { this.hurry = true; this.fill.copy(this.spot); this.way.copy(n); this.aim(); }
   }
   behind() { D3.subVectors(this.spot, this.fill); return hyp(D3.dot(this.X), D3.dot(this.Y)); }
   /* point the light at the place the next picture is for; what comes back undoes it */
