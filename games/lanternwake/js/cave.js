@@ -192,7 +192,7 @@ export function buildLevel(depth, gfx, seed = 1000 + depth * 7919 + (Math.random
   const shots = [];
   /* pl: this player. others: friends on the floor. When a friend's game leads (L.slave), the dead are only moved to where that game says.
      Each game checks blows against its own player, using the shape painted on the ground. */
-  function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { for (const q of fanned(z, a)) shots.push({ x: z.x + Math.sin(q) * .7, z: z.z + Math.cos(q) * .7, vx: Math.sin(q) * 8.5, vz: Math.cos(q) * 8.5, life: 2.2, dmg: z.dmg, c: z.t.shot }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
+  function fire(z, pl, onHit, struck) { const a = z.t.atk[z.ak]; if (a.s === 'bolt') { /* never beyond somebody who stands right against it */ const g = Math.min(.7, hyp(pl.x - z.x, pl.z - z.z)); for (const q of fanned(z, a)) shots.push({ x: z.x + Math.sin(q) * g, z: z.z + Math.cos(q) * g, vx: Math.sin(q) * 8.5, vz: Math.cos(q) * 8.5, life: 2.2, dmg: z.dmg, c: z.t.shot }); } else if (hits(z, pl.x, pl.z)) onHit(z.dmg, z); struck?.(z); }
   const wake = mod?.id === 'sleep' ? 3.6 : 11, pace = mod?.id === 'swift' ? 1.22 : 1;
   function update(dt, t, pl, onHit, others = [], struck) {
     shine(pl.x, pl.z); if ((thinT -= dt) < 0) { thinT = .25; lighten(pl.x, pl.z); } let busy = 0; for (const z of zombies) if (z.state === 'windup' && !z.t.keep && !z.t.boss) busy++; const most = depth > 7 ? 3 : 2;
