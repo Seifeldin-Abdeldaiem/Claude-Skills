@@ -456,7 +456,7 @@ export function buildWorld(gfx, extraLights) {
     return null;
   }
   /* true where a building would block the camera */
-  const wall = (x, z, y) => { if (!inside(x, z)) return false; const h = hAt(x, z), o = occ[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)]; if (y < h + 3.1) for (const q of BARS) if (Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[3]) return true; return y < h - .6 || (o > 216 && y < h + (o > 242 ? 6.2 : 2)); };
+  const wall = (x, z, y) => { if (!inside(x, z)) return false; const h = hAt(x, z), o = occ[Math.floor((z + H) * 2) * SN + Math.floor((x + H) * 2)]; if (y < h + 3.9) for (const q of BARS) if (Math.abs(x - q[0]) < q[2] && Math.abs(z - q[1]) < q[3]) return true; return y < h - .6 || (o > 216 && y < h + (o > 242 ? 6.2 : 2)); };
 
   /* ---- map picture ---- */
   const map = document.createElement('canvas'); map.width = map.height = N * 2; const mg = map.getContext('2d'), img = mg.createImageData(N * 2, N * 2), MC = [[22, 62, 74], [186, 162, 116], [74, 108, 62], [42, 82, 50], [186, 148, 98], [152, 140, 134], [142, 100, 66], [150, 100, 64], [84, 118, 74]], ROOF = [150, 72, 56], TREE = [36, 66, 40], SNOW = [206, 216, 226];
