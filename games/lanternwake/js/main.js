@@ -28,7 +28,9 @@ import { SPOTS } from './spots.js';
 import { closeBy, nearest } from './near.js';
 import * as audio from './audio.js';
 import { initEarshot, mendVol } from './earshot.js';
-import { freshHome, mendHome, boon } from './homes.js';
+import { freshHome, mendHome, boon, honour } from './homes.js';
+import { onMeadow } from './ground.js';
+import { resown } from './lands.js';
 import { initHome } from './homelife.js';
 import { initBed } from './bed.js';
 import { initInside, freshEat, HALL, freshRoom } from './inside.js';
@@ -88,6 +90,8 @@ const fresh = () => ({ coins: 0, inv: Object.fromEntries(Object.keys(ITEMS).map(
 const data = await openSave();
 const S = Object.assign(fresh(), data || {}); S.begun = data ? data.begun ?? 1 : 0; /* 0 until the first step in to this world: a look may be kept before that */
 mendLand(S); mendTravel(S, !!data && Array.isArray(data.seen));
+/* once, for worlds in which the land still lay beside the town: whoever stood there, or where the bay has a shore now, wakes at home */
+if (data && !S.bay) { honour(S.land); const [x, z] = Array.isArray(S.where) ? S.where : [0, 0]; if (onMeadow(+x, +z, 2) || resown(+x, +z) && z > 94) S.where = null; } S.bay = 1;
 S.inv = Object.assign(fresh().inv, S.inv); S.up = Object.assign(fresh().up, S.up); S.look = mendLook(Object.assign(freshLook(), S.look)); S.eat = mendCook(Object.assign(freshEat(), { stars: null, tools: null, made: null, fed: null, board: null }, S.eat)); if (!S.eat.room || !Array.isArray(S.eat.room.items)) S.eat.room = freshEat().room; S.vol = mendVol(S.vol); audio.setVolume(S.vol); mendEggs(S); mendWitch(S); mendArms(S); mendShops(S); mendLairs(S); S.trade = Object.assign({}, S.trade); S.spook ??= true; S.cam = Object.assign({ speed: 1, follow: false, flip: false, dist: 10.5 }, S.cam);
 S.from = +S.at || 0; /* when the loaded copy was made */
 mendHome(S);
@@ -364,7 +368,7 @@ const net = initNet({ paused: () => paused, S, world, sky, camera, sfx, audio, s
   moved: () => { build.use(net.share.home(), net.share.split()); hud(); }, changed: s => { if (s.kind === 'land' && s === net.share.landShare()) build.use(net.share.home(), net.share.split()); if (mode === 'inside' && inner.at === s.id) inner.redo(); },
   fest: (...a) => fest?.heard(...a),
   get dog() { return dogs.card(); },
-  get pets() { return eggs; }, toLand: n => { if (net.view) net.seeLand(null); const { LAND } = W; hop(LAND.x - 1.5, LAND.z + LAND.d / 2, n); }, jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
+  get pets() { return eggs; }, toLand: n => { if (net.view) net.seeLand(null); const { LAND } = W; hop(LAND.x - 1.5, LAND.z + 11, n); }, jumped: () => people.reset(), still: () => { keys.clear(); stick.x = stick.y = 0; document.exitPointerLock?.(); },
   enterOwn: key => key === 'eat' ? inner.enter('eat') : (() => { const it = build.land.items.find(i => String(i[4]) === key); if (it) inner.enter(it[0], it[4], build.CAT[it[0]].n); })(),
   hop,
   lamp: (i, p) => { const q = U.uDynP.value[i]; if (!p) { q.w = 0; return; } q.set(p.x, p.y + 1.9, p.z, level ? 11 : 7.5); level ? U.uDynC.value[i].set(2.7, 1.62, .73, 0) : U.uDynC.value[i].set(.95, .52, .19, 0); },
@@ -598,7 +602,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (k === 'x' && !paused) armory.next(1); if (k === 'e') { labor.tap(); useNow(); } if (k === 'c') lookAhead(); if (k === 'shift') dash(); if (k === ' ' || k === 'f') hopUp(); if (k === 'v' && !paused) $('emotes').classList.toggle('on');
   if (+k > 0 && !paused) { if ($('emotes').classList.contains('on') && EM[k - 1]) { act(EM[k - 1]); stopGestures(); } else if (mode === 'cave' && k < 5) fight.use(k - 1); else ui.key(+k); }
-  { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is past the east gate. Build there.'); }
+  { const t = TABS.find(t => t[3].toLowerCase() === k); if (t) book.toggle(t[0]); } if (k === 'b' && !paused && mode === 'surface') { const d = onPlot(); net.view && d ? toast(`This is ${net.viewed.name}'s land`) : d ? build.toggle(true) : toast('Your land is on the headland, along the coast road from the harbour. Build there.'); }
 });
 const stopGestures = () => { const on = $('emotes').classList.contains('on'); $('emotes').classList.remove('on'); return on; };
 addEventListener('keyup', e => { const q = e.key.toLowerCase(); keys.delete(q); if (q === 'e' || q === ' ') inner.release(); if (q === 'f' || q === ' ') weight.release(); });

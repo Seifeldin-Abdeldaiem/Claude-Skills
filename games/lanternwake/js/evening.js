@@ -21,7 +21,7 @@ const TALE = [[1, ['Was that lamp always out?', 'What lamp?', 'Exactly.']], [3, 
 const DEED = {
   deep: ['You went down again. We heard you come up. We were not waiting. We were.', 'How deep was it? No. Do not tell me. How deep?'], king: ['They say the King lay down for you.', 'Nori has already sold a drawing of you and the King. It is mostly the King.'],
   serve: ['My aunt ate at your stall. She has not complained since. It is worrying.', 'Is it true you served a ghost and got a tip?'], cook: ['I had a bowl at your place. I had three bowls at your place.', 'You run the long hall, yes? The one with the queue.'],
-  shrine: ['The hill is lit again. My gran cried, and then she denied it.', 'That was you, at the shrine. I saw it from my bath.'], build: ['There is a new roof out past the gate. Yours? It is nearly straight.', 'I walked by your land. Somebody has been carrying a lot of wood.'],
+  shrine: ['The hill is lit again. My gran cried, and then she denied it.', 'That was you, at the shrine. I saw it from my bath.'], build: ['There is a new roof out on the headland. Yours? It is nearly straight.', 'I walked by your land. Somebody has been carrying a lot of wood.'],
   egg: ['Something hatched, I hear. Is it house-trained?', 'Your little friend looked at me. I gave it my lunch.'], fish: ['Kaji says you have the hands for it. Kaji says that to nobody.'], dog: ['You were out with the dog. The dog told everyone.'], lamp: ['You put the lamp back on in our street. I found my keys.'],
 };
 const COOK = ['Buns! Hot buns!', 'Last of the chestnuts!', 'Broth, broth, broth!', 'Mind your fingers, it is hot!', 'Two for one! ...One and a half for one!'];

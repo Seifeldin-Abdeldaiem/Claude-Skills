@@ -3,6 +3,7 @@ import { WAYS } from './regions.js';
 import { SPOTS } from './spots.js';
 import { ic } from './icons.js';
 import { hyp } from './mb.js';
+import { LAND } from './ground.js';
 import { closeBy } from './near.js';
 
 const M = 48, CELL = 10, OLD = ['city', 'harbor', 'shrine', 'land', 'farms', 'hollow', 'forest', 'maple', 'bamboo'], WIND = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -16,9 +17,12 @@ export class Fog {
   seen(x, z) { const i = Math.floor((x + 240) / CELL), j = Math.floor((z + 240) / CELL); return i >= 0 && j >= 0 && i < M && j < M && this.on[j * M + i] === 1; }
 }
 
+const shore = f => { f.lift(LAND.x + LAND.w / 2, LAND.z + LAND.d / 2, 38); f.lift(58, 104, 20); f.lift(38, 92, 20); f.lift(12, 84, 20); };
 /* worlds saved before the country grew: they know the old island and its stones */
 export function mendTravel(S, old) {
-  if (typeof S.fog !== 'string') { const f = new Fog(''); if (old) for (let x = -115; x < 120; x += 10) for (let z = -115; z < 120; z += 10) f.lift(x, z, 9); else { f.lift(0, 6, 62); f.lift(66, -24, 44); } S.fog = f.text(); }
+  if (typeof S.fog !== 'string') { const f = new Fog(''); if (old) for (let x = -115; x < 120; x += 10) for (let z = -115; z < 120; z += 10) f.lift(x, z, 9); else { f.lift(0, 6, 62); shore(f); } S.fog = f.text(); }
+  /* your land and the shore on the way to it, also in worlds from before it lay there */
+  if (!S.bay) { const f = new Fog(S.fog); shore(f); S.fog = f.text(); }
   if (!Array.isArray(S.ways)) S.ways = old ? [...OLD] : ['city', 'land']; S.ways = S.ways.filter(w => WAYS.some(q => q[0] === w)); if (!S.spotN || typeof S.spotN !== 'object') S.spotN = {};
 }
 

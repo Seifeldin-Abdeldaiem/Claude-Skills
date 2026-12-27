@@ -11,12 +11,12 @@ const W = [1, .5, .17], AM = [1, .62, .27], R = [1, .3, .13], lamp = (x, y, z, c
 /* m: model, w/d: footprint in metres, folk: residents, rent: coins a minute, core/pad: solid only in the middle */
 const tap = s => document.body.classList.contains('touch') ? s.replace('Click', 'Tap') : s;
 export const CAT = {
-  cottage: { n: 'Cottage', t: 'Homes', m: 'tv0', w: 6, d: 6, core: 1, pad: 1, shade: .72, folk: 1, rent: 1, cost: { wood: 10, stone: 4 } },
-  farmhouse: { n: 'Farmhouse', t: 'Homes', m: 'tv1', w: 7, d: 6, core: 1, pad: 1, shade: .72, folk: 2, rent: 2, cost: { coins: 60, wood: 16, stone: 6 } },
-  townhouse: { n: 'Townhouse', t: 'Homes', m: 'hv1', w: 7, d: 6, core: 1, pad: 1, shade: .72, folk: 2, rent: 3, cost: { coins: 180, wood: 24, stone: 12 } },
-  merchant: { n: 'Merchant house', t: 'Homes', m: 'hv3', w: 7, d: 6, core: 1, pad: 1, shade: .72, folk: 3, rent: 4, cost: { coins: 320, wood: 30, stone: 18 } },
-  manor: { n: 'Tea manor', t: 'Homes', m: 'tea', w: 9, d: 8, core: 1, pad: 1, shade: .74, folk: 4, rent: 7, cost: { coins: 700, wood: 45, stone: 30, ember: 10 } },
-  store: { n: 'Storehouse', t: 'Homes', m: 'kv0', w: 8, d: 6, core: 1, pad: 1, shade: .72, rent: 2, cost: { coins: 140, wood: 14, stone: 16 } },
+  cottage: { n: 'Cottage', t: 'Homes', m: 'tv0', w: 6, d: 6, core: 1, pad: 1, shade: .72, folk: 1, rent: 1, cost: { wood: 18, stone: 8 } },
+  farmhouse: { n: 'Farmhouse', t: 'Homes', m: 'tv1', w: 7, d: 6, core: 1, pad: 1, shade: .72, folk: 2, rent: 2, cost: { coins: 110, wood: 30, stone: 12 } },
+  townhouse: { n: 'Townhouse', t: 'Homes', m: 'hv1', w: 7, d: 6, core: 1, pad: 1, shade: .72, folk: 2, rent: 3, cost: { coins: 350, wood: 46, stone: 24 } },
+  merchant: { n: 'Merchant house', t: 'Homes', m: 'hv3', w: 7, d: 6, core: 1, pad: 1, shade: .72, folk: 3, rent: 4, cost: { coins: 640, wood: 60, stone: 36 } },
+  manor: { n: 'Tea manor', t: 'Homes', m: 'tea', w: 9, d: 8, core: 1, pad: 1, shade: .74, folk: 4, rent: 7, cost: { coins: 1400, wood: 90, stone: 60, ember: 20 } },
+  store: { n: 'Storehouse', t: 'Homes', m: 'kv0', w: 8, d: 6, core: 1, pad: 1, shade: .72, rent: 2, cost: { coins: 270, wood: 26, stone: 30 } },
   rice: { n: 'Rice bed', t: 'Garden', m: 'bed', w: 2, d: 2, solid: false, crop: 'rice', cost: { wood: 3 } },
   herbs: { n: 'Herb bed', t: 'Garden', m: 'bed', w: 2, d: 2, solid: false, crop: 'herb', cost: { wood: 3, herb: 2 } },
   sakura: { n: 'Cherry', t: 'Garden', m: 'sakura0', w: 1, d: 1, s: .9, shade: .8, cost: { coins: 15 } },

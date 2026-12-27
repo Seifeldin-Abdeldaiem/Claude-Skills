@@ -11,7 +11,7 @@ const spot = id => { const s = SPOTS.find(q => q.id === id); return s ? [s.x, s.
 export function initQuests(G) {
   const { S, W, player, world, people } = G, near = (l, ok = () => true) => { let b = null, bd = 1e9; for (const o of l) { if (!ok(o)) continue; const d = hyp(o.x - player.x, o.z - player.z); if (d < bd) { bd = d; b = o; } } return b && [b.x, b.z]; };
   const node = (...t) => near(world.nodes, n => !n.until && t.includes(n.type)), folk = ok => { const p = near(G.people.V, v => !v.hidden && ok(v)); return p && [...p, 3.2]; }, stall = () => { const s = G.spirits.find(s => s.state === 'wait' && S.inv[s.good]); return s ? [s.x, s.z, 3.4] : null; };
-  const gate = () => [W.LAND.x - 1.5, W.LAND.z + W.LAND.d / 2];
+  const gate = () => [W.LAND.x - 1.5, W.LAND.z + 11];
   /* the way to each step of the first story, by its name */
   const MAIN = {
     'Open for business': ['coin', () => stall() || (() => { const w = G.spirits.find(s => s.state === 'wait' && ['herb', 'rice'].includes(s.good)); return node(...(w ? [w.good] : ['herb', 'rice'])); })()],

@@ -13,8 +13,8 @@ import { HOME_KEY, STAGES, LAST, FOODS, PANTRY, PARTS, homeOf, stage as stageOn,
 const $ = id => document.getElementById(id), HUE = { wood: 0x9a6a40, stone: 0xa8a298, coins: 0xffc84a, ember: 0xff7a30 };
 /* what a neighbour says on your porch */
 const PORCH = {
-  haru: 'Your door hangs straight. I checked. Twice.', sumi: 'I can see my workshop from here. It looks so small, and so bright!', tome: 'You sit, dear. For once somebody else pours.', kaji: 'No waves up here. Strange. I could get used to it.', yuzu: 'Can this be my castle on odd days?', ren: 'Listen. Your roof hums a little when the wind turns. It is a good note.',
-  ibo: 'A porch is a room that has not made up its mind. I like it very much.', mika: 'You have good soil. You could hide a whole pumpkin here.', toku: 'Quiet. Clear view of the road. I approve.', nori: 'I came to sell you something. I have forgotten what. More tea?', shio: 'You can see four of my lamps from this step. I counted.', aoi: 'You left the light on. Was it for me?',
+  haru: 'Your door hangs straight. I checked. Twice.', sumi: 'I can see the whole town from your gate. It looks so small, and so bright!', tome: 'You sit, dear. For once somebody else pours.', kaji: 'Water on three sides, and none of it under my feet. Strange. I could get used to it.', yuzu: 'Can this be my castle on odd days?', ren: 'Listen. Your roof hums a little when the wind turns. It is a good note.',
+  ibo: 'A porch is a room that has not made up its mind. I like it very much.', mika: 'You have good soil. You could hide a whole pumpkin here.', toku: 'Quiet. Clear view of the road. I approve.', nori: 'I came to sell you something. I have forgotten what. More tea?', shio: 'You can see the lighthouse from your gate. I can see your gate from the lighthouse. I waved.', aoi: 'You left the light on. Was it for me?',
 };
 const SLEPT = ['I slept like a stone. A happy one.', 'Is it morning? Already? One more blanket.', 'You snore. Or it was the house.', 'I dreamt I lived here. Then I woke up here.'];
 

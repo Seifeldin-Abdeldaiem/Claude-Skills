@@ -7,11 +7,11 @@ const LW = 52, LD = 30;
 /* foot: metres outside, room: metres inside, need: what the pile takes, opens: what one feels the morning after */
 export const STAGES = [
   { id: 'home0', n: 'Small cottage', a: 'a small cottage', foot: [4, 4], room: [5, 5], need: null, icon: 'home', opens: ['A wide mat and a chest', 'Sleep here, and look in the chest each morning.'] },
-  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 9, stone: 4, coins: 25 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
-  { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 30, stone: 16, coins: 160 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
-  { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 46, stone: 30, coins: 380 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
-  { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 72, stone: 50, coins: 840 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
-  { id: 'home5', n: 'Lantern house', a: 'a lantern house', foot: [12, 10], room: [12, 10], need: { wood: 84, stone: 60, coins: 1200, ember: 12 }, icon: 'lantern', opens: ['A lamp in the tower', 'You can see it from anywhere on the island. It is for coming home by.'] },
+  { id: 'home1', n: 'Cottage with a side room', a: 'a cottage with a side room', foot: [6, 6], room: [6, 6], need: { wood: 12, stone: 5, coins: 35 }, icon: 'soup', opens: ['A hearth for breakfast', 'Cook in the morning, and it helps you all day.'] },
+  { id: 'home2', n: 'Porch house', a: 'a house with a porch', foot: [8, 7], room: [8, 7], need: { wood: 54, stone: 28, coins: 290 }, icon: 'pals', opens: ['A porch for company', 'A neighbour comes by in the evening, and the dogs sleep by your steps.'] },
+  { id: 'home3', n: 'Long house', a: 'a long house', foot: [10, 8], room: [10, 8], need: { wood: 96, stone: 64, coins: 820 }, icon: 'rice', opens: ['A pantry and a good garden', 'It feeds your kitchen every morning, and your beds give more.'] },
+  { id: 'home4', n: 'Two-storey house', a: 'a two-storey house', foot: [10, 9], room: [11, 9], need: { wood: 165, stone: 115, coins: 1950 }, icon: 'heart', opens: ['A guest room', 'A friend can stay the night, in a bed of their own.'] },
+  { id: 'home5', n: 'Lantern house', a: 'a lantern house', foot: [12, 10], room: [12, 10], need: { wood: 225, stone: 160, coins: 3200, ember: 32 }, icon: 'lantern', opens: ['A lamp in the tower', 'You can see it from anywhere on the island. It is for coming home by.'] },
 ];
 export const LAST = STAGES.length - 1;
 export const stageOf = id => typeof id === 'string' && /^home[0-5]$/.test(id) ? +id[4] : -1;
@@ -67,6 +67,12 @@ const whole = (v, m) => Number.isFinite(v) && v > 0 ? Math.min(m, Math.floor(v))
 export function mendSite(land) {
   const s = land.site; if (!s || typeof s !== 'object' || s.st !== stage(land) + 1 || !s.by || typeof s.by !== 'object' || Array.isArray(s.by)) { land.site = null; return; }
   const by = {}; for (const k of Object.keys(s.by).slice(0, 16)) if (/^[2-9a-z]{4,12}$/.test(k) && Array.isArray(s.by[k])) by[k] = [0, 1, 2, 3, 4].map(i => whole(s.by[k][i], 9999)); land.site = Object.keys(by).length ? { st: s.st, by } : null;
+}
+/* once, for worlds from before the house cost more: a heap that was complete at the price of that day stays complete */
+const ONCE = [null, [9, 4, 25, 0], [30, 16, 160, 0], [46, 30, 380, 0], [72, 50, 840, 0], [84, 60, 1200, 12]];
+export function honour(land) {
+  const q = site(land), was = q && ONCE[q.st], by = q && land.site?.by; if (!by || !was.every((n, i) => (q.got[PARTS[i]] || 0) >= n)) return;
+  const mine = Object.values(by)[0]; PARTS.forEach((p, i) => { if (q.need[p]) mine[i] += q.need[p] - q.got[p]; });
 }
 /* { st, need, got, k: 0..1 how full, full, ok: the special thing is done, ready } of the next stage, or null when the house is finished */
 export function site(land) {
