@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildLayers, leafAtlas, noiseTex, NOISE } from './tex.js';
 import { TONE, SKY, FAR, EYE, MEADOW, fragment, light, within } from './paint.js';
 import { RIG_FN, poses, portrait } from './rig.js';
+import { KEEN } from './keen.js';
 
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
@@ -191,6 +192,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
         s=p_eye(s); vec3 b=texture2D(tB,vUv).rgb; s+=max(1.-s*.8,0.)*(1.-exp(-b*vec3(.62,.46,.34))); vec2 v=vUv-.5; s*=1.-dot(v,v)*(.30+uVig.x*1.5); float l=dot(s,vec3(.299,.587,.114)); s=mix(vec3(l),s,uSat*(1.-uVig.y*.55))*mix(vec3(1.),vec3(.96,.92,1.12),min(1.,uVig.y*1.4)); /* an eerie place is violet, not grey */ s=mix(s,s*s*(3.-2.*s),.22);
         s*=mix(vec3(1.),mix(uShade,uGlow,smoothstep(.10,.62,l)),.30); s=mix(s,vec3(.80,.16,.14),uHurt*smoothstep(.1,.5,dot(v,v)*1.6)); s+=(h(gl_FragCoord.xy)-.5)*.006; gl_FragColor=vec4(s,1.); }`, FU);
     const FU = { ...airU, tB: { value: null }, tF: { value: null }, uR: { value: new THREE.Vector2() }, uDof: { value: 0 }, uNear: { value: 0 }, uTilt: { value: 0 }, uF: { value: 30 }, uTime: U.uTime, uSat: { value: 1 }, uHurt: { value: 0 }, uN: { value: Q.dof }, uShade: { value: new THREE.Vector3(1, 1, 1) }, uGlow: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: new THREE.Vector4() } }; P.final = last(false); P.soft = last(true);
+    P.keen = pass(KEEN, { tS: { value: null }, uS: { value: new THREE.Vector2(1, 1) }, uKeen: { value: .35 } });
     this.pr = 1;
   }
   /* Shadows. Things that stand still are drawn into a picture of their own, only when the square around the player moves on. That is as much work as
@@ -223,11 +225,13 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     this.main.viewport.set(0, 0, this.W, this.H);
     for (const e of ones) e.o.geometry = e.l[0]; this.cam.layers.disable(2); this.lod = l0; for (const [o, f, v, n, m] of was) { o.frustumCulled = f; o.visible = v; if (o.isInstancedMesh) o.count = n; o.material = m; } for (const o of shut) o.visible = false; scene.remove(kit); kit.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); this.fs(this.P.comp, this.aux); this.fs(this.P.soft, null); r.setRenderTarget(null); this.fresh = true;
   }
-  resize(w, h, pr) {
-    this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); this.r.setSize(W, H, false); this.W = W; this.H = H; this.pr = pr;
-    [this.main, this.aux, this.aux2, this.cmp, this.refl, ...(this.bl || [])].forEach(t => { t?.depthTexture?.dispose(); t?.dispose(); });
+  /* pr: how fine the world is painted, out: how fine the screen shows it (keen.js) */
+  resize(w, h, pr, out = pr) {
+    this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)); if (out < pr * 1.08) out = pr; const OW = Math.max(2, Math.round(w * out)), OH = Math.max(2, Math.round(h * out)); if (this.OW !== OW || this.OH !== OH) this.r.setSize(this.OW = OW, this.OH = OH, false); this.up = OW !== W; this.W = W; this.H = H; this.pr = pr;
+    [this.main, this.flat, this.aux, this.aux2, this.cmp, this.refl, ...(this.bl || [])].forEach(t => { t?.depthTexture?.dispose(); t?.dispose(); });
     const o = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Math.min(Q.msaa, this.lv && this.lv.mp < 1.3 ? 2 : 4), depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    this.main = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Math.min(Q.msaa, this.lv && this.lv.mp < 1 ? 2 : 4), depthTexture: new THREE.DepthTexture(W, H, THREE.UnsignedIntType) });
+    this.flat = this.up ? new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }) : null;
     const w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2), w4 = Math.ceil(W / 4), h4 = Math.ceil(H / 4); this.aux = new THREE.WebGLRenderTarget(w4, h4, o); this.aux2 = new THREE.WebGLRenderTarget(w4, h4, o); this.cmp = null; this.clean = false;
     this.refl = new THREE.WebGLRenderTarget(Math.ceil(W * Math.min(Q.refl, this.lv?.refl ?? 1)), Math.ceil(H * Math.min(Q.refl, this.lv?.refl ?? 1)), { type: THREE.HalfFloatType });
     this.bl = []; let a = w2, b = h2; for (let i = 0; i < 6 && a > 8 && b > 8; i++) { this.bl.push(new THREE.WebGLRenderTarget(a, b, o)); a = Math.ceil(a / 2); b = Math.ceil(b / 2); }
@@ -254,7 +258,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     F.tC.value = this.main.texture; F.tX.value = this.aux2.texture; F.uFog.value.copy(fx.fog); F.uFogR.value.set(...fx.range); if (soft) { this.cmp ??= new THREE.WebGLRenderTarget(this.W, this.H, { type: THREE.HalfFloatType, depthBuffer: false }); this.fs(P.comp, this.cmp); F.tF.value = this.cmp.texture; }
     let src = this.main; this.bl.forEach((t, i) => { P.down.uniforms.tA.value = src.texture; P.down.uniforms.uR.value.set(src.width, src.height); P.down.uniforms.uK.value = i ? 0 : 1; this.fs(P.down, t); src = t; });
     r.autoClear = false; for (let i = this.bl.length - 1; i > 0; i--) { P.up.uniforms.tA.value = this.bl[i].texture; P.up.uniforms.uR.value.set(this.bl[i].width, this.bl[i].height); P.up.uniforms.uK.value = .74; this.fs(P.up, this.bl[i - 1]); } r.autoClear = true;
-    F.tB.value = this.bl[0].texture; F.uR.value.set(this.W, this.H); F.uF.value = focus; this.fs(soft ? P.soft : P.final, null);
+    F.tB.value = this.bl[0].texture; F.uR.value.set(this.W, this.H); F.uF.value = focus; this.fs(soft ? P.soft : P.final, this.up ? this.flat : null); if (this.up) { const K = P.keen.uniforms; K.tS.value = this.flat.texture; K.uS.value.set(this.W, this.H); this.fs(P.keen, null); }
   }
   /* Studio shot of a model for the build menu. */
   thumb(parts, size = 160, face = false, yaw = 0) { const tall = face === 'full', bust = face === 'bust'; /* bust: head and shoulders, turned as asked */ if (tall || bust) face = false;

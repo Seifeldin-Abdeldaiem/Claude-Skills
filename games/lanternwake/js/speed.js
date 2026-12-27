@@ -39,10 +39,10 @@ export const detailK = { v: 1, grass: 1, lens: 1, far: 1 };
 /* underground only the crowds need light copies */
 export const caveLod = { light() { for (const c of CROWDS) if (c.m.visible && c.m.parent && c.n) c.light(); }, back() { for (const c of CROWDS) c.back(); } };
 
-/* ---- picture quality ---- megapixels, blur samples, shadow and reflection pacing. Steps down until the frame rate holds, and remembers where it settled. */
+/* ---- picture quality ---- megapixels the world is painted with (keen.js brings them up to the size of the screen), blur samples, shadow and reflection pacing. Steps down until the frame rate holds, and remembers where it settled. */
 export const LEVELS = [
-  { n: 'High', mp: 3.4, dof: 1, near: 1.2, grass: 1, every: 2, refl: .5 }, { n: 'Good', mp: 2.3, dof: .75, near: 1, grass: .92, every: 2, refl: .42 }, { n: 'Balanced', mp: 1.6, dof: .55, near: .95, grass: .75, every: 2, refl: .34 },
-  { n: 'Fast', mp: 1.05, dof: .4, near: .88, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .68, dof: .25, near: .8, grass: .38, every: 3, refl: .2 }];
+  { n: 'High', mp: 2.6, dof: 1, near: 1.2, grass: 1, every: 2, refl: .5 }, { n: 'Good', mp: 1.6, dof: .75, near: 1, grass: .92, every: 2, refl: .42 }, { n: 'Balanced', mp: 1.2, dof: .55, near: .95, grass: .75, every: 2, refl: .34 },
+  { n: 'Fast', mp: .85, dof: .4, near: .88, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .6, dof: .25, near: .8, grass: .38, every: 3, refl: .2 }];
 const KEY = 'lanternwake-speed';
 export function pacer(apply, first = 1) {
   let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first, full = false, top = 0, calm = 0, trying = false, rest = false, seen = 0, worst = 0, W = 0, shown = 0;

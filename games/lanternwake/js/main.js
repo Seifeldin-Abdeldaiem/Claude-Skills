@@ -120,7 +120,7 @@ const sky = new Sky(world, S, audio);
 let inner = null;
 function resize() {
   const w = innerWidth, h = innerHeight;
-  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 60 : 44; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr); inner?.resize();
+  pr = Q.scale * Math.min(devicePixelRatio, coarse ? 1.1 : 1.6, Math.sqrt(pace.level.mp * 1e6 / (w * h))); camera.fov = w < h ? 60 : 44; detailK.lens = Math.min(1, .2586 / Math.tan(camera.fov * Math.PI / 360)); detailK.far = .55 + .45 * detailK.lens; gfx.resize(w, h, pr, coarse ? pr : Math.min(devicePixelRatio, Math.sqrt(4.6e6 / (w * h))));  inner?.resize();
   motes.u.uPx.value = sparks.u.uPx.value = gfx.H / 2 / Math.tan(camera.fov * Math.PI / 360);
 }
 addEventListener('resize', resize); resize();
