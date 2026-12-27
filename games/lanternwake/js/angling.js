@@ -10,6 +10,8 @@ export const CATCH = [
   { id: 'trout', n: 'River trout', w: 19, worth: 2, p: .84, cm: [34, 58] },
   { id: 'carp', n: 'Lantern carp', w: 10, worth: 3, p: 1.0, cm: [52, 84] },
   { id: 'eel', n: 'Moon eel', w: 3, worth: 4, p: 1.18, cm: [82, 131], night: true }];
+/* what hangs on a hook that was thrown in the grass: text, coins */
+const FOUND = [['An old boot. Not even a pair', 1], ['A button, still shiny', 2], ['A very surprised beetle. You let it go', 0], ['Somebody\'s lost coin purse, nearly empty', 4], ['A knot. It was your own', 0], ['A tin cup with a dent', 2]];
 const LOW = .24, HIGH = .80, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), pick = (a, b) => a + Math.random() * (b - a);
 
 /* which one has taken the hook. The first two catches of a new angler are small ones */
@@ -56,24 +58,25 @@ export function initAngling(G) {
   function close() { on = null; hold = false; document.body.classList.remove('angling'); ui?.classList.remove('on'); if (set) set.g.visible = set.line.visible = false; }
   const api = {
     get on() { return on; }, get fight() { return on?.f || null; },
-    cast(spot, wait) { kit(); on = { spot, wait, bite: 0, t: 0, f: null, x: spot.wx, z: spot.wz, y: 0, sway: 0, go: 0 }; G.face(spot.wx, spot.wz); setTimeout(() => sfx.splash(), 300); },
+    cast(spot, wait) { kit(); on = { dry: spot.dry ?? null, spot, wait, bite: 0, t: 0, f: null, x: spot.wx, z: spot.wz, y: 0, sway: 0, go: 0 }; G.face(spot.wx, spot.wz); setTimeout(() => spot.dry == null ? sfx.splash() : sfx.tick(), 300); },
     /* the button, before the fight has begun */
     strike() {
-      if (!on || on.f) return; if (on.bite <= 0) { close(); G.toast('Too soon, it slipped away'); G.doing('reel', .5); return; }
+      if (!on || on.f) return; if (on.bite <= 0) { const dryWas = on.dry != null; close(); G.toast(!dryWas ? 'Too soon, it slipped away' : 'You reel it in again'); G.doing('reel', .5); return; }
+      if (on.dry != null) { const x = on.x, z = on.z, y = on.dry, f = FOUND[Math.random() * FOUND.length | 0]; close(); G.doing('reel', .5); sparks.burst(x, y + .3, z, 0xffe0a0, 12, 2.4, .5, .16, 7); sfx.reel(); return G.found(f); }
       const a = book(), c = draw(a.n, G.dark(), G.wet()); on.f = battle(c, S.up.rod, a.n < 2 ? .72 : 1); hold = true; hud().classList.add('on'); document.body.classList.add('angling'); el.wide = el.w.clientWidth; el.s.innerHTML = G.touch ? 'Hold anywhere to reel. Let go when the fish bolts.' : '<b style="display:inline;font:inherit;color:var(--cream)">Hold E</b> or the mouse to reel. Let go when the fish bolts. Esc cuts the line.'; el.s.hidden = a.n > 5; show(on.f); G.still(); sfx.splash();
     },
     pull(v) { hold = v; }, stop() { if (on) close(); },
-    prompt: () => on.f ? null : [on.bite > 0 ? G.ic('bite') + 'Pull now!' : 'Waiting for a bite…', api.strike],
+    prompt: () => on.f ? null : [on.bite > 0 ? G.ic('bite') + 'Pull now!' : on.dry == null ? 'Waiting for a bite…' : 'Waiting. There is no water here…', api.strike],
     tick(dt) {
       if (!on) return; const { spot, f } = on, k = kit();
-      if (!f) { if (on.wait > 0) { if ((on.wait -= dt) <= 0) { on.bite = .95 + S.up.rod * .15; sfx.bite(); sparks.burst(spot.wx, .2, spot.wz, 0xa0e8ff, 24, 3, .6, .2, 8); } } else if ((on.bite -= dt) <= 0) { close(); G.toast('The fish got away'); return; } }
+      if (!f) { if (on.wait > 0) { if ((on.wait -= dt) <= 0) { on.bite = .95 + S.up.rod * .15; sfx.bite(); sparks.burst(spot.wx, (on.dry ?? 0) + .2, spot.wz, on.dry == null ? 0xa0e8ff : 0xd8e8a0, 24, 3, .6, .2, 8); } } else if ((on.bite -= dt) <= 0) { const d = on.dry != null; close(); G.toast(d ? 'Whatever it was, it has let go' : 'The fish got away'); return; } }
       else {
         const was = f.mood, end = f.step(dt, hold), run = f.mood === 'run'; if (was !== f.mood && f.mood !== 'calm') { sparks.burst(on.x, .15, on.z, 0xbfeaff, run ? 26 : 10, run ? 3.4 : 1.8, .6, .2, 9); if (run) { sfx.splash(); on.go = Math.random() < .5 ? -1 : 1; } }
         on.sway += ((run ? on.go * 1.5 : Math.sin(on.t * 1.1) * .5) - on.sway) * Math.min(1, dt * (run ? 3.2 : 1.6)); if (hold && !run && (on.tick = (on.tick || 0) - dt) < 0) { on.tick = .55; sfx.reel(); } show(f);
         if (end) { const c = f.c, clean = f.clean, x = on.x, z = on.z; close(); G.doing('reel', .5); if (end === 'got') land(c, clean, x, z); else { sfx.splash(); G.toast(end === 'snap' ? 'The line snapped. Let go when it bolts' : 'It slipped the hook. Keep the line tight'); } return; }
       }
       /* where the float is: out at the ripples, and nearer with every turn of the reel */
-      const dx = spot.wx - player.x, dz = spot.wz - player.z, d = Math.hypot(dx, dz) || 1, r = f ? .42 + .70 * f.far : 1, dip = on.bite > 0 || f ? .10 + Math.sin(on.t * 17) * .035 : 0; on.x = player.x + dx * r - dz / d * on.sway * (.3 + .7 * r); on.z = player.z + dz * r + dx / d * on.sway * (.3 + .7 * r); on.y = .05 + Math.sin(on.t * 2.3) * .025 - dip;
+      const dx = spot.wx - player.x, dz = spot.wz - player.z, d = Math.hypot(dx, dz) || 1, r = f ? .42 + .70 * f.far : 1, dip = on.bite > 0 || f ? .10 + Math.sin(on.t * 17) * .035 : 0; on.x = player.x + dx * r - dz / d * on.sway * (.3 + .7 * r); on.z = player.z + dz * r + dx / d * on.sway * (.3 + .7 * r); on.y = on.dry == null ? .05 + Math.sin(on.t * 2.3) * .025 - dip : on.dry + .13 + (on.bite > 0 ? Math.abs(Math.sin(on.t * 15)) * .07 : 0);
       if (f && (on.wake = (on.wake || 0) - dt) < 0) { on.wake = f.mood === 'run' ? .07 : .30; sparks.burst(on.x, .08, on.z, 0xbfeaff, 3, 1.3, .45, .14, 7); }
       const out = clamp((on.t - .30) / .28), light = .34 + .66 * U.uDay.value; k.hat.color.setRGB(.74 * light, .14 * light, .07 * light); k.belly.color.setRGB(.95 * light, .84 * light, .66 * light); k.g.visible = k.line.visible = out > 0; k.g.position.set(on.x, on.y, on.z); k.g.rotation.set(f ? .5 : on.bite > 0 ? .3 : .06, on.t * .4, Math.sin(on.t * 1.7) * .08);
       /* from the tip of the rod to the float. It hangs when it is slack and stands like a string when it is not */

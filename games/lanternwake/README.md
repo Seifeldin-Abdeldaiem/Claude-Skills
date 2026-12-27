@@ -80,7 +80,7 @@ Each player publishes one small state object (4 KiB limit) and nothing is stored
 - One full day is 960 s of `S.time`. `sky.hour` runs 0 to 12 from 08:00, two clock hours each: day to 5.2, golden hour to 6.4, night to 11.2, then dawn. `sky.clock` is 0 to 24, `sky.late` the hours since 18:00, `sky.day` 0 to 1 daylight, `sky.dark` true when the lanterns burn. A new game starts at 08:00.
 - The shadow light is the sun by day and the moon by night (`lightDir` in `sky.js`). `U.uDay`, `U.uLit` and `U.uCld` carry daylight, burning lanterns and cloud shadows to every material; lanterns light up one after another at dusk. In the Hollow and the Gloamwood `uDay` is always 0.
 - `day.js` holds everything people do by the clock: where each neighbour is, who sleeps (01:00 to 06:30, except when the story needs them), and small talk that fits the light. `daylife.js` is butterflies, dragonflies and dandelion seeds in one draw call. `roomday.js` lets the sun in through the windows of a room.
-- Festivals are open from the golden hour until the small hours. Eerie things, masks, bats, fireflies, fireworks and the letter bottle belong to the night.
+- Festivals are open from the golden hour until the small hours. Eerie things, masks, bats, fireflies and the letter bottle belong to the night.
 
 ## Wishes, festivals, the Hollow
 

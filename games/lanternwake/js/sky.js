@@ -43,12 +43,16 @@ export const WEATHER = {
   clear: { n: 'Clear', cloud: .18, rain: 0, snow: 0, wind: 1, leaf: .10, near: 44, far: 132, li: 1, haze: 1, aur: 0 },
   breeze: { n: 'Windy', cloud: .34, rain: 0, snow: 0, wind: 2.7, leaf: 1, near: 44, far: 130, li: 1, haze: .9, aur: 0 },
   mist: { n: 'Mist', cloud: .62, rain: 0, snow: 0, wind: .5, leaf: .05, near: 9, far: 62, li: .72, haze: 1.9, aur: 0 },
-  rain: { n: 'Rain', cloud: .92, rain: .62, snow: 0, wind: 1.5, leaf: .15, near: 28, far: 95, li: .62, haze: 1.35, aur: 0 },
-  storm: { n: 'Storm', cloud: 1, rain: 1, snow: 0, wind: 3.4, leaf: .5, near: 22, far: 82, li: .42, haze: 1.3, aur: 0 },
+  rain: { n: 'Rain', cloud: .74, rain: .26, snow: 0, wind: 1.3, leaf: .15, near: 34, far: 110, li: .80, haze: 1.2, aur: 0 },
+  storm: { n: 'Storm', cloud: .92, rain: .62, snow: 0, wind: 2.8, leaf: .5, near: 26, far: 95, li: .56, haze: 1.25, aur: 0 },
   snow: { n: 'Snow', cloud: .78, rain: 0, snow: 1, wind: .8, leaf: 0, near: 24, far: 92, li: .92, haze: 1.2, aur: 0 },
   aurora: { n: 'Aurora', cloud: .05, rain: 0, snow: 0, wind: .8, leaf: .05, near: 48, far: 140, li: 1.1, haze: .8, aur: 1 },
 };
-const NEXT = { clear: ['breeze', 'mist', 'rain', 'aurora', 'snow'], breeze: ['clear', 'storm', 'rain', 'clear'], mist: ['clear', 'rain', 'aurora'], rain: ['storm', 'clear', 'mist', 'aurora'], storm: ['rain', 'clear'], snow: ['clear', 'snow', 'aurora'], aurora: ['clear', 'breeze', 'snow'] };
+/* rain is a rare guest: one change of the weather in about thirty, and it does not stay long */
+const SELDOM = { rain: .16, storm: .07 }, WET = k => k === 'rain' || k === 'storm', draw = l => { let s = l.reduce((a, k) => a + (SELDOM[k] ?? 1), 0) * Math.random(); for (const k of l) if ((s -= SELDOM[k] ?? 1) <= 0) return k; return l[0]; };
+/* what a new day begins with */
+export const morning = () => draw(['clear', 'clear', 'clear', 'breeze', 'breeze', 'mist', 'snow', 'aurora', 'rain', 'storm']);
+const NEXT = { clear: ['breeze', 'mist', 'rain', 'aurora', 'snow'], breeze: ['clear', 'storm', 'rain', 'clear'], mist: ['clear', 'rain', 'aurora'], rain: ['clear', 'mist', 'breeze'], storm: ['clear', 'breeze'], snow: ['clear', 'snow', 'aurora'], aurora: ['clear', 'breeze', 'snow'] };
 
 function falling(kind, n, hero) {
   const R = rng(kind.length * 31), sd = new Float32Array(n * 4); for (let i = 0; i < sd.length; i++) sd[i] = R(); for (let i = 0; i < n; i++) sd[i * 4 + 3] = i / n;
@@ -84,7 +88,7 @@ export class Sky {
   get time() { const c = this.clock; return c < 5.5 ? 'night' : c < 11 ? 'morning' : c < 17 ? 'afternoon' : c < 21 ? 'evening' : 'night'; }
   get night() { return Math.floor(this.S.time / NIGHT) + 1; }
   get wetNow() { return this.kind === 'rain' || this.kind === 'storm'; }
-  set(kind, secs = 110 + Math.random() * 90, now = false) { this.kind = kind; this.left = secs; if (now) { Object.assign(this.p, WEATHER[kind]); this.wet = this.wetNow ? 1 : 0; this.snow = kind === 'snow' ? 1 : 0; } }
+  set(kind, secs = WET(kind) ? 40 + Math.random() * 25 : 110 + Math.random() * 90, now = false) { this.kind = kind; this.left = secs; if (now) { Object.assign(this.p, WEATHER[kind]); this.wet = this.wetNow ? 1 : 0; this.snow = kind === 'snow' ? 1 : 0; } }
   shoot() { this.star = 1; const a = -.7 + Math.random() * .9; this.u.uShoot.value.set(Math.sin(a), .34 + Math.random() * .12, -Math.cos(a), 1); }
   /* The light moves on in steps smaller than the eye notices, and mostly while the shadows are drawn anew anyway because the player has walked on. */
   aim(dt) {
@@ -92,12 +96,12 @@ export class Sky {
     this.dirT = 1.4; d.n.copy(n); d.X.copy(UP).cross(n).normalize(); d.Y.crossVectors(n, d.X); d.a = d.b = 1e9;
   }
   update(dt, cam, surface, onThunder) {
-    if ((this.left -= dt) < 0) { const o = NEXT[this.kind]; this.set(o[Math.random() * o.length | 0]); this.changed = true; }
+    if ((this.left -= dt) < 0) { this.set(draw(NEXT[this.kind])); this.changed = true; }
     const W = WEATHER[this.kind], p = this.p, k = 1 - Math.exp(-dt * .28); for (const q in p) if (typeof p[q] === 'number') p[q] += (W[q] - p[q]) * k;
     this.wet += ((this.wetNow ? 1 : 0) - this.wet) * (1 - Math.exp(-dt * (this.wetNow ? .16 : .035))); this.snow += ((this.kind === 'snow' ? 1 : 0) - this.snow) * (1 - Math.exp(-dt * (this.kind === 'snow' ? .07 : .06)));
     { const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)); this.day = lerp(a.day, b.day, t); this.lit = lerp(a.lit, b.lit, t); }
     if (!surface) { if (U.uCave.value > .6 && U.uCave.value < .9) indoorHour(this.hour); else within(U.uCave.value > .5 && U.uCave.value < .6 ? 'wood' : 'cave'); U.uDay.value = 0; U.uLit.value = 1; U.uCld.value = 0; return; } const h = this.hour; let i = 0; while (i < PHASE.length - 2 && h > PHASE[i + 1][0]) i++; const [t0, a] = PHASE[i], [t1, b] = PHASE[i + 1], t = smooth(0, 1, (h - t0) / (t1 - t0)), mix = (x, y) => x.map((v, j) => lerp(v, y[j], t)), L = p.li;
-    if (this.kind === 'storm' && p.rain > .6 && (this.boltT -= dt) < 0) { this.boltT = 5 + Math.random() * 9; this.flash = 1; const d = .5 + Math.random() * 2; if (surface) { this.audio.thunder(d); onThunder?.(d); } }
+    if (this.kind === 'storm' && p.rain > .4 && (this.boltT -= dt) < 0) { this.boltT = 5 + Math.random() * 9; this.flash = 1; const d = .5 + Math.random() * 2; if (surface) { this.audio.thunder(d); onThunder?.(d); } }
     this.flash = Math.max(0, this.flash - dt * 2.4); const fl = this.flash > 0 ? this.flash * (.55 + .45 * Math.sin(this.flash * 40)) : 0;
     if (this.star > 0) { this.star -= dt * .9; this.u.uShoot.value.w = Math.max(0, this.star); } else if (p.cloud < .35 && h > 7 && h < 10.8 && Math.random() < dt * (this.S.flags?.star ? .12 : .06)) this.shoot();
     const day = this.day, gray = p.cloud * lerp(.5, .72, day), tone = c => { const m = (c[0] + c[1] + c[2]) / 3; return c.map((v, i) => lerp(v, m * lerp(.9, [.94, 1.02, 1.10][i], day), gray) * lerp(1, lerp(.8, .66, day), p.cloud)); }, top = tone(mix(a.top, b.top)), hor = tone(mix(a.hor, b.hor)), au = p.aur * (1 - day);
