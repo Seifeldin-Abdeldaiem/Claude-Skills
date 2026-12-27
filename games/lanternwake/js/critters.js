@@ -6,17 +6,17 @@ import { eyes, mouth } from './chars.js';
 import { repaint } from './repaint.js';
 
 export const KINDS = [
-  { id: 'moss', n: 'Mosslet', egg: 'Mossy Egg', c: 0x7fbf4a, v: 1.1, perk: 'One more herb every time you pick', hint: 'Somewhere green and shaded, west of the city.', at: [[-70, -8], [-88, 4], [-62, 14]] },
-  { id: 'drip', n: 'Puddlepip', egg: 'Raindrop Egg', c: 0x4fb4ea, v: 1.3, perk: 'Fish bite twice as fast', hint: 'It likes the sound of falling water.', at: [[-30, -57], [-17, -57], [-31, -48]] },
-  { id: 'cloud', n: 'Nimbun', egg: 'Cloud Egg', c: 0xdfeaf6, v: 1.5, fly: .38, perk: 'You walk a little faster', hint: 'High up, where the island ends.', at: [[19, -88], [8, -88], [-14, -84]] },
-  { id: 'moon', n: 'Lunamoth', egg: 'Midnight Egg', c: 0x8f8cff, v: 1.9, fly: .75, perk: 'Eggs and treasure show on your map', hint: 'Hidden where the bamboo stands thickest.', at: [[-70, -66], [-62, -78], [-76, -58]] },
-  { id: 'nut', n: 'Conkerel', egg: 'Acorn Egg', c: 0xc98a4a, v: 1.7, perk: 'One more wood from every tree', hint: 'Under tall trees, beside an old one.', at: [[-83, 18], [-66, 22], [-80, -28]] },
-  { id: 'bloom', n: 'Petalfawn', egg: 'Blossom Egg', c: 0xffa0c0, v: 1.0, perk: 'Spirits at your stalls always leave a tip', hint: 'Where red leaves meet the lake.', at: [[-54, 58], [-76, 56], [-52, 74]] },
-  { id: 'coral', n: 'Shellkin', egg: 'Coral Egg', c: 0xff7a62, v: 1.4, perk: 'Half as many coins again from treasure', hint: 'Washed up near the harbor.', at: [[-24.5, 96.5], [24, 88], [-36, 88]] },
-  { id: 'spark', n: 'Zizzit', egg: 'Storm Egg', c: 0xffd63c, v: 2.1, perk: 'Dash and abilities return faster', hint: 'It hums in the open fields of the east.', at: [[66, 34], [88, 28], [70, 10]] },
-  { id: 'stone', n: 'Pebblet', egg: 'Geode Egg', c: 0x9aa2b4, v: .75, perk: 'One more stone and ember when you mine', hint: 'In the Hollow, on the upper floors.', cave: [1, 4] },
-  { id: 'ember', n: 'Cindling', egg: 'Ember Egg', c: 0xff7a30, v: 1.2, perk: 'Everything you do in a fight hits harder', hint: 'In the Hollow, where the ground is warm.', cave: [5, 9] },
-  { id: 'frost', n: 'Hootfrost', egg: 'Frost Egg', c: 0xa8e4ff, v: 1.05, perk: 'Your hits slow the dead', hint: 'In the Hollow, far below the warmth.', cave: [8, 14] },
+  { id: 'moss', n: 'Mosslet', egg: 'Mossy Egg', c: 0x7fbf4a, v: 1.1, perk: 'One more herb every time you pick', hint: "Green on green, with its back against something older.", at: [[-111.5,-4],[-112.6,-33.8],[-119.5,12.3],[-96.5,8.1],[-89.8,36.6],[-101.7,-42.9],[-116.5,35]] },
+  { id: 'drip', n: 'Puddlepip', egg: 'Raindrop Egg', c: 0x4fb4ea, v: 1.3, perk: 'Fish bite twice as fast', hint: "It wanted to hear water without ever seeing the road.", at: [[-21.8,-86.3],[-30.9,-72.8],[-48.3,-48.4],[11,-41.8],[-49.2,-80.7],[-39.1,-86.5]] },
+  { id: 'cloud', n: 'Nimbun', egg: 'Cloud Egg', c: 0xdfeaf6, v: 1.5, fly: .38, perk: 'You walk a little faster', hint: "As near to the sky as roots will go.", at: [[-20.8,-77.6],[4.7,-110.6],[46.9,-62.9],[-22.5,-94.5],[44.7,-97.3],[11.3,-130.6],[-22.2,-117.6],[-32.7,-129.9],[26.5,-56.8],[9,-48.9],[33.4,-132.9],[25,-91.8]] },
+  { id: 'moon', n: 'Lunamoth', egg: 'Midnight Egg', c: 0x8f8cff, v: 1.9, fly: .75, perk: 'Treasure shows on your map, and so does an egg once you are close', hint: "It sleeps where the day has trouble getting in.", at: [[-103,-68.4],[-105.1,-54.1],[-86.1,-53.2],[-38.6,-79.3],[-83.9,-80.7],[-21.6,-68.9],[-117.6,-79.9],[-121.3,-37.6]] },
+  { id: 'nut', n: 'Conkerel', egg: 'Acorn Egg', c: 0xc98a4a, v: 1.7, perk: 'One more wood from every tree', hint: "Whoever buried it has forgotten where.", at: [[-104.6,16.3],[-115.6,-42.3],[-109.5,-65.7],[-88.6,-23.2],[-106,0.6],[-112.2,54.6],[-119,21.1],[-129,-37.8]] },
+  { id: 'bloom', n: 'Petalfawn', egg: 'Blossom Egg', c: 0xffa0c0, v: 1.0, perk: 'Spirits at your stalls always leave a tip', hint: "It lies under the colour it would like to be.", at: [[-117.8,59.3],[-120.5,74.1],[-108.5,9.4],[-125.8,37.2],[-146.9,44.8],[-129.2,60.1],[-106.1,66.8],[-89.9,29],[-98.9,0.6],[-78.8,80.3]] },
+  { id: 'coral', n: 'Shellkin', egg: 'Coral Egg', c: 0xff7a62, v: 1.4, perk: 'Half as many coins again from treasure', hint: "The sea gave it away, and the bushes kept it.", at: [[15.9,72],[76.8,60],[-40.2,98.3],[49.2,69.4],[23.9,98.3]] },
+  { id: 'spark', n: 'Zizzit', egg: 'Storm Egg', c: 0xffd63c, v: 2.1, perk: 'Dash and abilities return faster', hint: "East, where the air prickles. It keeps its head down.", at: [[62,-43.8],[75.1,77.2],[92.1,-31.4],[104.4,12.8],[80.1,-52.7],[41.9,71.7],[105.1,24.6],[68.6,61.3],[49,81.6],[141.5,15.9],[37.9,59.1]] },
+  { id: 'stone', n: 'Pebblet', egg: 'Geode Egg', c: 0x9aa2b4, v: .75, perk: 'One more stone and ember when you mine', hint: "Under the first few stairs, in a corner nobody sweeps.", cave: [1, 4] },
+  { id: 'ember', n: 'Cindling', egg: 'Ember Egg', c: 0xff7a30, v: 1.2, perk: 'Everything you do in a fight hits harder', hint: "Deeper. The wall at its back is warm.", cave: [5, 9] },
+  { id: 'frost', n: 'Hootfrost', egg: 'Frost Egg', c: 0xa8e4ff, v: 1.05, perk: 'Your hits slow the dead', hint: "Far below the warmth, with stone on two sides.", cave: [8, 14] },
   { id: 'gold', n: 'Ryulet', egg: 'Lantern Egg', c: 0xffc23c, v: .9, fly: .45, perk: 'More critical hits, and a tenth more coins', hint: 'The Hollow King keeps it beside his throne.', cave: 'king' },
 ];
 export const kindOf = id => KINDS.find(k => k.id === id);

@@ -16,7 +16,7 @@ export function initQuests(G) {
   /* the way to each step of the first story, by its name */
   const MAIN = {
     'Open for business': ['coin', () => stall() || (() => { const w = G.spirits.find(s => s.state === 'wait' && ['herb', 'rice'].includes(s.good)); return node(...(w ? [w.good] : ['herb', 'rice'])); })()],
-    'Something in the leaves': ['egg', () => { const e = G.eggs.wild.find(w => !w.cave && w.k.id === 'moss'); return e && [e.x, e.z]; }], 'Keep it warm': ['egg', () => [HEARTH.x, HEARTH.z]], 'A kitchen of your own': ['soup', () => [HALL.x, HALL.z, 3.4]],
+    'Keep it warm': ['egg', () => [HEARTH.x, HEARTH.z]], 'A kitchen of your own': ['soup', () => [HALL.x, HALL.z, 3.4]],
     'Meet the neighbours': ['pals', () => folk(v => !S.folk[v.id]?.met)], 'A place of your own': ['home', () => G.homely.goal() || gate()], 'Into the dark': ['cave', () => [W.CAVE.x, W.CAVE.z, 3.6]], 'See everything': ['star', () => null], 'Keeper of the island': ['star', () => null],
   };
   const SEEK = { sell: stall, talk: () => folk(v => !(S.wish[G.night.n]?.who || []).includes(v.id)), bell: () => spot('bell'), drum: () => spot('drum'), chimes: () => spot('chimes'), cat: () => near(G.people.beasts, b => b.k.startsWith('cat') && !(b.pet > 0)), cook: () => [HALL.x, HALL.z, 3.4], herb: () => node('herb'), rice: () => node('rice'), wood: () => node('wood'), stone: () => node('stone'), fish: () => near(world.fishing), sit: () => near(SPOTS, s => s.seat), build: gate, fest: () => G.fest.dot() };

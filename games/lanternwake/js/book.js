@@ -15,7 +15,8 @@ export function initBook(G) {
   panel.addEventListener('pointerdown', e => { if (e.target === panel && G.started && !/found|hatched/.test(title)) close(); });
   const isOn = () => panel.classList.contains('on');
 
-  function open(name, html, wire) {
+  let since = 0;
+  function open(name, html, wire) { since = performance.now();
     const was = isOn() ? title : null, t = G.started ? TABS.find(q => q[4].test(name)) : null, id = t?.[0] || null, same = was === name || (id && id === tab && was !== null);
     if (was === null) { if (down) panel.style.pointerEvents = 'none'; frame.style.animation = ''; } /* the press that opened it is not also a press on it */
     if (was !== null && tab) spots[tab] = box.scrollTop; if (!same) keepMap(false); G.still(); title = name; tab = id; if (id && !t[5]) last = id;
@@ -43,7 +44,7 @@ export function initBook(G) {
   /* true when the key was for the book */
   function key(e, k) {
     if (!isOn()) return false; const t = TABS.find(q => q[3].toLowerCase() === k), el = document.activeElement, kind = el?.type;
-    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (!e.repeat) { if (G.started || e.key === 'Escape') close(); } } else if (k.startsWith('arrow')) { const h = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, u = k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0; if (h && kind === 'range' || u && el?.tagName === 'SELECT') return true; e.preventDefault(); move(h, u); } else if (t && !e.repeat && tab) toggle(t[0]);
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (!e.repeat) { if (G.started || e.key === 'Escape') close(); } } else if (k.startsWith('arrow')) { const h = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, u = k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0; if (h && kind === 'range' || u && el?.tagName === 'SELECT') return true; e.preventDefault(); move(h, u); } else if (t && !e.repeat && tab) toggle(t[0]); else if (!tab && !e.repeat && /^[wasde]$/.test(k) && G.started && performance.now() - since > 700 && !box.querySelector('button,input,select,textarea')) { e.preventDefault(); close(); }
     return true;
   }
   return { open, close, toggle, menu, key, move, go, get on() { return isOn(); }, get tab() { return tab; } };

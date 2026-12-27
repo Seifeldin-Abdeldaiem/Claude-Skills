@@ -1,6 +1,19 @@
 /* Keeping it smooth: lighter copies of every model for distance, shadows and reflections, and a picture quality that follows the machine. */
 import * as THREE from 'three';
 
+/* Where every corner of a model lies in its next, lighter copy. A model on its way out melts into that shape before the two change places, so that nobody sees it (gfx.js, herd.js). */
+const next = new WeakMap(), melted = new WeakMap();
+const link = (geo, to, p, v) => { let l = next.get(geo); if (!l) next.set(geo, l = new Map()); l.set(to, { p, v }); };
+const path = (a, b) => { const l = next.get(a); if (!l) return null; if (l.has(b)) return l.get(b).p; for (const [m, q] of l) { const r = path(m, b); if (r && q.v) { const o = new Float32Array(q.v.length * 3); for (let i = 0; i < q.v.length; i++) { const j = q.v[i] * 3; o[i * 3] = r[j]; o[i * 3 + 1] = r[j + 1]; o[i * 3 + 2] = r[j + 2]; } return o; } } return null; };
+/* can a melt into b? */
+export const melts = (a, b) => a === b || !!path(a, b);
+/* the same model with the shape it melts into */
+export function melt(a, b) {
+  let l = melted.get(a); if (!l) melted.set(a, l = new Map()); let g = l.get(b); if (g) return g; const p = a === b ? null : path(a, b); g = new THREE.BufferGeometry(); for (const k in a.attributes) g.setAttribute(k, a.attributes[k]);
+  g.setAttribute('aMorph', p ? new THREE.BufferAttribute(p, 3) : a.attributes.position); g.setIndex(a.index); if (!a.boundingSphere) a.computeBoundingSphere(); g.boundingSphere = a.boundingSphere; g.userData = a.userData; l.set(b, g); return g;
+}
+export { link };
+
 /* Merge vertices that fall in the same small cell. Positions are shared per cell so nothing cracks; normals, colours and part numbers keep their own copy. */
 export function lite(geo, cell, keep = .82) {
   const P = geo.attributes.position, N = geo.attributes.normal, X = geo.attributes.aux, I = geo.index; if (!I || !X || P.count < 200) return geo;
@@ -24,7 +37,8 @@ export function lite(geo, cell, keep = .82) {
   const g = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(geo.attributes)) { if (a.isInstancedBufferAttribute) { g.setAttribute(name, a); continue; } const w = a.itemSize, to = new Float32Array(vn * w); for (let v = 0; v < vn; v++) { const i = first[v] * w; for (let j = 0; j < w; j++) to[v * w + j] = a.array[i + j]; } g.setAttribute(name, new THREE.BufferAttribute(to, w)); }
   const to = g.attributes.position.array; for (let v = 0; v < vn; v++) { const s = kb[v * 2] * 4, m = sum[s + 3]; to[v * 3] = sum[s] / m; to[v * 3 + 1] = sum[s + 1] / m; to[v * 3 + 2] = sum[s + 2] / m; }
-  g.setIndex(new THREE.BufferAttribute(vn < 65536 ? Uint16Array.from(out.subarray(0, o)) : out.slice(0, o), 1)); geo.computeBoundingSphere(); g.boundingSphere = geo.boundingSphere; return g;
+  g.setIndex(new THREE.BufferAttribute(vn < 65536 ? Uint16Array.from(out.subarray(0, o)) : out.slice(0, o), 1)); geo.computeBoundingSphere(); g.boundingSphere = geo.boundingSphere;
+  { const q = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const s = spot[i] * 4, m = sum[s + 3]; q[i * 3] = sum[s] / m; q[i * 3 + 1] = sum[s + 1] / m; q[i * 3 + 2] = sum[s + 2] / m; } link(geo, g, q, vert); } return g;
 }
 
 /* [near, middle, far, shadow]. The middle and the far copy are never more than about two dots off on the screen where they are used, so nobody sees them change;
@@ -41,11 +55,11 @@ export const caveLod = { light() { for (const c of CROWDS) if (c.m.visible && c.
 
 /* ---- picture quality ---- megapixels the world is painted with (keen.js brings them up to the size of the screen), blur samples, shadow and reflection pacing. Steps down until the frame rate holds, and remembers where it settled. */
 export const LEVELS = [
-  { n: 'High', mp: 2.6, dof: 1, near: 1.2, grass: 1, every: 2, refl: .5 }, { n: 'Good', mp: 1.6, dof: .75, near: 1, grass: .92, every: 2, refl: .42 }, { n: 'Balanced', mp: 1.2, dof: .55, near: .95, grass: .75, every: 2, refl: .34 },
-  { n: 'Fast', mp: .85, dof: .4, near: .88, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .6, dof: .25, near: .8, grass: .38, every: 3, refl: .2 }];
-const KEY = 'lanternwake-speed';
+  { n: 'High', mp: 2.6, dof: 1, near: 1.1, grass: 1, every: 2, refl: .5 }, { n: 'Good', mp: 1.6, dof: .75, near: 1, grass: .92, every: 2, refl: .42 }, { n: 'Balanced', mp: 1.2, dof: .55, near: 1, grass: .75, every: 2, refl: .34 },
+  { n: 'Fast', mp: .85, dof: .4, near: .95, grass: .55, every: 3, refl: .25 }, { n: 'Fastest', mp: .6, dof: .25, near: .9, grass: .38, every: 3, refl: .2 }];
+const KEY = 'lanternwake-speed2';
 export function pacer(apply, first = 1) {
-  let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first, full = false, top = 0, calm = 0, trying = false, rest = false, seen = 0, worst = 0, W = 0, shown = 0;
+  let pick = 'auto', lv = first, sum = 0, n = 0, slow = 0, wait = 2.5, last = 0, before = 0, held = false, dud = 0, from = first, full = false, top = 0, calm = 0, trying = false, rest = false, seen = 0, worst = 0, W = 0, shown = 0, late = 0;
   /* beat: how long this screen shows one picture, in ms, read off the calls themselves; best: the shortest it has been */
   let beat = 1000 / 60, best = 1e3, prev = 0, quick = 0, long = 0, still = true, need = 8;
   const listen = t => { const g = t - prev; prev = t; if (g < 3 || g > 45) return; if (Math.abs(g - beat) < beat * .25) { beat += (g - beat) * .04; quick = long = 0; } else if (g < beat) { long = 0; if (++quick >= 3) { beat = g; quick = 0; } } else if (++long > 90) { beat = g; long = 0; } else return; if (!quick && beat < best) best = beat; };
@@ -64,14 +78,14 @@ export function pacer(apply, first = 1) {
        The line is drawn half way between two refreshes, so that a call a little early or late never costs a picture */
     skip(t) { listen(t); const n = nth(); if (t - last < beat * (n < 2 ? .7 : n - .5)) return true; last = t; return false; },
     tick(raw) {
-      if (raw > .4 || document.hidden) { sum = n = slow = 0; wait = 1; return; } if (raw > worst) worst = raw; W += raw; if (W > 1) { shown = Math.round(worst * 1000); worst = W = 0; } if ((wait -= raw) > 0 || rest) return; sum += raw; n++; const G = goal(); /* a sharper picture that is plainly too much is taken back at once */ if (sum < 2 && !(trying && n >= 20 && n / sum < G * .85)) return;
-      const f = seen = n / sum; sum = n = 0; if (pick !== 'auto') return;
+      if (raw > .4 || document.hidden) { sum = n = slow = late = 0; wait = 1; return; } if (raw > worst) worst = raw; W += raw; if (W > 1) { shown = Math.round(worst * 1000); worst = W = 0; } if ((wait -= raw) > 0 || rest) return; sum += raw; n++; /* a picture that comes a refresh too late is felt, even when there are enough of them on the whole */ if (raw * 1000 > nth() * beat * 1.45) late++; const G = goal(); /* a sharper picture that is plainly too much is taken back at once */ if (sum < 2 && !(trying && n >= 20 && n / sum < G * .85)) return;
+      seen = n / sum; const f = Math.min(seen, G * (1 - 2 * late / n)); sum = n = late = 0; if (pick !== 'auto') return;
       /* room to spare for a while: try the sharper picture once. If it does not hold, come back and remember that it did not */
       if (trying) { trying = false; if (f < G * .95) { top = lv + 1; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } else keep(); return; }
       if (f > G * .975 && lv > top && !before) { if (++calm >= need && still) { calm = 0; held = false; lv--; trying = true; wait = .5; apply(LEVELS[lv]); return; } } else calm = 0; if (held) return;
-      /* a screen may round slow frames up, so one step can seem to buy nothing. Two in a row mean the picture is not what is slow: go back and stay there. */
-      if (before && f < before * 1.06) { if (++dud >= 2 || lv >= LEVELS.length - 1) { lv = from; before = 0; held = true; keep(); apply(LEVELS[lv]); return; } lv++; wait = 1.2; keep(); apply(LEVELS[lv]); return; }
-      before = dud = 0; if (f < G * .883) { if (++slow >= 2 && lv < LEVELS.length - 1) { slow = 0; /* no going up and down all evening: each time, the next try is twice as far off */ need = Math.min(240, need * 2); before = f; from = lv; lv++; wait = 1.2; keep(); apply(LEVELS[lv]); } } else slow = 0;
+      /* a screen may round slow frames up, so one step can seem to buy nothing. Only when no step at all buys anything is the picture not what is slow: go back and stay there. */
+      if (before && f < before * 1.06) { if (++dud && lv >= LEVELS.length - 1) { lv = from; before = 0; held = true; keep(); apply(LEVELS[lv]); return; } lv++; wait = 1.2; keep(); apply(LEVELS[lv]); return; }
+      before = dud = 0; if (f < G * .92) { if (++slow >= 2 && lv < LEVELS.length - 1) { slow = 0; /* no going up and down all evening: each time, the next try is twice as far off */ need = Math.min(240, need * 2); before = f; from = lv; lv++; top = lv; wait = 1.2; keep(); apply(LEVELS[lv]); } } else slow = 0;
     },
   };
 }

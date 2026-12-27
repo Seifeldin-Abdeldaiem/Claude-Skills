@@ -68,7 +68,7 @@ export function initTale(G) {
     next, finish,
   };
   function next(id, then) { const i = STEPS.findIndex(s => s.id === Z.at); let s = id ? byId[id] : STEPS[i + 1]; while (s?.skip) s = STEPS[STEPS.indexOf(s) + 1]; if (!s) return; const ch = byId[Z.at]?.ch; Z.at = s.id; Z.on = null; Z.wait = S.time + (s.rest || 0); T.step = null; if (ch !== s.ch && ch !== undefined) { sfx.shrine(); toast(`${CHAPTERS[ch]}: written in your journal`); } then?.(); save(); hud(); }
-  function finish(v) { Z.done = sky.night; Z.dead.length = 0; Z.at = 'shio'; lampsNow(); audio.lullaby({ voice: 'hum', end: 1, chords: 1, v: .13 }); people.scene(v, 'I have been counting you the whole time.', [['Goodnight, Shio.', () => { people.stop(); banner('Two hundred and seven'); toast('The song has its ending back. Listen for it late in the evening'); for (let i = 0; i < 6; i++) T.after(1 + i * .8, () => world.firework(sparks, player.x - 10 + i * 4, player.z - 14, 0xffc070)); }]]); S.coins += 207; save(); hud(); }
+  function finish(v) { Z.done = sky.night; Z.dead.length = 0; Z.at = 'shio'; lampsNow(); audio.lullaby({ voice: 'hum', end: 1, chords: 1, v: .13 }); people.scene(v, 'I have been counting you the whole time.', [['Goodnight, Shio.', () => { people.stop(); banner('Two hundred and seven'); toast('The song has its ending back. Listen for it late in the evening'); }]]); S.coins += 207; save(); hud(); }
 
   /* ---- the king knows the song ---- */
   let hums = 0, humT = 0, floor = null; const king = () => G.level?.boss && G.level.zombies.find(z => z.type === 'king');

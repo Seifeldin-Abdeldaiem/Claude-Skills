@@ -6,7 +6,7 @@ import { rng, noise, hyp } from './mb.js';
 import { detailK } from './speed.js';
 import { inTown } from './ground.js';
 
-const CH = 16, TILES = CH * CH, REACH = 72, FADE = 40, CAP = 2700, STEP = 110, ROWS = 48, AHEAD = 24;
+const CH = 16, TILES = CH * CH, REACH = 72, FADE = 40, CAP = 2700, FINE = 5.5, OWN = 4, LAWN = 2600, STEP = 110, ROWS = 48, AHEAD = 24;
 const ORDER = (() => { const R = rng(4711), a = Uint16Array.from({ length: TILES }, (_, i) => i); for (let i = TILES - 1; i > 0; i--) { const j = R() * (i + 1) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; })();
 
 /* which way the wind has combed it here; the painted tufts of the ground (paint.js) ask the same waves */
@@ -15,10 +15,11 @@ export const comb = (x, z) => .54 + .95 * Math.sin(x * .061 + 1.7 * Math.sin(z *
 export class Meadow {
   /* thick(x, z): tufts on this square metre. hue(x, z, out): its colour. hAt: ground height */
   constructor(scene, [geo, mat], thick, hue, hAt, bare, steep = () => .34, trim = () => 1) {
-    Object.assign(this, { scene, thick, hue, hAt, bare, steep, trim }); this.levels = [geo, ...(geo.userData.blades || [])]; this.mat = mat; this.live = new Map(); this.list = []; this.free = []; this.queue = []; this.x = this.z = 1e9; this.tone = [1, 1, 1];
+    Object.assign(this, { scene, thick, hue, hAt, bare, steep, trim }); /* fine blades near by, plain ones further off. Every tuft changes over at a place of its own (gfx.js). The squares hold the plain ones; the fine ones, only a few paces around the lens and only where it looks, are gathered in a list of their own */ const role = (g, k) => { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); o.setIndex(g.index); o.setAttribute('aLod', new THREE.InstancedBufferAttribute(new Float32Array([k, 0, 0, 0]), 4, false, 1e6)); o.boundingSphere = g.boundingSphere; return o; }, bl = geo.userData.blades || [geo, geo]; this.levels = [role(bl[0], 1), role(bl[1], 2)]; this.mat = mat; this.live = new Map(); this.list = []; this.free = []; this.queue = []; this.x = this.z = 1e9; this.tone = [1, 1, 1];
+    const l = this.lawn = new THREE.InstancedMesh(this.levels[0], mat, 1); l.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(LAWN * 16), 16).setUsage(THREE.DynamicDrawUsage); l.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(LAWN * 3), 3).setUsage(THREE.DynamicDrawUsage); l.count = 0; l.visible = false; l.castShadow = false; l.receiveShadow = true; l.layers.set(1); l.renderOrder = 1; l.frustumCulled = l.matrixAutoUpdate = false; scene.add(l); this.dir = new THREE.Vector3();
   }
   patch() {
-    const p = this.free.pop(); if (p) return p; const m = new THREE.InstancedMesh(this.levels[0], this.mat, 1); m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 16), 16); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); m.count = 0; m.visible = false; m.castShadow = false; m.receiveShadow = true; m.layers.set(1); m.renderOrder = 1; m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(); this.scene.add(m);
+    const p = this.free.pop(); if (p) return p; const m = new THREE.InstancedMesh(this.levels[1], this.mat, 1); m.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 16), 16); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); m.count = 0; m.visible = false; m.castShadow = false; m.receiveShadow = true; m.layers.set(1); m.renderOrder = 1.01; m.matrixAutoUpdate = false; m.boundingSphere = new THREE.Sphere(); this.scene.add(m);
     return { m, n: 0, many: new Float32Array(TILES) };
   }
   sow(i, j) {
@@ -38,6 +39,7 @@ export class Meadow {
         const v = .7 + noise(x * .2, z * .2) * .7, u = p.n * 3; T[0] = T[1] = T[2] = 1; this.hue(x, z, T); C[u] = v * (.8 + q * .35) * T[0]; C[u + 1] = v * T[1]; /* the blue says how dry it is here (paint.js reads it back): beside a path the grass is straw, further in it is green */ const dry = Math.min(1, Math.max(0, (.98 - cut) / .42)); C[u + 2] = v * .8 * T[2] * (1 + 4 * dry); p.n++; if (--most <= 0) return false; }
       p.at = 0; p.pass++;
     }
+    /* which place in the row a tuft has: the last ones come up last */ for (let i = 0; i < p.n; i++) { M[i * 16 + 3] = (i + 1) / (p.n + 1); M[i * 16 + 7] = .4 * p.city; }
     p.done = true; const { instanceMatrix: a, instanceColor: b } = p.m; a.clearUpdateRanges(); b.clearUpdateRanges(); a.addUpdateRange(0, Math.max(16, p.n * 16)); b.addUpdateRange(0, Math.max(3, p.n * 3)); a.needsUpdate = b.needsUpdate = true; return true;
   }
   update(x, z, all = false) {
@@ -52,7 +54,17 @@ export class Meadow {
   }
   /* far patches have simpler blades and fewer of them */
   look(at) {
-    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const k = detailK.v * detailK.lens * (1 - .3 * p.city), far = hyp(p.cx - at.x, p.cz - at.z), /* from the lens to the nearest corner of the patch */ d = hyp(Math.max(0, Math.abs(p.cx - at.x) - CH / 2), Math.max(0, Math.abs(p.cz - at.z) - CH / 2)), g = this.levels[d < 1.5 ? 0 : d < 11 * k ? 1 : 2] || this.levels[0], m = p.m; if (m.geometry !== g) m.geometry = g; const f = detailK.grass * (1 - .4 * p.city) * Math.max(.28, Math.min(1, 1.12 - d / 34)) * Math.min(1, Math.max(0, (REACH - far) / (REACH - FADE))); m.count = Math.ceil(p.n * f); m.visible = m.count > 0; }
+    for (let i = 0; i < this.list.length; i++) { const p = this.list[i]; if (!p.done) continue; const ax = Math.abs(p.cx - at.x), az = Math.abs(p.cz - at.z), /* from the lens to the nearest and to the farthest corner of the square */ d = hyp(Math.max(0, ax - CH / 2), Math.max(0, az - CH / 2)), e = hyp(ax + CH / 2, az + CH / 2);
+      /* the shader works the same out for each tuft (gfx.js): this is how many of them can be up at all */ const f = detailK.grass * (1 - .4 * p.city) * Math.max(.28, Math.min(1, 1.12 - d / 34)) * Math.min(1, Math.max(0, (REACH - d) / (REACH - FADE))), n = f > 0 ? Math.min(p.n, Math.ceil((p.n + 1) * (f + .07))) : 0, far = n > 0 && e > FINE - .8; p.m.count = far ? n : 0; p.m.visible = far; }
+  }
+  /* the fine ones: whatever stands within reach of the change, in front of the lens */
+  turn(cam) {
+    const at = cam.position, D = cam.getWorldDirection(this.dir), dl = hyp(D.x, D.z) || 1, fx = D.x / dl, fz = D.z / dl, R = FINE + OWN + 1.6, wide = Math.cos(Math.min(1.5, Math.atan(Math.tan(cam.fov * Math.PI / 360) * Math.max(1, cam.aspect)) + .30)), steep = Math.abs(D.y) > .8, l = this.lawn, M = l.instanceMatrix.array, C = l.instanceColor.array; let n = 0;
+    for (let i = 0; i < this.list.length && n < LAWN; i++) {
+      const p = this.list[i]; if (!p.done || Math.abs(p.cx - at.x) > R + CH / 2 || Math.abs(p.cz - at.z) > R + CH / 2) continue; const A = p.m.instanceMatrix.array, B = p.m.instanceColor.array, most = detailK.grass * (1 - .4 * p.city) + .07, end = Math.min(p.n, Math.ceil((p.n + 1) * most));
+      for (let k = 0; k < end && n < LAWN; k++) { const o = k * 16, dx = A[o + 12] - at.x, dz = A[o + 14] - at.z, q = dx * dx + dz * dz; if (q > R * R) continue; if (q > 6 && !steep && dx * fx + dz * fz < wide * Math.sqrt(q)) continue; const t = n * 16; for (let j = 0; j < 16; j++) M[t + j] = A[o + j]; C[n * 3] = B[k * 3]; C[n * 3 + 1] = B[k * 3 + 1]; C[n * 3 + 2] = B[k * 3 + 2]; n++; }
+    }
+    l.count = n; l.visible = n > 0; if (n) for (const [a, w] of [[l.instanceMatrix, 16], [l.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * w); a.needsUpdate = true; }
   }
   /* the ground under some squares has changed */
   redo(x0, z0, x1, z1) { for (const [k, p] of [...this.live]) if (p.cx + CH / 2 > x0 && p.cx - CH / 2 < x1 && p.cz + CH / 2 > z0 && p.cz - CH / 2 < z1) { const i = this.queue.indexOf(p); if (i >= 0) this.queue.splice(i, 1); this.free.push(p); const q = this.sow(p.i, p.j); this.live.set(k, q); this.grow(q, 1e9); } this.list = [...this.live.values()]; }

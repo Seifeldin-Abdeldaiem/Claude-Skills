@@ -9,7 +9,7 @@ import { KEEN } from './keen.js';
 export const Q = Object.assign({ msaa: 4, shadow: 2048, refl: .5, vol: 7, dof: 14, grass: 1, lf: 8, scale: 1, tex: 512 }, self.__lwQ || {});
 const v4s = n => Array.from({ length: n }, () => new THREE.Vector4());
 export const DYN = 6;
-export const U = {
+export const U = { uLodK: { value: 1 }, uFarK: { value: 1 }, uTuft: { value: 1 },
   uPose: { value: poses }, uTime: { value: 0 }, uA: { value: null }, uMean: { value: null }, uLFA: { value: null }, uLFB: { value: null }, uOcc: { value: null }, uHgt: { value: null },
   uSplA: { value: null }, uSplB: { value: null }, uSize: { value: 240 }, uHero: { value: new THREE.Vector3() }, uCamP: { value: new THREE.Vector3() }, uCut: { value: 1 }, uTalk: { value: 0 }, uCutR: { value: 1.5 },
   uDynP: { value: v4s(DYN) }, uDynC: { value: v4s(DYN) }, uCave: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uWind: { value: 1 }, uRain: { value: 0 }, uHaze: { value: 1 }, uAmb: { value: new THREE.Color(0) }, uNz: { value: null }, uSh: { value: null }, uEer: { value: new THREE.Vector4(0, 0, 0, 0) }, /* one thing that shudders or topples: where it stands, and how far it leans which way */ uKick: { value: new THREE.Vector4(0, 0, 0, 0) }, /* bend.js: which way the ground cover leans round the player, and how it swings */ uBend: { value: null }, uBendK: { value: new THREE.Vector2(0, 0) }, uLan: { value: 1.22 }, uShR: { value: 1 / Q.shadow },
@@ -88,7 +88,7 @@ export function surf(mode, o = {}) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U, TONE);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut, uTalk; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
+      ${mode === 'solid' || mode === 'leaf' ? 'attribute vec4 aLod; attribute vec3 aMorph; uniform float uLodK,uFarK;' : mode === 'grass' ? 'attribute vec4 aLod; uniform float uTuft;\n#define TUFT0 5.5\n#define TUFT1 4.\n' : ''} attribute vec4 aux; uniform float uTime,uWind; uniform vec3 uHero,uCamP; uniform vec4 uEer,uKick; uniform sampler2D uBend; uniform vec2 uBendK; ${EER} ${GUST} ${mode === 'crowd' ? 'uniform float uCut, uTalk; ' + CROWD_FN : ''}  varying vec3 vW; varying vec4 vAux; varying vec2 vM; varying float vSn; uniform sampler2D uLand,uNz; uniform float uCave; ${VT} ${mode === 'ground' ? '' : 'varying vec3 vG; uniform float uCld; ' + CLOUDS} ${mode === 'grass' ? 'varying vec3 vMC,vMS; uniform vec3 p_key,p_sun; ' + MEADOW : ''} ${leaf ? LEAFLIT : 'uniform float uSize;'} ${o.whole ? 'varying float vHide;' : ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${mode === 'crowd' ? 'objectNormal=turnN(objectNormal,floor(aux.z+.5));' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAux=${mode === 'ground' ? 'vec4(0.,0.,0.,1.)' : 'aux'}; vM=uv;
@@ -97,6 +97,19 @@ export function surf(mode, o = {}) {
       #else
         vec3 io=vec3(0.);
       #endif
+      ${mode === 'solid' || mode === 'leaf' ? `/* what goes away melts into its lighter copy before it is exchanged for it, and at the end of sight it sinks to the ground: nothing appears, nothing changes (herd.js) */
+      if(aLod.z>0.){
+        #ifdef USE_INSTANCING
+          float ls=length(instanceMatrix[1].xyz); vec3 lo=(modelMatrix*vec4(io,1.)).xyz;
+        #else
+          float ls=1.; vec3 lo=modelMatrix[3].xyz;
+        #endif
+        float ld=distance(lo,uCamP); if(aLod.x>0.){ float lt=aLod.x*uLodK; transformed=mix(transformed,aMorph,smoothstep(lt*.70,max(lt*.71,lt-1.3),ld-aLod.y*ls)); }
+        transformed*=1.-smoothstep(aLod.z*uFarK*.84,aLod.z*uFarK*.985,ld); }` : ''}
+      ${mode === 'grass' ? `/* each tuft comes up by itself as you draw near, and changes from its plain to its fine blades at a place of its own (meadow.js) */
+      #ifdef USE_INSTANCING
+      { float rk=instanceMatrix[0].w; if(rk>0.){ vec2 tp=instanceMatrix[3].xz; float td=distance(tp,uCamP.xz),tw=uTuft*(1.-instanceMatrix[1].w)*clamp(1.12-td/34.,.28,1.)*clamp((72.-td)/32.,0.,1.),th=TUFT0+TUFT1*fract(rk*61.7),fine=1.-smoothstep(th-.8,th+.8,td); transformed*=smoothstep(rk-.07,rk+.07,tw)*(aLod.x>1.5?1.-fine:fine); } }
+      #endif` : ''}
       ${mode === 'grass' || (leaf && o.low) ? `
 #ifdef USE_INSTANCING
  { float nr=distance((modelMatrix*vec4(io,1.)).xyz,uCamP); /* what stands at the lens keeps low, so that it never hides the hero's feet */ transformed.y*=mix(.34,1.,smoothstep(.9,3.4,nr)); }
@@ -126,7 +139,7 @@ export function surf(mode, o = {}) {
 #endif
 ` : ''}
       ${mode === 'crowd' ? 'crowdPose(transformed); vAux.y+=aAnim.w; if(aux.x>13.5&&aux.x<19.5&&aDye.a>0.) vColor.rgb=mix(vColor.rgb,aDye.rgb*(.7+.3*aux.w),aDye.a);\n#ifdef USE_INSTANCING\n /* whoever stands right at the lens is not drawn at all */ if(uCut>0.&&distance((instanceMatrix*vec4(0.,.8,0.,1.)).xyz,uCamP)<mix(3.3,1.1,uTalk)&&distance(instanceMatrix[3].xz,uHero.xz)>.45) transformed*=0.;\n#endif\n' : ''}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
+      .replace('#include <project_vertex>', `${mode === 'grass' ? THREE.ShaderChunk.project_vertex.replace('mvPosition = instanceMatrix * mvPosition;', 'mvPosition = vec4((instanceMatrix * mvPosition).xyz, 1.);') : '#include <project_vertex>'}
       { vec4 wp=vec4(transformed,1.);
       #ifdef USE_INSTANCING
         wp=instanceMatrix*wp;
@@ -250,7 +263,7 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     const cut = U.uCut.value; U.uCut.value = 0; water.visible = false; this.lod?.mirrorOn?.(r); this.lean = true; this.r.setRenderTarget(this.refl); this.r.render(scene, r); this.lean = false; this.lod?.mirrorOff?.(); water.visible = true; U.uCut.value = cut; water.uniforms.tR.value = this.refl.texture;
   }
   render(scene, focus, fx = {}) {
-    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; this.cut = all; const ev = this.lv?.every || 2; r.shadowMap.needsUpdate = all || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
+    const r = this.r, P = this.P, c = this.cam; r.info.reset(); const f = this.frame = (this.frame || 0) + 1, all = this.fresh !== false; this.fresh = false; this.cut = all; const ev = this.lv?.every || 2; /* a shadow that follows its owner only every other picture trembles at the feet */ r.shadowMap.needsUpdate = all || ev === 2 || f % ev === 1; c.updateMatrixWorld(); U.uCamP.value.copy(c.position);
     if (fx.water && (all || f % ev === ev - 1 - (ev === 2 ? 1 : 0) || !this.wet)) { this.mirrored = true; const sh = r.shadowMap.needsUpdate; this.reflect(scene, fx.water); r.shadowMap.needsUpdate = sh; scene.matrixWorldAutoUpdate = false; /* the mirror has just moved everything */ } this.wet = !!fx.water;
     c.layers.enable(1); r.setRenderTarget(this.main); r.render(scene, c); this.mirrored = false; scene.matrixWorldAutoUpdate = true;
     P.aux.uniforms.uIVP.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert(); const F = P.final.uniforms, soft = F.uDof.value > .02 || F.uNear.value > .02 || F.uTilt.value > .02;

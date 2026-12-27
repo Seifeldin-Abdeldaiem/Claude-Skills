@@ -75,7 +75,7 @@ export function initNight(G) {
   function finish() {
     S.stamps++; const c = 40 + Math.min(160, S.stamps * 10), g = GIFTS.find(q => q.at === S.stamps); S.coins += c; const extra = S.stamps % 3 === 0 ? ['ember', 2] : S.stamps % 3 === 1 ? ['lantern', 1] : ['fish', 2]; S.inv[extra[0]] += extra[1];
     card.innerHTML = `<h5>The town thanks you</h5><p class="l">${list.map(w => WISHES[w.id].t(w.n)).join('<br>')}</p><p class="l" style="margin-top:8px;color:#3a2012">${c} ${COIN} &nbsp; ${extra[1]} ${ic(extra[0])}</p>${g ? `<p class="l" style="margin-top:6px;color:#a8321f"><b>${g.n}</b><br>${g.d}</p>` : ''}<i class="sl">${FLAME}</i>`; card.className = 'on'; audio.chime();
-    queue.push([.75, () => { card.classList.add('hit'); sfx.slam(); sfx.coin(); if (G.mode() === 'surface') { for (let i = 0; i < 5; i++) setTimeout(() => G.mode() === 'surface' && world.firework(sparks, player.x + (Math.random() - .5) * 26, player.z - 15 - Math.random() * 9, [0xffb050, 0xff6a8a, 0x8fe8ff, 0xffe28a][i % 4]), i * 300); world.cheer(1); } hud(); save(); }], [g ? 6 : 4.4, () => card.className = '']); if (G.maxHp) S.hp = G.maxHp();
+    queue.push([.75, () => { card.classList.add('hit'); sfx.slam(); sfx.coin(); if (G.mode() === 'surface') { world.cheer(1); } hud(); save(); }], [g ? 6 : 4.4, () => card.className = '']); if (G.maxHp) S.hp = G.maxHp();
   }
   function update(dt, paused) {
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i][0] -= dt) <= 0) { const [, f] = queue.splice(i, 1)[0]; f(); }
