@@ -201,8 +201,8 @@ const last = blur => pass(`${blur ? '#define BLUR' : ''}
     let kept = target(Q.shadow), spare = target(Q.shadow), ready = false, grow = null; const live = target(Q.shadow), gl = r.getContext(), root = new THREE.Group(), leave = () => {};
     const copy = () => { const fb = t => r.properties.get(t).__webglFramebuffer; r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb(kept)); gl.blitFramebuffer(0, 0, Q.shadow, Q.shadow, 0, 0, Q.shadow, Q.shadow, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); };
     m.render = (lights, scene, cam) => {
-      if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod; if (!sh) { m.needsUpdate = false; return; }
-      if (!L?.refill) { if (!sh.map) { sh.map = target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
+      if (this.lean) return; const on = m.needsUpdate, sh = lights[0]?.shadow, L = this.lod?.refill && lights[0] !== this.lod.moon ? null : this.lod; /* a room has a lamp of its own: nothing of the town may fall into it */ if (!sh) { m.needsUpdate = false; return; }
+      if (!L?.refill) { if (!sh.map) { sh.map = !L && sh.mapSize.x === Q.shadow ? live : target(sh.mapSize.x); sh.camera.updateProjectionMatrix(); } U.uShR.value = 1 / sh.mapSize.x; U.uSh.value = sh.map.depthTexture; if (!on) return; L?.light(); was.call(m, lights, scene, cam); L?.back(); return; }
       U.uShR.value = 1 / Q.shadow; U.uSh.value = live.depthTexture; if (!sh.map) { sh.map = live; sh.camera.updateProjectionMatrix(); } const now = !ready || L.hurry; if (!on && !now && (this.mirrored || !L.stale && !grow)) return; /* a frame that has just drawn the mirror has done enough */
       const slice = (what, first) => { sh.map = spare; m.needsUpdate = true; r.clear = first ? clear : leave; root.children = what; was.call(m, lights, root, cam); r.clear = clear; };
       let done = false; if (now) { grow = null; L.refill(); L.aim(); slice(L.shade.children, true); done = true; }
